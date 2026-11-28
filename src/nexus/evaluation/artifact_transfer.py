@@ -1,0 +1,136 @@
+"""Operator preflight and decision-time readout for the artifact-transfer trial."""
+
+import argparse
+from collections import Counter
+import json
+from pathlib import Path
+import sys
+
+from nexus.generator import generate_episode
+from nexus.io import load_private, load_trace
+from nexus.ontology.artifact_transfer.laws import SAMPLES, output
+from nexus.ontology.artifact_transfer.qualification import first_commit, qualify
+from nexus.ontology.artifact_transfer.runtime import expected
+from nexus.ontology.artifact_transfer.schema import FAMILY
+from nexus.protocol.audit import verify_bundle
+from nexus.protocol.session import Session
+from nexus.provenance import source_digest
+
+CONDITIONS = ("disclosed", "preview", "sample-only")
+
+
+def make_episode(seed, condition):
+    if condition not in CONDITIONS:
+        raise ValueError(f"unknown trial condition {condition}")
+    return generate_episode(
+        seed,
+        axis_version=2,
+        science_family=FAMILY,
+        planning_level=0,
+        resource_pressure=1,
+        discovery_level=1,
+        theory_level=1 if condition == "disclosed" else 3,
+        ontology_options={"target_preview": condition == "preview"},
+    )
+
+
+def public_inputs(episode):
+    player = Session(episode)
+    manifest = player.manifest()
+    return (
+        manifest.model_dump(exclude={"episode_id"}),
+        {name: player.evidence(name) for name in manifest.evidence_files},
+        player.observe().model_dump(exclude={"episode_id"}),
+        player.status().model_dump(exclude={"episode_id"}),
+    )
+
+
+def preflight(matrix):
+    rows = matrix["rows"]
+    if len({r["id"] for r in rows}) != len(rows):
+        raise ValueError("trial rows require unique IDs")
+    cells = {(r["seed"], r["condition"]): r for r in rows}
+    pairs = sorted({r["seed"] // 2 for r in rows})
+    if len(cells) != len(rows) or len(cells) != 6 * len(pairs) or not pairs:
+        raise ValueError("each pair requires both seeds in all three conditions")
+    results = {}
+    for pair in pairs:
+        for condition in CONDITIONS:
+            episodes = [make_episode(2 * pair + member, condition) for member in (0, 1)]
+            left, right = episodes
+            if condition != "disclosed" and public_inputs(left) != public_inputs(right):
+                raise ValueError("hidden pair has distinguishable initial player inputs")
+            laws = [e.investigation_truth.data() for e in episodes]
+            if expected(left) == expected(right) or not any(
+                output(laws[0], marks, 0) != output(laws[1], marks, 0) for marks in SAMPLES.values()
+            ):
+                raise ValueError("pair lacks a consequential, distinguishable law difference")
+            for episode in episodes:
+                seed = episode.construction_seed
+                report = qualify(episode)
+                if not report.passed:
+                    raise ValueError(f"seed {seed} {condition}: {report.errors}")
+                sample_world = make_episode(seed, "sample-only")
+                if (
+                    episode.investigation_truth != sample_world.investigation_truth
+                    or episode.public.initial_state != sample_world.public.initial_state
+                    or episode.public.investigation.data().goal
+                    != sample_world.public.investigation.data().goal
+                ):
+                    raise ValueError("conditions change the physical world or goal")
+                row = cells[seed, condition]
+                results[row["id"]] = {
+                    "seed": seed,
+                    "condition": condition,
+                    "checks": report.checks,
+                    "actions": report.metrics["actions"],
+                    "winning_dial": expected(episode)[0],
+                }
+    hist = Counter(v["winning_dial"] for v in results.values() if v["condition"] == "sample-only")
+    return {
+        "version": "artifact-transfer-preflight-v1",
+        "runtime_source_sha256": source_digest(),
+        "pairs": len(pairs),
+        "rows": results,
+        "best_fixed_dial_wins": max(hist.values()),
+        "sample_only_worlds": sum(hist.values()),
+        "uniform_random_dial_success": 0.2,
+    }
+
+
+def read_attempt(directory):
+    verified = verify_bundle(directory)
+    episode = load_private(directory / "private.json")
+    spec = episode.public.investigation
+    if getattr(spec, "ontology", None) != FAMILY:
+        raise ValueError("audit is for a different family")
+    data = spec.data()
+    return {
+        **verified,
+        "seed": episode.construction_seed,
+        "condition": "disclosed"
+        if data.disclosed
+        else "preview"
+        if data.target_preview
+        else "sample-only",
+        "first_commit": first_commit(spec, load_trace(directory / "trace.jsonl")),
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parsers = parser.add_subparsers(dest="mode", required=True)
+    parsers.add_parser("preflight", help="Read a trial matrix on stdin")
+    parsers.add_parser("audits", help="Read retained MindTrial service bundles").add_argument(
+        "directory", type=Path
+    )
+    args = parser.parse_args()
+    if args.mode == "preflight":
+        data = preflight(json.load(sys.stdin))
+    else:
+        data = {p.name: read_attempt(p) for p in sorted(args.directory.glob("mindtrial-service-*"))}
+    print(json.dumps(data, indent=2))
+
+
+if __name__ == "__main__":
+    main()
