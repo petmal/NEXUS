@@ -33,11 +33,11 @@ local investigation.
 |---|---|
 | `quality` | Frozen lock, actual pytest collection/partition, Ruff, documentation, actionlint, clean wheel and source-distribution installations |
 | `core` | Engine/rules, state ownership, solver invariants and certification, finite-machine oracle, generation, all property tests |
-| `scientific` | Scientific worlds and independent oracles; immutable dynamics/transfer assets; transfer/Astra, history, staged, assembly, discovery, coupled-memory, stateful and revision qualification/preflights |
+| `scientific` | Scientific worlds and independent oracles; immutable dynamics/transfer assets; transfer/Astra, artifact transfer, history, staged, assembly, discovery, coupled-memory, stateful and revision qualification/preflights |
 | `planning` | Planning/resources, coordination, interference and structural costs; planning, coordination, interference and comparison preflight/task exports |
 | `interfaces` | CLI/console, public device help, frozen presentations, HTTP/JSONL, retries and integration tests; seven legacy/scientific generate/qualify/solve/replay CLI scenarios |
 | `evaluation` | Metrics, audit, admission, matrix exports, packaged launchers/readouts and CI guards; cross-axis and fresh-world qualification/task exports; standalone operator entry points |
-| `container-scientific` | Image CLI and Python; repair, difficulty, structural, budget, transfer/Astra, history, staged, assembly, discovery, coupled-memory, stateful and revision preflights; legacy/scientific generation |
+| `container-scientific` | Image CLI and Python; repair, difficulty, structural, budget, transfer/Astra, artifact transfer, history, staged, assembly, discovery, coupled-memory, stateful and revision preflights; legacy/scientific generation |
 | `container-planning` | Planning/coordination/interference/comparison image preflights; all planning rows, coordination core/spatial/slack, comparison core/slack, original interference row 01 through real services and receipt validators |
 | `container-panels` | Persistent mounts and audit survival after container removal; cross-axis/fresh-world image qualification; all coordination/interference/cross-axis/capability/fresh packaged launcher suites; six cross-axis and four fresh-world service suites |
 
