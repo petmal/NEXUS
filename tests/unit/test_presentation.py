@@ -109,6 +109,8 @@ def story_episode(family):
     theory, discovery = (3, 5) if family == "coupled-repair-v1" else (0, 0)
     if family == "stateful-planning-v1":
         discovery = 5
+    if family == "artifact-transfer-v1":
+        theory, discovery = 1, 1
     return generate_episode(
         7, axis_version=1 if family == "legacy" else 2,
         science_family="shared-response-v1" if family == "legacy" else family,
@@ -119,7 +121,7 @@ def story_episode(family):
 
 @pytest.mark.parametrize("family", ["legacy", *BUILTINS])
 def test_every_shipped_family_preserves_v1_text_and_shares_v2_player_records(family, tmp_path):
-    """Golden v1 digests were recorded before v2, not generated from expected v2 output."""
+    """Original v1 digests predate v2; later families pin the v1 renderer at registration."""
     episode = story_episode(family)
     assert episode.public.presentation_version == CURRENT
     historical = attach(episode, "sealed-facility-v1").public

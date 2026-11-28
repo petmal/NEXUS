@@ -64,5 +64,8 @@
   },
   "stateful-planning-v1": {
     "sha256": "a1e4243cbe90b92687b6422487b18d3a9eaaa6235ad8c6db4060be4adb3ce5f7"
+  },
+  "artifact-transfer-v1": {
+    "sha256": "492478b6f1fb0f6c1e30c7941f0838eccb1fc9b920cb9c6e182badd95e029f03"
   }
 }
