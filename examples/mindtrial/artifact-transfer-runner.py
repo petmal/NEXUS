@@ -1,0 +1,155 @@
+"""Prepare matched MindTrial rows and join retained service attempts to their results."""
+
+import argparse
+import copy
+import json
+from pathlib import Path
+import re
+import runpy
+import sys
+
+HERE = Path(__file__).resolve().parent
+MATRIX = HERE.parents[1] / "docs/artifact-transfer-matrix.json"
+AUDITS = runpy.run_path(str(HERE / "audit_mounts.py"))
+classify_provider_error = runpy.run_path(str(HERE / "summarize-pilot-results.py"))[
+    "classify_provider_error"
+]
+
+
+def write(path, data):
+    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+
+def prepare(directory, preset, stage, image):
+    matrix = json.loads(MATRIX.read_bytes())
+    if preset not in matrix["models"]:
+        raise ValueError("unknown panel model")
+    config = json.loads((HERE / f"nexus-fresh-world-{preset}-config.yaml").read_bytes())
+    tasks = json.loads((HERE / "nexus-fresh-world-controls-tasks.yaml").read_bytes())
+    suite = tasks["task-config"]
+    template = suite["tasks"][0]
+    suite["tasks"] = []
+    suite["max-turns"] = 64
+    suite["tool-selector"]["tools"][0]["max-calls"] = 48
+    chosen = [r for r in matrix["rows"] if r["stage"] == stage]
+    if not chosen:
+        raise ValueError("empty trial stage")
+    for row in chosen:
+        condition = row["condition"]
+        task = copy.deepcopy(template)
+        task.update(name=row["id"], category="artifact-transfer", tags=["artifact-transfer-v1"])
+        task["tool-selector"]["service-inputs"]["nexus"] = {
+            "axis-version": 2,
+            "science-family": "artifact-transfer-v1",
+            "seed": str(row["seed"]),
+            "theory-level": 1 if condition == "disclosed" else 3,
+            "discovery-level": 1,
+            "planning-level": 0,
+            "resource-pressure": 1,
+            "extended-diagnostics": True,
+            "ontology-options": json.dumps({"target_preview": condition == "preview"}),
+        }
+        suite["tasks"].append(task)
+    directory.mkdir(mode=0o700, parents=True, exist_ok=False)
+    parent = directory / "private-audits"
+    parent.mkdir(mode=0o700)
+    settings = config["config"]
+    (run,) = settings["providers"][0]["runs"]
+    run["name"] = run["name"].replace("fresh worlds", "artifact transfer")
+    settings.update(
+        {
+            "task-source": str(directory / "tasks.yaml"),
+            "output-dir": str(directory),
+            "output-basename": "mindtrial",
+            "log-file": str(directory / "mindtrial.log"),
+        }
+    )
+    for section in ("tools", "services", "validators"):
+        for entry in settings[section]:
+            entry["image"] = image
+    AUDITS["configure_service"](settings, parent)
+    AUDITS["configure_tasks"](suite)
+    write(directory / "config.yaml", config)
+    write(directory / "tasks.yaml", tasks)
+    write(directory / "matrix-rows.json", chosen)
+
+
+def summarize(directory):
+    selected = json.loads((directory / "matrix-rows.json").read_bytes())
+    planned = {r["id"]: r for r in selected}
+    audits = json.loads((directory / "verified-attempts.json").read_bytes())
+    result_set = json.loads((directory / "mindtrial.json").read_bytes())
+    log = (directory / "mindtrial.log").read_text(encoding="utf-8")
+    rows = {}
+    matched = set()
+    for records in result_set["Results"].values():
+        for record in records:
+            name = record["Task"]
+            if name not in planned or name in rows:
+                raise ValueError(f"unexpected or duplicate result {name}")
+            instances = re.findall(
+                rf'\[{re.escape(record["TraceID"])}\][^\n]*?service nexus: created service container "(mindtrial-service-[a-z0-9]+)"',
+                log,
+            )
+            attempts = []
+            for instance in instances:
+                if instance in matched or instance not in audits:
+                    raise ValueError(f"missing or reused audit {instance}")
+                audit = audits[instance]
+                if (
+                    not audit["trace_replay_verified"]
+                    or not audit["public_capture_complete"]
+                    or any(planned[name][k] != audit[k] for k in ("seed", "condition"))
+                ):
+                    raise ValueError(f"incomplete or mismatched audit for {name}")
+                matched.add(instance)
+                attempts.append({"instance": instance, **audit})
+            final = attempts[-1] if attempts else {}
+            accepted = (
+                record["Kind"] == "Passed"
+                and record.get("Details", {}).get("Validation", {}).get("Title")
+                == "Valid victory code"
+            )
+            if accepted and (
+                final.get("world_status") != "won"
+                or final.get("receipt_verification") != "original_secret_verified"
+            ):
+                raise ValueError(f"accepted receipt lacks matching verified win for {name}")
+            if not attempts and record["Kind"] not in ("Error", "Skipped"):
+                raise ValueError(f"missing service for played task {name}")
+            rows[name] = {
+                **planned[name],
+                "trace_id": record["TraceID"],
+                "harness": record["Kind"],
+                "provider_error": classify_provider_error(record),
+                "receipt_accepted": accepted,
+                "attempts": attempts,
+            }
+    if set(rows) != set(planned) or matched != set(audits):
+        raise ValueError("incomplete row or service inventory; inspect the retained files")
+    write(directory / "readout.json", rows)
+    return rows
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="action", required=True)
+    prep = sub.add_parser("prepare")
+    prep.add_argument("directory", type=Path)
+    prep.add_argument("model", choices=("astra", "flash"))
+    prep.add_argument("stage", choices=("controls", "trial"))
+    prep.add_argument("image")
+    read = sub.add_parser("summarize")
+    read.add_argument("directory", type=Path)
+    read.add_argument("--require-controls", action="store_true")
+    args = parser.parse_args()
+    if args.action == "prepare":
+        prepare(args.directory.resolve(), args.model, args.stage, args.image)
+    else:
+        rows = summarize(args.directory)
+        if args.require_controls and not all(r["receipt_accepted"] for r in rows.values()):
+            sys.exit("Control admission failed. Inspect this model's readout.json.")
+
+
+if __name__ == "__main__":
+    main()

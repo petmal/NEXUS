@@ -1,0 +1,117 @@
+{
+  "version": "artifact-transfer-matrix-v1",
+  "models": [
+    "astra",
+    "flash"
+  ],
+  "rows": [
+    {
+      "id": "AT-0adece",
+      "seed": 81,
+      "condition": "preview",
+      "stage": "controls"
+    },
+    {
+      "id": "AT-1928fe",
+      "seed": 84,
+      "condition": "sample-only",
+      "stage": "trial"
+    },
+    {
+      "id": "AT-22997f",
+      "seed": 84,
+      "condition": "preview",
+      "stage": "trial"
+    },
+    {
+      "id": "AT-4a758c",
+      "seed": 82,
+      "condition": "preview",
+      "stage": "trial"
+    },
+    {
+      "id": "AT-559448",
+      "seed": 83,
+      "condition": "disclosed",
+      "stage": "trial"
+    },
+    {
+      "id": "AT-57fe8c",
+      "seed": 80,
+      "condition": "preview",
+      "stage": "controls"
+    },
+    {
+      "id": "AT-670c0d",
+      "seed": 82,
+      "condition": "sample-only",
+      "stage": "trial"
+    },
+    {
+      "id": "AT-6874da",
+      "seed": 84,
+      "condition": "disclosed",
+      "stage": "trial"
+    },
+    {
+      "id": "AT-6ab7e6",
+      "seed": 83,
+      "condition": "sample-only",
+      "stage": "trial"
+    },
+    {
+      "id": "AT-75ddc9",
+      "seed": 85,
+      "condition": "preview",
+      "stage": "trial"
+    },
+    {
+      "id": "AT-8c7928",
+      "seed": 81,
+      "condition": "disclosed",
+      "stage": "controls"
+    },
+    {
+      "id": "AT-9c8e81",
+      "seed": 81,
+      "condition": "sample-only",
+      "stage": "trial"
+    },
+    {
+      "id": "AT-c795d4",
+      "seed": 85,
+      "condition": "sample-only",
+      "stage": "trial"
+    },
+    {
+      "id": "AT-cc06b7",
+      "seed": 83,
+      "condition": "preview",
+      "stage": "trial"
+    },
+    {
+      "id": "AT-cf6227",
+      "seed": 80,
+      "condition": "sample-only",
+      "stage": "trial"
+    },
+    {
+      "id": "AT-dad277",
+      "seed": 80,
+      "condition": "disclosed",
+      "stage": "controls"
+    },
+    {
+      "id": "AT-e31fc4",
+      "seed": 85,
+      "condition": "disclosed",
+      "stage": "trial"
+    },
+    {
+      "id": "AT-e934d1",
+      "seed": 82,
+      "condition": "disclosed",
+      "stage": "trial"
+    }
+  ]
+}

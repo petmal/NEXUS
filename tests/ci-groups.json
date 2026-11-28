@@ -28,6 +28,7 @@
     "tests/unit/test_theory_structure_poc.py"
   ],
   "scientific": [
+    "tests/unit/test_artifact_transfer.py",
     "tests/unit/test_causal_mechanisms.py",
     "tests/unit/test_compositional.py",
     "tests/unit/test_coupled_memory.py",
@@ -88,6 +89,7 @@
   ],
   "evaluation": [
     "tests/integration/test_operator_diagnostics.py",
+    "tests/unit/test_artifact_transfer_runner.py",
     "tests/unit/test_budget_diagnostic.py",
     "tests/unit/test_capability_smoke.py",
     "tests/unit/test_ci.py",
