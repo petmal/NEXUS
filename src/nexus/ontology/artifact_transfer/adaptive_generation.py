@@ -1,5 +1,6 @@
 """Matched routes and permanent specimen preparation in the press workshop."""
 
+from functools import cache
 from itertools import permutations, product
 import json
 import secrets
@@ -7,14 +8,32 @@ import secrets
 from nexus.generator.randomness import rng_for
 from nexus.models.episode import PrivateEpisode
 
-from .adaptive_laws import DIES, LAWS, MARKS, reading
+from .adaptive_laws import DIES, LAWS, MARKS, reading, seal_reading
 from .adaptive_schema import FAMILY, Investigation, Law, Layout, Specimen
 from .generation import DESCRIPTION, validate_compiled, workshop
 
 ROUTES = tuple(permutations(MARKS))
 
 
-def selection(seed):
+@cache
+def cam_layouts(route):
+    """Admit only fixtures where every mechanism needs its own dial at every pass count."""
+    selector, zero, one = route
+    choices = []
+    for offset, sign in product(range(5), (-1, 1)):
+        layout = Layout(
+            selector=selector, response_zero=zero, response_one=one, offset=offset, sign=sign
+        )
+        for marks in product(range(1, 5), repeat=3):
+            if all(
+                len({seal_reading(layout, law, marks, 0, n) for law in LAWS}) == 4
+                for n in (1, 2, 3)
+            ):
+                choices.append((layout, marks))
+    return tuple(choices)
+
+
+def selection(seed, *, cam=False):
     pair, member = divmod(seed, 2)
     rng = rng_for(pair, FAMILY, "layout")
     selector, zero, one = ROUTES[pair % len(ROUTES)]
@@ -35,6 +54,11 @@ def selection(seed):
     goal = rng.randrange(5)
     regime = member ^ rng.randrange(2)
     couplings = (rng.randrange(2), rng.randrange(2))
+    if cam:
+        # The same fixture and truth are selected for all pass counts and controls.
+        layout, marks = rng_for(pair, FAMILY, "seal-cam-v1").choice(
+            cam_layouts((selector, zero, one))
+        )
     return layout, marks, goal, Law(regime=regime, coupling=couplings[regime])
 
 
@@ -74,6 +98,19 @@ def records(spec, blanks):
             "Finishing without a carried, pressed seal spends a turn and does not test the dial."
         ),
     }
+    if spec.seal_passes is not None:
+        manual["seal_passes"] = spec.seal_passes
+        manual["law"] = manual["law"].replace("Output =", "Single-pass output =")
+        manual["seal_press"] = (
+            "A blank makes one pass at the configured dial. The seal makes seal_passes internal "
+            "passes in one operation. For each pass calculate the single-pass output at dial 0. "
+            "The first such output becomes the carry. Before each later pass rotate the mark "
+            "counts left: [ribs, bands, grooves] becomes [bands, grooves, ribs]. The layout "
+            "and press settings stay fixed. The cam exchanges carry positions 2 and 3 and "
+            "leaves 0, 1 and 4 alone. Add that cam output to the new single-pass output and "
+            "reduce modulo 5 for the next carry. Add the configured dial to the final carry "
+            "once and reduce modulo 5. Only the final reading appears."
+        )
     return {
         "facility.txt": DESCRIPTION + f" The required seal output is {spec.goal}. In workshop, "
         f"the press stands beside three marking dies and {len(blanks)} blank calibration pieces. "
@@ -83,12 +120,13 @@ def records(spec, blanks):
     }
 
 
-def compiled(seed, theory, preview, extra, episode_id):
+def compiled(seed, theory, preview, extra, episode_id, seal_passes=None):
     if theory == 1 and preview:
         raise ValueError("the direct preview control requires T3")
-    layout, marks, goal, law = selection(seed)
+    layout, marks, goal, law = selection(seed, cam=seal_passes is not None)
     spec = Investigation(
         theory=theory,
+        seal_passes=seal_passes,
         goal=goal,
         seal_marks=marks,
         layout=layout,
@@ -119,7 +157,12 @@ def generate_episode(
     if verifier_secret == "":
         raise ValueError("verifier secret must not be empty")
     public, meta, truth = compiled(
-        seed, theory_level, options.target_preview, options.extra_blank, secrets.token_hex(16)
+        seed,
+        theory_level,
+        options.target_preview,
+        options.extra_blank,
+        secrets.token_hex(16),
+        options.seal_passes,
     )
     return PrivateEpisode(
         public=public,
@@ -144,5 +187,6 @@ def validate_episode(episode):
             spec.target_preview,
             spec.extra_blank,
             episode.public.episode_id,
+            spec.seal_passes,
         ),
     )

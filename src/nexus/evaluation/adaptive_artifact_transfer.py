@@ -12,7 +12,7 @@ from nexus.provenance import source_digest
 CONDITIONS = ("disclosed", "preview", "sample-only", "extra-blank")
 
 
-def make_episode(seed, condition):
+def make_episode(seed, condition, seal_passes=None):
     if condition not in CONDITIONS:
         raise ValueError(f"unknown adaptive workshop condition {condition!r}")
     return generate_episode(
@@ -26,6 +26,7 @@ def make_episode(seed, condition):
         ontology_options={
             "target_preview": condition == "preview",
             "extra_blank": condition == "extra-blank",
+            "seal_passes": seal_passes,
         },
     )
 

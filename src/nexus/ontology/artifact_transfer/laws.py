@@ -27,8 +27,13 @@ class Belief:
         self.goal = goal
         self.laws = LAWS if disclosed is None else (disclosed,)
 
+    def seal_response(self, law, marks, dial):
+        return self.response(law, marks, dial)
+
     def decisions(self):
-        return tuple(((self.goal - self.response(law, self.marks, 0)) % 5,) for law in self.laws)
+        return tuple(
+            ((self.goal - self.seal_response(law, self.marks, 0)) % 5,) for law in self.laws
+        )
 
     def counts(self):
         return len(self.laws), len(set(self.decisions()))
@@ -45,10 +50,11 @@ class Belief:
 
     def observe(self, item):
         data = item.sample
+        response = self.seal_response if item.instrument == "seal" else self.response
         self.laws = tuple(
             law
             for law in self.laws
-            if self.response(law, data["marks"], data["dial"]) == data["reading"]
+            if response(law, data["marks"], data["dial"]) == data["reading"]
         )
         if not self.laws:
             raise ValueError("press reading contradicts the public laws")

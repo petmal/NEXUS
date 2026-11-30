@@ -20,12 +20,25 @@ def reading(layout, law, marks, dial=0):
     ) % 5
 
 
+def seal_reading(layout, law, marks, dial, passes):
+    # The cam acts on the carry between passes. The operator dial is added only at the exit.
+    carry = reading(layout, law, marks)
+    for _ in range(1, passes):
+        marks = marks[1:] + marks[:1]
+        carry = ((0, 1, 3, 2, 4)[carry] + reading(layout, law, marks)) % 5
+    return (dial + carry) % 5
+
+
 class PressBelief(Belief):
-    def __init__(self, layout, marks, goal, disclosed):
+    def __init__(self, layout, marks, goal, disclosed, passes=1):
+        self.passes = passes
         self.layout = layout
         self.marks = marks
         self.goal = goal
         self.laws = LAWS if disclosed is None else (disclosed,)
+
+    def seal_response(self, law, marks, dial):
+        return seal_reading(self.layout, law, marks, dial, self.passes)
 
     def response(self, law, marks, dial):
         return reading(self.layout, law, marks, dial)
@@ -42,7 +55,12 @@ class ExperimentSearch:
             for law in LAWS
         }
         self.answers = {
-            law: (spec.goal - reading(spec.layout, law, spec.seal_marks)) % 5 for law in LAWS
+            law: (
+                spec.goal
+                - seal_reading(spec.layout, law, spec.seal_marks, 0, spec.seal_passes or 1)
+            )
+            % 5
+            for law in LAWS
         }
         # Each layout owns its memo table.
         self.best = cache(self._best)

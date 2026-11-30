@@ -48,6 +48,13 @@ def decisions(spec, trace):
                 "correct": item.sample["reading"] == data.goal,
                 "evidence": assess_evidence(prior, (dial,)).model_dump(mode="json"),
             }
+            if data.seal_passes is not None:
+                commit["possible_dials"] = sorted({d for (d,) in prior.decisions()})
+                commit["fresh_blanks"] = blanks
+                commit["unread_marked_blanks"] = dict(prepared)
+                commit["distinguishing_dies"] = [
+                    die for die in DIES if len(search.groups(prior.laws, [die])) > 1
+                ]
             break
         prior.observe(item)
         prepared.pop(a.artifact, None)
@@ -58,7 +65,7 @@ def public_policy(player):
     data = json.loads(player.evidence("press.json"))
     layout = Layout.model_validate(data["layout"])
     law = Law.model_validate(data["disclosed"]) if data["disclosed"] else None
-    prior = PressBelief(layout, data["seal_marks"], data["goal"], law)
+    prior = PressBelief(layout, data["seal_marks"], data["goal"], law, data.get("seal_passes", 1))
     contract = player.manifest().action_contract
     preview = contract.get("apparatus", contract.get("ontology"))["target_preview"]
 

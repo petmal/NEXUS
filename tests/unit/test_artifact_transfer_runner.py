@@ -146,3 +146,74 @@ def test_default_development_and_confirmation_schedule():
         ("astra", "adaptive", "development", 16),
     ]
     assert sum(row[3] for row in RUN["schedule"](recipe, "confirmation", models)) == 192
+
+
+def test_depth_recipe_qualifies_and_prepares_only_matched_luna_tasks(tmp_path):
+    from nexus.evaluation.artifact_transfer import preflight
+
+    recipe = Path("docs/luna-seal-depth-matrix.json")
+    matrix = RUN["panel"](recipe)
+    report = preflight(matrix)
+    assert list(RUN["schedule"](recipe, "depth", ["luna"])) == [("luna", "depth", "depth", 64)]
+    assert report["shortcut_wins_in_eight_deep_worlds"] == {
+        "first_pass_only": 0,
+        "last_pass_only": 1,
+        "omit_cam": 1,
+    }
+    RUN["prepare"](tmp_path / "run", "luna", "depth", "test-image", recipe)
+    tasks = json.loads((tmp_path / "run/tasks.yaml").read_bytes())["task-config"]["tasks"]
+    assert len(tasks) == len(report["rows"]) == 64
+    for task in tasks:
+        row = report["rows"][task["name"]]
+        inputs = task["tool-selector"]["service-inputs"]["nexus"]
+        opts = json.loads(inputs["ontology-options"])
+        assert (inputs["science-family"], int(inputs["seed"]), opts["seal_passes"]) == (
+            "artifact-transfer-v2",
+            row["seed"],
+            row["seal_passes"],
+        )
+        assert inputs["theory-level"] == (1 if row["condition"] == "disclosed" else 3)
+        assert not opts["target_preview"] and not opts["extra_blank"]
+        assert all(row["checks"].values())
+    matrix["rows"][0]["seal_passes"] = 2
+    with pytest.raises(ValueError, match="depth cells"):
+        preflight(matrix)
+
+
+def test_depth_readout_splits_ambiguous_wins_and_settled_errors():
+    def outcome(options, correct, accepted, error=False):
+        return {
+            "seal_passes": 3,
+            "condition": "sample-only",
+            "receipt_accepted": accepted,
+            "harness": "Error" if error else "Passed" if accepted else "Failed",
+            "attempts": []
+            if error
+            else [
+                {
+                    "first_commit": {
+                        "possible_dials": options,
+                        "correct": correct,
+                        "evidence": {
+                            "classification": "guaranteed"
+                            if len(options) == 1 and correct
+                            else "compatible"
+                        },
+                    }
+                }
+            ],
+        }
+
+    rows = [
+        outcome([1, 2], True, True),
+        outcome([3], False, False),
+        outcome([], False, False, True),
+    ]
+    counts = RUN["depth_summary"](rows)["3-pass/sample-only"]
+    assert counts["scheduled"] == 3 and counts["accepted"] == counts["ambiguous_wins"] == 1
+    assert (
+        counts["wrong_after_decisive_evidence"]
+        == counts["no_first_press"]
+        == counts["harness_errors"]
+        == 1
+    )

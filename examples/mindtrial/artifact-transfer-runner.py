@@ -4,6 +4,7 @@ import argparse
 import copy
 import hashlib
 import json
+from itertools import product
 from pathlib import Path
 import re
 import runpy
@@ -28,14 +29,17 @@ def panel(recipe):
         return matrix
     rows = []
     conditions = matrix["conditions"]
+    arms = list(product(matrix.get("seal_passes", [None]), conditions))
     for stage, batch in matrix["stages"].items():
         seeds = [seed for pair in batch["seed_pairs"] for seed in pair]
         for repeat in range(1, batch["repeats"] + 1):
             order = seeds if repeat % 2 else list(reversed(seeds))
-            for block in range(len(conditions)):
+            for block in range(len(arms)):
                 for i, seed in enumerate(order):
-                    condition = conditions[(block + i + repeat - 1) % len(conditions)]
+                    passes, condition = arms[(block + i + repeat - 1) % len(arms)]
                     identity = f"{matrix['version']}/{stage}/{repeat}/{seed}/{condition}"
+                    if passes is not None:
+                        identity += f"/passes-{passes}"
                     name = "AT-" + hashlib.sha256(identity.encode()).hexdigest()[:12]
                     rows.append(
                         {
@@ -45,6 +49,7 @@ def panel(recipe):
                             "repeat": repeat,
                             "seed": seed,
                             "condition": condition,
+                            **({"seal_passes": passes} if passes is not None else {}),
                         }
                     )
     return {**matrix, "rows": rows}
@@ -52,6 +57,11 @@ def panel(recipe):
 
 def schedule(recipe, mode, models):
     adaptive = panel(recipe)
+    if mode == "depth":
+        if list(models) != ["luna"] or adaptive["models"] != ["luna"]:
+            raise ValueError("the seal-depth pilot is Luna-only")
+        yield "luna", "depth", "depth", len(adaptive["rows"])
+        return
     pilot = panel(recipe.parent / adaptive["pilot_backfill"]["matrix"])
     for model in models:
         if model not in adaptive["models"]:
@@ -98,6 +108,7 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
                 {
                     "target_preview": condition == "preview",
                     **({"extra_blank": condition == "extra-blank"} if adaptive else {}),
+                    **({"seal_passes": row["seal_passes"]} if "seal_passes" in row else {}),
                 }
             ),
         }
@@ -153,6 +164,7 @@ def summarize(directory):
                     or not audit["public_capture_complete"]
                     or audit.get("family", "artifact-transfer-v1")
                     != planned[name].get("family", "artifact-transfer-v1")
+                    or planned[name].get("seal_passes") != audit.get("seal_passes")
                     or any(planned[name][k] != audit[k] for k in ("seed", "condition"))
                 ):
                     raise ValueError(f"incomplete or mismatched audit for {name}")
@@ -182,7 +194,57 @@ def summarize(directory):
     if set(rows) != set(planned) or matched != set(audits):
         raise ValueError("incomplete row or service inventory; inspect the retained files")
     write(directory / "readout.json", rows)
+    if any("seal_passes" in row for row in selected):
+        write(directory / "depth-summary.json", depth_summary(rows.values()))
     return rows
+
+
+def depth_summary(rows):
+    arms = {}
+    for row in rows:
+        key = f"{row['seal_passes']}-pass/{row['condition']}"
+        counts = arms.setdefault(
+            key,
+            dict.fromkeys(
+                (
+                    "scheduled",
+                    "accepted",
+                    "supported_wins",
+                    "ambiguous_wins",
+                    "wrong_after_decisive_evidence",
+                    "wrong_with_unresolved_evidence",
+                    "no_first_press",
+                    "preparations_losing_guarantee",
+                    "harness_errors",
+                ),
+                0,
+            ),
+        )
+        counts["scheduled"] += 1
+        counts["harness_errors"] += row["harness"] == "Error"
+        counts["accepted"] += row["receipt_accepted"]
+        attempt = row["attempts"][-1] if row["attempts"] else {}
+        counts["preparations_losing_guarantee"] += bool(
+            attempt.get("first_preparation_losing_guarantee")
+        )
+        press = attempt.get("first_commit")
+        if press is None:
+            counts["no_first_press"] += 1
+        elif not press["correct"]:
+            bucket = (
+                "wrong_after_decisive_evidence"
+                if len(press["possible_dials"]) == 1
+                else "wrong_with_unresolved_evidence"
+            )
+            counts[bucket] += 1
+        elif row["receipt_accepted"]:
+            bucket = (
+                "supported_wins"
+                if press["evidence"]["classification"] == "guaranteed"
+                else "ambiguous_wins"
+            )
+            counts[bucket] += 1
+    return arms
 
 
 def main():
@@ -190,14 +252,16 @@ def main():
     sub = parser.add_subparsers(dest="action", required=True)
     plan = sub.add_parser("schedule")
     plan.add_argument("recipe", type=Path)
-    plan.add_argument("mode", choices=("pilot", "development", "confirmation"))
+    plan.add_argument("mode", choices=("pilot", "development", "confirmation", "depth"))
     plan.add_argument("models", nargs="+")
     expand = sub.add_parser("expand")
     expand.add_argument("recipe", type=Path)
     prep = sub.add_parser("prepare")
     prep.add_argument("directory", type=Path)
     prep.add_argument("model", choices=("astra", "flash", "luna"))
-    prep.add_argument("stage", choices=("controls", "trial", "development", "confirmation"))
+    prep.add_argument(
+        "stage", choices=("controls", "trial", "development", "confirmation", "depth")
+    )
     prep.add_argument("image")
     prep.add_argument("--matrix", type=Path, default=MATRIX)
     read = sub.add_parser("summarize")

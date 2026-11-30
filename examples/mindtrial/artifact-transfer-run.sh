@@ -6,14 +6,15 @@ here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 repo=$(git -C "$here" rev-parse --show-toplevel)
 mode=${1:---preflight-only}
 case "$mode" in
+  --depth|--depth-preflight) default=luna ;;
   --pilot) default=both ;;
   --preflight-only|--development|--confirmation) default=all ;;
-  *) echo "Usage: $0 [--preflight-only|--pilot|--development|--confirmation] [all|astra|flash|luna|both]" >&2; exit 2 ;;
+  *) echo "Usage: $0 [--preflight-only|--pilot|--development|--confirmation|--depth-preflight|--depth] [all|astra|flash|luna|both]" >&2; exit 2 ;;
 esac
 case ${2:-$default} in
   both) models=(astra flash) ;;
   all) models=(luna flash astra) ;;
-  astra|flash|luna) models=("$2") ;;
+  astra|flash|luna) models=("${2:-$default}") ;;
   *) echo "Choose astra, flash, luna, both (Astra and Flash), or all." >&2; exit 2 ;;
 esac
 base=${OUTPUT_ROOT:-"$HOME/Downloads"}
@@ -24,36 +25,46 @@ rev=$(git -C "$repo" rev-parse HEAD)
 echo "$rev" > "$out/revision.txt"
 runner="$here/artifact-transfer-runner.py"
 pilot="$out/pilot-matrix.json"
-cp -- "$repo/docs/artifact-transfer-matrix.json" "$pilot"
 adaptive="$out/adaptive-matrix.json"
-recipe="$repo/docs/adaptive-artifact-transfer-matrix.json"
-python3 "$runner" expand "$recipe" > "$adaptive"
+depth="$out/depth-matrix.json"
 stage_mode=${mode#--}
-if [[ $mode == --preflight-only ]]; then stage_mode=development; fi
-python3 "$runner" schedule "$recipe" "$stage_mode" "${models[@]}" > "$out/schedule.tsv"
-if [[ $mode == --pilot || $mode == --preflight-only ]]; then
-  cp -- "$pilot" "$out/matrix.json"
+if [[ $mode == --depth || $mode == --depth-preflight ]]; then
+  [[ ${models[*]} == luna ]] || { echo "The depth pilot is Luna-only." >&2; exit 2; }
+  recipe="$repo/docs/luna-seal-depth-matrix.json"
+  python3 "$runner" expand "$recipe" > "$depth"
+  stage_mode=depth
+  matrix="$depth"
+  checks=("$depth:depth")
 else
-  cp -- "$adaptive" "$out/matrix.json"
+  cp -- "$repo/docs/artifact-transfer-matrix.json" "$pilot"
+  recipe="$repo/docs/adaptive-artifact-transfer-matrix.json"
+  python3 "$runner" expand "$recipe" > "$adaptive"
+  checks=("$pilot:pilot" "$adaptive:adaptive")
+  matrix="$adaptive"
+  if [[ $mode == --pilot || $mode == --preflight-only ]]; then matrix="$pilot"; fi
+  if [[ $mode == --preflight-only ]]; then stage_mode=development; fi
 fi
-if [[ $mode == --preflight-only ]]; then
+cp -- "$matrix" "$out/matrix.json"
+python3 "$runner" schedule "$recipe" "$stage_mode" "${models[@]}" > "$out/schedule.tsv"
+if [[ $mode == --preflight-only || $mode == --depth-preflight ]]; then
   cd -- "$repo"
-  for item in "$pilot:preflight" "$adaptive:adaptive-preflight"; do
+  for item in "${checks[@]}"; do
     uv run --frozen --all-extras --python 3.14.7 python -m nexus.evaluation.artifact_transfer preflight \
-      < "${item%:*}" > "$out/${item##*:}.json"
+      < "${item%:*}" > "$out/${item##*:}-preflight.json"
   done
-  echo "Both workshop preflights passed."
+  if [[ $mode == --preflight-only ]]; then cp -- "$out/pilot-preflight.json" "$out/preflight.json"; fi
+  echo "Workshop preflight passed."
   exit 0
 fi
 
 mt_dir=$(cd -- "${MINDTRIAL_DIR:-"$HOME/MindTrial"}" && pwd -P)
 mt="$mt_dir/mindtrial"
 "$mt" version | tee "$out/mindtrial-version.txt"
-git -C "$repo" diff --quiet HEAD -- src examples/mindtrial docs/artifact-transfer-matrix.json docs/adaptive-artifact-transfer-matrix.json Dockerfile || {
+git -C "$repo" diff --quiet HEAD -- src examples/mindtrial docs/artifact-transfer-matrix.json docs/adaptive-artifact-transfer-matrix.json docs/luna-seal-depth-matrix.json Dockerfile || {
   echo "Commit trial source/config changes so the host and image agree." >&2; exit 1; }
 git -C "$repo" archive "$rev" | docker build --build-arg "VCS_REF=$rev" --iidfile "$out/image-id" -
 image=$(<"$out/image-id")
-for item in "$pilot:pilot" "$adaptive:adaptive"; do
+for item in "${checks[@]}"; do
   docker run --rm -i --network none --entrypoint python "$image" -m nexus.evaluation.artifact_transfer preflight \
     < "${item%:*}" > "$out/${item##*:}-preflight.json"
 done
@@ -82,6 +93,7 @@ while IFS=$'\t' read -r model panel stage count; do
   matrix="$adaptive"
   prefix="$out/$model"
   seed="nexus-artifact-transfer-v2-$stage"
+  if [[ $panel == depth ]]; then matrix="$depth"; fi
   if [[ $panel == pilot ]]; then
     matrix="$pilot"
     seed=nexus-artifact-transfer-v1

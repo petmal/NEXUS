@@ -1,0 +1,10 @@
+{
+  "version": "luna-seal-depth-v1",
+  "family": "artifact-transfer-v2",
+  "models": ["luna"],
+  "conditions": ["sample-only", "disclosed"],
+  "seal_passes": [1, 3],
+  "stages": {
+    "depth": {"seed_pairs": [[472, 473], [648, 649], [680, 681], [702, 703]], "repeats": 2}
+  }
+}

@@ -2,7 +2,7 @@
 
 from . import runtime as workshop
 from .adaptive_generation import validate_episode as validate_episode
-from .adaptive_laws import DIES, PressBelief, reading
+from .adaptive_laws import DIES, PressBelief, seal_reading
 from .adaptive_schema import FAMILY, Specimen
 
 # The exit, inventory, dial, and single-shot press protocol are shared with the introductory room.
@@ -33,18 +33,22 @@ def transform(artifact, machine, episode, instrument_settings=None):
             raise ValueError("the press requires a marked piece that has never been pressed")
         (dial,) = instrument_settings
         law = episode.investigation_truth.data()
-        layout = episode.public.investigation.data().layout
+        spec = episode.public.investigation.data()
+        passes = (spec.seal_passes or 1) if artifact.id == "seal" else 1
         new = Specimen(
-            marks=piece.marks, dial=dial, reading=reading(layout, law, piece.marks, dial)
+            marks=piece.marks,
+            dial=dial,
+            reading=seal_reading(spec.layout, law, piece.marks, dial, passes),
         )
     return artifact.model_copy(update={"payload": new.model_dump(mode="json")})
 
 
 def expected(episode):
     spec = episode.public.investigation.data()
-    return (
-        (spec.goal - reading(spec.layout, episode.investigation_truth.data(), spec.seal_marks)) % 5,
+    zero = seal_reading(
+        spec.layout, episode.investigation_truth.data(), spec.seal_marks, 0, spec.seal_passes or 1
     )
+    return ((spec.goal - zero) % 5,)
 
 
 def physical_plan(episode):
@@ -53,7 +57,9 @@ def physical_plan(episode):
 
 def belief(spec):
     data = spec.data()
-    return PressBelief(data.layout, data.seal_marks, data.goal, data.disclosed)
+    return PressBelief(
+        data.layout, data.seal_marks, data.goal, data.disclosed, data.seal_passes or 1
+    )
 
 
 def measurement(record):

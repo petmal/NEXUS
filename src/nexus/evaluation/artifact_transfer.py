@@ -49,6 +49,10 @@ def public_inputs(episode):
 
 def preflight(matrix):
     if matrix.get("family") == adaptive.FAMILY:
+        if "seal_passes" in matrix:
+            from nexus.evaluation.seal_depth import preflight as depth_preflight
+
+            return depth_preflight(matrix, public_inputs)
         return adaptive.preflight(matrix, public_inputs)
     rows = matrix["rows"]
     if len({r["id"] for r in rows}) != len(rows):
@@ -130,6 +134,11 @@ def read_attempt(directory):
         "seed": episode.construction_seed,
         "condition": condition,
         **analysis,
+        **(
+            {"seal_passes": data.seal_passes}
+            if family == adaptive.FAMILY and data.seal_passes is not None
+            else {}
+        ),
     }
 
 

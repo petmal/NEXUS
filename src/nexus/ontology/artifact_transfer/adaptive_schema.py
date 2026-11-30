@@ -1,8 +1,8 @@
 """Player-visible die layout and private press settings in the adaptive workshop."""
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import StrictBool
+from pydantic import Field, StrictBool, StrictInt
 
 from .schema import Cell, Payload
 
@@ -33,6 +33,10 @@ class Specimen(Payload):
 class GenerationOptions(Payload):
     target_preview: StrictBool = False
     extra_blank: StrictBool = False
+    # Absence preserves the original compiled payload and player manual.
+    seal_passes: Annotated[StrictInt, Field(ge=1, le=3)] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class Investigation(GenerationOptions):

@@ -112,3 +112,53 @@ Append `luna`, `flash` or `astra` to restrict a run to that model. `--developmen
 The adaptive readout adds `first_preparation_losing_guarantee`. Its turn identifies the first irreversible die choice after which some compatible mechanism can defeat every remaining experimental policy. It counts already marked, unread pieces as still available for measurement. It ignores ordinary action overhead, which can be assessed separately from the trace. A null value means no such preparation was observed. `first_commit` records the seal dial, its actual correctness and its evidence *before* the press. A wrong or unsupported seal choice can occur even when every earlier preparation preserved a guaranteed route. A missing press, provider interruption, wrong press and correct press without sufficient evidence are different outcomes.
 
 Use the development results to decide whether to run confirmation. Look for wrong first presses repeated on at least two independent held-out pairs while the same model passes the matched execution controls. Report lucky unsupported presses separately. Compare the third-blank control to test whether choosing experiments explains the failure. If a run exhausts the action allowance, investigate the ordinary action cost before attributing it to theory discovery.
+
+## Findings through Luna confirmation
+
+The original one-pass pilot produced 54 supported wins in 54 sessions across Astra medium, Flash high and Luna medium. In adaptive development, Astra and Flash each won all four two-blank challenges with sufficient evidence and preserved a guaranteed route at every preparation. Luna won three of four and preserved a guaranteed route in one. Flash had one provider error in a separate preview control.
+
+The following are the held-out adaptive results for GPT-6 Luna medium on MindTrial v0.27.0. Each condition used four fresh layouts, two worlds per layout and two executions per world. A supported win required an accepted receipt and sufficient evidence **before** the irreversible seal press.
+
+| Adaptive condition | Accepted wins | Supported wins | Ambiguous presses, wins / losses | Wrong after decisive evidence | Sessions losing a guaranteed route at preparation |
+|---|---:|---:|---:|---:|---:|
+| Disclosed | 16/16 | 16 | 0 / 0 | 0 | 0 |
+| Preview | 16/16 | 16 | 0 / 0 | 0 | 0 |
+| Two blanks | 13/16 | 11 | 2 / 2 | 1 | 8 |
+| Three blanks | 14/16 | 13 | 1 / 1 | 1 | 1 |
+
+Across the six ambiguous presses, Luna had identified the regime but left coupling unresolved. It selected the dial for coupling off five times. Seven of the eight worlds actually had coupling on. In one failure it still had two fresh blanks and a single bands test would have settled the dial. Twice it pressed a wrong dial after its readings uniquely determined the answer. All five failures finished with 13–17 world actions left. Four were on the same layout and each failed cell passed its other execution. These runs establish recurring failure modes across two layouts. They leave considerable uncertainty about per-layout failure rates. The third blank protected experiment selection more consistently than it improved physical wins.
+
+## Luna seal-depth pilot
+
+Does Luna still set the dial correctly after it has gathered enough evidence if the seal requires several internal calculations? This opt-in variant of the adaptive workshop keeps the same two hidden settings, three marking dies, two blanks, one seal and 24 actions. The seal makes one or three passes in a single operation. Calibration blanks make one pass. Both depth arms receive the same manual apart from the printed pass count.
+
+At each pass, compute the ordinary press output at dial zero. The first output becomes the carry. Before the next pass, rotate the three mark counts one place left and pass the carry through a cam that exchanges positions 2 and 3. Add the new zero-dial output and reduce modulo five. The configured dial is added once, at the exit. For example, pass outputs of 2, 4 and 0 give carries of 2, 2 and 3. A goal of 4 then requires dial 1 on the three-pass seal. The intermediate values are internal to the press.
+
+The [matrix](luna-seal-depth-matrix.json) schedules **64 independent Luna medium sessions**. All four conditions use the same eight worlds and two repeats, with no target preview. Each task has the usual 48 tool calls and 64 harness turns.
+
+| Seal passes | Exact settings supplied | Hidden settings, two blanks |
+|---:|---:|---:|
+| 1 | 16 sessions | 16 sessions |
+| 3 | 16 sessions | 16 sessions |
+
+Explicitly setting `seal_passes` opts into the cam-qualified generator. It chooses from 36 role, offset, sign and mark configurations that assign four distinct winning dials to the four mechanisms at each of one, two and three passes. Omitting the option selects the historical adaptive generator and manual. The depth panel uses four distinct role layouts, two worlds per hidden setting, equal counts of positive and negative signs, and each winning dial once or twice per depth. The best fixed pair of calibration tests succeeds in three of four possible mechanisms per layout. A policy using the first reading to choose the second test succeeds in all four. Across the eight deep worlds, using the one-pass answer wins zero, using the last pass alone wins one and omitting the cam wins one. These are mechanical checks on the frozen panel. They do not predict Luna's score.
+
+From the feature checkout, run the credential-free preflight and then the live matrix:
+
+```bash
+./examples/mindtrial/artifact-transfer-run.sh --depth-preflight
+MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --depth
+```
+
+The live command uses the existing Luna reasoning-summary preset, Docker-compatible runtime and configured OpenAI credential. It builds the committed checkout and repeats admission inside the image. The printed output directory contains the expanded matrix, schedule, revision, image ID and preflight. Under `luna/depth/`, `depth-summary.json` counts outcomes by condition and pass count. `readout.json` retains each receipt, provider error and verified attempt. The first press records the possible dials, fresh blanks, unread marked pieces, and dies that could distinguish remaining mechanisms if used on fresh material. Read the per-attempt record for repeated or interrupted sessions.
+
+Compare the two depths within each disclosure condition, pairing on seed and repeat. A rise in wrong presses after a unique dial was known, including in the disclosed arm, supports a calculation difficulty. A hidden-only rise in unresolved presses points to how the model collects or uses evidence. Report physical wins, supported wins and provider errors separately. Stronger models, extra-blank runs and live preview controls are outside this first matrix.
+
+For a human sample of the three-pass hidden-law workshop:
+
+```bash
+uv run nexus generate /tmp/nexus-cam --axis-version 2 --science-family artifact-transfer-v2 \
+  --seed 472 --theory-level 3 --discovery-level 2 --planning-level 0 --resource-pressure 1 \
+  --ontology-options '{"seal_passes":3}'
+uv run nexus play /tmp/nexus-cam/private.json
+```

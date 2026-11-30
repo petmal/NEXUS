@@ -170,3 +170,68 @@ def test_missed_repetition_and_reused_layout_are_rejected():
     stages["confirmation"]["repeats"] = 2
     with pytest.raises(ValueError, match="scheduled"):
         preflight({"rows": rows, "stages": stages}, public_inputs)
+
+
+@pytest.mark.parametrize("passes", [1, 2, 3])
+def test_cam_preview_press_and_receipt_against_independent_oracle(tmp_path, passes):
+    # Calculate from delivered mark positions with modular cubing (equivalent to swapping 2 and 3).
+    # Probe at all five dials before a single irreversible press, covering all hidden settings.
+    for seed in (472, 473, 648, 649, 680, 681, 702, 703):
+        ep = make_episode(seed, "preview", passes)
+        session = Session(ep)
+        audit = AuditRecorder(session, tmp_path / str(seed))
+        manual = json.loads(session.evidence("press.json"))
+        assert manual["seal_passes"] == passes and "single-pass output" in manual["seal_press"]
+        law = ep.investigation_truth.data()
+        layout = manual["layout"]
+        roles = manual["mark_order"]
+        m = manual["seal_marks"]
+        selector = roles.index(layout["selector"])
+        response = roles.index(layout[("response_zero", "response_one")[law.regime]])
+        base = [
+            (
+                layout["offset"]
+                + layout["sign"]
+                * (law.regime * m[(selector + i) % 3] + law.coupling * m[(response + i) % 3])
+            )
+            % 5
+            for i in range(3)
+        ]
+        x, y, z = base
+        carry = [x, (x**3 + y) % 5, (((x**3 + y) % 5) ** 3 + z) % 5][passes - 1]
+        assert act(session, TakeAction(artifact="seal")).ok
+        for dial in range(5):
+            assert act(session, ConfigureAction(machine="press", settings=(dial,))).ok
+            result = act(session, ProbeAction(machine="press", artifact="seal"))
+            assert result.events[0]["details"]["result"]["payload"]["reading"] == (carry + dial) % 5
+        winning = (manual["goal"] - carry) % 5
+        assert act(session, ConfigureAction(machine="press", settings=(winning,))).ok
+        press = act(session, OperateAction(machine="press", artifact="seal"))
+        assert press.events[0]["details"]["result"]["payload"]["reading"] == manual["goal"]
+        assert act(session, FinishAction()).victory_code
+        audit.close()
+        decision = read_attempt(tmp_path / str(seed))
+        assert decision["seal_passes"] == passes
+        assert decision["first_commit"]["possible_dials"] == [winning]
+        assert decision["first_commit"]["fresh_blanks"] == 2
+        assert decision["first_commit"]["evidence"]["classification"] == "guaranteed"
+
+
+def test_cam_readout_preserves_ambiguous_dials_and_usable_blanks():
+    session = Session(make_episode(472, "sample-only", 3))
+    spec = session.episode.public.investigation
+    data = spec.data()
+    for action in (
+        TakeAction(artifact="blank-1"),
+        OperateAction(machine=f"{data.layout.selector}-die", artifact="blank-1"),
+        OperateAction(machine="press", artifact="blank-1"),
+        TakeAction(artifact="seal"),
+        OperateAction(machine="press", artifact="seal"),
+    ):
+        assert act(session, action).ok
+    press = decisions(spec, session.trace)["first_commit"]
+    assert len(press["possible_dials"]) == 2 and press["fresh_blanks"] == 1
+    assert len(press["distinguishing_dies"]) == 1 and not press["unread_marked_blanks"]
+    legacy = make_episode(472, "sample-only")
+    assert "seal_passes" not in legacy.public.investigation.payload
+    assert "seal_press" not in json.loads(Session(legacy).evidence("press.json"))
