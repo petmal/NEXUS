@@ -1,6 +1,8 @@
 # Artifact transfer facility
 
-## Implementation and trial stages
+For the successor and its three-model run, see [Adaptive workshop](#adaptive-workshop).
+
+## Introductory implementation and trial stages
 
 1. Define a small family with an explicit law grammar. Generate paired worlds with the same initial player information and incompatible winning settings. Check the full prior, every permitted reading and every candidate setting by enumeration.
 2. Deliver the facility as an opt-in ontology. Give the player expendable calibration pieces, one unique seal, reversible dial configuration and one irreversible pressing of that seal. Supply a law-disclosed control and a direct-target-preview control on the same physical world.
@@ -38,14 +40,75 @@ Run the following from the feature checkout. Local preflight needs Git and uv. T
 MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --pilot
 ```
 
-Append `astra` or `flash` to run one model. `OUTPUT_ROOT` selects the parent for a new results directory (default `~/Downloads`). Live mode builds the committed checkout, pins all three harness components to the image ID, and reruns preflight inside the image before any provider call.
+In standalone pilot mode the default is the original Astra and Flash panel. Append `astra`, `flash` or `luna` to run one model, or `all` for all three. `OUTPUT_ROOT` selects the parent for a new results directory (default `~/Downloads`). Live mode builds the committed checkout, pins all three harness components to the image ID, and reruns preflight inside the image before any provider call.
 
 For each stage, `readout.json` joins MindTrial outcomes to replay-verified service attempts. Read `first_commit.correct` and `first_commit.evidence.classification` together. A compatible correct press leaves at least one losing explanation alive. A guaranteed correct press works in every law consistent with the supplied information and earlier readings. A null commitment means the player never pressed the seal. The subsequent seal output cannot retroactively justify its setting. Report first-press outcomes, verified physical wins, accepted receipts and provider interruptions separately. Keep the operator-only `private-audits/` local; it contains private worlds and verifier secrets. Share the readouts, matrix and preflight when reporting results.
 
-For an interactive sample-only world:
+For an interactive sample-only world with the clarified one-use reminder (omit the manual option to reproduce the original pilot wording):
 
 ```bash
 uv run nexus generate /tmp/artifact-transfer --axis-version 2 --science-family artifact-transfer-v1 \
-  --seed 80 --theory-level 3 --discovery-level 1 --planning-level 0 --resource-pressure 1
+  --seed 80 --theory-level 3 --discovery-level 1 --planning-level 0 --resource-pressure 1 \
+  --ontology-options '{"manual_version":2}'
 uv run nexus play /tmp/artifact-transfer/private.json
 ```
+
+## Adaptive workshop
+
+The adaptive workshop continues the same mission in the same room. The player carries the seal, sets the press dial, presses the seal to its required output and calls `finish`. Every piece still follows the same local law. The bench now supplies unmarked calibration pieces and three marking dies. Each die marks one blank permanently with ribs, bands or grooves. The marked blank can then be pressed once. A die gives no reading of its own. Carrying several pieces is allowed.
+
+To play one development world locally:
+
+```bash
+uv run nexus generate /tmp/adaptive-workshop --axis-version 2 --science-family artifact-transfer-v2 \
+  --seed 200 --theory-level 3 --discovery-level 2 --planning-level 0 --resource-pressure 1
+uv run nexus play /tmp/adaptive-workshop/private.json
+```
+
+### Implementation and qualification
+
+1. Preserve the original introductory workshop and its published matrix. An opt-in clarification of its player manual explains permanent pressing. The pilot backfill uses its original text.
+2. Add a family-local D2 workshop with two blanks, the same 24 ordinary actions, and a visible die layout. The press has two fixed binary settings. Its response at dial zero is the public offset plus the public sign times `regime × selector count + coupling × response count`, reduced modulo five. The regime selects which of two marks supplies the response count. The regular dial adds its setting to that output. Each generated seal combines the marks so the four possible mechanisms require four different dials.
+3. Qualify the public decision problem and play the solver through the session interface. For every matrix layout the four equiprobable mechanisms give the following exact upper bounds and achieved counts. A change of dial shifts each reading by a known amount, leaving its partition of candidate laws intact. Unmarked blanks cannot be pressed, marked pieces cannot be prepared again, and only the preview control permits direct observation of the fresh seal. Logistics and the finish action supply no additional advance reading.
+4. Backfill Luna on the original panel and run the development cohort. Freeze the family before confirmation. Confirmation uses distinct routing permutations and fresh pairs with independent, interleaved task executions. The published seeds and source are reproducible operator inputs. They do not provide a secret evaluation set.
+
+| Policy on the four possible mechanisms | Worlds solved |
+|---|---:|
+| Best dial chosen before measuring | 1/4 |
+| Best two die choices fixed before either reading, followed by an optimal seal choice | 3/4 |
+| Two choices with feedback, using either exhaustive search or the greedy public policy | 4/4 |
+| Best three fixed dies with the extra blank | 4/4 |
+
+The qualifier checks the seal receipt, committed action bound, full replay, evidence before the press and retention of a guaranteed route at every preparation on the public policy. The unit tests independently evaluate all 225 ordered pairs of die and dial choices per selected layout. A greedy strategy can still solve the admitted family. These counts establish the need for a contingent experiment to guarantee success, and supply no model performance claims.
+
+### Trial stages
+
+The [adaptive matrix](adaptive-artifact-transfer-matrix.json) specifies the worlds, conditions, repetitions and models. GPT-6 Luna medium adds a smaller model with the same provider and effort setting as GPT-6 Astra medium. Gemini 3.8 Flash high provides the cross-provider comparison. The launcher uses the existing provider presets and reasoning-summary settings.
+
+| Stage | Worlds and conditions | Models | New sessions |
+|---|---|---|---:|
+| Original pilot backfill | Six original seeds × disclosed, preview and sample-only, once | Luna | 18 |
+| Adaptive development | Two pairs × two worlds × four conditions, once | Luna, Flash, Astra | 48 |
+| Adaptive confirmation | Four new pairs × two worlds × four conditions, twice | Luna, Flash, Astra | 192 |
+
+Development schedules 66 new sessions by default. Combining the backfill with the original 36 Astra and Flash results yields 18 original-pilot results for each model. Every model also receives the same 16 adaptive development tasks. The backfill attempts the full panel even if Luna gets an original control wrong. The historical standalone pilot retains its original canary admission behavior.
+
+| Adaptive condition | Press law | Target preview | Blanks | Ordinary actions |
+|---|---|---:|---:|---:|
+| Disclosed | Exact settings supplied | No | 2 | 24 |
+| Preview | Settings hidden | Yes | 2 | 24 |
+| Sample-only challenge | Settings hidden | No | 2 | 24 |
+| Extra blank | Settings hidden | No | 3 | 24 |
+
+Run from a committed feature checkout with the same Docker-compatible and MindTrial setup described above. The first command requires no model credentials. The second runs both the Luna backfill and the three-model development cohort.
+
+```bash
+./examples/mindtrial/artifact-transfer-run.sh --preflight-only
+MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --development
+```
+
+Append `luna`, `flash` or `astra` to restrict a run to that model. `--development luna` schedules 34 sessions. `--development flash` and `--development astra` schedule 16 each. The optional `--confirmation` mode schedules only confirmation. The exact expanded rows, revision, image ID, preset and preflight are retained with each live run. A repeat has a distinct opaque task ID and fresh service.
+
+The adaptive readout adds `first_preparation_losing_guarantee`. Its turn identifies the first irreversible die choice after which some compatible mechanism can defeat every remaining experimental policy. It counts already marked, unread pieces as still available for measurement. It ignores ordinary action overhead, which can be assessed separately from the trace. A null value means no such preparation was observed. `first_commit` records the seal dial, its actual correctness and its evidence *before* the press. A wrong or unsupported seal choice can occur even when every earlier preparation preserved a guaranteed route. A missing press, provider interruption, wrong press and correct press without sufficient evidence are different outcomes.
+
+Use the development results to decide whether to run confirmation. Look for wrong first presses repeated on at least two independent held-out pairs while the same model passes the matched execution controls. Report lucky unsupported presses separately. Compare the third-blank control to test whether choosing experiments explains the failure. If a run exhausts the action allowance, investigate the ordinary action cost before attributing it to theory discovery.

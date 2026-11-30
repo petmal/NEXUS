@@ -40,7 +40,7 @@ def records(spec):
         if spec.target_preview
         else "The seal has no preview."
     )
-    return {
+    contents = {
         "facility.txt": DESCRIPTION + f" The required seal output is {spec.goal}. "
         "The press and four pieces are in workshop. Each piece carries two visible counts, "
         "ribs then bands. The three calibration pieces are expendable. "
@@ -67,11 +67,18 @@ def records(spec):
             sort_keys=True,
         ),
     }
+    if spec.manual_version == 2:
+        contents["facility.txt"] += (
+            " You may carry several pieces. A pressed piece cannot be reset or pressed again,"
+            " even if you drop it and pick it up. Changing the dial affects the next pressing."
+        )
+    return contents
 
 
-def compiled(seed, theory, preview, episode_id):
+def compiled(seed, theory, preview, episode_id, manual_version=1):
     marks, goal, law = selection(seed)
     spec = Investigation(
+        manual_version=manual_version,
         theory=theory,
         goal=goal,
         seal_marks=marks,
@@ -80,14 +87,15 @@ def compiled(seed, theory, preview, episode_id):
     )
     if preview and theory != 3:
         raise ValueError("target preview control requires T3")
-    pieces = {
-        name: DomainArtifact(
-            ontology=FAMILY,
-            id=name,
-            location="workshop",
-            payload=Specimen(marks=values).model_dump(mode="json"),
-        )
-        for name, values in {**SAMPLES, "seal": marks}.items()
+    pieces = {name: Specimen(marks=values) for name, values in {**SAMPLES, "seal": marks}.items()}
+    upper = 4 if theory == 1 else 5 if preview else 10
+    return workshop(FAMILY, episode_id, spec, law, pieces, records(spec), upper)
+
+
+def workshop(family, episode_id, spec, law, pieces, evidence, upper, dies=()):
+    machines = {
+        "press": Machine(id="press", room_id="workshop", settings=(0,), uses_remaining=None),
+        **{die: Machine(id=die, room_id="workshop", uses_remaining=None) for die in dies},
     }
     public = PublicEpisode(
         episode_id=episode_id,
@@ -98,37 +106,42 @@ def compiled(seed, theory, preview, episode_id):
         goal=GoalPredicate(kind=GoalKind.MISSION_ACCEPTED),
         initial_state=WorldState(
             agent_room="workshop",
-            artifacts=pieces,
-            machines={
-                "press": Machine(id="press", room_id="workshop", settings=(0,), uses_remaining=None)
+            artifacts={
+                name: DomainArtifact(
+                    ontology=family,
+                    id=name,
+                    location="workshop",
+                    payload=piece.model_dump(mode="json"),
+                )
+                for name, piece in pieces.items()
             },
+            machines=machines,
             resources=Resources(actions_remaining=BUDGET),
         ),
-        investigation=DomainInvestigation(ontology=FAMILY, payload=spec.model_dump(mode="json")),
-        evidence_files=records(spec),
+        investigation=DomainInvestigation(ontology=family, payload=spec.model_dump(mode="json")),
+        evidence_files=evidence,
     )
-    upper = 4 if theory == 1 else 5 if preview else 10
     meta = GenerationMetadata(
-        scenario_family_id=FAMILY,
-        theory_level=theory,
-        discovery_level=1,
+        scenario_family_id=family,
+        theory_level=spec.theory,
+        discovery_level=spec.discovery,
         planning_level=0,
         resource_pressure=1,
         room_count=1,
-        machine_count=1,
+        machine_count=len(machines),
         action_budget=BUDGET,
         guaranteed_policy_action_count=upper,
         resource_allowance=BUDGET - upper,
         recommended_tool_call_limit=48,
         investigation_certificate={
-            "family": FAMILY,
+            "family": family,
             "experimental": True,
             "calibrated_axes": False,
             "reference_action_upper": upper,
             "action_budget": BUDGET,
         },
     )
-    return public, meta, DomainTruth(ontology=FAMILY, payload=law.model_dump(mode="json"))
+    return public, meta, DomainTruth(ontology=family, payload=law.model_dump(mode="json"))
 
 
 def generate_episode(
@@ -147,7 +160,7 @@ def generate_episode(
     if verifier_secret == "":
         raise ValueError("verifier secret must not be empty")
     public, meta, truth = compiled(
-        seed, theory_level, options.target_preview, secrets.token_hex(16)
+        seed, theory_level, options.target_preview, secrets.token_hex(16), options.manual_version
     )
     return PrivateEpisode(
         public=public,
@@ -166,8 +179,17 @@ def validate_episode(episode):
     if type(episode.construction_seed) is not int:
         raise ValueError("artifact transfer requires its construction seed")
     public, meta, truth = compiled(
-        episode.construction_seed, spec.theory, spec.target_preview, source.episode_id
+        episode.construction_seed,
+        spec.theory,
+        spec.target_preview,
+        source.episode_id,
+        spec.manual_version,
     )
+    validate_compiled(episode, public, meta, truth)
+
+
+def validate_compiled(episode, public, meta, truth):
+    source = episode.public
     public.presentation_version = source.presentation_version
     if (
         source != public

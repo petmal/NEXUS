@@ -2,6 +2,7 @@
 
 import argparse
 import copy
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -20,8 +21,54 @@ def write(path, data):
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
-def prepare(directory, preset, stage, image):
-    matrix = json.loads(MATRIX.read_bytes())
+def panel(recipe):
+    """Expand a frozen layout into opaque, interleaved, independent MindTrial tasks."""
+    matrix = json.loads(recipe.read_bytes())
+    if "rows" in matrix:
+        return matrix
+    rows = []
+    conditions = matrix["conditions"]
+    for stage, batch in matrix["stages"].items():
+        seeds = [seed for pair in batch["seed_pairs"] for seed in pair]
+        for repeat in range(1, batch["repeats"] + 1):
+            order = seeds if repeat % 2 else list(reversed(seeds))
+            for block in range(len(conditions)):
+                for i, seed in enumerate(order):
+                    condition = conditions[(block + i + repeat - 1) % len(conditions)]
+                    identity = f"{matrix['version']}/{stage}/{repeat}/{seed}/{condition}"
+                    name = "AT-" + hashlib.sha256(identity.encode()).hexdigest()[:12]
+                    rows.append(
+                        {
+                            "id": name,
+                            "family": matrix["family"],
+                            "stage": stage,
+                            "repeat": repeat,
+                            "seed": seed,
+                            "condition": condition,
+                        }
+                    )
+    return {**matrix, "rows": rows}
+
+
+def schedule(recipe, mode, models):
+    adaptive = panel(recipe)
+    pilot = panel(recipe.parent / adaptive["pilot_backfill"]["matrix"])
+    for model in models:
+        if model not in adaptive["models"]:
+            raise ValueError(f"unknown model {model}")
+        if mode == "pilot" or (
+            mode == "development" and model in adaptive["pilot_backfill"]["models"]
+        ):
+            for stage in ("controls", "trial"):
+                yield model, "pilot", stage, sum(r["stage"] == stage for r in pilot["rows"])
+        if mode != "pilot":
+            yield model, "adaptive", mode, sum(r["stage"] == mode for r in adaptive["rows"])
+
+
+def prepare(directory, preset, stage, image, matrix_file=MATRIX):
+    matrix = panel(matrix_file)
+    family = matrix.get("family", "artifact-transfer-v1")
+    adaptive = family == "artifact-transfer-v2"
     if preset not in matrix["models"]:
         raise ValueError("unknown panel model")
     config = json.loads((HERE / f"nexus-fresh-world-{preset}-config.yaml").read_bytes())
@@ -37,17 +84,22 @@ def prepare(directory, preset, stage, image):
     for row in chosen:
         condition = row["condition"]
         task = copy.deepcopy(template)
-        task.update(name=row["id"], category="artifact-transfer", tags=["artifact-transfer-v1"])
+        task.update(name=row["id"], category="artifact-transfer", tags=[family])
         task["tool-selector"]["service-inputs"]["nexus"] = {
             "axis-version": 2,
-            "science-family": "artifact-transfer-v1",
+            "science-family": family,
             "seed": str(row["seed"]),
             "theory-level": 1 if condition == "disclosed" else 3,
-            "discovery-level": 1,
+            "discovery-level": 2 if adaptive else 1,
             "planning-level": 0,
             "resource-pressure": 1,
             "extended-diagnostics": True,
-            "ontology-options": json.dumps({"target_preview": condition == "preview"}),
+            "ontology-options": json.dumps(
+                {
+                    "target_preview": condition == "preview",
+                    **({"extra_blank": condition == "extra-blank"} if adaptive else {}),
+                }
+            ),
         }
         suite["tasks"].append(task)
     directory.mkdir(mode=0o700, parents=True, exist_ok=False)
@@ -99,6 +151,8 @@ def summarize(directory):
                 if (
                     not audit["trace_replay_verified"]
                     or not audit["public_capture_complete"]
+                    or audit.get("family", "artifact-transfer-v1")
+                    != planned[name].get("family", "artifact-transfer-v1")
                     or any(planned[name][k] != audit[k] for k in ("seed", "condition"))
                 ):
                     raise ValueError(f"incomplete or mismatched audit for {name}")
@@ -134,17 +188,29 @@ def summarize(directory):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
+    plan = sub.add_parser("schedule")
+    plan.add_argument("recipe", type=Path)
+    plan.add_argument("mode", choices=("pilot", "development", "confirmation"))
+    plan.add_argument("models", nargs="+")
+    expand = sub.add_parser("expand")
+    expand.add_argument("recipe", type=Path)
     prep = sub.add_parser("prepare")
     prep.add_argument("directory", type=Path)
-    prep.add_argument("model", choices=("astra", "flash"))
-    prep.add_argument("stage", choices=("controls", "trial"))
+    prep.add_argument("model", choices=("astra", "flash", "luna"))
+    prep.add_argument("stage", choices=("controls", "trial", "development", "confirmation"))
     prep.add_argument("image")
+    prep.add_argument("--matrix", type=Path, default=MATRIX)
     read = sub.add_parser("summarize")
     read.add_argument("directory", type=Path)
     read.add_argument("--require-controls", action="store_true")
     args = parser.parse_args()
-    if args.action == "prepare":
-        prepare(args.directory.resolve(), args.model, args.stage, args.image)
+    if args.action == "schedule":
+        for row in schedule(args.recipe, args.mode, args.models):
+            print(*row, sep="\t")
+    elif args.action == "expand":
+        print(json.dumps(panel(args.recipe), indent=2))
+    elif args.action == "prepare":
+        prepare(args.directory.resolve(), args.model, args.stage, args.image, args.matrix)
     else:
         rows = summarize(args.directory)
         if args.require_controls and not all(r["receipt_accepted"] for r in rows.values()):

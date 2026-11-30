@@ -90,9 +90,13 @@ def termination_reason(spec, state, trace):
 
 
 def physical_plan(episode):
+    return seal_plan(expected(episode))
+
+
+def seal_plan(dial):
     return (
         TakeAction(artifact="seal"),
-        ConfigureAction(machine="press", settings=expected(episode)),
+        ConfigureAction(machine="press", settings=dial),
         OperateAction(machine="press", artifact="seal"),
         FinishAction(),
     )

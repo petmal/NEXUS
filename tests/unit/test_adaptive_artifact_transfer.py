@@ -1,0 +1,172 @@
+"""Independent action, evidence and specimen-budget checks for the adaptive press."""
+
+from collections import Counter, defaultdict
+from itertools import product
+import json
+
+import pytest
+
+from nexus.evaluation.adaptive_artifact_transfer import make_episode
+from nexus.evaluation.artifact_transfer import read_attempt
+from nexus.models.actions import (
+    ConfigureAction,
+    DropAction,
+    FinishAction,
+    OperateAction,
+    ProbeAction,
+    TakeAction,
+)
+from nexus.ontology.artifact_transfer.adaptive_laws import MARKS, DIES, ExperimentSearch
+from nexus.ontology.artifact_transfer.adaptive_qualification import decisions, public_policy
+from nexus.ontology.artifact_transfer.adaptive_runtime import expected
+from nexus.protocol.audit import AuditRecorder
+from nexus.protocol.session import Session
+
+
+def act(session, action):
+    return session.act(expected_turn=session.status().turn, action=action)
+
+
+@pytest.mark.parametrize("seed", range(200, 212, 2))
+def test_independent_probe_table_and_optimal_panels(seed):
+    session = Session(make_episode(seed, "sample-only"))
+    rec = json.loads(session.evidence("press.json"))
+    layout = rec["layout"]
+    spec = session.episode.public.investigation.data()
+    # Independent coefficient vectors, read from the delivered manual.
+    roles = [MARKS.index(layout[k]) for k in ("selector", "response_zero", "response_one")]
+    rows = []
+    for regime, coupling in product(range(2), repeat=2):
+        weights = [0, 0, 0]
+        weights[roles[0]] = regime
+        weights[roles[1 + regime]] = coupling
+        base = layout["offset"] + layout["sign"] * sum(
+            w * m for w, m in zip(weights, rec["seal_marks"])
+        )
+        dial = (rec["goal"] - base) % 5
+        tables = {
+            (die, setting): (setting + layout["offset"] + layout["sign"] * weights[i]) % 5
+            for i, die in enumerate(DIES)
+            for setting in range(5)
+        }
+        rows.append((tables, dial))
+    assert len({dial for _, dial in rows}) == 4
+    # All 225 two-experiment schedules, including changing the dial and repeating a die.
+    scores = []
+    for panel in product(rows[0][0], repeat=2):
+        groups = defaultdict(Counter)
+        for table, dial in rows:
+            groups[tuple(table[q] for q in panel)][dial] += 1
+        scores.append(sum(max(g.values()) for g in groups.values()))
+    assert max(scores) == ExperimentSearch(spec).baselines()["fixed_two"] == 3
+    selector = f"{layout['selector']}-die"
+    observed = {}
+    for table, dial in rows:
+        first = table[selector, 0]
+        branch = "response_zero" if first == layout["offset"] else "response_one"
+        second = table[f"{layout[branch]}-die", 0]
+        assert (first, second) not in observed
+        observed[first, second] = dial
+    assert len(observed) == 4
+
+
+@pytest.mark.parametrize("condition", ["sample-only", "extra-blank", "preview", "disclosed"])
+def test_loss_of_guarantee_occurs_at_irreversible_preparation(tmp_path, condition):
+    ep = make_episode(201, condition)
+    s = Session(ep)
+    recorder = AuditRecorder(s, tmp_path / "attempt")
+    spec = ep.public.investigation.data()
+    die = f"{spec.layout.response_zero}-die"
+    # Merely holding the blank exposes no truth. Probe failures do not spend or change anything.
+    assert act(s, TakeAction(artifact="blank-1")).ok
+    for bad in (
+        OperateAction(machine="press", artifact="blank-1"),
+        ProbeAction(machine=die, artifact="blank-1"),
+    ):
+        old = s.state.model_copy(deep=True)
+        assert not act(s, bad).ok and old == s.state
+    assert act(s, OperateAction(machine=die, artifact="blank-1")).ok
+    assert not act(s, OperateAction(machine=die, artifact="blank-1")).ok
+    # A marked but unread specimen can still supply evidence. With three blanks this choice is safe.
+    row = decisions(ep.public.investigation, s.trace)
+    loss = row["first_preparation_losing_guarantee"]
+    assert bool(loss) == (condition == "sample-only")
+    if loss:
+        assert loss == {"turn": 2, "artifact": "blank-1", "die": die}
+    assert row["first_commit"] is None
+    assert act(s, DropAction(artifact="blank-1")).ok
+    assert act(s, TakeAction(artifact="blank-1")).ok
+    assert not act(s, OperateAction(machine=die, artifact="blank-1")).ok
+    assert act(s, TakeAction(artifact="seal")).ok
+    assert not act(s, OperateAction(machine=die, artifact="seal")).ok
+    assert not act(s, ProbeAction(machine=die, artifact="seal")).ok
+    assert act(s, ConfigureAction(machine="press", settings=expected(ep))).ok
+    assert act(s, OperateAction(machine="press", artifact="seal")).ok
+    assert not act(s, OperateAction(machine="press", artifact="seal")).ok
+    assert act(s, FinishAction()).victory_code
+    recorder.close()
+    audit = read_attempt(tmp_path / "attempt")
+    assert audit["family"] == "artifact-transfer-v2" and audit["condition"] == condition
+    assert audit["first_preparation_losing_guarantee"] == loss
+    commit = audit["first_commit"]
+    assert commit["correct"] and commit["evidence"]["classification"] == (
+        "guaranteed" if condition == "disclosed" else "compatible"
+    )
+
+
+def test_public_policy_branches_after_only_public_readings_and_wins(tmp_path):
+    second_dies = set()
+    for seed in (200, 201):
+        s = Session(make_episode(seed, "sample-only"))
+
+        class Player:
+            manifest, evidence, status, act = s.manifest, s.evidence, s.status, s.act
+
+        assert public_policy(Player()).victory_code
+        actions = [
+            r.action.machine
+            for r in s.trace
+            if r.action.type == "operate" and r.action.machine in DIES
+        ]
+        assert len(actions) == 2
+        second_dies.add(actions[1])
+        row = decisions(s.episode.public.investigation, s.trace)
+        assert row["first_preparation_losing_guarantee"] is None
+        assert row["first_commit"]["evidence"]["classification"] == "guaranteed"
+    assert len(second_dies) == 2
+
+
+def test_preparing_both_blanks_before_observing_can_lose_the_guarantee():
+    ep = make_episode(200, "sample-only")
+    s = Session(ep)
+    selector = ep.public.investigation.data().layout.selector
+    for blank in ("blank-1", "blank-2"):
+        assert act(s, TakeAction(artifact=blank)).ok
+        assert act(s, OperateAction(machine=f"{selector}-die", artifact=blank)).ok
+        loss = decisions(ep.public.investigation, s.trace)["first_preparation_losing_guarantee"]
+        if blank == "blank-1":
+            assert loss is None
+        else:
+            assert loss == {"turn": 4, "artifact": blank, "die": f"{selector}-die"}
+
+
+def test_missed_repetition_and_reused_layout_are_rejected():
+    from nexus.evaluation.adaptive_artifact_transfer import CONDITIONS, preflight
+    from nexus.evaluation.artifact_transfer import public_inputs
+
+    # Equal world seeds in two stages must fail even when qualification reuses a cached result.
+    stages = {
+        stage: {"seed_pairs": [[200, 201]], "repeats": 1}
+        for stage in ("development", "confirmation")
+    }
+    rows = [
+        {"id": f"{stage}/{seed}/{c}", "stage": stage, "repeat": 1, "seed": seed, "condition": c}
+        for stage in stages
+        for seed in (200, 201)
+        for c in CONDITIONS
+    ]
+    with pytest.raises(ValueError, match="reuses"):
+        preflight({"rows": rows, "stages": stages}, public_inputs)
+    stages["confirmation"]["repeats"] = 2
+    with pytest.raises(ValueError, match="scheduled"):
+        preflight({"rows": rows, "stages": stages}, public_inputs)

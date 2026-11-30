@@ -20,13 +20,15 @@ def winning_dial(law, marks, goal):
 
 
 class Belief:
+    response = staticmethod(output)
+
     def __init__(self, marks, goal, disclosed):
         self.marks = marks
         self.goal = goal
         self.laws = LAWS if disclosed is None else (disclosed,)
 
     def decisions(self):
-        return tuple((winning_dial(law, self.marks, self.goal),) for law in self.laws)
+        return tuple(((self.goal - self.response(law, self.marks, 0)) % 5,) for law in self.laws)
 
     def counts(self):
         return len(self.laws), len(set(self.decisions()))
@@ -44,7 +46,9 @@ class Belief:
     def observe(self, item):
         data = item.sample
         self.laws = tuple(
-            law for law in self.laws if output(law, data["marks"], data["dial"]) == data["reading"]
+            law
+            for law in self.laws
+            if self.response(law, data["marks"], data["dial"]) == data["reading"]
         )
         if not self.laws:
             raise ValueError("press reading contradicts the public laws")

@@ -1,60 +1,96 @@
 #!/usr/bin/env bash
-# Run from the feature checkout. The default preflight makes no provider calls.
+# Qualify both workshops offline, or launch fresh MindTrial sessions from a committed checkout.
 set -euo pipefail
 umask 077
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 repo=$(git -C "$here" rev-parse --show-toplevel)
 mode=${1:---preflight-only}
-case $mode in
-  --preflight-only|--pilot) ;;
-  *) echo "Usage: $0 [--preflight-only|--pilot] [astra|flash|both]" >&2; exit 2 ;;
+case "$mode" in
+  --pilot) default=both ;;
+  --preflight-only|--development|--confirmation) default=all ;;
+  *) echo "Usage: $0 [--preflight-only|--pilot|--development|--confirmation] [all|astra|flash|luna|both]" >&2; exit 2 ;;
 esac
-case ${2:-both} in
+case ${2:-$default} in
   both) models=(astra flash) ;;
-  astra|flash) models=("$2") ;;
-  *) echo "Choose astra, flash or both." >&2; exit 2 ;;
+  all) models=(luna flash astra) ;;
+  astra|flash|luna) models=("$2") ;;
+  *) echo "Choose astra, flash, luna, both (Astra and Flash), or all." >&2; exit 2 ;;
 esac
-matrix="$repo/docs/artifact-transfer-matrix.json"
 base=${OUTPUT_ROOT:-"$HOME/Downloads"}
 mkdir -p -- "$base"
 out=$(mktemp -d "$(cd -- "$base" && pwd -P)/nexus-artifact-transfer.XXXXXXXX")
 printf 'Trial output: %s\n' "$out"
-git -C "$repo" rev-parse HEAD > "$out/revision.txt"
-cp -- "$matrix" "$out/matrix.json"
+rev=$(git -C "$repo" rev-parse HEAD)
+echo "$rev" > "$out/revision.txt"
+runner="$here/artifact-transfer-runner.py"
+pilot="$out/pilot-matrix.json"
+cp -- "$repo/docs/artifact-transfer-matrix.json" "$pilot"
+adaptive="$out/adaptive-matrix.json"
+recipe="$repo/docs/adaptive-artifact-transfer-matrix.json"
+python3 "$runner" expand "$recipe" > "$adaptive"
+stage_mode=${mode#--}
+if [[ $mode == --preflight-only ]]; then stage_mode=development; fi
+python3 "$runner" schedule "$recipe" "$stage_mode" "${models[@]}" > "$out/schedule.tsv"
+if [[ $mode == --pilot || $mode == --preflight-only ]]; then
+  cp -- "$pilot" "$out/matrix.json"
+else
+  cp -- "$adaptive" "$out/matrix.json"
+fi
 if [[ $mode == --preflight-only ]]; then
-  (cd "$repo" && uv run --frozen --all-extras --python 3.14.7 python -m nexus.evaluation.artifact_transfer preflight) < "$matrix" | tee "$out/preflight.json"
+  cd -- "$repo"
+  for item in "$pilot:preflight" "$adaptive:adaptive-preflight"; do
+    uv run --frozen --all-extras --python 3.14.7 python -m nexus.evaluation.artifact_transfer preflight \
+      < "${item%:*}" > "$out/${item##*:}.json"
+  done
+  echo "Both workshop preflights passed."
   exit 0
 fi
 
 mt_dir=$(cd -- "${MINDTRIAL_DIR:-"$HOME/MindTrial"}" && pwd -P)
 mt="$mt_dir/mindtrial"
 "$mt" version | tee "$out/mindtrial-version.txt"
-rev=$(<"$out/revision.txt")
-git -C "$repo" diff --quiet HEAD -- src examples/mindtrial docs/artifact-transfer-matrix.json Dockerfile || {
-  echo "Commit trial source/config changes on the feature branch so the host and image agree." >&2; exit 1; }
+git -C "$repo" diff --quiet HEAD -- src examples/mindtrial docs/artifact-transfer-matrix.json docs/adaptive-artifact-transfer-matrix.json Dockerfile || {
+  echo "Commit trial source/config changes so the host and image agree." >&2; exit 1; }
 git -C "$repo" archive "$rev" | docker build --build-arg "VCS_REF=$rev" --iidfile "$out/image-id" -
 image=$(<"$out/image-id")
-docker run --rm -i --network none --entrypoint python "$image" -m nexus.evaluation.artifact_transfer preflight < "$matrix" > "$out/preflight.json"
-failed=0
-for model in "${models[@]}"; do
-  for stage in controls trial; do
-    run="$out/$model/$stage"
-    python3 "$here/artifact-transfer-runner.py" prepare "$run" "$model" "$stage" "$image"
-    # Apply a shared SELinux label only to this new dedicated audit directory.
-    docker run --rm --network none -v "$run/private-audits:/audits:z" --entrypoint python "$image" \
-      -c 'from pathlib import Path; p=Path("/audits/write-check"); p.touch(exist_ok=False); p.unlink()'
-    rc=0
-    (cd "$mt_dir" && "$mt" -config="$run/config.yaml" -tasks="$run/tasks.yaml" \
-      --debug --interactive=false --json --evaluation-seed=nexus-artifact-transfer-v1 run) || rc=$?
-    options=()
-    if [[ $stage == controls ]]; then options+=(--require-controls); fi
-    if ! docker run --rm --network none -v "$run/private-audits:/audits:ro" --entrypoint python \
-      "$image" -m nexus.evaluation.artifact_transfer audits /audits > "$run/verified-attempts.json" ||
-      ! python3 "$here/artifact-transfer-runner.py" summarize "$run" "${options[@]}" || (( rc )); then
-      echo "$model $stage did not complete cleanly. Retained output: $run" >&2
-      failed=1
-      break
-    fi
-  done
+for item in "$pilot:pilot" "$adaptive:adaptive"; do
+  docker run --rm -i --network none --entrypoint python "$image" -m nexus.evaluation.artifact_transfer preflight \
+    < "${item%:*}" > "$out/${item##*:}-preflight.json"
 done
+if [[ $mode == --pilot ]]; then cp -- "$out/pilot-preflight.json" "$out/preflight.json"; fi
+
+run_batch() {
+  local model=$1 stage=$2 matrix=$3 run=$4 seed=$5
+  local options=() rc=0
+  python3 "$runner" prepare "$run" "$model" "$stage" "$image" --matrix "$matrix" || return 1
+  # Label only this private, newly created audit directory for rootless Podman/SELinux.
+  docker run --rm --network none -v "$run/private-audits:/audits:z" --entrypoint python "$image" \
+    -c 'from pathlib import Path; p=Path("/audits/write-check"); p.touch(exist_ok=False); p.unlink()' || return 1
+  (cd "$mt_dir" && "$mt" -config="$run/config.yaml" -tasks="$run/tasks.yaml" \
+    --debug --interactive=false --json --evaluation-seed="$seed" run) || rc=$?
+  docker run --rm --network none -v "$run/private-audits:/audits:ro" --entrypoint python "$image" \
+    -m nexus.evaluation.artifact_transfer audits /audits > "$run/verified-attempts.json" || return 1
+  if [[ $mode == --pilot && $stage == controls ]]; then options+=(--require-controls); fi
+  python3 "$runner" summarize "$run" "${options[@]}" || return 1
+  return "$rc"
+}
+failed=0
+blocked_model=''
+while IFS=$'\t' read -r model panel stage count; do
+  if [[ $model == "$blocked_model" ]]; then continue; fi
+  echo "Running $model $panel $stage ($count tasks)"
+  matrix="$adaptive"
+  prefix="$out/$model"
+  seed="nexus-artifact-transfer-v2-$stage"
+  if [[ $panel == pilot ]]; then
+    matrix="$pilot"
+    seed=nexus-artifact-transfer-v1
+    if [[ $mode == --development ]]; then prefix="$prefix/pilot"; fi
+  fi
+  if ! run_batch "$model" "$stage" "$matrix" "$prefix/$stage" "$seed" < /dev/null; then
+    echo "$model $stage failed. Retained output: $prefix/$stage" >&2
+    failed=1
+    if [[ $mode == --pilot && $stage == controls ]]; then blocked_model=$model; fi
+  fi
+done < "$out/schedule.tsv"
 exit "$failed"

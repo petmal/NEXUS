@@ -26,6 +26,7 @@ class Specimen(Payload):
 
 
 class Investigation(Payload):
+    manual_version: Literal[1, 2] = Field(default=1, exclude_if=lambda v: v == 1)
     theory: Literal[1, 3]
     discovery: Literal[1] = 1
     goal: Cell
@@ -36,6 +37,7 @@ class Investigation(Payload):
 
 
 class GenerationOptions(Payload):
+    manual_version: Literal[1, 2] = 1
     target_preview: StrictBool = False
 
 

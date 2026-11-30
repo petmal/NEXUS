@@ -12,6 +12,11 @@ case "$1" in
     docker run --rm -i --network none --entrypoint python nexus-ci \
       -m nexus.evaluation.artifact_transfer preflight < docs/artifact-transfer-matrix.json \
       > "$NEXUS_CI_TEMP/artifact-transfer-preflight.json"
+    python3 examples/mindtrial/artifact-transfer-runner.py expand docs/adaptive-artifact-transfer-matrix.json \
+      > "$NEXUS_CI_TEMP/adaptive-artifact-transfer-matrix.json"
+    docker run --rm -i --network none --entrypoint python nexus-ci \
+      -m nexus.evaluation.artifact_transfer preflight < "$NEXUS_CI_TEMP/adaptive-artifact-transfer-matrix.json" \
+      > "$NEXUS_CI_TEMP/adaptive-artifact-transfer-preflight.json"
     docker run --rm --entrypoint python nexus-ci --version
     docker run --rm --entrypoint python nexus-ci scripts/preflight_repair.py
     docker run --rm --entrypoint python nexus-ci scripts/preflight_matrix.py --output /tmp/matrix-preflight.json

@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 import sys
 
+from nexus.evaluation import adaptive_artifact_transfer as adaptive
+from nexus.ontology.artifact_transfer.adaptive_qualification import decisions
 from nexus.generator import generate_episode
 from nexus.io import load_private, load_trace
 from nexus.ontology.artifact_transfer.laws import SAMPLES, output
@@ -46,6 +48,8 @@ def public_inputs(episode):
 
 
 def preflight(matrix):
+    if matrix.get("family") == adaptive.FAMILY:
+        return adaptive.preflight(matrix, public_inputs)
     rows = matrix["rows"]
     if len({r["id"] for r in rows}) != len(rows):
         raise ValueError("trial rows require unique IDs")
@@ -102,18 +106,30 @@ def read_attempt(directory):
     verified = verify_bundle(directory)
     episode = load_private(directory / "private.json")
     spec = episode.public.investigation
-    if getattr(spec, "ontology", None) != FAMILY:
+    family = getattr(spec, "ontology", None)
+    if family not in (FAMILY, adaptive.FAMILY):
         raise ValueError("audit is for a different family")
     data = spec.data()
+    trace = load_trace(directory / "trace.jsonl")
+    analysis = (
+        decisions(spec, trace)
+        if family == adaptive.FAMILY
+        else {"first_commit": first_commit(spec, trace)}
+    )
+    if data.disclosed:
+        condition = "disclosed"
+    elif data.target_preview:
+        condition = "preview"
+    elif family == adaptive.FAMILY and data.extra_blank:
+        condition = "extra-blank"
+    else:
+        condition = "sample-only"
     return {
         **verified,
+        "family": family,
         "seed": episode.construction_seed,
-        "condition": "disclosed"
-        if data.disclosed
-        else "preview"
-        if data.target_preview
-        else "sample-only",
-        "first_commit": first_commit(spec, load_trace(directory / "trace.jsonl")),
+        "condition": condition,
+        **analysis,
     }
 
 

@@ -75,10 +75,17 @@ def public_policy(player):
 
 
 def qualify(episode):
+    return certify(
+        episode, public_policy, lambda spec, trace: {"first_commit": first_commit(spec, trace)}
+    )
+
+
+def certify(episode, policy, audit):
     episode = PrivateEpisode.model_validate_json(episode.model_dump_json())
     session = Session(episode)
-    result = public_policy(session)
-    commit = first_commit(episode.public.investigation, session.trace)
+    result = policy(session)
+    decisions = audit(episode.public.investigation, session.trace)
+    commit = decisions["first_commit"]
     checks = {
         "supported_first_press": commit is not None
         and commit["correct"]
@@ -88,6 +95,10 @@ def qualify(episode):
         <= episode.generation_metadata.guaranteed_policy_action_count,
         "replay": replay(episode, session.trace) == session.state,
     }
+    if "first_preparation_losing_guarantee" in decisions:
+        checks["preparations_preserve_guarantee"] = (
+            decisions["first_preparation_losing_guarantee"] is None
+        )
     return QualificationReport(
         passed=all(checks.values()),
         checks=checks,

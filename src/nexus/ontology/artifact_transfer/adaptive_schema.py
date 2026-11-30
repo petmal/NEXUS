@@ -1,0 +1,48 @@
+"""Player-visible die layout and private press settings in the adaptive workshop."""
+
+from typing import Literal
+
+from pydantic import StrictBool
+
+from .schema import Cell, Payload
+
+FAMILY = "artifact-transfer-v2"
+Mark = Literal["ribs", "bands", "grooves"]
+Marks = tuple[Cell, Cell, Cell]
+
+
+class Layout(Payload):
+    selector: Mark
+    response_zero: Mark
+    response_one: Mark
+    offset: Cell
+    sign: Literal[-1, 1]
+
+
+class Law(Payload):
+    regime: Literal[0, 1]
+    coupling: Literal[0, 1]
+
+
+class Specimen(Payload):
+    marks: Marks | None = None
+    dial: Cell | None = None
+    reading: Cell | None = None
+
+
+class GenerationOptions(Payload):
+    target_preview: StrictBool = False
+    extra_blank: StrictBool = False
+
+
+class Investigation(GenerationOptions):
+    experimental: Literal[True] = True
+    theory: Literal[1, 3]
+    discovery: Literal[2] = 2
+    goal: Cell
+    seal_marks: Marks
+    layout: Layout
+    disclosed: Law | None
+
+
+SCHEMAS = {"artifact": Specimen, "investigation": Investigation, "truth": Law}

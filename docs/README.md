@@ -17,7 +17,7 @@
 | Question | Evidence |
 |---|---|
 | Does hiding laws or requiring more investigation reliably defeat the strongest tested setting? | [T/D synthesis and design decisions](td-experiments-and-next-directions.md) |
-| Can a player transfer what it learned from expendable samples to a unique seal? | [Artifact transfer design, matched controls and pilot runner](artifact-transfer.md) |
+| Can a player choose which specimens to prepare and transfer its findings to a unique seal? | [Artifact transfer design, matched controls and pilot runner](artifact-transfer.md) |
 | Where do plans and limited resources separate configurations? | [Historical smaller-model synthesis](research/smaller-model-synthesis-2026-11-01.md), [fresh-world results](research/fresh-world-results-2026-11-04.md) |
 | Which matrices and controls produced those comparisons? | [Structural comparison](interference-comparison-guide.md), [cross-axis](cross-axis-guide.md), [capability smoke](capability-smoke-guide.md), [fresh-world design](fresh-world-guide.md) |
 | What has been checked for release? | [Release readiness](release-readiness.md), [core review](research/core-robustness-review-2026-11-06.md), [RC2 canary](research/rc2-canary-results-2026-11-06.md), [story review](research/story-review-2026-11-06.md) |

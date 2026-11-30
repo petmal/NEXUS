@@ -2,7 +2,8 @@
   "version": "artifact-transfer-matrix-v1",
   "models": [
     "astra",
-    "flash"
+    "flash",
+    "luna"
   ],
   "rows": [
     {

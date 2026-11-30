@@ -143,3 +143,24 @@ def test_trial_matrix_qualifies_and_separates_every_pair():
     report = preflight(matrix)
     assert report["pairs"] == 3 and len(report["rows"]) == 18
     assert report["best_fixed_dial_wins"] == 2 and report["sample_only_worlds"] == 6
+
+
+def test_introductory_manual_clarification_is_opt_in_and_replayable():
+    from nexus.generator import generate_episode
+
+    pilot = make_episode(80, "sample-only")
+    clarified = generate_episode(
+        80,
+        axis_version=2,
+        science_family="artifact-transfer-v1",
+        discovery_level=1,
+        theory_level=3,
+        planning_level=0,
+        resource_pressure=1,
+        ontology_options={"manual_version": 2},
+    )
+    assert PrivateEpisode.model_validate_json(clarified.model_dump_json()) == clarified
+    assert "cannot be reset" in Session(clarified).evidence("facility.txt")
+    assert "cannot be reset" not in Session(pilot).evidence("facility.txt")
+    assert pilot.public.initial_state == clarified.public.initial_state
+    assert Session(pilot).evidence("press.json") == Session(clarified).evidence("press.json")
