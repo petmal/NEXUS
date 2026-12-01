@@ -239,10 +239,19 @@ def test_seal_manual_describes_automatic_passes_and_scalar_carry():
     for episode in (current, previous):
         validate_episode(episode)
     assert "manual_version" not in previous.public.investigation.payload
-    assert current.public.investigation.data().manual_version == 2
+    assert current.public.investigation.data().manual_version == 3
+    benchmark = make_episode(472, "sample-only", 6, manual_version=2)
+    validate_episode(benchmark)
+    frozen = json.loads(Session(benchmark).evidence("press.json"))
     old = json.loads(Session(previous).evidence("press.json"))
     new = json.loads(Session(current).evidence("press.json"))
     assert new == json.loads(Session(new_workshop(473)).evidence("press.json"))
+    assert "blank stops after one pass" in Session(current).evidence("facility.txt")
+    assert "blank stops after one pass" not in Session(benchmark).evidence("facility.txt")
+    blank = new.pop("blank_press")
+    assert "exactly one pass at your configured dial" in blank
+    assert "immediately displays that single-pass output" in blank
+    assert new == frozen
     text = new.pop("seal_press")
     assert "exchanges carry positions" in old.pop("seal_press")
     assert new == old and new["disclosed"] is None

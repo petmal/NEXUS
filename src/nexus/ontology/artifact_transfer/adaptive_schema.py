@@ -31,7 +31,7 @@ class Specimen(Payload):
 
 
 class GenerationOptions(Payload):
-    manual_version: Literal[1, 2] = 2
+    manual_version: Literal[1, 2, 3] = 3
     target_preview: StrictBool = False
     extra_blank: StrictBool = False
     # Absence preserves the original compiled payload and player manual.
@@ -49,7 +49,7 @@ class GenerationOptions(Payload):
 
 class Investigation(GenerationOptions):
     # Archived workshops predate the seal manual revision field.
-    manual_version: Literal[1, 2] = Field(default=1, exclude_if=lambda v: v == 1)
+    manual_version: Literal[1, 2, 3] = Field(default=1, exclude_if=lambda v: v == 1)
     experimental: Literal[True] = True
     theory: Literal[1, 3]
     discovery: Literal[2] = 2

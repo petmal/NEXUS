@@ -124,7 +124,7 @@ def read_attempt(directory):
         if family == adaptive.FAMILY
         else {"first_commit": first_commit(spec, trace)}
     )
-    activity = family == adaptive.FAMILY and data.manual_version == 2 and data.seal_passes in (3, 6)
+    activity = family == adaptive.FAMILY and data.manual_version >= 2 and data.seal_passes in (3, 6)
     if activity:
         from nexus.evaluation.cam_activity import profile
 

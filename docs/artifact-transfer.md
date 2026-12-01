@@ -181,10 +181,10 @@ The [follow-up matrix](luna-seal-depth-followup-matrix.json) adds 48 fresh sessi
 
 All 36 original cam-qualified configurations still assign four different winning dials to the four hidden mechanisms at six passes. None does so at four or five passes. The six-pass sample uses the original seeds to preserve the paired comparison. Winning dials are consequently less balanced at six passes: the eight selected worlds use four dial values. The cam-omission policy happens to win on five of eight worlds at two passes, one at three and two at six. Compare failures both across the full panel and on worlds where omitting the cam changes the answer.
 
-To play the six-pass hidden-law sample on seed 472, run the following from the checkout. It creates a fresh local episode and opens the interactive workshop. Type `evidence press.json` to read the press manual. Playing needs Git and uv. Newly generated seal-depth workshops use version 2 of the press manual. The published Luna pilot and follow-up runners pin version 1 to reproduce the wording the models saw.
+For a short human playthrough, start the three-pass hidden-law workshop below. Type `evidence press.json` for the press manual. A calibration blank stops after one pass at the configured dial. The three internal passes apply to the seal. The launcher uses Git and uv. The original six-pass sample on seed 472 is available with `--play-six`. New workshops use manual version 3. The published depth pilot and follow-up use version 1, and the cam activity trial uses version 2.
 
 ```bash
-./examples/mindtrial/artifact-transfer-run.sh --play-six
+./examples/mindtrial/artifact-transfer-run.sh --play-three
 ```
 
 To preflight and run the Luna matrix:
@@ -216,10 +216,32 @@ Play one target workshop or run the Luna matrix from this checkout.
 
 ```bash
 ./examples/mindtrial/artifact-transfer-run.sh --play-activity
-./examples/mindtrial/artifact-transfer-run.sh --depth-activity-preflight
-MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --depth-activity
+./examples/mindtrial/artifact-transfer-run.sh --depth-activity-preflight && source "$HOME/MindTrial/.secrets" && MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --depth-activity
 ```
 
 The preflight freezes the correct and cam-omission dials, pass readings and active exchange counts per task before provider calls. It plays the public policy through to a receipt and verifies replay. Group labels and predictions stay in the operator artifacts. In the printed results directory, `luna/depth-activity/readout.json` contains the verified first press and reasoning-token count per task. Beside it, `activity-summary.json` groups first presses, omission matches, paired outcomes and median reasoning tokens by group and reading triple. It records missing presses, skips, errors and retried sessions separately. For the primary decision the task must have one service attempt, a verified first press and a completed pass/fail harness result. Token totals cover the entire session.
 
 **Decision rule.** Eight or more wrong first presses among all 16 eligible six-pass target sessions triggers confirmation on fresh variants. An incomplete primary arm yields no threshold decision. Compare paired three- and six-pass outcomes for evidence of a depth effect. A confirmed target rate describes the selected hard cases. If it reproduces, freeze them with their controls for a stronger-model trial. If wrong presses stay infrequent and show little deterioration, move to coupling.
+
+## Design note on multi-pass calibration blanks
+
+A candidate hidden-law workshop would send each calibration blank through the same internal passes as the seal and display only its final reading. The player could then learn the hidden settings by comparing experiments on small patterns before predicting the reading for the seal. The configured dial would still enter once at the exit. Changing that dial shifts all candidate readings equally, so it cannot separate two mechanisms that coincide at dial zero.
+
+An offline enumeration used each of the 36 qualified layout and seal-mark configurations, all four mechanisms and the existing three single-mark dies. Each mechanism requires a distinct seal dial in these configurations. The counts below describe which experiments can distinguish the four possibilities.
+
+| Passes for blanks and seal | One blank suffices | A fixed pair suffices, one blank does not | Only an adaptive pair suffices | Even all three dies leave a collision |
+|---|---:|---:|---:|---:|
+| 1 | 0 | 0 | 36 | 0 |
+| 2 | 0 | 36 | 0 | 0 |
+| 3 | 12 | 0 | 0 | 24 |
+| 6 | 0 | 30 | 0 | 6 |
+
+Changing the die patterns can recover an experiment-selection challenge at three passes. For the sample layout on seed 472, consider three dies stamping the following fixed patterns in ribs, bands, grooves order. Each table entry is the dial-zero final reading of a hypothetical three-pass blank.
+
+| Pattern | Regime 0, coupling 0 | Regime 0, coupling 1 | Regime 1, coupling 0 | Regime 1, coupling 1 |
+|---|---:|---:|---:|---:|
+| [2, 0, 0] | 0 | 2 | 2 | 0 |
+| [0, 2, 1] | 0 | 4 | 4 | 4 |
+| [2, 0, 2] | 0 | 4 | 0 | 0 |
+
+With two blanks, the first pattern splits the four mechanisms into two pairs. A reading of 0 calls for the second pattern and a reading of 2 calls for the third. Each fixed pair of patterns leaves two mechanisms indistinguishable on one branch. This is a feasibility witness on one layout. A trial would first need multiple qualified layouts, public die descriptions, the same sample-response law in the runtime and decision-time audit, and a matched single-pass-blank control. The live cam activity matrix measures an earlier, disclosed calculation task.

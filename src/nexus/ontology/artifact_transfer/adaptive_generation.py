@@ -14,34 +14,33 @@ from .generation import DESCRIPTION, validate_compiled, workshop
 
 ROUTES = tuple(permutations(MARKS))
 
-SEAL_PRESS_MANUAL = {
-    1: (
-        "A blank makes one pass at the configured dial. The seal makes seal_passes internal "
-        "passes in one operation. For each pass calculate the single-pass output at dial 0. "
-        "The first such output becomes the carry. Before each later pass rotate the mark "
-        "counts left: [ribs, bands, grooves] becomes [bands, grooves, ribs]. The layout "
-        "and press settings stay fixed. The cam exchanges carry positions 2 and 3 and "
-        "leaves 0, 1 and 4 alone. Add that cam output to the new single-pass output and "
-        "reduce modulo 5 for the next carry. Add the configured dial to the final carry "
-        "once and reduce modulo 5. Only the final reading appears."
-    ),
-    2: (
-        "Choose the dial setting and operate the press once on the seal you are carrying. "
-        "The press runs all the passes automatically. The seal_passes field gives the pass count. "
-        "A calibration blank makes one pass at the configured dial. "
-        "For the seal, the press uses the single-pass output at dial 0 on every pass. "
-        "It stores the first output as the carry, a single number from 0 to 4. "
-        "Before each later pass the press rotates the current mark counts one place left, "
-        "so [ribs, bands, grooves] becomes [bands, grooves, ribs]. "
-        "The layout, regime and coupling stay fixed. "
-        "On each later pass, a part inside the press called the cam acts on the previous carry. "
-        "It turns 2 into 3 and 3 into 2. A carry of 0, 1 or 4 passes through unchanged. "
-        "The press adds the cam output to the single-pass output for the rotated marks "
-        "and takes the remainder modulo 5 as the new carry. "
-        "After the last pass it adds your dial setting to the carry once and displays "
-        "the remainder modulo 5. Only this final reading is visible."
-    ),
-}
+ORIGINAL_SEAL_PRESS = (
+    "A blank makes one pass at the configured dial. The seal makes seal_passes internal "
+    "passes in one operation. For each pass calculate the single-pass output at dial 0. "
+    "The first such output becomes the carry. Before each later pass rotate the mark "
+    "counts left: [ribs, bands, grooves] becomes [bands, grooves, ribs]. The layout "
+    "and press settings stay fixed. The cam exchanges carry positions 2 and 3 and "
+    "leaves 0, 1 and 4 alone. Add that cam output to the new single-pass output and "
+    "reduce modulo 5 for the next carry. Add the configured dial to the final carry "
+    "once and reduce modulo 5. Only the final reading appears."
+)
+
+AUTOMATIC_SEAL_PRESS = (
+    "Choose the dial setting and operate the press once on the seal you are carrying. "
+    "The press runs all the passes automatically. The seal_passes field gives the pass count. "
+    "A calibration blank makes one pass at the configured dial. "
+    "For the seal, the press uses the single-pass output at dial 0 on every pass. "
+    "It stores the first output as the carry, a single number from 0 to 4. "
+    "Before each later pass the press rotates the current mark counts one place left, "
+    "so [ribs, bands, grooves] becomes [bands, grooves, ribs]. "
+    "The layout, regime and coupling stay fixed. "
+    "On each later pass, a part inside the press called the cam acts on the previous carry. "
+    "It turns 2 into 3 and 3 into 2. A carry of 0, 1 or 4 passes through unchanged. "
+    "The press adds the cam output to the single-pass output for the rotated marks "
+    "and takes the remainder modulo 5 as the new carry. "
+    "After the last pass it adds your dial setting to the carry once and displays "
+    "the remainder modulo 5. Only this final reading is visible."
+)
 
 
 @cache
@@ -127,15 +126,23 @@ def records(spec, blanks):
             "Finishing without a carried, pressed seal spends a turn and does not test the dial."
         ),
     }
+    blank_brief = ""
     if spec.seal_passes is not None:
         manual["seal_passes"] = spec.seal_passes
         manual["law"] = manual["law"].replace("Output =", "Single-pass output =")
-        manual["seal_press"] = SEAL_PRESS_MANUAL[spec.manual_version]
+        manual["seal_press"] = ORIGINAL_SEAL_PRESS if spec.manual_version == 1 else AUTOMATIC_SEAL_PRESS
+        if spec.manual_version == 3:
+            manual["blank_press"] = (
+                "A marked calibration blank makes exactly one pass at your configured dial. "
+                "The press immediately displays that single-pass output. "
+                "Only the seal uses the seal_passes setting and the cam between passes."
+            )
+            blank_brief = " A calibration blank stops after one pass. The pass count applies only to the seal."
     return {
         "facility.txt": DESCRIPTION + f" The required seal output is {spec.goal}. In workshop, "
         f"the press stands beside three marking dies and {len(blanks)} blank calibration pieces. "
         "Each piece bears counts of ribs, bands and grooves after marking. The seal already "
-        "carries all three marks. Read press.json for the layout and controls.",
+        f"carries all three marks.{blank_brief} Read press.json for the layout and controls.",
         "press.json": json.dumps(manual, sort_keys=True),
     }
 
