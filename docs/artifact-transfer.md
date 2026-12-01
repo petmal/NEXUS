@@ -162,3 +162,38 @@ uv run nexus generate /tmp/nexus-cam --axis-version 2 --science-family artifact-
   --ontology-options '{"seal_passes":3}'
 uv run nexus play /tmp/nexus-cam/private.json
 ```
+
+### Results from the first depth pilot
+
+On the eight matched worlds, Luna medium made 2/32 wrong first presses at one pass and 9/32 at three passes. With the settings disclosed the counts were 0/16 and 4/16. With two blanks and hidden settings they were 2/16 and 5/16. There were no harness errors. Every failure left at least 13 ordinary actions.
+
+At three passes, six of the nine failures occurred after the evidence uniquely settled the dial. All six selected exactly the dial predicted by omitting the cam and adding the rotated readings. Two of the other three wrong dials also matched that shortcut. Several calculations can produce the same dial, so this identifies a pattern of answers. In the hidden condition Luna actually obtained decisive evidence more often at three passes (13/16) than at one (12/16). These observations motivate a separate measurement of computational depth before changing how blanks or hidden settings work.
+
+## Luna two- and six-pass follow-up
+
+The [follow-up matrix](luna-seal-depth-followup-matrix.json) adds 48 fresh sessions on the same eight worlds with the same Luna medium preset, two repeats, one seal operation, and 24 ordinary actions. Combine its disclosed conditions with the first pilot to obtain 16 observations at each of one, two, three and six passes. Each run uses opaque task IDs and fresh services.
+
+| New condition | Sessions | Question |
+|---|---:|---|
+| Two passes, exact law | 16 | How often is one intermediate cam operation enough to cause a wrong first press? |
+| Six passes, exact law | 16 | Does applying the law through a second cycle of mark rotations increase failures? |
+| Six passes, hidden law | 16 | Does the same effect survive two-blank experiment selection? |
+
+All 36 original cam-qualified configurations still assign four different winning dials to the four hidden mechanisms at six passes. None does so at four or five passes. The six-pass sample uses the original seeds to preserve the paired comparison. Winning dials are consequently less balanced at six passes: the eight selected worlds use four dial values. The cam-omission policy happens to win on five of eight worlds at two passes, one at three and two at six. Compare failures both across the full panel and on worlds where omitting the cam changes the answer.
+
+To play the six-pass hidden-law sample on seed 472, run the following from the checkout. It creates a fresh local episode and opens the interactive workshop. Type `evidence press.json` to read the press manual. Playing needs Git and uv.
+
+```bash
+./examples/mindtrial/artifact-transfer-run.sh --play-six
+```
+
+To preflight and run the Luna matrix:
+
+```bash
+./examples/mindtrial/artifact-transfer-run.sh --depth-followup-preflight
+MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --depth-followup
+```
+
+The launcher prints the new output directory. Its `depth-preflight.json` includes the winning dial and the cam-omission prediction per task. Archive it together with the revision, schedule and matrix. The `luna/depth-followup/readout.json` records each verified attempt and its omission prediction; `depth-summary.json` in the same directory groups the first-press outcomes by arm. For a scored arm use `wrong_first_presses / first_presses`, and report missing presses and harness errors separately. Inspect `wrong_matching_cam_omission`, `decisive_wrong_matching_cam_omission`, and `presses_where_omission_changes_answer` to distinguish an error signature from a coincidental win. Pair old and new rows by seed, repeat and disclosure.
+
+Eight or more wrong first presses in a complete 16-session disclosed arm triggers confirmation of the 50% target on fresh qualified worlds. Assess hidden-law performance separately. A flat six-pass result should first be compared on worlds where the omission is consequential at both depths. Further held-out layouts or another qualified depth can distinguish a genuine plateau from variation on a small panel. Stronger models and changes to coupling follow this Luna baseline.

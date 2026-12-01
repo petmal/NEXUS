@@ -27,7 +27,7 @@ def cam_layouts(route):
         for marks in product(range(1, 5), repeat=3):
             if all(
                 len({seal_reading(layout, law, marks, 0, n) for law in LAWS}) == 4
-                for n in (1, 2, 3)
+                for n in (1, 2, 3, 6)
             ):
                 choices.append((layout, marks))
     return tuple(choices)

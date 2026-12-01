@@ -5,11 +5,19 @@ umask 077
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 repo=$(git -C "$here" rev-parse --show-toplevel)
 mode=${1:---preflight-only}
+if [[ $mode == --play-six ]]; then
+  cd -- "$repo"
+  game=$(mktemp -d "${TMPDIR:-/tmp}/nexus-six-pass.XXXXXXXX")
+  uv run --frozen --python 3.14.7 nexus generate "$game" --axis-version 2 \
+    --science-family artifact-transfer-v2 --seed 472 --theory-level 3 --discovery-level 2 \
+    --planning-level 0 --resource-pressure 1 --ontology-options '{"seal_passes":6}'
+  exec uv run --frozen --python 3.14.7 nexus play "$game/private.json"
+fi
 case "$mode" in
-  --depth|--depth-preflight) default=luna ;;
+  --depth|--depth-preflight|--depth-followup|--depth-followup-preflight) default=luna ;;
   --pilot) default=both ;;
   --preflight-only|--development|--confirmation) default=all ;;
-  *) echo "Usage: $0 [--preflight-only|--pilot|--development|--confirmation|--depth-preflight|--depth] [all|astra|flash|luna|both]" >&2; exit 2 ;;
+  *) echo "Usage: $0 [--preflight-only|--pilot|--development|--confirmation|--depth-preflight|--depth|--depth-followup-preflight|--depth-followup|--play-six] [all|astra|flash|luna|both]" >&2; exit 2 ;;
 esac
 case ${2:-$default} in
   both) models=(astra flash) ;;
@@ -28,11 +36,11 @@ pilot="$out/pilot-matrix.json"
 adaptive="$out/adaptive-matrix.json"
 depth="$out/depth-matrix.json"
 stage_mode=${mode#--}
-if [[ $mode == --depth || $mode == --depth-preflight ]]; then
+if [[ $mode == --depth* ]]; then
   [[ ${models[*]} == luna ]] || { echo "The depth pilot is Luna-only." >&2; exit 2; }
-  recipe="$repo/docs/luna-seal-depth-matrix.json"
+  stage_mode=${stage_mode%-preflight}
+  recipe="$repo/docs/luna-seal-$stage_mode-matrix.json"
   python3 "$runner" expand "$recipe" > "$depth"
-  stage_mode=depth
   matrix="$depth"
   checks=("$depth:depth")
 else
@@ -46,7 +54,7 @@ else
 fi
 cp -- "$matrix" "$out/matrix.json"
 python3 "$runner" schedule "$recipe" "$stage_mode" "${models[@]}" > "$out/schedule.tsv"
-if [[ $mode == --preflight-only || $mode == --depth-preflight ]]; then
+if [[ $mode == --preflight-only || $mode == *-preflight ]]; then
   cd -- "$repo"
   for item in "${checks[@]}"; do
     uv run --frozen --all-extras --python 3.14.7 python -m nexus.evaluation.artifact_transfer preflight \
@@ -60,7 +68,7 @@ fi
 mt_dir=$(cd -- "${MINDTRIAL_DIR:-"$HOME/MindTrial"}" && pwd -P)
 mt="$mt_dir/mindtrial"
 "$mt" version | tee "$out/mindtrial-version.txt"
-git -C "$repo" diff --quiet HEAD -- src examples/mindtrial docs/artifact-transfer-matrix.json docs/adaptive-artifact-transfer-matrix.json docs/luna-seal-depth-matrix.json Dockerfile || {
+git -C "$repo" diff --quiet HEAD -- src examples/mindtrial docs/artifact-transfer-matrix.json docs/adaptive-artifact-transfer-matrix.json docs/luna-seal-depth-matrix.json docs/luna-seal-depth-followup-matrix.json Dockerfile || {
   echo "Commit trial source/config changes so the host and image agree." >&2; exit 1; }
 git -C "$repo" archive "$rev" | docker build --build-arg "VCS_REF=$rev" --iidfile "$out/image-id" -
 image=$(<"$out/image-id")
@@ -93,7 +101,7 @@ while IFS=$'\t' read -r model panel stage count; do
   matrix="$adaptive"
   prefix="$out/$model"
   seed="nexus-artifact-transfer-v2-$stage"
-  if [[ $panel == depth ]]; then matrix="$depth"; fi
+  if [[ $panel == depth || $panel == depth-followup ]]; then matrix="$depth"; fi
   if [[ $panel == pilot ]]; then
     matrix="$pilot"
     seed=nexus-artifact-transfer-v1

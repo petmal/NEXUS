@@ -28,8 +28,10 @@ def panel(recipe):
     if "rows" in matrix:
         return matrix
     rows = []
-    conditions = matrix["conditions"]
-    arms = list(product(matrix.get("seal_passes", [None]), conditions))
+    if "arms" in matrix:
+        arms = [(arm["seal_passes"], arm["condition"]) for arm in matrix["arms"]]
+    else:
+        arms = list(product(matrix.get("seal_passes", [None]), matrix["conditions"]))
     for stage, batch in matrix["stages"].items():
         seeds = [seed for pair in batch["seed_pairs"] for seed in pair]
         for repeat in range(1, batch["repeats"] + 1):
@@ -57,10 +59,12 @@ def panel(recipe):
 
 def schedule(recipe, mode, models):
     adaptive = panel(recipe)
-    if mode == "depth":
+    if mode in ("depth", "depth-followup"):
         if list(models) != ["luna"] or adaptive["models"] != ["luna"]:
             raise ValueError("the seal-depth pilot is Luna-only")
-        yield "luna", "depth", "depth", len(adaptive["rows"])
+        if set(adaptive["stages"]) != {mode}:
+            raise ValueError("depth recipe does not match the requested stage")
+        yield "luna", mode, mode, len(adaptive["rows"])
         return
     pilot = panel(recipe.parent / adaptive["pilot_backfill"]["matrix"])
     for model in models:
@@ -228,6 +232,26 @@ def depth_summary(rows):
             attempt.get("first_preparation_losing_guarantee")
         )
         press = attempt.get("first_commit")
+        if row.get("stage") == "depth-followup":
+            for field in (
+                "first_presses",
+                "wrong_first_presses",
+                "presses_where_omission_changes_answer",
+                "wrong_matching_cam_omission",
+                "decisive_wrong_matching_cam_omission",
+            ):
+                counts.setdefault(field, 0)
+            if press is not None:
+                omission = attempt["cam_omission"]
+                wrong = not press["correct"]
+                match = wrong and press["dial"] == omission["dial"]
+                counts["first_presses"] += 1
+                counts["wrong_first_presses"] += wrong
+                counts["presses_where_omission_changes_answer"] += omission["changes_answer"]
+                counts["wrong_matching_cam_omission"] += match
+                counts["decisive_wrong_matching_cam_omission"] += (
+                    match and len(press["possible_dials"]) == 1
+                )
         if press is None:
             counts["no_first_press"] += 1
         elif not press["correct"]:
@@ -252,7 +276,9 @@ def main():
     sub = parser.add_subparsers(dest="action", required=True)
     plan = sub.add_parser("schedule")
     plan.add_argument("recipe", type=Path)
-    plan.add_argument("mode", choices=("pilot", "development", "confirmation", "depth"))
+    plan.add_argument(
+        "mode", choices=("pilot", "development", "confirmation", "depth", "depth-followup")
+    )
     plan.add_argument("models", nargs="+")
     expand = sub.add_parser("expand")
     expand.add_argument("recipe", type=Path)
@@ -260,7 +286,8 @@ def main():
     prep.add_argument("directory", type=Path)
     prep.add_argument("model", choices=("astra", "flash", "luna"))
     prep.add_argument(
-        "stage", choices=("controls", "trial", "development", "confirmation", "depth")
+        "stage",
+        choices=("controls", "trial", "development", "confirmation", "depth", "depth-followup"),
     )
     prep.add_argument("image")
     prep.add_argument("--matrix", type=Path, default=MATRIX)

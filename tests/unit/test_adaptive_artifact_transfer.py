@@ -172,7 +172,7 @@ def test_missed_repetition_and_reused_layout_are_rejected():
         preflight({"rows": rows, "stages": stages}, public_inputs)
 
 
-@pytest.mark.parametrize("passes", [1, 2, 3])
+@pytest.mark.parametrize("passes", [1, 2, 3, 6])
 def test_cam_preview_press_and_receipt_against_independent_oracle(tmp_path, passes):
     # Calculate from delivered mark positions with modular cubing (equivalent to swapping 2 and 3).
     # Probe at all five dials before a single irreversible press, covering all hidden settings.
@@ -197,8 +197,9 @@ def test_cam_preview_press_and_receipt_against_independent_oracle(tmp_path, pass
             % 5
             for i in range(3)
         ]
-        x, y, z = base
-        carry = [x, (x**3 + y) % 5, (((x**3 + y) % 5) ** 3 + z) % 5][passes - 1]
+        carry = base[0]
+        for index in range(1, passes):
+            carry = (carry**3 + base[index % 3]) % 5
         assert act(session, TakeAction(artifact="seal")).ok
         for dial in range(5):
             assert act(session, ConfigureAction(machine="press", settings=(dial,))).ok
@@ -212,6 +213,12 @@ def test_cam_preview_press_and_receipt_against_independent_oracle(tmp_path, pass
         audit.close()
         decision = read_attempt(tmp_path / str(seed))
         assert decision["seal_passes"] == passes
+        if passes in (2, 6):
+            shortcut = (manual["goal"] - sum(base[i % 3] for i in range(passes))) % 5
+            assert decision["cam_omission"] == {
+                "dial": shortcut,
+                "changes_answer": shortcut != winning,
+            }
         assert decision["first_commit"]["possible_dials"] == [winning]
         assert decision["first_commit"]["fresh_blanks"] == 2
         assert decision["first_commit"]["evidence"]["classification"] == "guaranteed"
@@ -235,3 +242,18 @@ def test_cam_readout_preserves_ambiguous_dials_and_usable_blanks():
     legacy = make_episode(472, "sample-only")
     assert "seal_passes" not in legacy.public.investigation.payload
     assert "seal_press" not in json.loads(Session(legacy).evidence("press.json"))
+
+
+def test_six_pass_keeps_the_original_qualified_fixture_inventory():
+    from nexus.ontology.artifact_transfer.adaptive_generation import ROUTES, cam_layouts
+    from nexus.ontology.artifact_transfer.adaptive_laws import LAWS, seal_reading
+    from nexus.ontology.artifact_transfer.adaptive_schema import GenerationOptions
+
+    inventory = [fixture for route in ROUTES for fixture in cam_layouts(route)]
+    assert len(inventory) == len(set(inventory)) == 36
+    for layout, marks in inventory:
+        for n in (1, 2, 3, 6):
+            assert len({seal_reading(layout, w, marks, 0, n) for w in LAWS}) == 4
+    for invalid in (0, 4, 5, 7, 6.0, True):
+        with pytest.raises(ValueError):
+            GenerationOptions(seal_passes=invalid)

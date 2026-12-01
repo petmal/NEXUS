@@ -217,3 +217,72 @@ def test_depth_readout_splits_ambiguous_wins_and_settled_errors():
         == counts["harness_errors"]
         == 1
     )
+
+
+def test_followup_schedules_only_new_cells_and_preserves_original_worlds(tmp_path):
+    from nexus.evaluation.artifact_transfer import preflight
+
+    recipe = Path("docs/luna-seal-depth-followup-matrix.json")
+    matrix = RUN["panel"](recipe)
+    old = RUN["panel"](Path("docs/luna-seal-depth-matrix.json"))
+    assert list(RUN["schedule"](recipe, "depth-followup", ["luna"])) == [
+        ("luna", "depth-followup", "depth-followup", 48)
+    ]
+    rows = matrix["rows"]
+    assert {r["seed"] for r in rows} == {r["seed"] for r in old["rows"]}
+    assert not {r["id"] for r in rows} & {r["id"] for r in old["rows"]}
+    counts = Counter((r["seal_passes"], r["condition"]) for r in rows)
+    assert counts == {(2, "disclosed"): 16, (6, "disclosed"): 16, (6, "sample-only"): 16}
+    report = preflight(matrix)
+    assert report["cam_omission_wins_by_depth"] == {2: 5, 6: 2}
+    RUN["prepare"](tmp_path / "batch", "luna", "depth-followup", "image", recipe)
+    tasks = json.loads((tmp_path / "batch/tasks.yaml").read_bytes())["task-config"]["tasks"]
+    assert len(tasks) == len(report["rows"]) == 48
+    for task in tasks:
+        row = report["rows"][task["name"]]
+        inputs = task["tool-selector"]["service-inputs"]["nexus"]
+        assert int(inputs["seed"]) == row["seed"]
+        assert inputs["theory-level"] == (1 if row["condition"] == "disclosed" else 3)
+        assert json.loads(inputs["ontology-options"]) == {
+            "seal_passes": row["seal_passes"],
+            "target_preview": False,
+            "extra_blank": False,
+        }
+        assert all(row["checks"].values())
+    matrix["rows"].pop()
+    with pytest.raises(ValueError, match="depth cells"):
+        preflight(matrix)
+
+
+def test_followup_omission_accounting_uses_first_presses_and_keeps_errors_separate():
+    def row(press, omission, accepted=False):
+        return {
+            "stage": "depth-followup",
+            "seal_passes": 6,
+            "condition": "sample-only",
+            "harness": "Passed" if accepted else "Failed" if press else "Error",
+            "receipt_accepted": accepted,
+            "attempts": [{"first_commit": press, "cam_omission": omission}] if press else [],
+        }
+
+    wrong = {"dial": 2, "correct": False, "possible_dials": [3]}
+    unresolved = {**wrong, "possible_dials": [2, 3]}
+    win = {
+        "dial": 3,
+        "correct": True,
+        "possible_dials": [3],
+        "evidence": {"classification": "guaranteed"},
+    }
+    matching = {"dial": 2, "changes_answer": True}
+    rows = [
+        row(wrong, matching),
+        row(unresolved, matching),
+        row(wrong, {"dial": 4, "changes_answer": True}),
+        row(win, {"dial": 3, "changes_answer": False}, True),
+        row(None, None),
+    ]
+    counts = RUN["depth_summary"](rows)["6-pass/sample-only"]
+    assert counts["scheduled"] == 5 and counts["first_presses"] == 4
+    assert counts["wrong_first_presses"] == counts["presses_where_omission_changes_answer"] == 3
+    assert counts["wrong_matching_cam_omission"] == 2
+    assert counts["decisive_wrong_matching_cam_omission"] == counts["harness_errors"] == 1

@@ -49,7 +49,7 @@ def public_inputs(episode):
 
 def preflight(matrix):
     if matrix.get("family") == adaptive.FAMILY:
-        if "seal_passes" in matrix:
+        if "seal_passes" in matrix or "arms" in matrix:
             from nexus.evaluation.seal_depth import preflight as depth_preflight
 
             return depth_preflight(matrix, public_inputs)
@@ -120,6 +120,10 @@ def read_attempt(directory):
         if family == adaptive.FAMILY
         else {"first_commit": first_commit(spec, trace)}
     )
+    if family == adaptive.FAMILY and data.seal_passes in (2, 6):
+        from nexus.evaluation.seal_depth import cam_omission
+
+        analysis["cam_omission"] = cam_omission(episode)
     if data.disclosed:
         condition = "disclosed"
     elif data.target_preview:
