@@ -48,6 +48,10 @@ def public_inputs(episode):
 
 
 def preflight(matrix):
+    if matrix.get("version") == "luna-multipass-blanks-v1":
+        from nexus.evaluation.multipass_blanks import preflight as blank_preflight
+
+        return blank_preflight(matrix, public_inputs)
     if matrix.get("version") == "luna-seal-depth-activity-v1":
         from nexus.evaluation.cam_activity import preflight as activity_preflight
 
@@ -129,6 +133,22 @@ def read_attempt(directory):
         from nexus.evaluation.cam_activity import profile
 
         analysis.update(manual_version=data.manual_version, cam_profile=profile(episode))
+    if family == adaptive.FAMILY and data.blank_passes is not None:
+        analysis["blank_passes"] = data.blank_passes
+        press = analysis["first_commit"]
+        analysis["correction_after_press"] = next(
+            (
+                r.turn
+                for r in trace
+                if press
+                and not press["correct"]
+                and r.turn > press["turn"]
+                and r.action.type == "configure"
+                and r.action.machine == "press"
+                and r.action.settings == (analysis["cam_profile"]["winning_dial"],)
+            ),
+            None,
+        )
     if activity or (family == adaptive.FAMILY and data.seal_passes in (2, 6)):
         from nexus.evaluation.seal_depth import cam_omission
 

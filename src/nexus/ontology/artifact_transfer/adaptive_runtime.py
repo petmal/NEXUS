@@ -2,7 +2,7 @@
 
 from . import runtime as workshop
 from .adaptive_generation import validate_episode as validate_episode
-from .adaptive_laws import DIES, PressBelief, seal_reading
+from .adaptive_laws import DIES, PressBelief, marking_dies, seal_reading
 from .adaptive_schema import FAMILY, Specimen
 
 # The exit, inventory, dial, and single-shot press protocol are shared with the introductory room.
@@ -24,21 +24,21 @@ from .runtime import (
 
 def transform(artifact, machine, episode, instrument_settings=None):
     piece = artifact.data()
+    spec = episode.public.investigation.data()
     if machine in DIES:
         if piece.marks is not None:
             raise ValueError("only a fresh blank accepts a marking die")
-        new = Specimen(marks=DIES[machine])
+        new = Specimen(marks=marking_dies(spec)[machine])
     else:
         if machine != "press" or piece.marks is None or piece.dial is not None:
             raise ValueError("the press requires a marked piece that has never been pressed")
         (dial,) = instrument_settings
         law = episode.investigation_truth.data()
-        spec = episode.public.investigation.data()
-        passes = (spec.seal_passes or 1) if artifact.id == "seal" else 1
+        passes = spec.seal_passes if artifact.id == "seal" else spec.blank_passes
         new = Specimen(
             marks=piece.marks,
             dial=dial,
-            reading=seal_reading(spec.layout, law, piece.marks, dial, passes),
+            reading=seal_reading(spec.layout, law, piece.marks, dial, passes or 1),
         )
     return artifact.model_copy(update={"payload": new.model_dump(mode="json")})
 
@@ -58,7 +58,12 @@ def physical_plan(episode):
 def belief(spec):
     data = spec.data()
     return PressBelief(
-        data.layout, data.seal_marks, data.goal, data.disclosed, data.seal_passes or 1
+        data.layout,
+        data.seal_marks,
+        data.goal,
+        data.disclosed,
+        data.seal_passes or 1,
+        data.blank_passes or 1,
     )
 
 
@@ -69,10 +74,15 @@ def measurement(record):
 
 
 def measurement_features(item):
-    return (
-        tuple(DIES.values()).index(tuple(item.sample["marks"])) if item.calibration else 3,
-        item.calibration,
-    )
+    if not item.calibration:
+        return 3, False
+    marks = tuple(item.sample["marks"])
+    original = tuple(DIES.values())
+    if marks in original:
+        return original.index(marks), True
+    # Historical contexts 0..3 retain their meaning. Encode compound mark counts uniquely.
+    ribs, bands, grooves = marks
+    return 4 + 25 * ribs + 5 * bands + grooves, True
 
 
 def public_contract(spec):

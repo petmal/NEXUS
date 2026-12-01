@@ -24,6 +24,7 @@ def decisions(spec, trace):
     search = ExperimentSearch(data)
     blanks = 3 if data.extra_blank else 2
     prepared = {}
+    blank_readings = []
     first_loss = None
     commit = None
     for record in trace:
@@ -56,16 +57,36 @@ def decisions(spec, trace):
                     die for die in DIES if len(search.groups(prior.laws, [die])) > 1
                 ]
             break
+        die = prepared.pop(a.artifact, None)
         prior.observe(item)
-        prepared.pop(a.artifact, None)
-    return {"first_preparation_losing_guarantee": first_loss, "first_commit": commit}
+        if data.blank_passes is not None and die is not None:
+            blank_readings.append(
+                {
+                    "turn": record.turn,
+                    "die": die,
+                    "dial": item.sample["dial"],
+                    "reading": item.sample["reading"],
+                    "possible_dials": sorted({d for (d,) in prior.decisions()}),
+                }
+            )
+    result = {"first_preparation_losing_guarantee": first_loss, "first_commit": commit}
+    if data.blank_passes is not None:
+        result["blank_readings"] = blank_readings
+    return result
 
 
 def public_policy(player):
     data = json.loads(player.evidence("press.json"))
     layout = Layout.model_validate(data["layout"])
     law = Law.model_validate(data["disclosed"]) if data["disclosed"] else None
-    prior = PressBelief(layout, data["seal_marks"], data["goal"], law, data.get("seal_passes", 1))
+    prior = PressBelief(
+        layout,
+        data["seal_marks"],
+        data["goal"],
+        law,
+        data.get("seal_passes", 1),
+        data.get("blank_passes", 1),
+    )
     contract = player.manifest().action_contract
     preview = contract.get("apparatus", contract.get("ontology"))["target_preview"]
 

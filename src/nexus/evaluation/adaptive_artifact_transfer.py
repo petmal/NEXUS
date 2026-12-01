@@ -12,7 +12,7 @@ from nexus.provenance import source_digest
 CONDITIONS = ("disclosed", "preview", "sample-only", "extra-blank")
 
 
-def make_episode(seed, condition, seal_passes=None, *, manual_version=1):
+def make_episode(seed, condition, seal_passes=None, *, manual_version=1, blank_passes=None):
     if condition not in CONDITIONS:
         raise ValueError(f"unknown adaptive workshop condition {condition!r}")
     return generate_episode(
@@ -28,6 +28,7 @@ def make_episode(seed, condition, seal_passes=None, *, manual_version=1):
             "extra_blank": condition == "extra-blank",
             "seal_passes": seal_passes,
             "manual_version": manual_version,
+            **({"blank_passes": blank_passes} if blank_passes is not None else {}),
         },
     )
 

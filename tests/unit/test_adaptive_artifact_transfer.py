@@ -295,3 +295,78 @@ def test_six_pass_keeps_the_original_qualified_fixture_inventory():
     for invalid in (0, 4, 5, 7, 6.0, True):
         with pytest.raises(ValueError):
             GenerationOptions(seal_passes=invalid)
+
+
+@pytest.mark.parametrize("seed", [3158, 3159, 1239, 5247])
+@pytest.mark.parametrize("depth,blank_passes", [(3, 3), (6, 1), (6, 6)])
+def test_compound_dies_use_the_published_cycle_and_shift_the_dial_once(seed, depth, blank_passes):
+    ep = make_episode(seed, "sample-only", depth, manual_version=4, blank_passes=blank_passes)
+    validate_episode(ep)
+    world = ep.investigation_truth.data()
+    for name in DIES:
+        player = Session(ep)
+        manual = json.loads(player.evidence("press.json"))
+        assert manual["disclosed"] is None and manual["blank_passes"] == blank_passes
+        assert "only the seal" not in manual["press_cycle"].lower()
+        assert "Only this final reading appears" in manual["press_cycle"]
+        layout, marks = manual["layout"], manual["dies"][name]
+        selector = MARKS.index(layout["selector"])
+        response = MARKS.index(layout["response_one" if world.regime else "response_zero"])
+        carry = 0
+        for i in range(blank_passes):
+            value = (
+                world.regime * marks[(selector + i) % 3]
+                + world.coupling * marks[(response + i) % 3]
+            )
+            carry = (carry**3 + layout["offset"] + layout["sign"] * value) % 5
+        assert act(player, TakeAction(artifact="blank-1")).ok
+        assert act(player, ConfigureAction(machine="press", settings=(3,))).ok
+        assert act(player, OperateAction(machine=name, artifact="blank-1")).ok
+        result = act(player, OperateAction(machine="press", artifact="blank-1"))
+        piece = result.events[0]["details"]["result"]["payload"]
+        assert tuple(piece["marks"]) == tuple(marks)
+        assert piece["reading"] == (carry + 3) % 5
+        audit = decisions(ep.public.investigation, player.trace)
+        assert audit["blank_readings"][0]["die"] == name
+        assert expected(ep)[0] in audit["blank_readings"][0]["possible_dials"]
+        assert not act(player, OperateAction(machine="press", artifact="blank-1")).ok
+
+
+def test_multicycle_blank_audit_and_late_dial_change(tmp_path):
+    ep = make_episode(1239, "sample-only", 6, manual_version=4, blank_passes=6)
+    player = Session(ep)
+    recorder = AuditRecorder(player, tmp_path / "attempt")
+    (winning,) = expected(ep)
+    for a in (
+        TakeAction(artifact="blank-1"),
+        OperateAction(machine="ribs-die", artifact="blank-1"),
+        OperateAction(machine="press", artifact="blank-1"),
+        TakeAction(artifact="seal"),
+        ConfigureAction(machine="press", settings=((winning + 1) % 5,)),
+        OperateAction(machine="press", artifact="seal"),
+        ConfigureAction(machine="press", settings=(winning,)),
+        FinishAction(),
+    ):
+        assert act(player, a).ok
+    recorder.close()
+    audit = read_attempt(tmp_path / "attempt")
+    assert audit["trace_replay_verified"] and audit["blank_passes"] == 6
+    assert not audit["first_commit"]["correct"] and audit["correction_after_press"] == 7
+    assert audit["first_commit"]["possible_dials"] == audit["blank_readings"][0]["possible_dials"]
+
+
+def test_calibration_cycles_require_an_explicit_supported_manual_and_depth():
+    from nexus.ontology.artifact_transfer.adaptive_schema import GenerationOptions
+
+    for seal, blank, manual in [
+        (6, 3, 4),
+        (3, 6, 4),
+        (6, True, 4),
+        (6, 6, 3),
+        (6, None, 4),
+        (None, 1, 4),
+        (2, 2, 4),
+        (3, 1.0, 4),
+    ]:
+        with pytest.raises(ValueError):
+            GenerationOptions(seal_passes=seal, blank_passes=blank, manual_version=manual)

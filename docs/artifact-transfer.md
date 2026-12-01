@@ -1,6 +1,6 @@
 # Artifact transfer facility
 
-For the successor and its three-model run, see [Adaptive workshop](#adaptive-workshop).
+For the three-model run, see [Adaptive workshop](#adaptive-workshop). The current Luna experiment uses [multi-pass calibration blanks](#luna-multi-pass-blank-experiment).
 
 ## Introductory implementation and trial stages
 
@@ -181,7 +181,7 @@ The [follow-up matrix](luna-seal-depth-followup-matrix.json) adds 48 fresh sessi
 
 All 36 original cam-qualified configurations still assign four different winning dials to the four hidden mechanisms at six passes. None does so at four or five passes. The six-pass sample uses the original seeds to preserve the paired comparison. Winning dials are consequently less balanced at six passes: the eight selected worlds use four dial values. The cam-omission policy happens to win on five of eight worlds at two passes, one at three and two at six. Compare failures both across the full panel and on worlds where omitting the cam changes the answer.
 
-For a short human playthrough, start the three-pass hidden-law workshop below. Type `evidence press.json` for the press manual. A calibration blank stops after one pass at the configured dial. The three internal passes apply to the seal. The launcher uses Git and uv. The original six-pass sample on seed 472 is available with `--play-six`. New workshops use manual version 3. The published depth pilot and follow-up use version 1, and the cam activity trial uses version 2.
+For a short human playthrough, start the three-pass hidden-law workshop below. Type `evidence press.json` for the press manual. A calibration blank stops after one pass at the configured dial. The three internal passes apply to the seal. The launcher uses Git and uv. The original six-pass sample on seed 472 is available with `--play-six`. Seal-depth workshops with ordinary calibration blanks default to manual version 3. The published depth pilot and follow-up use version 1, and the cam activity trial uses version 2.
 
 ```bash
 ./examples/mindtrial/artifact-transfer-run.sh --play-three
@@ -223,6 +223,21 @@ The preflight freezes the correct and cam-omission dials, pass readings and acti
 
 **Decision rule.** Eight or more wrong first presses among all 16 eligible six-pass target sessions triggers confirmation on fresh variants. An incomplete primary arm yields no threshold decision. Compare paired three- and six-pass outcomes for evidence of a depth effect. A confirmed target rate describes the selected hard cases. If it reproduces, freeze them with their controls for a stronger-model trial. If wrong presses stay infrequent and show little deterioration, move to coupling.
 
+### Cam activity results
+
+The disclosed cam trial closed below its confirmation threshold. All 48 GPT-6 Luna medium sessions on revision `9cfce1a` had one verified first press. Replaying the service audits and rerunning the preflight with that revision reproduced the archived outputs. MindTrial v0.27.0 accepted all 37 physical wins.
+
+| Wrong first seal presses | 3 passes | 6 passes |
+|---|---:|---:|
+| Three active exchanges at six passes (target) | 1/16 | 5/16 |
+| One active exchange at six passes | 1/4 | 2/4 |
+| Four exchanges that cancel at six passes | 1/4 | 1/4 |
+| Whole panel | 3/24 | 8/24 |
+
+Five target pairs failed only at six passes and one failed only at three. None of the five six-pass target misses matched complete cam omission. The two triples starting with 3, 2 accounted for 0/6 wrong at three passes and 6/6 at six across three worlds. The other nine worlds had 3/18 and 2/18 wrong. This subgroup was identified after seeing the results. The control groups contained just two worlds each. The experiment supports a depth effect on particular arithmetic sequences. Neither a general scaling curve nor a ranking by cam activity follows from this panel.
+
+All 11 losses occurred with sufficient information. In five, Luna set the correct dial after seeing the seal reading, when the press had already committed the seal. Subtracting the displayed reading from the target gives the needed dial adjustment at that point. The actions cannot distinguish inattention, forgetting the rule, an arithmetic slip, or successful use of feedback. [PR #20](https://github.com/petmal/NEXUS/pull/20)
+
 ## Design note on multi-pass calibration blanks
 
 A candidate hidden-law workshop would send each calibration blank through the same internal passes as the seal and display only its final reading. The player could then learn the hidden settings by comparing experiments on small patterns before predicting the reading for the seal. The configured dial would still enter once at the exit. Changing that dial shifts all candidate readings equally, so it cannot separate two mechanisms that coincide at dial zero.
@@ -246,4 +261,35 @@ Changing the die patterns can recover an experiment-selection challenge at three
 
 With two blanks, the first pattern splits the four mechanisms into two pairs. A reading of 0 calls for the second pattern and a reading of 2 calls for the third. Each fixed pair of patterns leaves two mechanisms indistinguishable on one branch.
 
-Reusing these three patterns across the 36 existing configurations gives eight where the three-pass blank requires an adaptive pair, 14 where a fixed pair suffices and 14 where one blank suffices. With the same patterns and single-pass blanks, all 36 require only a fixed pair. The eight adaptive cases therefore admit a matched control that keeps the hidden settings, die patterns, seal calculation and blank budget identical and changes only the passes a blank takes. A trial would need public die descriptions, qualification of each selected case, and the same blank-response law in the runtime and decision-time audit. The live cam activity matrix measures an earlier, disclosed calculation task.
+Reusing these three patterns across the 36 existing configurations gives eight where the three-pass blank requires an adaptive pair, 14 where a fixed pair suffices and 14 where one blank suffices. With the same patterns and single-pass blanks, all 36 require only a fixed pair. The eight adaptive cases therefore admit a matched control that keeps the hidden settings, die patterns, seal calculation and blank budget identical and changes only the passes a blank takes. The six-pass trial below uses the same design principle. Its die patterns are assigned to the public layout roles so all eight original target fixtures can participate.
+
+## Luna multi-pass blank experiment
+
+The seal always takes six passes. The player has two blanks, three named dies, one seal and 24 actions. The press manual lists each die's exact mark counts. In the control a blank displays its one-pass output. In the treatment a blank runs six internal passes, including the same cam and mark rotations as the seal, and displays only the final reading. Every piece begins a fresh cycle. The dial is added once at the exit. The mechanism is hidden in both arms.
+
+The [frozen matrix](luna-seal-depth-blanks-matrix.json) uses the eight public layouts and goals from the previous target panel. Each has four physically different hidden mechanisms with indistinguishable initial player inputs. Two mechanisms per layout give the six-pass seal three active exchanges and a consequential cam. The others have zero exchanges or two that cancel. Group labels and predictions are operator-only. Each hidden world runs once in each arm, with arm order counterbalanced over the panel and the target group.
+
+| Seal trajectory | Worlds | One-pass blanks | Six-pass blanks |
+|---|---:|---:|---:|
+| Three active exchanges, omission changes dial (primary) | 16 | 16 | 16 |
+| Zero active exchanges | 8 | 8 | 8 |
+| Two exchanges that cancel | 8 | 8 | 8 |
+| All | 32 | 32 | 32 |
+
+Only blank depth varies within a pair. Each arm uses the same die patterns, seal arithmetic, goal, hidden settings and action budget. Qualification checks all four mechanisms for each fixture, the initial player surfaces, experimental bounds, a public policy's receipt, and replay. Each mechanism requires a distinct winning seal dial. With one-pass blanks a fixed pair of dies identifies all four mechanisms. With six-pass blanks every fixed pair leaves some ambiguity. Choosing the second experiment in light of the first reading resolves all four. Over equally frequent mechanisms, the best fixed pair with optimal guessing can still win three of four multi-pass games. This comparison measures both predicting a multi-pass blank and choosing an informative experiment. The disclosed PR #20 rate provides historical context.
+
+**Decision rule.** At least 8 wrong first presses in the 16 eligible high-activity multi-pass sessions triggers confirmation on fresh variants. The paired single-pass results show whether multi-pass blanks added failures. Report both directions of discordance and unresolved pairs. Eligibility requires one service attempt, a replay-verified first press and a completed pass/fail harness result. Missing primary observations yield an incomplete decision. A threshold crossing on selected fixtures needs independent confirmation before a stronger-model run.
+
+From a checkout of the feature branch, play a three-pass hidden-law sample with multi-pass blanks:
+
+```bash
+./examples/mindtrial/artifact-transfer-run.sh --play-blanks
+```
+
+To qualify all 64 cells offline and then run the frozen Luna matrix:
+
+```bash
+./examples/mindtrial/artifact-transfer-run.sh --depth-blanks-preflight && source "$HOME/MindTrial/.secrets" && MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --depth-blanks
+```
+
+The printed output directory contains `depth-preflight.json` with the information bounds and predicted dial per task. Under `luna/depth-blanks/`, `blank-summary.json` contains paired outcomes and separate counts for evidence-supported and ambiguous correct presses, errors with and without decisive readings, preparations that lost the guarantee, and correct dial changes after a wrong seal press. The per-task `readout.json` also records each blank's die, configured dial, output, and still-possible seal dials at that turn. Reasoning tokens cover whole sessions. Keep the private audits and service logs with the operator.

@@ -30,9 +30,11 @@ def panel(recipe):
         return matrix
     rows = []
     if "arms" in matrix:
-        arms = [(arm["seal_passes"], arm["condition"]) for arm in matrix["arms"]]
+        arms = matrix["arms"]
     else:
-        arms = list(product(matrix.get("seal_passes", [None]), matrix["conditions"]))
+        arms = [{"seal_passes": n, "condition": c} for n, c in product(
+            matrix.get("seal_passes", [None]), matrix["conditions"]
+        )]
     for stage, batch in matrix["stages"].items():
         workshops = {w["seed"]: w for w in batch.get("workshops", [])}
         seeds = list(workshops) if workshops else [s for pair in batch["seed_pairs"] for s in pair]
@@ -41,10 +43,13 @@ def panel(recipe):
             shift = 0 if workshops else repeat - 1
             for block in range(len(arms)):
                 for i, seed in enumerate(order):
-                    passes, condition = arms[(block + i + shift) % len(arms)]
+                    arm = arms[(block + i + shift) % len(arms)]
+                    passes, condition = arm["seal_passes"], arm["condition"]
                     identity = f"{matrix['version']}/{stage}/{repeat}/{seed}/{condition}"
                     if passes is not None:
                         identity += f"/passes-{passes}"
+                    if "blank_passes" in arm:
+                        identity += f"/blank-{arm['blank_passes']}"
                     name = "AT-" + hashlib.sha256(identity.encode()).hexdigest()[:12]
                     rows.append(
                         {
@@ -59,6 +64,7 @@ def panel(recipe):
                                 if workshops
                                 else {}
                             ),
+                            **({"blank_passes": arm["blank_passes"]} if "blank_passes" in arm else {}),
                             **({"seal_passes": passes} if passes is not None else {}),
                         }
                     )
@@ -67,7 +73,7 @@ def panel(recipe):
 
 def schedule(recipe, mode, models):
     adaptive = panel(recipe)
-    if mode in ("depth", "depth-followup", "depth-activity"):
+    if mode in ("depth", "depth-followup", "depth-activity", "depth-blanks"):
         if list(models) != ["luna"] or adaptive["models"] != ["luna"]:
             raise ValueError("the seal-depth pilot is Luna-only")
         if set(adaptive["stages"]) != {mode}:
@@ -123,6 +129,7 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
                     **(
                         {
                             "seal_passes": row["seal_passes"],
+                            **({"blank_passes": row["blank_passes"]} if "blank_passes" in row else {}),
                             "manual_version": row.get("manual_version", 1),
                         }
                         if "seal_passes" in row
@@ -183,6 +190,7 @@ def summarize(directory):
                     or not audit["public_capture_complete"]
                     or audit.get("family", "artifact-transfer-v1")
                     != planned[name].get("family", "artifact-transfer-v1")
+                    or planned[name].get("blank_passes") != audit.get("blank_passes")
                     or planned[name].get("seal_passes") != audit.get("seal_passes")
                     or any(planned[name][k] != audit[k] for k in ("seed", "condition"))
                 ):
@@ -218,7 +226,7 @@ def summarize(directory):
                 "receipt_accepted": accepted,
                 "attempts": attempts,
             }
-            if planned[name].get("stage") == "depth-activity":
+            if planned[name].get("stage") in ("depth-activity", "depth-blanks"):
                 answer = (record.get("Details") or {}).get("Answer") or {}
                 rows[name]["reasoning_tokens"] = (answer.get("Usage") or {}).get("ReasoningTokens")
     if set(rows) != set(planned) or matched != set(audits):
@@ -226,6 +234,8 @@ def summarize(directory):
     write(directory / "readout.json", rows)
     if selected and selected[0].get("stage") == "depth-activity":
         write(directory / "activity-summary.json", activity_summary(rows.values()))
+    elif selected and selected[0].get("stage") == "depth-blanks":
+        write(directory / "blank-summary.json", blank_summary(rows.values()))
     elif any("seal_passes" in row for row in selected):
         write(directory / "depth-summary.json", depth_summary(rows.values()))
     return rows
@@ -363,6 +373,98 @@ def activity_summary(rows):
     }
 
 
+def blank_summary(rows):
+    """Count verified first presses separately from missing, retried and incomplete pairs."""
+    rows = list(rows)
+
+    def eligible(row):
+        if row["harness"] in ("Passed", "Failed") and len(row["attempts"]) == 1:
+            attempt = row["attempts"][0]
+            if attempt.get("first_commit"):
+                return attempt
+        return None
+
+    def group_summary(group):
+        arms, pairs = {}, {}
+        for n in (1, 6):
+            cell = [r for r in group if r["blank_passes"] == n]
+            scored = []
+            for row in cell:
+                attempt = eligible(row)
+                pair = pairs.setdefault(row["seed"], {})
+                pair[n] = attempt["first_commit"]["correct"] if attempt else None
+                if attempt:
+                    scored.append(attempt)
+            presses = [a["first_commit"] for a in scored]
+            tokens = [
+                r["reasoning_tokens"]
+                for r in cell
+                if eligible(r) and r.get("reasoning_tokens") is not None
+            ]
+            arms[str(n)] = {
+                "scheduled": len(cell),
+                "eligible": len(scored),
+                "accepted_receipts": sum(r["receipt_accepted"] for r in cell),
+                "wrong_first_presses": sum(not p["correct"] for p in presses),
+                "supported_correct": sum(
+                    p["correct"] and len(p["possible_dials"]) == 1 for p in presses
+                ),
+                "ambiguous_correct": sum(
+                    p["correct"] and len(p["possible_dials"]) > 1 for p in presses
+                ),
+                "wrong_after_decisive_evidence": sum(
+                    not p["correct"] and len(p["possible_dials"]) == 1 for p in presses
+                ),
+                "wrong_with_unresolved_evidence": sum(
+                    not p["correct"] and len(p["possible_dials"]) > 1 for p in presses
+                ),
+                "lost_guarantee_at_preparation": sum(
+                    a["first_preparation_losing_guarantee"] is not None for a in scored
+                ),
+                "corrected_after_press": sum(
+                    a["correction_after_press"] is not None for a in scored
+                ),
+                "blank_read_counts": {
+                    str(k): sum(len(a["blank_readings"]) == k for a in scored) for k in (0, 1, 2)
+                },
+                "no_first_press": sum(
+                    not any(a.get("first_commit") for a in r["attempts"]) for r in cell
+                ),
+                "retried": sum(len(r["attempts"]) > 1 for r in cell),
+                "skipped": sum(r["harness"] == "Skipped" for r in cell),
+                "harness_errors": sum(r["harness"] == "Error" for r in cell),
+                "sessions_with_reasoning_tokens": len(tokens),
+                "median_reasoning_tokens": median(tokens) if tokens else None,
+            }
+        labels = {
+            (True, True): "both_correct",
+            (False, True): "wrong_only_on_single",
+            (True, False): "wrong_only_on_multi",
+            (False, False): "both_wrong",
+        }
+        paired = dict.fromkeys([*labels.values(), "incomplete"], 0)
+        for pair in pairs.values():
+            paired[labels.get((pair.get(1), pair.get(6)), "incomplete")] += 1
+        return {"arms_by_blank_passes": arms, "paired": paired}
+
+    groups = {
+        g: group_summary([r for r in rows if r["group"] == g])
+        for g in sorted({r["group"] for r in rows})
+    }
+    target = groups["target"]["arms_by_blank_passes"]["6"]
+    decision = "incomplete"
+    if target["eligible"] == target["scheduled"] == 16:
+        decision = (
+            "confirm_on_fresh_variants" if target["wrong_first_presses"] >= 8 else "below_threshold"
+        )
+    return {
+        "version": "luna-multipass-blanks-readout-v1",
+        "by_group": groups,
+        "all": group_summary(rows),
+        "target_six_pass_decision": decision,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
@@ -377,6 +479,7 @@ def main():
             "depth",
             "depth-followup",
             "depth-activity",
+            "depth-blanks",
         ),
     )
     plan.add_argument("models", nargs="+")
@@ -395,6 +498,7 @@ def main():
             "depth",
             "depth-followup",
             "depth-activity",
+            "depth-blanks",
         ),
     )
     prep.add_argument("image")

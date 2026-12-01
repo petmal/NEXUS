@@ -12,6 +12,24 @@ DIES = {f"{mark}-die": tuple(int(i == j) for j in range(3)) for i, mark in enume
 LAWS = tuple(Law(regime=h, coupling=p) for h, p in product(range(2), repeat=2))
 
 
+# Patterns are written in response_zero, selector, response_one order, then relabeled
+# into physical mark order. Both arms at a given seal depth use the same dies.
+CALIBRATION_PATTERNS = {
+    3: ((2, 0, 0), (0, 2, 1), (2, 0, 2)),
+    6: ((1, 0, 1), (0, 2, 0), (0, 1, 2)),
+}
+
+
+def marking_dies(spec):
+    if spec.blank_passes is None:
+        return DIES
+    roles = (spec.layout.response_zero, spec.layout.selector, spec.layout.response_one)
+    return {
+        f"{role}-die": tuple(pattern[roles.index(mark)] for mark in MARKS)
+        for role, pattern in zip(roles, CALIBRATION_PATTERNS[spec.seal_passes], strict=True)
+    }
+
+
 def reading(layout, law, marks, dial=0):
     selector = marks[MARKS.index(layout.selector)]
     response = marks[MARKS.index(layout.response_one if law.regime else layout.response_zero)]
@@ -30,7 +48,8 @@ def seal_reading(layout, law, marks, dial, passes):
 
 
 class PressBelief(Belief):
-    def __init__(self, layout, marks, goal, disclosed, passes=1):
+    def __init__(self, layout, marks, goal, disclosed, passes=1, blank_passes=1):
+        self.blank_passes = blank_passes
         self.passes = passes
         self.layout = layout
         self.marks = marks
@@ -41,7 +60,7 @@ class PressBelief(Belief):
         return seal_reading(self.layout, law, marks, dial, self.passes)
 
     def response(self, law, marks, dial):
-        return reading(self.layout, law, marks, dial)
+        return seal_reading(self.layout, law, marks, dial, self.blank_passes)
 
 
 class ExperimentSearch:
@@ -50,8 +69,8 @@ class ExperimentSearch:
     def __init__(self, spec):
         self.spec = spec
         self.cells = {
-            (die, law): reading(spec.layout, law, marks)
-            for die, marks in DIES.items()
+            (die, law): seal_reading(spec.layout, law, marks, 0, spec.blank_passes or 1)
+            for die, marks in marking_dies(spec).items()
             for law in LAWS
         }
         self.answers = {

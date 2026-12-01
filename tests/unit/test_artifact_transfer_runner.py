@@ -377,3 +377,61 @@ def test_activity_decision_requires_complete_target_arm_and_pairs_by_world():
         result["by_group"]["target"]["arms"]["6-pass/disclosed"]["sessions_with_reasoning_tokens"]
         == 15
     )
+
+
+def test_multi_pass_tasks_match_verified_hidden_worlds_and_scorer(tmp_path):
+    from nexus.evaluation.artifact_transfer import preflight
+
+    recipe = Path("docs/luna-seal-depth-blanks-matrix.json")
+    matrix = RUN["panel"](recipe)
+    assert list(RUN["schedule"](recipe, "depth-blanks", ["luna"])) == [
+        ("luna", "depth-blanks", "depth-blanks", 64)
+    ]
+    frozen = preflight(matrix)["rows"]
+    RUN["prepare"](tmp_path / "batch", "luna", "depth-blanks", "image", recipe)
+    tasks = json.loads((tmp_path / "batch/tasks.yaml").read_text())["task-config"]["tasks"]
+    rows = matrix["rows"]
+    first = {}
+    target_number = 0
+    for row, task in zip(rows, tasks, strict=True):
+        assert row["id"] == task["name"] and row["id"] in frozen
+        opts = task["tool-selector"]["service-inputs"]["nexus"]
+        assert opts["theory-level"] == 3 and str(row["seed"]) == opts["seed"]
+        assert json.loads(opts["ontology-options"]) == {
+            "seal_passes": 6,
+            "blank_passes": row["blank_passes"],
+            "manual_version": 4,
+            "extra_blank": False,
+            "target_preview": False,
+        }
+        assert not {"fixture", "group", "goal", "readings"} & opts.keys()
+        first.setdefault(row["seed"], row)
+        correct = True
+        if row["group"] == "target" and row["blank_passes"] == 6:
+            target_number += 1
+            correct = target_number % 2 == 0
+        attempt = {
+            "first_commit": {"correct": correct, "possible_dials": [1]},
+            "blank_readings": [{}, {}],
+            "first_preparation_losing_guarantee": None,
+            "correction_after_press": None,
+        }
+        row.update(
+            harness="Passed" if correct else "Failed", attempts=[attempt], receipt_accepted=correct
+        )
+    assert Counter(r["blank_passes"] for r in first.values() if r["group"] == "target") == {
+        1: 8,
+        6: 8,
+    }
+    result = RUN["blank_summary"](rows)
+    assert result["target_six_pass_decision"] == "confirm_on_fresh_variants"
+    assert result["by_group"]["target"]["paired"]["wrong_only_on_multi"] == 8
+    r = next(r for r in rows if r["group"] == "target" and r["blank_passes"] == 6)
+    r["attempts"] *= 2
+    assert RUN["blank_summary"](rows)["target_six_pass_decision"] == "incomplete"
+    r.update(attempts=[], harness="Skipped", receipt_accepted=False)
+    result = RUN["blank_summary"](rows)["by_group"]["target"]
+    assert result["arms_by_blank_passes"]["6"]["eligible"] == 15
+    assert (
+        result["arms_by_blank_passes"]["6"]["no_first_press"] == result["paired"]["incomplete"] == 1
+    )

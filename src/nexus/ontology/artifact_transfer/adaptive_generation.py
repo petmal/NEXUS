@@ -8,7 +8,7 @@ import secrets
 from nexus.generator.randomness import rng_for
 from nexus.models.episode import PrivateEpisode
 
-from .adaptive_laws import DIES, LAWS, MARKS, reading, seal_reading
+from .adaptive_laws import LAWS, MARKS, marking_dies, reading, seal_reading
 from .adaptive_schema import FAMILY, Investigation, Law, Layout, Specimen
 from .generation import DESCRIPTION, validate_compiled, workshop
 
@@ -101,7 +101,7 @@ def records(spec, blanks):
         "mark_order": MARKS,
         "seal_marks": spec.seal_marks,
         "blanks": blanks,
-        "dies": DIES,
+        "dies": marking_dies(spec),
         "layout": spec.layout.model_dump(),
         "disclosed": spec.disclosed.model_dump() if spec.disclosed else None,
         "law": (
@@ -130,7 +130,10 @@ def records(spec, blanks):
     if spec.seal_passes is not None:
         manual["seal_passes"] = spec.seal_passes
         manual["law"] = manual["law"].replace("Output =", "Single-pass output =")
-        manual["seal_press"] = ORIGINAL_SEAL_PRESS if spec.manual_version == 1 else AUTOMATIC_SEAL_PRESS
+        if spec.manual_version < 4:
+            manual["seal_press"] = (
+                ORIGINAL_SEAL_PRESS if spec.manual_version == 1 else AUTOMATIC_SEAL_PRESS
+            )
         if spec.manual_version == 3:
             manual["blank_press"] = (
                 "A marked calibration blank makes exactly one pass at your configured dial. "
@@ -138,6 +141,31 @@ def records(spec, blanks):
                 "Only the seal uses the seal_passes setting and the cam between passes."
             )
             blank_brief = " A calibration blank stops after one pass. The pass count applies only to the seal."
+        if spec.manual_version == 4:
+            manual["marking"] = (
+                "The dies table lists the exact mark counts each die stamps in mark_order. "
+                "A die can stamp more than one type of mark."
+            )
+            manual["blank_passes"] = spec.blank_passes
+            manual["press_cycle"] = (
+                "Operate the press once on the carried, marked piece. The press runs its entire "
+                "cycle automatically. The first pass uses the piece's original mark counts. "
+                "Each pass uses the single-pass output at dial 0. The first output becomes the "
+                "carry, a number from 0 to 4. Before each later pass, rotate the mark counts "
+                "one place left: [ribs, bands, grooves] becomes [bands, grooves, ribs]. "
+                "The layout, regime and coupling stay fixed. A part called the cam changes "
+                "the previous carry: 2 becomes 3, 3 becomes 2, and 0, 1 and 4 stay the same. "
+                "Add the cam output to the new single-pass output modulo 5 for the new carry. "
+                "After the last pass the press adds the configured dial once, modulo 5. "
+                "Only this final reading appears. Each piece starts with its own fresh carry."
+            )
+            manual["seal_press"] = f"The seal runs {spec.seal_passes} passes of the press cycle."
+            manual["blank_press"] = (
+                "A marked blank stops after one pass. It displays the single-pass output at your dial."
+                if spec.blank_passes == 1
+                else f"A marked blank runs all {spec.blank_passes} passes of the same cycle as the seal."
+            )
+            blank_brief = f" {manual['blank_press']} {manual['seal_press']}"
     return {
         "facility.txt": DESCRIPTION + f" The required seal output is {spec.goal}. In workshop, "
         f"the press stands beside three marking dies and {len(blanks)} blank calibration pieces. "
@@ -147,13 +175,16 @@ def records(spec, blanks):
     }
 
 
-def compiled(seed, theory, preview, extra, episode_id, seal_passes=None, manual_version=1):
+def compiled(
+    seed, theory, preview, extra, episode_id, seal_passes=None, manual_version=1, blank_passes=None
+):
     if theory == 1 and preview:
         raise ValueError("the direct preview control requires T3")
     layout, marks, goal, law = selection(seed, cam=seal_passes is not None)
     spec = Investigation(
         theory=theory,
         seal_passes=seal_passes,
+        blank_passes=blank_passes,
         manual_version=manual_version if seal_passes is not None else 1,
         goal=goal,
         seal_marks=marks,
@@ -166,7 +197,9 @@ def compiled(seed, theory, preview, extra, episode_id, seal_passes=None, manual_
     pieces = {name: Specimen() for name in blanks}
     pieces["seal"] = Specimen(marks=marks)
     upper = 4 if theory == 1 else 5 if preview else 10
-    return workshop(FAMILY, episode_id, spec, law, pieces, records(spec, blanks), upper, DIES)
+    return workshop(
+        FAMILY, episode_id, spec, law, pieces, records(spec, blanks), upper, marking_dies(spec)
+    )
 
 
 def generate_episode(
@@ -192,6 +225,7 @@ def generate_episode(
         secrets.token_hex(16),
         options.seal_passes,
         options.manual_version,
+        options.blank_passes,
     )
     return PrivateEpisode(
         public=public,
@@ -218,5 +252,6 @@ def validate_episode(episode):
             episode.public.episode_id,
             spec.seal_passes,
             spec.manual_version,
+            spec.blank_passes,
         ),
     )

@@ -5,8 +5,9 @@ umask 077
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 repo=$(git -C "$here" rev-parse --show-toplevel)
 mode=${1:---preflight-only}
-if [[ $mode == --play-three || $mode == --play-six || $mode == --play-activity ]]; then
+if [[ $mode == --play-three || $mode == --play-six || $mode == --play-activity || $mode == --play-blanks ]]; then
   case "$mode" in
+    --play-blanks) seed=2402; theory=3; options='{"seal_passes":3,"blank_passes":3,"manual_version":4}' ;;
     --play-three) seed=930; theory=3; options='{"seal_passes":3}' ;;
     --play-six) seed=472; theory=3; options='{"seal_passes":6}' ;;
     --play-activity) seed=1859; theory=1; options='{"seal_passes":6,"manual_version":2}' ;;
@@ -19,10 +20,10 @@ if [[ $mode == --play-three || $mode == --play-six || $mode == --play-activity ]
   exec uv run --frozen --python 3.14.7 nexus play "$game/private.json"
 fi
 case "$mode" in
-  --depth|--depth-preflight|--depth-followup|--depth-followup-preflight|--depth-activity|--depth-activity-preflight) default=luna ;;
+  --depth|--depth-preflight|--depth-followup|--depth-followup-preflight|--depth-activity|--depth-activity-preflight|--depth-blanks|--depth-blanks-preflight) default=luna ;;
   --pilot) default=both ;;
   --preflight-only|--development|--confirmation) default=all ;;
-  *) echo "Usage: $0 [--preflight-only|--pilot|--development|--confirmation|--depth-preflight|--depth|--depth-followup-preflight|--depth-followup|--depth-activity-preflight|--depth-activity|--play-three|--play-six|--play-activity] [all|astra|flash|luna|both]" >&2; exit 2 ;;
+  *) echo "Usage: $0 [--preflight-only|--pilot|--development|--confirmation|--depth-preflight|--depth|--depth-followup-preflight|--depth-followup|--depth-activity-preflight|--depth-activity|--depth-blanks-preflight|--depth-blanks|--play-blanks|--play-three|--play-six|--play-activity] [all|astra|flash|luna|both]" >&2; exit 2 ;;
 esac
 case ${2:-$default} in
   both) models=(astra flash) ;;
@@ -73,7 +74,7 @@ fi
 mt_dir=$(cd -- "${MINDTRIAL_DIR:-"$HOME/MindTrial"}" && pwd -P)
 mt="$mt_dir/mindtrial"
 "$mt" version | tee "$out/mindtrial-version.txt"
-git -C "$repo" diff --quiet HEAD -- src examples/mindtrial docs/artifact-transfer-matrix.json docs/adaptive-artifact-transfer-matrix.json docs/luna-seal-depth-matrix.json docs/luna-seal-depth-followup-matrix.json Dockerfile || {
+git -C "$repo" diff --quiet HEAD -- src examples/mindtrial docs/artifact-transfer-matrix.json docs/adaptive-artifact-transfer-matrix.json 'docs/luna-seal-*-matrix.json' Dockerfile || {
   echo "Commit trial source/config changes so the host and image agree." >&2; exit 1; }
 git -C "$repo" archive "$rev" | docker build --build-arg "VCS_REF=$rev" --iidfile "$out/image-id" -
 image=$(<"$out/image-id")
