@@ -6,6 +6,7 @@ import hashlib
 import json
 from itertools import product
 from pathlib import Path
+from statistics import median
 import re
 import runpy
 import sys
@@ -33,12 +34,14 @@ def panel(recipe):
     else:
         arms = list(product(matrix.get("seal_passes", [None]), matrix["conditions"]))
     for stage, batch in matrix["stages"].items():
-        seeds = [seed for pair in batch["seed_pairs"] for seed in pair]
+        workshops = {w["seed"]: w for w in batch.get("workshops", [])}
+        seeds = list(workshops) if workshops else [s for pair in batch["seed_pairs"] for s in pair]
         for repeat in range(1, batch["repeats"] + 1):
             order = seeds if repeat % 2 else list(reversed(seeds))
+            shift = 0 if workshops else repeat - 1
             for block in range(len(arms)):
                 for i, seed in enumerate(order):
-                    passes, condition = arms[(block + i + repeat - 1) % len(arms)]
+                    passes, condition = arms[(block + i + shift) % len(arms)]
                     identity = f"{matrix['version']}/{stage}/{repeat}/{seed}/{condition}"
                     if passes is not None:
                         identity += f"/passes-{passes}"
@@ -51,6 +54,11 @@ def panel(recipe):
                             "repeat": repeat,
                             "seed": seed,
                             "condition": condition,
+                            **(
+                                {**workshops[seed], "manual_version": matrix["manual_version"]}
+                                if workshops
+                                else {}
+                            ),
                             **({"seal_passes": passes} if passes is not None else {}),
                         }
                     )
@@ -59,7 +67,7 @@ def panel(recipe):
 
 def schedule(recipe, mode, models):
     adaptive = panel(recipe)
-    if mode in ("depth", "depth-followup"):
+    if mode in ("depth", "depth-followup", "depth-activity"):
         if list(models) != ["luna"] or adaptive["models"] != ["luna"]:
             raise ValueError("the seal-depth pilot is Luna-only")
         if set(adaptive["stages"]) != {mode}:
@@ -113,7 +121,10 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
                     "target_preview": condition == "preview",
                     **({"extra_blank": condition == "extra-blank"} if adaptive else {}),
                     **(
-                        {"seal_passes": row["seal_passes"], "manual_version": 1}
+                        {
+                            "seal_passes": row["seal_passes"],
+                            "manual_version": row.get("manual_version", 1),
+                        }
                         if "seal_passes" in row
                         else {}
                     ),
@@ -176,6 +187,14 @@ def summarize(directory):
                     or any(planned[name][k] != audit[k] for k in ("seed", "condition"))
                 ):
                     raise ValueError(f"incomplete or mismatched audit for {name}")
+                if "manual_version" in planned[name]:
+                    prediction = audit.get("cam_profile", {})
+                    if audit.get("manual_version") != planned[name]["manual_version"] or any(
+                        prediction.get(k) != planned[name][k] for k in ("goal", "readings")
+                    ):
+                        raise ValueError(
+                            f"cam audit differs from the scheduled workshop for {name}"
+                        )
                 matched.add(instance)
                 attempts.append({"instance": instance, **audit})
             final = attempts[-1] if attempts else {}
@@ -199,10 +218,15 @@ def summarize(directory):
                 "receipt_accepted": accepted,
                 "attempts": attempts,
             }
+            if planned[name].get("stage") == "depth-activity":
+                answer = (record.get("Details") or {}).get("Answer") or {}
+                rows[name]["reasoning_tokens"] = (answer.get("Usage") or {}).get("ReasoningTokens")
     if set(rows) != set(planned) or matched != set(audits):
         raise ValueError("incomplete row or service inventory; inspect the retained files")
     write(directory / "readout.json", rows)
-    if any("seal_passes" in row for row in selected):
+    if selected and selected[0].get("stage") == "depth-activity":
+        write(directory / "activity-summary.json", activity_summary(rows.values()))
+    elif any("seal_passes" in row for row in selected):
         write(directory / "depth-summary.json", depth_summary(rows.values()))
     return rows
 
@@ -236,7 +260,7 @@ def depth_summary(rows):
             attempt.get("first_preparation_losing_guarantee")
         )
         press = attempt.get("first_commit")
-        if row.get("stage") == "depth-followup":
+        if row.get("stage") in ("depth-followup", "depth-activity"):
             for field in (
                 "first_presses",
                 "wrong_first_presses",
@@ -275,13 +299,85 @@ def depth_summary(rows):
     return arms
 
 
+def activity_summary(rows):
+    """Keep paired outcomes and first-press denominators for each group and triple."""
+    rows = list(rows)
+
+    def scored(row):
+        if row["harness"] in ("Passed", "Failed") and len(row["attempts"]) == 1:
+            return row["attempts"][0].get("first_commit")
+        return None
+
+    def summarize_group(group):
+        arms = depth_summary(group)
+        pairs = {}
+        for row in group:
+            pairs.setdefault((row["seed"], row["repeat"]), {})[row["seal_passes"]] = scored(row)
+        labels = {
+            (True, True): "both_correct",
+            (False, True): "wrong_only_at_3",
+            (True, False): "wrong_only_at_6",
+            (False, False): "both_wrong",
+        }
+        transitions = dict.fromkeys([*labels.values(), "incomplete"], 0)
+        for pair in pairs.values():
+            a, b = pair.get(3), pair.get(6)
+            key = "incomplete" if a is None or b is None else labels[a["correct"], b["correct"]]
+            transitions[key] += 1
+        for depth in (3, 6):
+            cell = [r for r in group if r["seal_passes"] == depth]
+            eligible = [r for r in cell if scored(r) is not None]
+            tokens = [
+                r["reasoning_tokens"] for r in eligible if r.get("reasoning_tokens") is not None
+            ]
+            counts = arms[f"{depth}-pass/disclosed"]
+            counts.update(
+                scored_presses=len(eligible),
+                scored_wrong=sum(not scored(r)["correct"] for r in eligible),
+                skipped=sum(r["harness"] == "Skipped" for r in cell),
+                retried=sum(len(r["attempts"]) > 1 for r in cell),
+                sessions_with_reasoning_tokens=len(tokens),
+                median_reasoning_tokens=median(tokens) if tokens else None,
+            )
+        return {"arms": arms, "paired": transitions}
+
+    by_group = {
+        g: summarize_group([r for r in rows if r["group"] == g])
+        for g in sorted({r["group"] for r in rows})
+    }
+    by_triple = {
+        str(list(t)): summarize_group([r for r in rows if tuple(r["readings"]) == t])
+        for t in sorted({tuple(r["readings"]) for r in rows})
+    }
+    primary = by_group["target"]["arms"]["6-pass/disclosed"]
+    decision = "incomplete"
+    if primary["scored_presses"] == primary["scheduled"] == 16:
+        decision = (
+            "confirm_on_fresh_variants" if primary["scored_wrong"] >= 8 else "below_threshold"
+        )
+    return {
+        "version": "luna-cam-activity-readout-v1",
+        "by_group": by_group,
+        "by_reading_triple": by_triple,
+        "target_six_pass_decision": decision,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
     plan = sub.add_parser("schedule")
     plan.add_argument("recipe", type=Path)
     plan.add_argument(
-        "mode", choices=("pilot", "development", "confirmation", "depth", "depth-followup")
+        "mode",
+        choices=(
+            "pilot",
+            "development",
+            "confirmation",
+            "depth",
+            "depth-followup",
+            "depth-activity",
+        ),
     )
     plan.add_argument("models", nargs="+")
     expand = sub.add_parser("expand")
@@ -291,7 +387,15 @@ def main():
     prep.add_argument("model", choices=("astra", "flash", "luna"))
     prep.add_argument(
         "stage",
-        choices=("controls", "trial", "development", "confirmation", "depth", "depth-followup"),
+        choices=(
+            "controls",
+            "trial",
+            "development",
+            "confirmation",
+            "depth",
+            "depth-followup",
+            "depth-activity",
+        ),
     )
     prep.add_argument("image")
     prep.add_argument("--matrix", type=Path, default=MATRIX)

@@ -197,3 +197,29 @@ MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --
 The launcher prints the new output directory. Its `depth-preflight.json` includes the winning dial and the cam-omission prediction per task. Archive it together with the revision, schedule and matrix. The `luna/depth-followup/readout.json` records each verified attempt and its omission prediction; `depth-summary.json` in the same directory groups the first-press outcomes by arm. For a scored arm use `wrong_first_presses / first_presses`, and report missing presses and harness errors separately. Inspect `wrong_matching_cam_omission`, `decisive_wrong_matching_cam_omission`, and `presses_where_omission_changes_answer` to distinguish an error signature from a coincidental win. Pair old and new rows by seed, repeat and disclosure.
 
 Eight or more wrong first presses in a complete 16-session disclosed arm triggers confirmation of the 50% target on fresh qualified worlds. Assess hidden-law performance separately. A flat six-pass result should first be compared on worlds where the omission is consequential at both depths. Further held-out layouts or another qualified depth can distinguish a genuine plateau from variation on a small panel. Stronger models and changes to coupling follow this Luna baseline.
+
+## Luna cam activity experiment
+
+The depth follow-up recorded 1/16 wrong first presses at two passes and 2/16 at six with the mechanism disclosed. The earlier disclosed arms recorded 0/16 at one and 4/16 at three. With the mechanism hidden, failures went from 5/16 at three to 4/16 at six. At three passes all six wrong presses after decisive evidence matched complete cam omission. At six passes two of four did. Median disclosed reasoning tokens rose from 223.5 at three passes to 303.5 at six. The observed failure rate peaked at three passes on those eight worlds.
+
+The [activity matrix](luna-seal-depth-activity-matrix.json) tests whether actual changes to the carry are a better predictor. It uses 12 fresh workshops. Each runs at three and six passes twice with the mechanism disclosed, the revised press manual, one seal, two blanks and 24 ordinary actions. Seed, goal, mark counts, law and layout match within each pair. Each world encounters each depth first in one repeat. The earlier manual version supplies historical context, so use the paired comparison within this batch to measure the effect of depth.
+
+| Group defined at six passes | Worlds | Three-pass sessions | Six-pass sessions | What the group tests |
+|---|---:|---:|---:|---|
+| Target | 8 | 16 | 16 | Three active exchanges. Skipping all of them changes the answer on every world. |
+| Low activity | 2 | 4 | 4 | One active exchange. Skipping it changes the answer. |
+| Cancellation | 2 | 4 | 4 | Four active exchanges. Skipping all four gives the correct dial. |
+
+Among the 36 qualified cam configurations under four mechanisms, 24 combinations have three active exchanges. They cover four distinct ordered triples of pass readings. Each triple appears in two target worlds with different layouts and goals. All twelve four-exchange combinations cancel. The panel covers both cancellation triples and two different low-activity triples. Mechanical properties alone determine selection. At each depth the counts for the five winning dials differ by at most one among the eight target worlds and among the four controls combined. The same balance holds for goals.
+
+Play one target workshop or run the Luna matrix from this checkout.
+
+```bash
+./examples/mindtrial/artifact-transfer-run.sh --play-activity
+./examples/mindtrial/artifact-transfer-run.sh --depth-activity-preflight
+MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --depth-activity
+```
+
+The preflight freezes the correct and cam-omission dials, pass readings and active exchange counts per task before provider calls. It plays the public policy through to a receipt and verifies replay. Group labels and predictions stay in the operator artifacts. In the printed results directory, `luna/depth-activity/readout.json` contains the verified first press and reasoning-token count per task. Beside it, `activity-summary.json` groups first presses, omission matches, paired outcomes and median reasoning tokens by group and reading triple. It records missing presses, skips, errors and retried sessions separately. For the primary decision the task must have one service attempt, a verified first press and a completed pass/fail harness result. Token totals cover the entire session.
+
+**Decision rule.** Eight or more wrong first presses among all 16 eligible six-pass target sessions triggers confirmation on fresh variants. An incomplete primary arm yields no threshold decision. Compare paired three- and six-pass outcomes for evidence of a depth effect. A confirmed target rate describes the selected hard cases. If it reproduces, freeze them with their controls for a stronger-model trial. If wrong presses stay infrequent and show little deterioration, move to coupling.

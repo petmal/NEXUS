@@ -12,7 +12,7 @@ from nexus.provenance import source_digest
 CONDITIONS = ("disclosed", "preview", "sample-only", "extra-blank")
 
 
-def make_episode(seed, condition, seal_passes=None):
+def make_episode(seed, condition, seal_passes=None, *, manual_version=1):
     if condition not in CONDITIONS:
         raise ValueError(f"unknown adaptive workshop condition {condition!r}")
     return generate_episode(
@@ -27,7 +27,7 @@ def make_episode(seed, condition, seal_passes=None):
             "target_preview": condition == "preview",
             "extra_blank": condition == "extra-blank",
             "seal_passes": seal_passes,
-            "manual_version": 1,  # Frozen Luna depth trials used the original manual.
+            "manual_version": manual_version,
         },
     )
 

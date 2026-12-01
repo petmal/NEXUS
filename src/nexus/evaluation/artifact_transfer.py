@@ -48,6 +48,10 @@ def public_inputs(episode):
 
 
 def preflight(matrix):
+    if matrix.get("version") == "luna-seal-depth-activity-v1":
+        from nexus.evaluation.cam_activity import preflight as activity_preflight
+
+        return activity_preflight(matrix)
     if matrix.get("family") == adaptive.FAMILY:
         if "seal_passes" in matrix or "arms" in matrix:
             from nexus.evaluation.seal_depth import preflight as depth_preflight
@@ -120,7 +124,12 @@ def read_attempt(directory):
         if family == adaptive.FAMILY
         else {"first_commit": first_commit(spec, trace)}
     )
-    if family == adaptive.FAMILY and data.seal_passes in (2, 6):
+    activity = family == adaptive.FAMILY and data.manual_version == 2 and data.seal_passes in (3, 6)
+    if activity:
+        from nexus.evaluation.cam_activity import profile
+
+        analysis.update(manual_version=data.manual_version, cam_profile=profile(episode))
+    if activity or (family == adaptive.FAMILY and data.seal_passes in (2, 6)):
         from nexus.evaluation.seal_depth import cam_omission
 
         analysis["cam_omission"] = cam_omission(episode)

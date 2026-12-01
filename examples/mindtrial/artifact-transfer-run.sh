@@ -5,19 +5,22 @@ umask 077
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 repo=$(git -C "$here" rev-parse --show-toplevel)
 mode=${1:---preflight-only}
-if [[ $mode == --play-six ]]; then
+if [[ $mode == --play-six || $mode == --play-activity ]]; then
+  seed=472
+  theory=3
+  if [[ $mode == --play-activity ]]; then seed=1859; theory=1; fi
   cd -- "$repo"
   game=$(mktemp -d "${TMPDIR:-/tmp}/nexus-six-pass.XXXXXXXX")
   uv run --frozen --python 3.14.7 nexus generate "$game" --axis-version 2 \
-    --science-family artifact-transfer-v2 --seed 472 --theory-level 3 --discovery-level 2 \
+    --science-family artifact-transfer-v2 --seed "$seed" --theory-level "$theory" --discovery-level 2 \
     --planning-level 0 --resource-pressure 1 --ontology-options '{"seal_passes":6}'
   exec uv run --frozen --python 3.14.7 nexus play "$game/private.json"
 fi
 case "$mode" in
-  --depth|--depth-preflight|--depth-followup|--depth-followup-preflight) default=luna ;;
+  --depth|--depth-preflight|--depth-followup|--depth-followup-preflight|--depth-activity|--depth-activity-preflight) default=luna ;;
   --pilot) default=both ;;
   --preflight-only|--development|--confirmation) default=all ;;
-  *) echo "Usage: $0 [--preflight-only|--pilot|--development|--confirmation|--depth-preflight|--depth|--depth-followup-preflight|--depth-followup|--play-six] [all|astra|flash|luna|both]" >&2; exit 2 ;;
+  *) echo "Usage: $0 [--preflight-only|--pilot|--development|--confirmation|--depth-preflight|--depth|--depth-followup-preflight|--depth-followup|--depth-activity-preflight|--depth-activity|--play-six|--play-activity] [all|astra|flash|luna|both]" >&2; exit 2 ;;
 esac
 case ${2:-$default} in
   both) models=(astra flash) ;;
@@ -101,7 +104,7 @@ while IFS=$'\t' read -r model panel stage count; do
   matrix="$adaptive"
   prefix="$out/$model"
   seed="nexus-artifact-transfer-v2-$stage"
-  if [[ $panel == depth || $panel == depth-followup ]]; then matrix="$depth"; fi
+  if [[ $panel == depth* ]]; then matrix="$depth"; fi
   if [[ $panel == pilot ]]; then
     matrix="$pilot"
     seed=nexus-artifact-transfer-v1

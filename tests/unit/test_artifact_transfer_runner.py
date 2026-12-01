@@ -287,3 +287,93 @@ def test_followup_omission_accounting_uses_first_presses_and_keeps_errors_separa
     assert counts["wrong_first_presses"] == counts["presses_where_omission_changes_answer"] == 3
     assert counts["wrong_matching_cam_omission"] == 2
     assert counts["decisive_wrong_matching_cam_omission"] == counts["harness_errors"] == 1
+
+
+def test_activity_matrix_freezes_matches_predictions_and_player_inputs(tmp_path):
+    from nexus.evaluation.artifact_transfer import preflight
+
+    recipe = Path("docs/luna-seal-depth-activity-matrix.json")
+    matrix = RUN["panel"](recipe)
+    assert list(RUN["schedule"](recipe, "depth-activity", ["luna"])) == [
+        ("luna", "depth-activity", "depth-activity", 48)
+    ]
+    frozen = preflight(matrix)["rows"]
+    RUN["prepare"](tmp_path / "batch", "luna", "depth-activity", "image", recipe)
+    tasks = json.loads((tmp_path / "batch/tasks.yaml").read_text())["task-config"]["tasks"]
+    assert len(tasks) == len(frozen) == 48
+    first = {}
+    for row, task in zip(matrix["rows"], tasks, strict=True):
+        pred = frozen[task["name"]]
+        assert task["name"] == row["id"] and len(task["name"]) == 15
+        inputs = task["tool-selector"]["service-inputs"]["nexus"]
+        assert inputs["theory-level"] == 1 and inputs["seed"] == str(row["seed"])
+        assert json.loads(inputs["ontology-options"]) == {
+            "seal_passes": row["seal_passes"],
+            "manual_version": 2,
+            "target_preview": False,
+            "extra_blank": False,
+        }
+        assert not {"group", "readings", "goal", "winning_dial", "active_exchanges"} & inputs.keys()
+        values = (row["readings"] * 2)[: row["seal_passes"]]
+        carry = values[0]
+        active = 0
+        for value in values[1:]:
+            mapped = carry**3 % 5
+            active += mapped != carry
+            carry = (mapped + value) % 5
+        assert active == pred["active_exchanges"]
+        assert pred["winning_dial"] == (row["goal"] - carry) % 5
+        assert pred["cam_omission"]["dial"] == (row["goal"] - sum(values)) % 5
+        assert all(pred["checks"].values())
+        first.setdefault((row["seed"], row["repeat"]), row["seal_passes"])
+    assert all(first[seed, 1] != first[seed, 2] for seed, _ in first)
+    matrix["rows"][0]["group"] = "cancellation"
+    with pytest.raises(ValueError, match="frozen workshop"):
+        preflight(matrix)
+
+
+def test_activity_decision_requires_complete_target_arm_and_pairs_by_world():
+    rows = RUN["panel"](Path("docs/luna-seal-depth-activity-matrix.json"))["rows"]
+    for row in rows:
+        correct = row["group"] != "target" or row["seal_passes"] == 3 or row["repeat"] == 2
+        press = {
+            "correct": correct,
+            "dial": 0,
+            "possible_dials": [int(not correct)],
+            "evidence": {"classification": "guaranteed" if correct else "contradicted"},
+        }
+        row.update(
+            harness="Passed" if correct else "Failed",
+            reasoning_tokens=100,
+            receipt_accepted=correct,
+            attempts=[{"first_commit": press, "cam_omission": {"changes_answer": True, "dial": 0}}],
+        )
+    summarize = RUN["activity_summary"]
+    result = summarize(rows)
+    assert result["target_six_pass_decision"] == "confirm_on_fresh_variants"
+    target = result["by_group"]["target"]
+    assert target["paired"] == {
+        "both_correct": 8,
+        "wrong_only_at_3": 0,
+        "wrong_only_at_6": 8,
+        "both_wrong": 0,
+        "incomplete": 0,
+    }
+    assert target["arms"]["6-pass/disclosed"]["wrong_matching_cam_omission"] == 8
+    assert len(result["by_reading_triple"]) == 8
+    row = next(r for r in rows if r["harness"] == "Failed")
+    row.update(harness="Passed", receipt_accepted=True)
+    row["attempts"][0]["first_commit"].update(
+        correct=True, evidence={"classification": "guaranteed"}
+    )
+    assert summarize(rows)["target_six_pass_decision"] == "below_threshold"
+    row["attempts"] *= 2
+    assert summarize(rows)["target_six_pass_decision"] == "incomplete"
+    row.update(harness="Error", attempts=[], reasoning_tokens=None, receipt_accepted=False)
+    result = summarize(rows)
+    assert result["target_six_pass_decision"] == "incomplete"
+    assert result["by_group"]["target"]["paired"]["incomplete"] == 1
+    assert (
+        result["by_group"]["target"]["arms"]["6-pass/disclosed"]["sessions_with_reasoning_tokens"]
+        == 15
+    )

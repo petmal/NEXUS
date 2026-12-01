@@ -1,0 +1,27 @@
+{
+  "version": "luna-seal-depth-activity-v1",
+  "family": "artifact-transfer-v2",
+  "models": ["luna"],
+  "manual_version": 2,
+  "seal_passes": [3, 6],
+  "conditions": ["disclosed"],
+  "stages": {
+    "depth-activity": {
+      "repeats": 2,
+      "workshops": [
+        {"seed": 1859, "group": "target", "readings": [2, 3, 1], "goal": 2},
+        {"seed": 1857, "group": "low-activity", "readings": [2, 3, 3], "goal": 2},
+        {"seed": 1839, "group": "target", "readings": [2, 4, 3], "goal": 1},
+        {"seed": 1742, "group": "target", "readings": [3, 1, 2], "goal": 0},
+        {"seed": 1216, "group": "cancellation", "readings": [2, 0, 4], "goal": 3},
+        {"seed": 1239, "group": "target", "readings": [3, 2, 4], "goal": 2},
+        {"seed": 1972, "group": "target", "readings": [2, 3, 1], "goal": 4},
+        {"seed": 1603, "group": "low-activity", "readings": [3, 2, 2], "goal": 1},
+        {"seed": 1502, "group": "target", "readings": [2, 4, 3], "goal": 4},
+        {"seed": 1234, "group": "target", "readings": [3, 1, 2], "goal": 3},
+        {"seed": 1336, "group": "cancellation", "readings": [3, 0, 1], "goal": 0},
+        {"seed": 1684, "group": "target", "readings": [3, 2, 4], "goal": 0}
+      ]
+    }
+  }
+}

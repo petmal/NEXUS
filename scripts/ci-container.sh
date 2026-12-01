@@ -12,7 +12,7 @@ case "$1" in
     docker run --rm -i --network none --entrypoint python nexus-ci \
       -m nexus.evaluation.artifact_transfer preflight < docs/artifact-transfer-matrix.json \
       > "$NEXUS_CI_TEMP/artifact-transfer-preflight.json"
-    for matrix in adaptive-artifact-transfer luna-seal-depth luna-seal-depth-followup; do
+    for matrix in adaptive-artifact-transfer luna-seal-depth luna-seal-depth-followup luna-seal-depth-activity; do
       python3 examples/mindtrial/artifact-transfer-runner.py expand "docs/$matrix-matrix.json" \
         > "$NEXUS_CI_TEMP/$matrix-matrix.json"
       docker run --rm -i --network none --entrypoint python nexus-ci \
