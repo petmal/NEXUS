@@ -1,0 +1,48 @@
+name: Qualify the six-pass trial
+on:
+  push:
+    branches: [feat/luna-six-pass]
+    paths: [.github/workflows/qualify-six-pass.yml]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event.deleted == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache-suffix: six-pass-qualification
+      - run: make qualify-release
+      - run: make preflight
+      - name: Export verified qualification results
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import subprocess
+          reports = ["docs/research/cross-axis-preflight-current.json", "docs/research/fresh-world-preflight-current.json"]
+          for path in reports:
+              assert json.loads(Path(path).read_text())["status"] == "passed", path
+          for path in sorted(reports + ["src/nexus/ontology/repair/qualified-release.json"]):
+              print("PROOF_OBJECT", path, subprocess.check_output(["git", "hash-object", path], text=True).strip())
+          PY
+          git diff --check
+          git diff --stat
+          git diff --unified=0 > "$RUNNER_TEMP/qualification.patch"
+          python - <<'PY'
+          import base64, os
+          from pathlib import Path
+          data = (Path(os.environ["RUNNER_TEMP"]) / "qualification.patch").read_bytes()
+          encoded = base64.b64encode(data).decode()
+          for i in range(0, len(encoded), 2048):
+              print("PROOF_DIFF", encoded[i:i+2048])
+          PY
+      - run: make check
+      - run: make ci-partition
+      - run: ./examples/mindtrial/artifact-transfer-run.sh --depth-followup-preflight
+      - run: make test-full
