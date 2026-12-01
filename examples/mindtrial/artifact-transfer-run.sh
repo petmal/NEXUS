@@ -20,10 +20,10 @@ if [[ $mode == --play-three || $mode == --play-six || $mode == --play-activity |
   exec uv run --frozen --python 3.14.7 nexus play "$game/private.json"
 fi
 case "$mode" in
-  --depth|--depth-preflight|--depth-followup|--depth-followup-preflight|--depth-activity|--depth-activity-preflight|--depth-blanks|--depth-blanks-preflight) default=luna ;;
+  --depth|--depth-preflight|--depth-followup|--depth-followup-preflight|--depth-activity|--depth-activity-preflight|--depth-blanks|--depth-blanks-preflight|--depth-blanks-confirmation|--depth-blanks-confirmation-preflight) default=luna ;;
   --pilot) default=both ;;
   --preflight-only|--development|--confirmation) default=all ;;
-  *) echo "Usage: $0 [--preflight-only|--pilot|--development|--confirmation|--depth-preflight|--depth|--depth-followup-preflight|--depth-followup|--depth-activity-preflight|--depth-activity|--depth-blanks-preflight|--depth-blanks|--play-blanks|--play-three|--play-six|--play-activity] [all|astra|flash|luna|both]" >&2; exit 2 ;;
+  *) echo "Usage: $0 [--preflight-only|--pilot|--development|--confirmation|--depth-preflight|--depth|--depth-followup-preflight|--depth-followup|--depth-activity-preflight|--depth-activity|--depth-blanks-preflight|--depth-blanks|--depth-blanks-confirmation-preflight|--depth-blanks-confirmation|--play-blanks|--play-three|--play-six|--play-activity] [all|astra|flash|luna|both]" >&2; exit 2 ;;
 esac
 case ${2:-$default} in
   both) models=(astra flash) ;;

@@ -48,10 +48,13 @@ def public_inputs(episode):
 
 
 def preflight(matrix):
-    if matrix.get("version") == "luna-multipass-blanks-v1":
-        from nexus.evaluation.multipass_blanks import preflight as blank_preflight
+    from nexus.evaluation import multipass_blanks
 
-        return blank_preflight(matrix, public_inputs)
+    if matrix.get("version") in (
+        multipass_blanks.PILOT_VERSION,
+        multipass_blanks.CONFIRMATION_VERSION,
+    ):
+        return multipass_blanks.preflight(matrix, public_inputs)
     if matrix.get("version") == "luna-seal-depth-activity-v1":
         from nexus.evaluation.cam_activity import preflight as activity_preflight
 

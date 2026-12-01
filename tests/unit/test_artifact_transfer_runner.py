@@ -379,16 +379,15 @@ def test_activity_decision_requires_complete_target_arm_and_pairs_by_world():
     )
 
 
-def test_multi_pass_tasks_match_verified_hidden_worlds_and_scorer(tmp_path):
+@pytest.mark.parametrize("stage", ["depth-blanks", "depth-blanks-confirmation"])
+def test_multi_pass_tasks_match_verified_hidden_worlds_and_scorer(tmp_path, stage):
     from nexus.evaluation.artifact_transfer import preflight
 
-    recipe = Path("docs/luna-seal-depth-blanks-matrix.json")
+    recipe = Path(f"docs/luna-seal-{stage}-matrix.json")
     matrix = RUN["panel"](recipe)
-    assert list(RUN["schedule"](recipe, "depth-blanks", ["luna"])) == [
-        ("luna", "depth-blanks", "depth-blanks", 64)
-    ]
+    assert list(RUN["schedule"](recipe, stage, ["luna"])) == [("luna", stage, stage, 64)]
     frozen = preflight(matrix)["rows"]
-    RUN["prepare"](tmp_path / "batch", "luna", "depth-blanks", "image", recipe)
+    RUN["prepare"](tmp_path / "batch", "luna", stage, "image", recipe)
     tasks = json.loads((tmp_path / "batch/tasks.yaml").read_text())["task-config"]["tasks"]
     rows = matrix["rows"]
     first = {}
@@ -424,9 +423,14 @@ def test_multi_pass_tasks_match_verified_hidden_worlds_and_scorer(tmp_path):
         6: 8,
     }
     result = RUN["blank_summary"](rows)
-    assert result["target_six_pass_decision"] == "confirm_on_fresh_variants"
+    assert result["target_six_pass_decision"] == (
+        "confirmed_on_fresh_variants"
+        if stage == "depth-blanks-confirmation"
+        else "confirm_on_fresh_variants"
+    )
     assert result["by_group"]["target"]["paired"]["wrong_only_on_multi"] == 8
     r = next(r for r in rows if r["group"] == "target" and r["blank_passes"] == 6)
+    original = dict(r, attempts=r["attempts"][:])
     r["attempts"] *= 2
     assert RUN["blank_summary"](rows)["target_six_pass_decision"] == "incomplete"
     r.update(attempts=[], harness="Skipped", receipt_accepted=False)
@@ -435,3 +439,31 @@ def test_multi_pass_tasks_match_verified_hidden_worlds_and_scorer(tmp_path):
     assert (
         result["arms_by_blank_passes"]["6"]["no_first_press"] == result["paired"]["incomplete"] == 1
     )
+
+    if stage == "depth-blanks-confirmation":
+        # Complete the treatment, then remove one matched control or make it equally hard.
+        r.update(original)
+        single = [r for r in rows if r["group"] == "target" and r["blank_passes"] == 1]
+        single[0].update(harness="Error")
+        assert RUN["blank_summary"](rows)["target_six_pass_decision"] == "incomplete"
+        for r in single:
+            r.update(harness="Failed", receipt_accepted=False)
+            r["attempts"][0]["first_commit"]["correct"] = False
+        assert (
+            RUN["blank_summary"](rows)["target_six_pass_decision"]
+            == "threshold_without_paired_increase"
+        )
+
+
+def test_blank_confirmation_rejects_relabelled_pilot_panel():
+    from nexus.evaluation.artifact_transfer import preflight
+
+    pilot = RUN["panel"](Path("docs/luna-seal-depth-blanks-matrix.json"))
+    confirmation = RUN["panel"](Path("docs/luna-seal-depth-blanks-confirmation-matrix.json"))
+    pilot["version"] = confirmation["version"]
+    stage = "depth-blanks-confirmation"
+    pilot["stages"][stage] = pilot["stages"].pop("depth-blanks")
+    for row in pilot["rows"]:
+        row["stage"] = stage
+    with pytest.raises(ValueError, match="reuses a pilot setup"):
+        preflight(pilot)

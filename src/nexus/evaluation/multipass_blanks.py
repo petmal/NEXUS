@@ -10,34 +10,60 @@ from nexus.ontology.artifact_transfer.adaptive_laws import LAWS, ExperimentSearc
 from nexus.ontology.artifact_transfer.adaptive_qualification import qualify
 from nexus.provenance import source_digest
 
-STAGE = "depth-blanks"
+PILOT_VERSION = "luna-multipass-blanks-v1"
+CONFIRMATION_VERSION = "luna-multipass-blanks-confirmation-v1"
 FIXTURES = {1859, 1839, 1742, 1239, 1972, 1502, 1234, 1684}
 ARMS = [{"seal_passes": 6, "blank_passes": n, "condition": "sample-only"} for n in (1, 6)]
 
 
+def fixture_keys(data):
+    """Named physical setup and predictions independent of die names."""
+    one = ExperimentSearch(data.model_copy(update={"blank_passes": 1}))
+    six = ExperimentSearch(data.model_copy(update={"blank_passes": 6}))
+    predictions = tuple(
+        sorted(
+            tuple(search.cells[die, law] for search in (one, six) for law in LAWS)
+            for die in marking_dies(data)
+        )
+    )
+    return (data.layout, data.seal_marks), (predictions, tuple(six.answers[law] for law in LAWS))
+
+
 def preflight(matrix, public_inputs):
+    confirmation = matrix["version"] == CONFIRMATION_VERSION
+    stage_name = "depth-blanks-confirmation" if confirmation else "depth-blanks"
     if (
-        matrix["version"] != "luna-multipass-blanks-v1"
+        matrix["version"] not in (PILOT_VERSION, CONFIRMATION_VERSION)
         or matrix["family"] != "artifact-transfer-v2"
         or matrix["models"] != ["luna"]
         or matrix["manual_version"] != 4
         or matrix["arms"] != ARMS
-        or set(matrix["stages"]) != {STAGE}
+        or set(matrix["stages"]) != {stage_name}
     ):
         raise ValueError("unexpected multi-pass blank design")
-    stage = matrix["stages"][STAGE]
+    stage = matrix["stages"][stage_name]
     worlds = {w["seed"]: w for w in stage["workshops"]}
     rows = matrix["rows"]
+    fixtures = {w["fixture"] for w in worlds.values()} if confirmation else FIXTURES
     if (
         stage["repeats"] != 1
         or len(worlds) != len(stage["workshops"])
         or len(worlds) != 32
-        or not FIXTURES.issubset(worlds)
-        or any(worlds[s]["fixture"] != s or worlds[s]["group"] != "target" for s in FIXTURES)
+        or len(fixtures) != 8
+        or not fixtures.issubset(worlds)
+        or any(worlds[s]["fixture"] != s or worlds[s]["group"] != "target" for s in fixtures)
         or len({r["id"] for r in rows}) != len(rows)
         or Counter((r["seed"], r["blank_passes"]) for r in rows) != Counter(product(worlds, (1, 6)))
     ):
-        raise ValueError("expected all eight reference fixtures and both arms of all 32 worlds")
+        raise ValueError("expected eight target fixtures and both arms of all 32 worlds")
+
+    pilot_setups, signatures = set(), set()
+    if confirmation:
+        for seed in FIXTURES:
+            pilot = make_episode(seed, "sample-only", 6, manual_version=4, blank_passes=6)
+            setup, signature = fixture_keys(pilot.public.investigation.data())
+            pilot_setups.add(setup)
+            signatures.add(signature)
 
     frozen = {}
     public_by_fixture = {}
@@ -45,9 +71,14 @@ def preflight(matrix, public_inputs):
     high_triples = Counter()
     for seed, world in worlds.items():
         fixture = world["fixture"]
-        if fixture not in FIXTURES:
+        if fixture not in fixtures:
             raise ValueError("unknown reference fixture")
         control = make_episode(seed, "sample-only", 6, manual_version=4, blank_passes=1)
+        if confirmation and fixture == seed:
+            setup, signature = fixture_keys(control.public.investigation.data())
+            if setup in pilot_setups or signature in signatures:
+                raise ValueError("confirmation reuses a pilot setup or a prior prediction table")
+            signatures.add(signature)
         for n in (1, 6):
             ep = (
                 control
@@ -109,9 +140,20 @@ def preflight(matrix, public_inputs):
         TARGET_TRIPLES, 4
     ):
         raise ValueError("incomplete hidden-law or high-activity trajectory coverage")
+    if confirmation:
+        first = {}
+        for row in rows:
+            first.setdefault(row["seed"], row["blank_passes"])
+        expected_order = {"target": 8, "zero": 4, "cancellation": 4}
+        for group, count in expected_order.items():
+            if Counter(n for s, n in first.items() if worlds[s]["group"] == group) != {
+                1: count,
+                6: count,
+            }:
+                raise ValueError("first-arm order must be balanced within each group")
     for row in rows:
         if (
-            row["stage"] != STAGE
+            row["stage"] != stage_name
             or row["repeat"] != 1
             or row["manual_version"] != 4
             or row["condition"] != "sample-only"

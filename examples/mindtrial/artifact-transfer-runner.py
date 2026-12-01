@@ -19,6 +19,9 @@ classify_provider_error = runpy.run_path(str(HERE / "summarize-pilot-results.py"
 ]
 
 
+BLANK_STAGES = ("depth-blanks", "depth-blanks-confirmation")
+
+
 def write(path, data):
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
@@ -73,7 +76,7 @@ def panel(recipe):
 
 def schedule(recipe, mode, models):
     adaptive = panel(recipe)
-    if mode in ("depth", "depth-followup", "depth-activity", "depth-blanks"):
+    if mode in ("depth", "depth-followup", "depth-activity", *BLANK_STAGES):
         if list(models) != ["luna"] or adaptive["models"] != ["luna"]:
             raise ValueError("the seal-depth pilot is Luna-only")
         if set(adaptive["stages"]) != {mode}:
@@ -226,7 +229,7 @@ def summarize(directory):
                 "receipt_accepted": accepted,
                 "attempts": attempts,
             }
-            if planned[name].get("stage") in ("depth-activity", "depth-blanks"):
+            if planned[name].get("stage") in ("depth-activity", *BLANK_STAGES):
                 answer = (record.get("Details") or {}).get("Answer") or {}
                 rows[name]["reasoning_tokens"] = (answer.get("Usage") or {}).get("ReasoningTokens")
     if set(rows) != set(planned) or matched != set(audits):
@@ -234,7 +237,7 @@ def summarize(directory):
     write(directory / "readout.json", rows)
     if selected and selected[0].get("stage") == "depth-activity":
         write(directory / "activity-summary.json", activity_summary(rows.values()))
-    elif selected and selected[0].get("stage") == "depth-blanks":
+    elif selected and selected[0].get("stage") in BLANK_STAGES:
         write(directory / "blank-summary.json", blank_summary(rows.values()))
     elif any("seal_passes" in row for row in selected):
         write(directory / "depth-summary.json", depth_summary(rows.values()))
@@ -457,8 +460,20 @@ def blank_summary(rows):
         decision = (
             "confirm_on_fresh_variants" if target["wrong_first_presses"] >= 8 else "below_threshold"
         )
+    version = "luna-multipass-blanks-readout-v1"
+    if rows[0]["stage"] == "depth-blanks-confirmation":
+        version = "luna-multipass-blanks-confirmation-readout-v1"
+        paired = groups["target"]["paired"]
+        if target["scheduled"] != 16 or sum(paired.values()) != 16 or paired["incomplete"]:
+            decision = "incomplete"
+        elif target["wrong_first_presses"] < 8:
+            decision = "below_threshold"
+        elif paired["wrong_only_on_multi"] <= paired["wrong_only_on_single"]:
+            decision = "threshold_without_paired_increase"
+        else:
+            decision = "confirmed_on_fresh_variants"
     return {
-        "version": "luna-multipass-blanks-readout-v1",
+        "version": version,
         "by_group": groups,
         "all": group_summary(rows),
         "target_six_pass_decision": decision,
@@ -479,7 +494,7 @@ def main():
             "depth",
             "depth-followup",
             "depth-activity",
-            "depth-blanks",
+            *BLANK_STAGES,
         ),
     )
     plan.add_argument("models", nargs="+")
@@ -498,7 +513,7 @@ def main():
             "depth",
             "depth-followup",
             "depth-activity",
-            "depth-blanks",
+            *BLANK_STAGES,
         ),
     )
     prep.add_argument("image")

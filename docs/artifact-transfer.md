@@ -293,3 +293,34 @@ To qualify all 64 cells offline and then run the frozen Luna matrix:
 ```
 
 The printed output directory contains `depth-preflight.json` with the information bounds and predicted dial per task. Under `luna/depth-blanks/`, `blank-summary.json` contains paired outcomes and separate counts for evidence-supported and ambiguous correct presses, errors with and without decisive readings, preparations that lost the guarantee, and correct dial changes after a wrong seal press. The per-task `readout.json` also records each blank's die, configured dial, output, and still-possible seal dials at that turn. Reasoning tokens cover whole sessions. Keep the private audits and service logs with the operator.
+
+### Deep-blank results
+
+On NEXUS `77b3c0f` and MindTrial v0.27.0, GPT-6 Luna (medium reasoning) crossed the 8/16 primary threshold. All 64 scheduled sessions had one replay-verified first seal press. The 45 physical wins produced 45 accepted receipts. The offline preflight, audit replay and readout reproduced the archived results.
+
+| Wrong first seal presses | One-pass blanks | Six-pass blanks | Wrong only with six | Wrong only with one |
+|---|---:|---:|---:|---:|
+| Three consequential cam exchanges (primary) | 2/16 | 9/16 | 8 | 1 |
+| Zero exchanges | 0/8 | 0/8 | 0 | 0 |
+| Two exchanges that cancel | 2/8 | 6/8 | 4 | 0 |
+| All | 4/32 | 15/32 | 12 | 1 |
+
+Losses while multiple dials still fit the blank readings rose from 1 to 10. Losses after the evidence fixed a single dial rose from 3 to 5. In all ten ambiguous deep-blank losses, the chosen dial was consistent with at least one remaining mechanism. In 20/32 deep-blank sessions, the first die choice already ruled out a guaranteed win across all possible mechanisms. In six primary sessions Luna committed with a fresh blank and several dials still possible. Four of those presses lost.
+
+In 13 ambiguous deep-blank sessions every observed blank read zero at dial zero. Luna set the dial to the printed goal in 12, winning four. That choice works for the zero mechanism, which helps explain why four of its eight wins had ambiguous evidence. In 9/15 deep-blank losses Luna later set the correct dial. Nine attempted to press the spent seal again, and eight did both. The seal reading itself supplies the correction after commitment. The actions distinguish late corrections from supported first presses but cannot establish whether Luna forgot the procedure.
+
+### Fresh Luna confirmation
+
+The [confirmation matrix](luna-seal-depth-blanks-confirmation-matrix.json) freezes eight new combinations of public layout, seal marks and goal. Each runs all four hidden mechanisms in both arms, for 64 independent Luna medium sessions. Each arm has 16 primary worlds, eight zero-exchange worlds and eight cancellation worlds. The four primary reading triples occur four times each. Arm order is counterbalanced within each group.
+
+Selection used the game predictions before collecting model results. The panel uses six physical layout and seal-mark combinations absent from the deep-blank pilot, with two appearing at a second goal. Each of the eight fixtures has a distinct joint table of one- and six-pass blank readings and winning seal dials across the four mechanisms. Preflight compares those tables with the original fixtures and each other after removing die names. The published die patterns, law, cam, seal depth, blank budget, manual and model settings stay fixed. This tests transfer to fresh instances of the same calibration problem. It does not test transfer to a different experimental procedure.
+
+**Primary decision.** Require 16 complete target pairs, at least eight wrong first seal presses with six-pass blanks, and more pairs wrong only with six than wrong only with one. A missing, retried or unverified target arm prevents confirmation. Report a threshold crossing without a paired increase separately. A confirmed result qualifies this frozen panel for a later stronger-model comparison.
+
+Run from the confirmation feature branch:
+
+```bash
+./examples/mindtrial/artifact-transfer-run.sh --depth-blanks-confirmation-preflight && source "$HOME/MindTrial/.secrets" && MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --depth-blanks-confirmation
+```
+
+In the live run's printed output directory, `luna/depth-blanks-confirmation/blank-summary.json` records the paired counts and `target_six_pass_decision`. Keep the live output directory for audit and analysis.
