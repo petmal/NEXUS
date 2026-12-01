@@ -324,3 +324,5 @@ Run from the confirmation feature branch:
 ```
 
 In the live run's printed output directory, `luna/depth-blanks-confirmation/blank-summary.json` records the paired counts and `target_six_pass_decision`. Keep the live output directory for audit and analysis.
+
+An [offline depth comparison and proposed model screen](research/deep-blank-depth-feasibility.md) enumerates seven through nine passes with the same dies and identifies four confirmation fixtures for a shorter cross-model comparison.
