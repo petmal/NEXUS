@@ -112,7 +112,11 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
                 {
                     "target_preview": condition == "preview",
                     **({"extra_blank": condition == "extra-blank"} if adaptive else {}),
-                    **({"seal_passes": row["seal_passes"]} if "seal_passes" in row else {}),
+                    **(
+                        {"seal_passes": row["seal_passes"], "manual_version": 1}
+                        if "seal_passes" in row
+                        else {}
+                    ),
                 }
             ),
         }

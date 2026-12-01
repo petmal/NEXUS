@@ -132,7 +132,7 @@ Across the six ambiguous presses, Luna had identified the regime but left coupli
 
 Does Luna still set the dial correctly after it has gathered enough evidence if the seal requires several internal calculations? This opt-in variant of the adaptive workshop keeps the same two hidden settings, three marking dies, two blanks, one seal and 24 actions. The seal makes one or three passes in a single operation. Calibration blanks make one pass. Both depth arms receive the same manual apart from the printed pass count.
 
-At each pass, compute the ordinary press output at dial zero. The first output becomes the carry. Before the next pass, rotate the three mark counts one place left and pass the carry through a cam that exchanges positions 2 and 3. Add the new zero-dial output and reduce modulo five. The configured dial is added once, at the exit. For example, pass outputs of 2, 4 and 0 give carries of 2, 2 and 3. A goal of 4 then requires dial 1 on the three-pass seal. The intermediate values are internal to the press.
+The player sets the dial and operates the press once on the carried seal. The press runs each internal pass automatically at dial zero and stores the first output as the carry, a number from 0 to 4. Before each later pass the press rotates the mark counts one place left. A part inside the press called the cam changes a carry of 2 to 3 or 3 to 2. A carry of 0, 1 or 4 passes through unchanged. The press adds the new zero-dial output to the cam output and reduces the sum modulo five to get the next carry. After the last pass it adds the configured dial once and reduces modulo five. For example, pass outputs of 2, 4 and 0 give carries of 2, 2 and 3. A goal of 4 then requires dial 1 on the three-pass seal. The intermediate values are internal to the press.
 
 The [matrix](luna-seal-depth-matrix.json) schedules **64 independent Luna medium sessions**. All four conditions use the same eight worlds and two repeats, with no target preview. Each task has the usual 48 tool calls and 64 harness turns.
 
@@ -181,7 +181,7 @@ The [follow-up matrix](luna-seal-depth-followup-matrix.json) adds 48 fresh sessi
 
 All 36 original cam-qualified configurations still assign four different winning dials to the four hidden mechanisms at six passes. None does so at four or five passes. The six-pass sample uses the original seeds to preserve the paired comparison. Winning dials are consequently less balanced at six passes: the eight selected worlds use four dial values. The cam-omission policy happens to win on five of eight worlds at two passes, one at three and two at six. Compare failures both across the full panel and on worlds where omitting the cam changes the answer.
 
-To play the six-pass hidden-law sample on seed 472, run the following from the checkout. It creates a fresh local episode and opens the interactive workshop. Type `evidence press.json` to read the press manual. Playing needs Git and uv.
+To play the six-pass hidden-law sample on seed 472, run the following from the checkout. It creates a fresh local episode and opens the interactive workshop. Type `evidence press.json` to read the press manual. Playing needs Git and uv. Newly generated seal-depth workshops use version 2 of the press manual. The published Luna pilot and follow-up runners pin version 1 to reproduce the wording the models saw.
 
 ```bash
 ./examples/mindtrial/artifact-transfer-run.sh --play-six

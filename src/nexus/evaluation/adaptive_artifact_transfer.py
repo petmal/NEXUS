@@ -27,6 +27,7 @@ def make_episode(seed, condition, seal_passes=None):
             "target_preview": condition == "preview",
             "extra_blank": condition == "extra-blank",
             "seal_passes": seal_passes,
+            "manual_version": 1,  # Frozen Luna depth trials used the original manual.
         },
     )
 

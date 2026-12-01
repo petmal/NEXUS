@@ -16,6 +16,8 @@ from nexus.models.actions import (
     ProbeAction,
     TakeAction,
 )
+from nexus.generator import generate_episode
+from nexus.ontology.artifact_transfer.adaptive_generation import validate_episode
 from nexus.ontology.artifact_transfer.adaptive_laws import MARKS, DIES, ExperimentSearch
 from nexus.ontology.artifact_transfer.adaptive_qualification import decisions, public_policy
 from nexus.ontology.artifact_transfer.adaptive_runtime import expected
@@ -222,6 +224,33 @@ def test_cam_preview_press_and_receipt_against_independent_oracle(tmp_path, pass
         assert decision["first_commit"]["possible_dials"] == [winning]
         assert decision["first_commit"]["fresh_blanks"] == 2
         assert decision["first_commit"]["evidence"]["classification"] == "guaranteed"
+
+
+def test_seal_manual_describes_automatic_passes_and_scalar_carry():
+    def new_workshop(seed):
+        return generate_episode(
+            seed, axis_version=2, science_family="artifact-transfer-v2", theory_level=3,
+            discovery_level=2, planning_level=0, resource_pressure=1,
+            ontology_options={"seal_passes": 6},
+        )
+
+    current = new_workshop(472)
+    previous = make_episode(472, "sample-only", 6)
+    for episode in (current, previous):
+        validate_episode(episode)
+    assert "manual_version" not in previous.public.investigation.payload
+    assert current.public.investigation.data().manual_version == 2
+    old = json.loads(Session(previous).evidence("press.json"))
+    new = json.loads(Session(current).evidence("press.json"))
+    assert new == json.loads(Session(new_workshop(473)).evidence("press.json"))
+    text = new.pop("seal_press")
+    assert "exchanges carry positions" in old.pop("seal_press")
+    assert new == old and new["disclosed"] is None
+    assert "operate the press once" in text and "all the passes automatically" in text
+    assert "carry, a single number from 0 to 4" in text
+    assert "cam acts on the previous carry" in text
+    assert "turns 2 into 3 and 3 into 2" in text
+    assert "0, 1 or 4 passes through unchanged" in text
 
 
 def test_cam_readout_preserves_ambiguous_dials_and_usable_blanks():

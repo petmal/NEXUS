@@ -245,6 +245,7 @@ def test_followup_schedules_only_new_cells_and_preserves_original_worlds(tmp_pat
         assert inputs["theory-level"] == (1 if row["condition"] == "disclosed" else 3)
         assert json.loads(inputs["ontology-options"]) == {
             "seal_passes": row["seal_passes"],
+            "manual_version": 1,
             "target_preview": False,
             "extra_blank": False,
         }
