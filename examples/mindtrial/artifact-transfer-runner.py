@@ -1,6 +1,7 @@
 """Prepare matched MindTrial rows and join retained service attempts to their results."""
 
 import argparse
+from collections import Counter
 import copy
 import hashlib
 import json
@@ -20,6 +21,7 @@ classify_provider_error = runpy.run_path(str(HERE / "summarize-pilot-results.py"
 
 
 BLANK_STAGES = ("depth-blanks", "depth-blanks-confirmation")
+SCREEN = "artifact-transfer-screen-v1"
 
 
 def write(path, data):
@@ -31,13 +33,39 @@ def panel(recipe):
     matrix = json.loads(recipe.read_bytes())
     if "rows" in matrix:
         return matrix
+    if matrix["version"] == SCREEN:
+        parent = panel(recipe.with_name(matrix["parent_matrix"]))
+        rows = [
+            {**row, "stage": "screen"}
+            for row in parent["rows"]
+            if row["fixture"] in matrix["fixtures"]
+        ]
+        arms = Counter((r["seed"], r["blank_passes"]) for r in rows)
+        expected = Counter(target=8, zero=4, cancellation=4)
+        if (
+            len(rows) != 32
+            or len({r["id"] for r in rows}) != 32
+            or any(
+                Counter(r["group"] for r in rows if r["blank_passes"] == n) != expected
+                for n in (1, 6)
+            )
+            or any(arms[seed, n] != 1 for seed, _ in arms for n in (1, 6))
+        ):
+            raise ValueError("incomplete paired screen")
+        return {
+            **matrix,
+            "family": parent["family"],
+            "parent_version": parent["version"],
+            "rows": rows,
+        }
     rows = []
     if "arms" in matrix:
         arms = matrix["arms"]
     else:
-        arms = [{"seal_passes": n, "condition": c} for n, c in product(
-            matrix.get("seal_passes", [None]), matrix["conditions"]
-        )]
+        arms = [
+            {"seal_passes": n, "condition": c}
+            for n, c in product(matrix.get("seal_passes", [None]), matrix["conditions"])
+        ]
     for stage, batch in matrix["stages"].items():
         workshops = {w["seed"]: w for w in batch.get("workshops", [])}
         seeds = list(workshops) if workshops else [s for pair in batch["seed_pairs"] for s in pair]
@@ -76,6 +104,17 @@ def panel(recipe):
 
 def schedule(recipe, mode, models):
     adaptive = panel(recipe)
+    if mode == "screen":
+        if adaptive["version"] != SCREEN:
+            raise ValueError("screen requires its frozen fixture selection")
+        selected = list(adaptive["models"]) if list(models) == ["all"] else list(models)
+        if len(selected) != len(set(selected)) or any(
+            m not in adaptive["models"] for m in selected
+        ):
+            raise ValueError(f"choose distinct screen models from {', '.join(adaptive['models'])}")
+        for model in selected:
+            yield model, "screen", "screen", len(adaptive["rows"])
+        return
     if mode in ("depth", "depth-followup", "depth-activity", *BLANK_STAGES):
         if list(models) != ["luna"] or adaptive["models"] != ["luna"]:
             raise ValueError("the seal-depth pilot is Luna-only")
@@ -102,7 +141,14 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
     adaptive = family == "artifact-transfer-v2"
     if preset not in matrix["models"]:
         raise ValueError("unknown panel model")
-    config = json.loads((HERE / f"nexus-fresh-world-{preset}-config.yaml").read_bytes())
+    is_screen = matrix.get("version") == SCREEN
+    template_model = "luna" if is_screen else preset
+    config = json.loads((HERE / f"nexus-fresh-world-{template_model}-config.yaml").read_bytes())
+    if is_screen:
+        profile = matrix["models"][preset].copy()
+        provider = config["config"]["providers"][0]
+        provider["name"] = profile.pop("provider")
+        provider["runs"] = [{"name": f"{profile['model']} - workshop screen", **profile}]
     tasks = json.loads((HERE / "nexus-fresh-world-controls-tasks.yaml").read_bytes())
     suite = tasks["task-config"]
     template = suite["tasks"][0]
@@ -172,10 +218,26 @@ def summarize(directory):
     audits = json.loads((directory / "verified-attempts.json").read_bytes())
     result_set = json.loads((directory / "mindtrial.json").read_bytes())
     log = (directory / "mindtrial.log").read_text(encoding="utf-8")
+    screen_provider = None
+    if selected and selected[0].get("stage") == "screen":
+        settings = json.loads((directory / "config.yaml").read_bytes())["config"]
+        (screen_provider,) = settings["providers"]
+        (screen_run,) = screen_provider["runs"]
     rows = {}
     matched = set()
     for records in result_set["Results"].values():
         for record in records:
+            if screen_provider and record["Kind"] in ("Passed", "Failed"):
+                actual = record.get("RunConfig") or {}
+                if (
+                    record.get("Provider") != screen_provider["name"]
+                    or actual.get("Model") != screen_run["model"]
+                    or any(
+                        (actual.get("ModelParameters") or {}).get(k) != v
+                        for k, v in screen_run["model-parameters"].items()
+                    )
+                ):
+                    raise ValueError(f"screen profile mismatch for {record['Task']}")
             name = record["Task"]
             if name not in planned or name in rows:
                 raise ValueError(f"unexpected or duplicate result {name}")
@@ -229,7 +291,7 @@ def summarize(directory):
                 "receipt_accepted": accepted,
                 "attempts": attempts,
             }
-            if planned[name].get("stage") in ("depth-activity", *BLANK_STAGES):
+            if planned[name].get("stage") in ("depth-activity", "screen", *BLANK_STAGES):
                 answer = (record.get("Details") or {}).get("Answer") or {}
                 rows[name]["reasoning_tokens"] = (answer.get("Usage") or {}).get("ReasoningTokens")
     if set(rows) != set(planned) or matched != set(audits):
@@ -237,8 +299,15 @@ def summarize(directory):
     write(directory / "readout.json", rows)
     if selected and selected[0].get("stage") == "depth-activity":
         write(directory / "activity-summary.json", activity_summary(rows.values()))
-    elif selected and selected[0].get("stage") in BLANK_STAGES:
-        write(directory / "blank-summary.json", blank_summary(rows.values()))
+    elif selected and selected[0].get("stage") in (*BLANK_STAGES, "screen"):
+        summary = blank_summary(rows.values())
+        if screen_provider:
+            summary.update(
+                provider=screen_provider["name"],
+                model=screen_run["model"],
+                model_parameters=screen_run["model-parameters"],
+            )
+        write(directory / "blank-summary.json", summary)
     elif any("seal_passes" in row for row in selected):
         write(directory / "depth-summary.json", depth_summary(rows.values()))
     return rows
@@ -454,6 +523,14 @@ def blank_summary(rows):
         g: group_summary([r for r in rows if r["group"] == g])
         for g in sorted({r["group"] for r in rows})
     }
+    if rows[0]["stage"] == "screen":
+        overall = group_summary(rows)
+        return {
+            "version": "artifact-transfer-screen-readout-v1",
+            "by_group": groups,
+            "all": overall,
+            "complete_pairs": sum(overall["paired"].values()) - overall["paired"]["incomplete"],
+        }
     target = groups["target"]["arms_by_blank_passes"]["6"]
     decision = "incomplete"
     if target["eligible"] == target["scheduled"] == 16:
@@ -480,6 +557,29 @@ def blank_summary(rows):
     }
 
 
+def screen_preflight(matrix_file, qualified_file):
+    """Bind the scheduled subset to individually qualified rows of the full confirmation."""
+    matrix = panel(matrix_file)
+    qualified = json.loads(qualified_file.read_bytes())
+    if matrix["version"] != SCREEN or matrix["parent_version"] != qualified["version"]:
+        raise ValueError("incompatible screen qualification")
+    selected = {}
+    for row in matrix["rows"]:
+        proof = qualified["rows"][row["id"]]
+        if not all(proof["checks"].values()) or any(
+            row[k] != proof[k]
+            for k in ("seed", "fixture", "group", "readings", "goal", "blank_passes")
+        ):
+            raise ValueError(f"failed screen qualification for {row['id']}")
+        selected[row["id"]] = proof
+    return {
+        **qualified,
+        "version": SCREEN,
+        "parent_version": qualified["version"],
+        "rows": selected,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
@@ -494,15 +594,19 @@ def main():
             "depth",
             "depth-followup",
             "depth-activity",
+            "screen",
             *BLANK_STAGES,
         ),
     )
     plan.add_argument("models", nargs="+")
     expand = sub.add_parser("expand")
     expand.add_argument("recipe", type=Path)
+    qualify = sub.add_parser("screen-preflight")
+    qualify.add_argument("matrix", type=Path)
+    qualify.add_argument("qualification", type=Path)
     prep = sub.add_parser("prepare")
     prep.add_argument("directory", type=Path)
-    prep.add_argument("model", choices=("astra", "flash", "luna"))
+    prep.add_argument("model")
     prep.add_argument(
         "stage",
         choices=(
@@ -513,6 +617,7 @@ def main():
             "depth",
             "depth-followup",
             "depth-activity",
+            "screen",
             *BLANK_STAGES,
         ),
     )
@@ -527,6 +632,8 @@ def main():
             print(*row, sep="\t")
     elif args.action == "expand":
         print(json.dumps(panel(args.recipe), indent=2))
+    elif args.action == "screen-preflight":
+        print(json.dumps(screen_preflight(args.matrix, args.qualification), indent=2))
     elif args.action == "prepare":
         prepare(args.directory.resolve(), args.model, args.stage, args.image, args.matrix)
     else:

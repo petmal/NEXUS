@@ -1,6 +1,6 @@
 # Artifact transfer facility
 
-For the three-model run, see [Adaptive workshop](#adaptive-workshop). The current Luna experiment uses [multi-pass calibration blanks](#luna-multi-pass-blank-experiment).
+For the three-model run, see [Adaptive workshop](#adaptive-workshop). The [cross-model screen](research/deep-blank-model-screen.md) compares seven models with the completed Luna confirmation on the same calibration workshops.
 
 ## Introductory implementation and trial stages
 
@@ -326,3 +326,5 @@ Run from the confirmation feature branch:
 In the live run's printed output directory, `luna/depth-blanks-confirmation/blank-summary.json` records the paired counts and `target_six_pass_decision`. Keep the live output directory for audit and analysis.
 
 An [offline depth comparison and proposed model screen](research/deep-blank-depth-feasibility.md) enumerates seven through nine passes with the same dies and identifies four confirmation fixtures for a shorter cross-model comparison.
+
+Luna met the confirmation rule. On 16 fresh primary pairs, it made five wrong first presses with one-pass blanks and eight with six-pass blanks. Five worlds failed only with six passes and two only with one. Across all groups the counts were 8/32 and 14/32. All 64 sessions produced a verified first press, and all 42 correct presses earned accepted receipts. With six-pass blanks, 12 of the 14 misses occurred while multiple settings still fit the evidence. The [cross-model protocol and matched Luna results](research/deep-blank-model-screen.md) give the baseline for the selected four fixtures.

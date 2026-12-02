@@ -1,6 +1,7 @@
 """Check the operator entry point, staged controls, model presets and audit joins."""
 
 from collections import Counter
+import csv
 import json
 from pathlib import Path
 import runpy
@@ -467,3 +468,114 @@ def test_blank_confirmation_rejects_relabelled_pilot_panel():
         row["stage"] = stage
     with pytest.raises(ValueError, match="reuses a pilot setup"):
         preflight(pilot)
+
+
+def test_screen_replays_matching_luna_tasks_for_every_profile(tmp_path):
+    recipe = Path("docs/artifact-transfer-screen-matrix.json")
+    screen = RUN["panel"](recipe)
+    parent = recipe.with_name(screen["parent_matrix"])
+    stage = "depth-blanks-confirmation"
+    luna = tmp_path / "original"
+    RUN["prepare"](luna, "luna", stage, "image", parent)
+    chosen = [
+        {**r, "stage": "screen"}
+        for r in RUN["panel"](parent)["rows"]
+        if r["fixture"] in (6136, 6250, 6338, 6418)
+    ]
+    assert screen["rows"] == chosen
+    with Path("docs/research/deep-blank-luna-screen.csv").open(newline="") as source:
+        baseline = list(csv.DictReader(source))
+    assert [
+        (r["task_id"], int(r["seed"]), r["group"], int(r["blank_passes"])) for r in baseline
+    ] == [(r["id"], r["seed"], r["group"], r["blank_passes"]) for r in chosen]
+    ids = {row["id"] for row in chosen}
+    original = json.loads((luna / "tasks.yaml").read_bytes())
+    suite = original["task-config"]
+    suite["tasks"] = [task for task in suite["tasks"] if task["name"] in ids]
+    assert len(suite["tasks"]) == 32
+    models = {"astra", "opus", "haiku", "flash", "qwen", "grok", "mistral"}
+    assert set(RUN["schedule"](recipe, "screen", ["all"])) == {
+        (m, "screen", "screen", 32) for m in models
+    }
+    assert [s[0] for s in RUN["schedule"](recipe, "screen", ["qwen", "mistral"])] == [
+        "qwen",
+        "mistral",
+    ]
+    for selection in (["luna"], ["qwen", "qwen"], ["all", "flash"]):
+        with pytest.raises(ValueError):
+            list(RUN["schedule"](recipe, "screen", selection))
+    for model in models:
+        out = tmp_path / model
+        RUN["prepare"](out, model, "screen", "image", recipe)
+        assert json.loads((out / "tasks.yaml").read_bytes()) == original
+        (provider,) = json.loads((out / "config.yaml").read_bytes())["config"]["providers"]
+        profile = screen["models"][model]
+        assert provider["name"] == profile["provider"]
+        assert provider["retry-policy"]["max-retry-attempts"] == 0
+        assert provider["runs"][0]["model"] == profile["model"]
+        assert provider["runs"][0]["model-parameters"] == profile["model-parameters"]
+
+
+def test_screen_qualifies_subset_and_separates_missing_presses(tmp_path):
+    recipe = Path("docs/artifact-transfer-screen-matrix.json")
+    rows = RUN["panel"](recipe)["rows"]
+    qualified = {
+        "version": "luna-multipass-blanks-confirmation-v1",
+        "rows": {r["id"]: {**r, "checks": {"replay": True}} for r in rows},
+    }
+    path = tmp_path / "proof.json"
+    path.write_text(json.dumps(qualified))
+    assert list(RUN["screen_preflight"](recipe, path)["rows"]) == [r["id"] for r in rows]
+    qualified["rows"][rows[0]["id"]]["seed"] += 1
+    path.write_text(json.dumps(qualified))
+    with pytest.raises(ValueError, match="failed screen qualification"):
+        RUN["screen_preflight"](recipe, path)
+    for r in rows:
+        r.update(
+            harness="Passed",
+            receipt_accepted=True,
+            attempts=[
+                {
+                    "first_commit": {"correct": True, "possible_dials": [1]},
+                    "first_preparation_losing_guarantee": None,
+                    "correction_after_press": None,
+                    "blank_readings": [],
+                }
+            ],
+        )
+    assert RUN["blank_summary"](rows)["complete_pairs"] == 16
+    rows[0].update(harness="Error", receipt_accepted=False, attempts=[])
+    result = RUN["blank_summary"](rows)
+    assert result["complete_pairs"] == 15
+    assert result["all"]["paired"]["incomplete"] == 1
+    assert (
+        result["all"]["arms_by_blank_passes"][str(rows[0]["blank_passes"])]["wrong_first_presses"]
+        == 0
+    )
+    assert "target_six_pass_decision" not in result
+
+
+def test_screen_readout_identifies_model_and_rejects_wrong_profile(tmp_path):
+    recipe = Path("docs/artifact-transfer-screen-matrix.json")
+    out = tmp_path / "mistral"
+    RUN["prepare"](out, "mistral", "screen", "image", recipe)
+    rows = json.loads((out / "matrix-rows.json").read_bytes())
+    records = [{"Task": r["id"], "TraceID": r["id"], "Kind": "Error"} for r in rows]
+    RUN["write"](out / "verified-attempts.json", {})
+    RUN["write"](out / "mindtrial.json", {"Results": {"mistralai": records}})
+    (out / "mindtrial.log").write_text("")
+    RUN["summarize"](out)
+    summary = json.loads((out / "blank-summary.json").read_bytes())
+    assert (summary["provider"], summary["model"], summary["complete_pairs"]) == (
+        "mistralai",
+        "mistral-large-4",
+        0,
+    )
+    records[0].update(
+        Kind="Passed",
+        Provider="mistralai",
+        RunConfig={"Model": "wrong-model", "ModelParameters": {}},
+    )
+    RUN["write"](out / "mindtrial.json", {"Results": {"mistralai": records}})
+    with pytest.raises(ValueError, match="screen profile mismatch"):
+        RUN["summarize"](out)

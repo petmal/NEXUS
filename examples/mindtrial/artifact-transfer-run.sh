@@ -22,15 +22,20 @@ fi
 case "$mode" in
   --depth|--depth-preflight|--depth-followup|--depth-followup-preflight|--depth-activity|--depth-activity-preflight|--depth-blanks|--depth-blanks-preflight|--depth-blanks-confirmation|--depth-blanks-confirmation-preflight) default=luna ;;
   --pilot) default=both ;;
-  --preflight-only|--development|--confirmation) default=all ;;
-  *) echo "Usage: $0 [--preflight-only|--pilot|--development|--confirmation|--depth-preflight|--depth|--depth-followup-preflight|--depth-followup|--depth-activity-preflight|--depth-activity|--depth-blanks-preflight|--depth-blanks|--depth-blanks-confirmation-preflight|--depth-blanks-confirmation|--play-blanks|--play-three|--play-six|--play-activity] [all|astra|flash|luna|both]" >&2; exit 2 ;;
+  --screen|--screen-preflight|--preflight-only|--development|--confirmation) default=all ;;
+  *) echo "Usage: $0 [--preflight-only|--pilot|--development|--confirmation|--depth-preflight|--depth|--depth-followup-preflight|--depth-followup|--depth-activity-preflight|--depth-activity|--depth-blanks-preflight|--depth-blanks|--depth-blanks-confirmation-preflight|--depth-blanks-confirmation|--screen|--screen-preflight|--play-blanks|--play-three|--play-six|--play-activity] [models]" >&2; exit 2 ;;
 esac
-case ${2:-$default} in
-  both) models=(astra flash) ;;
-  all) models=(luna flash astra) ;;
-  astra|flash|luna) models=("${2:-$default}") ;;
-  *) echo "Choose astra, flash, luna, both (Astra and Flash), or all." >&2; exit 2 ;;
-esac
+if [[ $mode == --screen* ]]; then
+  models=("${@:2}")
+  if (( ${#models[@]} == 0 )); then models=(all); fi
+else
+  case ${2:-$default} in
+    both) models=(astra flash) ;;
+    all) models=(luna flash astra) ;;
+    astra|flash|luna) models=("${2:-$default}") ;;
+    *) echo "Choose astra, flash, luna, both (Astra and Flash), or all." >&2; exit 2 ;;
+  esac
+fi
 base=${OUTPUT_ROOT:-"$HOME/Downloads"}
 mkdir -p -- "$base"
 out=$(mktemp -d "$(cd -- "$base" && pwd -P)/nexus-artifact-transfer.XXXXXXXX")
@@ -42,7 +47,16 @@ pilot="$out/pilot-matrix.json"
 adaptive="$out/adaptive-matrix.json"
 depth="$out/depth-matrix.json"
 stage_mode=${mode#--}
-if [[ $mode == --depth* ]]; then
+if [[ $mode == --screen* ]]; then
+  stage_mode=screen
+  recipe="$repo/docs/artifact-transfer-screen-matrix.json"
+  screen="$out/screen-matrix.json"
+  python3 "$runner" expand "$recipe" > "$screen"
+  matrix="$screen"
+  parent="$repo/docs/luna-seal-depth-blanks-confirmation-matrix.json"
+  python3 "$runner" expand "$parent" > "$depth"
+  checks=("$depth:confirmation")
+elif [[ $mode == --depth* ]]; then
   [[ ${models[*]} == luna ]] || { echo "The depth pilot is Luna-only." >&2; exit 2; }
   stage_mode=${stage_mode%-preflight}
   recipe="$repo/docs/luna-seal-$stage_mode-matrix.json"
@@ -67,6 +81,12 @@ if [[ $mode == --preflight-only || $mode == *-preflight ]]; then
       < "${item%:*}" > "$out/${item##*:}-preflight.json"
   done
   if [[ $mode == --preflight-only ]]; then cp -- "$out/pilot-preflight.json" "$out/preflight.json"; fi
+  if [[ $mode == --screen-preflight ]]; then
+    python3 "$runner" screen-preflight "$screen" "$out/confirmation-preflight.json" > "$out/screen-preflight.json"
+    while IFS=$'\t' read -r model _ stage _; do
+      python3 "$runner" prepare "$out/$model/$stage" "$model" "$stage" preflight-image --matrix "$screen"
+    done < "$out/schedule.tsv"
+  fi
   echo "Workshop preflight passed."
   exit 0
 fi
@@ -74,7 +94,7 @@ fi
 mt_dir=$(cd -- "${MINDTRIAL_DIR:-"$HOME/MindTrial"}" && pwd -P)
 mt="$mt_dir/mindtrial"
 "$mt" version | tee "$out/mindtrial-version.txt"
-git -C "$repo" diff --quiet HEAD -- src examples/mindtrial docs/artifact-transfer-matrix.json docs/adaptive-artifact-transfer-matrix.json 'docs/luna-seal-*-matrix.json' Dockerfile || {
+git -C "$repo" diff --quiet HEAD -- src examples/mindtrial docs/artifact-transfer-matrix.json docs/artifact-transfer-screen-matrix.json docs/adaptive-artifact-transfer-matrix.json 'docs/luna-seal-*-matrix.json' Dockerfile || {
   echo "Commit trial source/config changes so the host and image agree." >&2; exit 1; }
 git -C "$repo" archive "$rev" | docker build --build-arg "VCS_REF=$rev" --iidfile "$out/image-id" -
 image=$(<"$out/image-id")
@@ -82,6 +102,9 @@ for item in "${checks[@]}"; do
   docker run --rm -i --network none --entrypoint python "$image" -m nexus.evaluation.artifact_transfer preflight \
     < "${item%:*}" > "$out/${item##*:}-preflight.json"
 done
+if [[ $mode == --screen ]]; then
+  python3 "$runner" screen-preflight "$screen" "$out/confirmation-preflight.json" > "$out/screen-preflight.json"
+fi
 if [[ $mode == --pilot ]]; then cp -- "$out/pilot-preflight.json" "$out/preflight.json"; fi
 
 run_batch() {
@@ -108,6 +131,10 @@ while IFS=$'\t' read -r model panel stage count; do
   prefix="$out/$model"
   seed="nexus-artifact-transfer-v2-$stage"
   if [[ $panel == depth* ]]; then matrix="$depth"; fi
+  if [[ $panel == screen ]]; then
+    matrix="$screen"
+    seed=nexus-artifact-transfer-v2-depth-blanks-confirmation
+  fi
   if [[ $panel == pilot ]]; then
     matrix="$pilot"
     seed=nexus-artifact-transfer-v1
