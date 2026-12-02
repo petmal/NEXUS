@@ -5,6 +5,9 @@ private working copy. No adapter owns turns, resource consumption or receipts.
 Public projections accept no private episode. Inference sees observations, never
 selected truth. New domains keep payload validation in data-only schema modules.
 
+validate_probe(public_spec, artifact) optionally rejects a preview before transformation;
+it must use only public eligibility and leave both arguments unchanged.
+
 Optional capabilities (queried structurally): mission_tracker(public) follows
 committed physical state for terminal inference; requires_single_session=True
 rejects reset-capable HTTP serving for bounded-attempt profiles. Neither changes
