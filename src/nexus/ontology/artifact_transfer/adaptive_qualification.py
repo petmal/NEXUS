@@ -2,6 +2,7 @@
 
 import json
 
+from nexus.generator.qualify import QualificationReport
 from nexus.models.actions import (
     ConfigureAction,
     FinishAction,
@@ -12,7 +13,7 @@ from nexus.models.actions import (
 from nexus.ontology.inference import Measurement
 from nexus.protocol.decision_metrics import assess_evidence
 
-from .adaptive_laws import DIES, ExperimentSearch, PressBelief
+from .adaptive_laws import LAWS, MOUNTED_LAWS, ExperimentSearch, PressBelief
 from .adaptive_runtime import belief, measurement
 from .adaptive_schema import Layout, Law
 from .qualification import certify
@@ -29,11 +30,13 @@ def decisions(spec, trace):
     commit = None
     for record in trace:
         a = record.action
-        if a.type == "operate" and a.machine in DIES:
+        if a.type == "operate" and a.machine in search.dies:
+            had_guarantee = (not data.workshop_mode or
+                             search.guaranteed(prior.laws, blanks, prepared.values()))
             prepared[a.artifact] = a.machine
             blanks -= 1
             if (
-                first_loss is None
+                had_guarantee and first_loss is None
                 and not data.target_preview
                 and not search.guaranteed(prior.laws, blanks, prepared.values())
             ):
@@ -54,7 +57,7 @@ def decisions(spec, trace):
                 commit["fresh_blanks"] = blanks
                 commit["unread_marked_blanks"] = dict(prepared)
                 commit["distinguishing_dies"] = [
-                    die for die in DIES if len(search.groups(prior.laws, [die])) > 1
+                    die for die in search.dies if len(search.groups(prior.laws, [die])) > 1
                 ]
             break
         die = prepared.pop(a.artifact, None)
@@ -86,6 +89,7 @@ def public_policy(player):
         law,
         data.get("seal_passes", 1),
         data.get("blank_passes", 1),
+        MOUNTED_LAWS if "cam_mountings" in data else LAWS,
     )
     contract = player.manifest().action_contract
     preview = contract.get("apparatus", contract.get("ontology"))["target_preview"]
@@ -106,7 +110,13 @@ def public_policy(player):
     act(TakeAction(artifact="seal"))
     if preview:
         measure(ProbeAction(machine="press", artifact="seal"))
-    for blank in data["blanks"]:
+    search = ExperimentSearch.from_manual(data, prior) if "cam_mountings" in data else None
+    depth = len(data["blanks"])
+    if search:
+        depth = search.minimum_blanks(prior.laws, depth)
+        if depth is None:
+            raise ValueError("no public policy guarantees the seal dial with three blanks")
+    for index, blank in enumerate(data["blanks"][:depth]):
         if prior.common_decisions():
             break
 
@@ -115,7 +125,8 @@ def public_policy(player):
             outcomes = [prior.response(law, marks, 0) for law in prior.laws]
             return max(outcomes.count(v) for v in outcomes)
 
-        die = min(data["dies"], key=lambda name: worst_group(data["dies"][name]))
+        die = (search.best_die(prior.laws, depth - index) if search else
+               min(data["dies"], key=lambda name: worst_group(data["dies"][name])))
         act(TakeAction(artifact=blank))
         act(OperateAction(machine=die, artifact=blank))
         measure(OperateAction(machine="press", artifact=blank))
@@ -126,4 +137,7 @@ def public_policy(player):
 
 
 def qualify(episode):
+    if episode.generation_metadata.investigation_certificate.get("guaranteed_within_blank_budget") is False:
+        return QualificationReport(passed=False, checks={"guaranteed_within_blank_budget": False},
+                                   errors=("no public policy guarantees the seal dial with three blanks",))
     return certify(episode, public_policy, decisions)

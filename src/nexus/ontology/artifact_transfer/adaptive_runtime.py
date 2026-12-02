@@ -2,7 +2,7 @@
 
 from . import runtime as workshop
 from .adaptive_generation import validate_episode as validate_episode
-from .adaptive_laws import DIES, PressBelief, marking_dies, seal_reading
+from .adaptive_laws import DIES, LAWS, MOUNTED_LAWS, PressBelief, marking_dies, seal_reading
 from .adaptive_schema import FAMILY, Specimen
 
 # The exit, inventory, dial, and single-shot press protocol are shared with the introductory room.
@@ -25,10 +25,11 @@ from .runtime import (
 def transform(artifact, machine, episode, instrument_settings=None):
     piece = artifact.data()
     spec = episode.public.investigation.data()
-    if machine in DIES:
+    dies = marking_dies(spec)
+    if machine in dies:
         if piece.marks is not None:
             raise ValueError("only a fresh blank accepts a marking die")
-        new = Specimen(marks=marking_dies(spec)[machine])
+        new = Specimen(marks=dies[machine])
     else:
         if machine != "press" or piece.marks is None or piece.dial is not None:
             raise ValueError("the press requires a marked piece that has never been pressed")
@@ -64,6 +65,7 @@ def belief(spec):
         data.disclosed,
         data.seal_passes or 1,
         data.blank_passes or 1,
+        MOUNTED_LAWS if data.workshop_mode else LAWS,
     )
 
 

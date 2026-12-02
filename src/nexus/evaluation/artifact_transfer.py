@@ -156,6 +156,12 @@ def read_attempt(directory):
         from nexus.evaluation.seal_depth import cam_omission
 
         analysis["cam_omission"] = cam_omission(episode)
+    if family == adaptive.FAMILY and data.workshop_mode:
+        certificate = episode.generation_metadata.investigation_certificate
+        for key in ("workshop_mode", "catalogue_version", "minimum_worst_case_blanks",
+                    "guaranteed_within_blank_budget"):
+            if key in certificate:
+                analysis[key] = certificate[key]
     if data.disclosed:
         condition = "disclosed"
     elif data.target_preview:

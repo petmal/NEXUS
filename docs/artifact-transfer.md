@@ -79,6 +79,31 @@ uv run nexus generate /tmp/adaptive-workshop --axis-version 2 --science-family a
 uv run nexus play /tmp/adaptive-workshop/private.json
 ```
 
+### Four-die workshop: catalogue or random generation
+
+Choose `workshop_mode` when generating an `artifact-transfer-v2` episode. Both modes give the player three disposable blanks, four visible marking dies and one premarked seal. Every piece runs six passes and displays a numeric reading. The press has one permanent cam mounting for the whole order. It exchanges either 2 and 3 or 1 and 2 in the carry between passes. The order sheet identifies both possibilities. The dial offsets the final carry once. At T3 the mounting, regime and coupling are hidden. T1 discloses all three.
+
+| Mode | How the public setup is selected |
+|---|---|
+| `catalogue` | Draw uniformly from the versioned high-usage catalogue. The 9,528 layouts with die stocks at a fixed target represent 240 decision structures. At T3 a three-blank strategy always guarantees victory. Both later die choices can depend on the preceding readings. At least seven of the eight hidden mechanisms reach blank three under the most economical guaranteed strategy for each setup. |
+| `random` | Draw one layout, positive seal marks and four distinct nonempty die faces with counts from 0 through 4. Every draw is retained. A game can be easy, or its three blanks can leave more than one possible winning dial. This mode runs independently of the catalogue file. |
+
+The seed separately selects the public setup, the job target, and one of the eight factory mechanisms. The four die names are shuffled across the chosen faces. Omitting `workshop_mode` selects the earlier adaptive workshop. The operator's `nexus inspect` certificate records the mode, catalogue version when applicable, and `minimum_worst_case_blanks`. A null depth and `guaranteed_within_blank_budget: false` identify a draw without a guaranteed public solution. `nexus qualify` reports that result explicitly. Retain these draws when measuring generator yield and account for them separately when comparing players.
+
+To play a catalogue game from the repository root, use a fresh directory:
+
+```bash
+game_dir="$(mktemp -d)" && \
+uv run nexus generate "$game_dir" --seed 17 --axis-version 2 --science-family artifact-transfer-v2 \
+  --theory-level 3 --discovery-level 2 --planning-level 0 --resource-pressure 1 \
+  --ontology-options '{"workshop_mode":"catalogue"}' && \
+uv run nexus play "$game_dir/private.json"
+```
+
+For a shorter random game of the same design, use `--seed 2` and `{"workshop_mode":"random"}`. One blank suffices for that public setup. The standalone game runs locally.
+
+The [offline builder](../scripts/build_workshop_catalogue.py) enumerates die stocks and checks the shipped catalogue against the runtime arithmetic. Run `uv run python scripts/build_workshop_catalogue.py` to verify it, or pass `--write` to regenerate it. Its rows store a route index, offset, sign, seal mark ID and four face IDs. Mark IDs encode `25 × ribs + 5 × bands + grooves`. Each of the 3,176 rows represents three cyclic mark rotations. The runtime directly samples this representation.
+
 ### Implementation and qualification
 
 1. Preserve the original introductory workshop and its published matrix. An opt-in clarification of its player manual explains permanent pressing. The pilot backfill uses its original text.
