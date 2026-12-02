@@ -32,6 +32,7 @@ continue to apply.
 | Question | Start here | Matched control |
 |---|---|---|
 | Can the player preserve and revise evidence across several constructions? | `model-revision-v1`; `ontology/revision`, `evaluation/td_cycle.py` | Supplied construction; separate investigations with identical local access |
+| Does evidence gathered on samples justify a one-shot operation on a different specimen? | [Artifact transfer facility](artifact-transfer.md) | Disclosed law and direct target preview on the same world |
 | Can it coordinate interventions and a repair valid across contexts? | `compositional-repair-v1`; `ontology/compositional`, `evaluation/structural.py` | Passive evidence where sufficient; supplied mechanism; generous resources |
 | Can it investigate while preserving shared state and earlier achievements? | `stateful-discovery-v1`; `ontology/stateful`, `evaluation/stateful.py` | Known-law execution on the same state and goal; explicit reset-access control |
 | Is the question specifically about compatible physical components? | `joint-assembly-v1`; `ontology/assembly`, `evaluation/assembly.py` | Independent valid components versus the joint compatibility requirement |

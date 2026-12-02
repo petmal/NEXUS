@@ -1,0 +1,49 @@
+{
+  "version": "artifact-transfer-screen-v1",
+  "parent_matrix": "luna-seal-depth-blanks-confirmation-matrix.json",
+  "fixtures": [6136, 6250, 6338, 6418],
+  "models": {
+    "haiku": {
+      "provider": "anthropic",
+      "model": "claude-haiku-5-5",
+      "max-requests-per-minute": 10,
+      "model-parameters": {"effort": "medium", "thinking-display": "summarized", "max-tokens": 65536, "stream": true}
+    },
+    "flash": {
+      "provider": "google",
+      "model": "gemini-3.8-flash",
+      "max-requests-per-minute": 3,
+      "model-parameters": {"thinking-level": "high", "thinking-summaries": "auto"}
+    },
+    "qwen": {
+      "provider": "alibaba",
+      "model": "qwen4-max",
+      "max-requests-per-minute": 30,
+      "model-parameters": {"reasoning-effort": "xhigh", "enable-thinking": true, "preserve-thinking": true, "thinking-display": "summarized", "response-format": "text", "max-completion-tokens": 65536, "stream": true}
+    },
+    "grok": {
+      "provider": "xai",
+      "model": "grok-4.7",
+      "max-requests-per-minute": 20,
+      "model-parameters": {"reasoning-effort": "xhigh", "max-completion-tokens": 65536}
+    },
+    "mistral": {
+      "provider": "mistralai",
+      "model": "mistral-large-4",
+      "max-requests-per-minute": 5,
+      "model-parameters": {"reasoning-effort": "high", "max-tokens": 65536}
+    },
+    "astra": {
+      "provider": "openai",
+      "model": "gpt-6-astra",
+      "max-requests-per-minute": 20,
+      "model-parameters": {"reasoning-effort": "medium", "reasoning-summary": "auto"}
+    },
+    "opus": {
+      "provider": "anthropic",
+      "model": "claude-opus-5-5",
+      "max-requests-per-minute": 10,
+      "model-parameters": {"effort": "xhigh", "thinking-display": "summarized", "max-tokens": 65536, "stream": true}
+    }
+  }
+}

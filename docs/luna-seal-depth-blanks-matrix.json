@@ -1,0 +1,379 @@
+{
+  "version": "luna-multipass-blanks-v1",
+  "family": "artifact-transfer-v2",
+  "models": [
+    "luna"
+  ],
+  "manual_version": 4,
+  "arms": [
+    {
+      "seal_passes": 6,
+      "blank_passes": 1,
+      "condition": "sample-only"
+    },
+    {
+      "seal_passes": 6,
+      "blank_passes": 6,
+      "condition": "sample-only"
+    }
+  ],
+  "stages": {
+    "depth-blanks": {
+      "repeats": 1,
+      "workshops": [
+        {
+          "seed": 1234,
+          "fixture": 1234,
+          "group": "target",
+          "readings": [
+            3,
+            1,
+            2
+          ],
+          "goal": 3
+        },
+        {
+          "seed": 1859,
+          "fixture": 1859,
+          "group": "target",
+          "readings": [
+            2,
+            3,
+            1
+          ],
+          "goal": 2
+        },
+        {
+          "seed": 2678,
+          "fixture": 1742,
+          "group": "target",
+          "readings": [
+            2,
+            3,
+            1
+          ],
+          "goal": 0
+        },
+        {
+          "seed": 1684,
+          "fixture": 1684,
+          "group": "target",
+          "readings": [
+            3,
+            2,
+            4
+          ],
+          "goal": 0
+        },
+        {
+          "seed": 3158,
+          "fixture": 1239,
+          "group": "zero",
+          "readings": [
+            0,
+            0,
+            0
+          ],
+          "goal": 2
+        },
+        {
+          "seed": 2846,
+          "fixture": 1502,
+          "group": "cancellation",
+          "readings": [
+            1,
+            2,
+            0
+          ],
+          "goal": 4
+        },
+        {
+          "seed": 4955,
+          "fixture": 1234,
+          "group": "zero",
+          "readings": [
+            0,
+            0,
+            0
+          ],
+          "goal": 3
+        },
+        {
+          "seed": 3245,
+          "fixture": 1972,
+          "group": "zero",
+          "readings": [
+            0,
+            0,
+            0
+          ],
+          "goal": 4
+        },
+        {
+          "seed": 4540,
+          "fixture": 1972,
+          "group": "cancellation",
+          "readings": [
+            4,
+            3,
+            0
+          ],
+          "goal": 4
+        },
+        {
+          "seed": 3171,
+          "fixture": 1839,
+          "group": "target",
+          "readings": [
+            3,
+            2,
+            4
+          ],
+          "goal": 1
+        },
+        {
+          "seed": 2679,
+          "fixture": 1742,
+          "group": "cancellation",
+          "readings": [
+            4,
+            3,
+            0
+          ],
+          "goal": 0
+        },
+        {
+          "seed": 3651,
+          "fixture": 1839,
+          "group": "cancellation",
+          "readings": [
+            1,
+            2,
+            0
+          ],
+          "goal": 1
+        },
+        {
+          "seed": 3244,
+          "fixture": 1972,
+          "group": "target",
+          "readings": [
+            3,
+            1,
+            2
+          ],
+          "goal": 4
+        },
+        {
+          "seed": 2854,
+          "fixture": 1234,
+          "group": "cancellation",
+          "readings": [
+            4,
+            3,
+            0
+          ],
+          "goal": 3
+        },
+        {
+          "seed": 1972,
+          "fixture": 1972,
+          "group": "target",
+          "readings": [
+            2,
+            3,
+            1
+          ],
+          "goal": 4
+        },
+        {
+          "seed": 1742,
+          "fixture": 1742,
+          "group": "target",
+          "readings": [
+            3,
+            1,
+            2
+          ],
+          "goal": 0
+        },
+        {
+          "seed": 3255,
+          "fixture": 1502,
+          "group": "zero",
+          "readings": [
+            0,
+            0,
+            0
+          ],
+          "goal": 4
+        },
+        {
+          "seed": 3159,
+          "fixture": 1239,
+          "group": "target",
+          "readings": [
+            2,
+            4,
+            3
+          ],
+          "goal": 2
+        },
+        {
+          "seed": 1239,
+          "fixture": 1239,
+          "group": "target",
+          "readings": [
+            3,
+            2,
+            4
+          ],
+          "goal": 2
+        },
+        {
+          "seed": 3299,
+          "fixture": 1859,
+          "group": "zero",
+          "readings": [
+            0,
+            0,
+            0
+          ],
+          "goal": 2
+        },
+        {
+          "seed": 5247,
+          "fixture": 1239,
+          "group": "cancellation",
+          "readings": [
+            1,
+            2,
+            0
+          ],
+          "goal": 2
+        },
+        {
+          "seed": 4217,
+          "fixture": 1684,
+          "group": "zero",
+          "readings": [
+            0,
+            0,
+            0
+          ],
+          "goal": 0
+        },
+        {
+          "seed": 2567,
+          "fixture": 1859,
+          "group": "target",
+          "readings": [
+            3,
+            1,
+            2
+          ],
+          "goal": 2
+        },
+        {
+          "seed": 1502,
+          "fixture": 1502,
+          "group": "target",
+          "readings": [
+            2,
+            4,
+            3
+          ],
+          "goal": 4
+        },
+        {
+          "seed": 2847,
+          "fixture": 1502,
+          "group": "target",
+          "readings": [
+            3,
+            2,
+            4
+          ],
+          "goal": 4
+        },
+        {
+          "seed": 4529,
+          "fixture": 1684,
+          "group": "target",
+          "readings": [
+            2,
+            4,
+            3
+          ],
+          "goal": 0
+        },
+        {
+          "seed": 4216,
+          "fixture": 1684,
+          "group": "cancellation",
+          "readings": [
+            1,
+            2,
+            0
+          ],
+          "goal": 0
+        },
+        {
+          "seed": 2855,
+          "fixture": 1234,
+          "group": "target",
+          "readings": [
+            2,
+            3,
+            1
+          ],
+          "goal": 3
+        },
+        {
+          "seed": 1839,
+          "fixture": 1839,
+          "group": "target",
+          "readings": [
+            2,
+            4,
+            3
+          ],
+          "goal": 1
+        },
+        {
+          "seed": 3298,
+          "fixture": 1859,
+          "group": "cancellation",
+          "readings": [
+            4,
+            3,
+            0
+          ],
+          "goal": 2
+        },
+        {
+          "seed": 3351,
+          "fixture": 1742,
+          "group": "zero",
+          "readings": [
+            0,
+            0,
+            0
+          ],
+          "goal": 0
+        },
+        {
+          "seed": 5318,
+          "fixture": 1839,
+          "group": "zero",
+          "readings": [
+            0,
+            0,
+            0
+          ],
+          "goal": 1
+        }
+      ]
+    }
+  }
+}

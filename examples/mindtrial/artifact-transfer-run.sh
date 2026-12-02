@@ -1,0 +1,149 @@
+#!/usr/bin/env bash
+# Qualify both workshops offline, or launch fresh MindTrial sessions from a committed checkout.
+set -euo pipefail
+umask 077
+here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+repo=$(git -C "$here" rev-parse --show-toplevel)
+mode=${1:---preflight-only}
+if [[ $mode == --play-three || $mode == --play-six || $mode == --play-activity || $mode == --play-blanks ]]; then
+  case "$mode" in
+    --play-blanks) seed=2402; theory=3; options='{"seal_passes":3,"blank_passes":3,"manual_version":4}' ;;
+    --play-three) seed=930; theory=3; options='{"seal_passes":3}' ;;
+    --play-six) seed=472; theory=3; options='{"seal_passes":6}' ;;
+    --play-activity) seed=1859; theory=1; options='{"seal_passes":6,"manual_version":2}' ;;
+  esac
+  cd -- "$repo"
+  game=$(mktemp -d "${TMPDIR:-/tmp}/nexus-seal.XXXXXXXX")
+  uv run --frozen --python 3.14.7 nexus generate "$game" --axis-version 2 \
+    --science-family artifact-transfer-v2 --seed "$seed" --theory-level "$theory" --discovery-level 2 \
+    --planning-level 0 --resource-pressure 1 --ontology-options "$options"
+  exec uv run --frozen --python 3.14.7 nexus play "$game/private.json"
+fi
+case "$mode" in
+  --depth|--depth-preflight|--depth-followup|--depth-followup-preflight|--depth-activity|--depth-activity-preflight|--depth-blanks|--depth-blanks-preflight|--depth-blanks-confirmation|--depth-blanks-confirmation-preflight) default=luna ;;
+  --pilot) default=both ;;
+  --screen|--screen-preflight|--preflight-only|--development|--confirmation) default=all ;;
+  *) echo "Usage: $0 [--preflight-only|--pilot|--development|--confirmation|--depth-preflight|--depth|--depth-followup-preflight|--depth-followup|--depth-activity-preflight|--depth-activity|--depth-blanks-preflight|--depth-blanks|--depth-blanks-confirmation-preflight|--depth-blanks-confirmation|--screen|--screen-preflight|--play-blanks|--play-three|--play-six|--play-activity] [models]" >&2; exit 2 ;;
+esac
+if [[ $mode == --screen* ]]; then
+  models=("${@:2}")
+  if (( ${#models[@]} == 0 )); then models=(all); fi
+else
+  case ${2:-$default} in
+    both) models=(astra flash) ;;
+    all) models=(luna flash astra) ;;
+    astra|flash|luna) models=("${2:-$default}") ;;
+    *) echo "Choose astra, flash, luna, both (Astra and Flash), or all." >&2; exit 2 ;;
+  esac
+fi
+base=${OUTPUT_ROOT:-"$HOME/Downloads"}
+mkdir -p -- "$base"
+out=$(mktemp -d "$(cd -- "$base" && pwd -P)/nexus-artifact-transfer.XXXXXXXX")
+printf 'Trial output: %s\n' "$out"
+rev=$(git -C "$repo" rev-parse HEAD)
+echo "$rev" > "$out/revision.txt"
+runner="$here/artifact-transfer-runner.py"
+pilot="$out/pilot-matrix.json"
+adaptive="$out/adaptive-matrix.json"
+depth="$out/depth-matrix.json"
+stage_mode=${mode#--}
+if [[ $mode == --screen* ]]; then
+  stage_mode=screen
+  recipe="$repo/docs/artifact-transfer-screen-matrix.json"
+  screen="$out/screen-matrix.json"
+  python3 "$runner" expand "$recipe" > "$screen"
+  matrix="$screen"
+  parent="$repo/docs/luna-seal-depth-blanks-confirmation-matrix.json"
+  python3 "$runner" expand "$parent" > "$depth"
+  checks=("$depth:confirmation")
+elif [[ $mode == --depth* ]]; then
+  [[ ${models[*]} == luna ]] || { echo "The depth pilot is Luna-only." >&2; exit 2; }
+  stage_mode=${stage_mode%-preflight}
+  recipe="$repo/docs/luna-seal-$stage_mode-matrix.json"
+  python3 "$runner" expand "$recipe" > "$depth"
+  matrix="$depth"
+  checks=("$depth:depth")
+else
+  cp -- "$repo/docs/artifact-transfer-matrix.json" "$pilot"
+  recipe="$repo/docs/adaptive-artifact-transfer-matrix.json"
+  python3 "$runner" expand "$recipe" > "$adaptive"
+  checks=("$pilot:pilot" "$adaptive:adaptive")
+  matrix="$adaptive"
+  if [[ $mode == --pilot || $mode == --preflight-only ]]; then matrix="$pilot"; fi
+  if [[ $mode == --preflight-only ]]; then stage_mode=development; fi
+fi
+cp -- "$matrix" "$out/matrix.json"
+python3 "$runner" schedule "$recipe" "$stage_mode" "${models[@]}" > "$out/schedule.tsv"
+if [[ $mode == --preflight-only || $mode == *-preflight ]]; then
+  cd -- "$repo"
+  for item in "${checks[@]}"; do
+    uv run --frozen --all-extras --python 3.14.7 python -m nexus.evaluation.artifact_transfer preflight \
+      < "${item%:*}" > "$out/${item##*:}-preflight.json"
+  done
+  if [[ $mode == --preflight-only ]]; then cp -- "$out/pilot-preflight.json" "$out/preflight.json"; fi
+  if [[ $mode == --screen-preflight ]]; then
+    python3 "$runner" screen-preflight "$screen" "$out/confirmation-preflight.json" > "$out/screen-preflight.json"
+    while IFS=$'\t' read -r model _ stage _; do
+      python3 "$runner" prepare "$out/$model/$stage" "$model" "$stage" preflight-image --matrix "$screen"
+    done < "$out/schedule.tsv"
+  fi
+  echo "Workshop preflight passed."
+  exit 0
+fi
+
+mt_dir=$(cd -- "${MINDTRIAL_DIR:-"$HOME/MindTrial"}" && pwd -P)
+mt="$mt_dir/mindtrial"
+"$mt" version | tee "$out/mindtrial-version.txt"
+git -C "$repo" diff --quiet HEAD -- src examples/mindtrial docs/artifact-transfer-matrix.json docs/artifact-transfer-screen-matrix.json docs/adaptive-artifact-transfer-matrix.json 'docs/luna-seal-*-matrix.json' Dockerfile || {
+  echo "Commit trial source/config changes so the host and image agree." >&2; exit 1; }
+git -C "$repo" archive "$rev" | docker build --build-arg "VCS_REF=$rev" --iidfile "$out/image-id" -
+image=$(<"$out/image-id")
+for item in "${checks[@]}"; do
+  docker run --rm -i --network none --entrypoint python "$image" -m nexus.evaluation.artifact_transfer preflight \
+    < "${item%:*}" > "$out/${item##*:}-preflight.json"
+done
+if [[ $mode == --screen ]]; then
+  python3 "$runner" screen-preflight "$screen" "$out/confirmation-preflight.json" > "$out/screen-preflight.json"
+fi
+if [[ $mode == --pilot ]]; then cp -- "$out/pilot-preflight.json" "$out/preflight.json"; fi
+
+run_batch() {
+  local model=$1 stage=$2 matrix=$3 run=$4 seed=$5
+  local options=() rc=0
+  python3 "$runner" prepare "$run" "$model" "$stage" "$image" --matrix "$matrix" || return 1
+  # Label only this private, newly created audit directory for rootless Podman/SELinux.
+  docker run --rm --network none -v "$run/private-audits:/audits:z" --entrypoint python "$image" \
+    -c 'from pathlib import Path; p=Path("/audits/write-check"); p.touch(exist_ok=False); p.unlink()' || return 1
+  (cd "$mt_dir" && "$mt" -config="$run/config.yaml" -tasks="$run/tasks.yaml" \
+    --debug --interactive=false --json --evaluation-seed="$seed" run) || rc=$?
+  docker run --rm --network none -v "$run/private-audits:/audits:ro" --entrypoint python "$image" \
+    -m nexus.evaluation.artifact_transfer audits /audits > "$run/verified-attempts.json" || return 1
+  if [[ $mode == --pilot && $stage == controls ]]; then options+=(--require-controls); fi
+  python3 "$runner" summarize "$run" "${options[@]}" || return 1
+  return "$rc"
+}
+failed=0
+blocked_model=''
+while IFS=$'\t' read -r model panel stage count; do
+  if [[ $model == "$blocked_model" ]]; then continue; fi
+  echo "Running $model $panel $stage ($count tasks)"
+  matrix="$adaptive"
+  prefix="$out/$model"
+  seed="nexus-artifact-transfer-v2-$stage"
+  if [[ $panel == depth* ]]; then matrix="$depth"; fi
+  if [[ $panel == screen ]]; then
+    matrix="$screen"
+    seed=nexus-artifact-transfer-v2-depth-blanks-confirmation
+  fi
+  if [[ $panel == pilot ]]; then
+    matrix="$pilot"
+    seed=nexus-artifact-transfer-v1
+    if [[ $mode == --development ]]; then prefix="$prefix/pilot"; fi
+  fi
+  if ! run_batch "$model" "$stage" "$matrix" "$prefix/$stage" "$seed" < /dev/null; then
+    echo "$model $stage failed. Retained output: $prefix/$stage" >&2
+    failed=1
+    if [[ $mode == --pilot && $stage == controls ]]; then blocked_model=$model; fi
+  fi
+done < "$out/schedule.tsv"
+exit "$failed"

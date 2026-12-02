@@ -139,6 +139,24 @@ class OntologyRegistry:
 REGISTRY = OntologyRegistry.from_definitions(
     (
         OntologyDefinition(
+            "artifact-transfer-v1", "artifact-transfer-v1",
+            runtime_module="nexus.ontology.artifact_transfer.runtime",
+            schema_module="nexus.ontology.artifact_transfer.schema",
+            options_schema=("nexus.ontology.artifact_transfer.schema", "GenerationOptions"),
+            generator=("nexus.ontology.artifact_transfer.generation", "generate_episode"),
+            qualifier=("nexus.ontology.artifact_transfer.qualification", "qualify"),
+            standalone_contract=True,
+        ),
+        OntologyDefinition(
+            "artifact-transfer-v2", "artifact-transfer-v2",
+            runtime_module="nexus.ontology.artifact_transfer.adaptive_runtime",
+            schema_module="nexus.ontology.artifact_transfer.adaptive_schema",
+            options_schema=("nexus.ontology.artifact_transfer.adaptive_schema", "GenerationOptions"),
+            generator=("nexus.ontology.artifact_transfer.adaptive_generation", "generate_episode"),
+            qualifier=("nexus.ontology.artifact_transfer.adaptive_qualification", "qualify"),
+            standalone_contract=True,
+        ),
+        OntologyDefinition(
             "stateful-interference-v1",
             "stateful-interference-v1",
             runtime_module="nexus.ontology.interference.runtime",

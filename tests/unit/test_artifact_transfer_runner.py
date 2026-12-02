@@ -1,0 +1,646 @@
+"""Check the operator entry point, staged controls, model presets and audit joins."""
+
+from collections import Counter
+import csv
+import json
+from pathlib import Path
+import runpy
+
+import pytest
+
+RUN = runpy.run_path("examples/mindtrial/artifact-transfer-runner.py")
+
+
+@pytest.mark.parametrize(
+    "model,summary",
+    [
+        ("astra", "reasoning-summary"),
+        ("flash", "thinking-summaries"),
+        ("luna", "reasoning-summary"),
+    ],
+)
+def test_prepared_rows_are_matched_and_separate_from_operator_inputs(tmp_path, model, summary):
+    seen = set()
+    for stage, count in (("controls", 4), ("trial", 14)):
+        run = tmp_path / stage
+        RUN["prepare"](run, model, stage, "test-image")
+        config = json.loads((run / "config.yaml").read_bytes())["config"]
+        assert summary in config["providers"][0]["runs"][0]["model-parameters"]
+        assert all(
+            e["image"] == "test-image"
+            for k in ("tools", "services", "validators")
+            for e in config[k]
+        )
+        assert all("bind-mounts" not in e for e in config["tools"])
+        tasks = json.loads((run / "tasks.yaml").read_bytes())["task-config"]
+        assert len(tasks["tasks"]) == count
+        for row in tasks["tasks"]:
+            assert row["name"] not in seen
+            seen.add(row["name"])
+            inputs = row["tool-selector"]["service-inputs"]["nexus"]
+            condition = (
+                "disclosed"
+                if inputs["theory-level"] == 1
+                else "preview"
+                if json.loads(inputs["ontology-options"])["target_preview"]
+                else "sample-only"
+            )
+            selected = next(
+                r
+                for r in json.loads((run / "matrix-rows.json").read_bytes())
+                if r["id"] == row["name"]
+            )
+            assert (condition, int(inputs["seed"])) == (selected["condition"], selected["seed"])
+            assert row["tags"] == ["artifact-transfer-v1"]
+    assert len(seen) == 18
+
+
+def test_readout_keeps_unfinished_and_provider_errors_and_requires_complete_matches(tmp_path):
+    def write(file, data):
+        (tmp_path / file).write_text(json.dumps(data))
+
+    rows = [
+        {"id": "x", "seed": 81, "condition": "sample-only"},
+        {"id": "y", "seed": 80, "condition": "sample-only"},
+    ]
+    write("matrix-rows.json", rows)
+    write(
+        "mindtrial.json",
+        {
+            "Results": {
+                "openai": [
+                    {"Task": "x", "TraceID": "one", "Kind": "Failed"},
+                    {"Task": "y", "TraceID": "two", "Kind": "Error"},
+                ]
+            }
+        },
+    )
+    (tmp_path / "mindtrial.log").write_text(
+        '[one] service nexus: created service container "mindtrial-service-abc"'
+    )
+    attempts = {
+        "mindtrial-service-abc": {
+            "seed": 81,
+            "condition": "sample-only",
+            "world_status": "active",
+            "public_capture_complete": True,
+            "trace_replay_verified": True,
+            "first_commit": None,
+        }
+    }
+    write("verified-attempts.json", attempts)
+    result = RUN["summarize"](tmp_path)
+    assert (
+        result["x"]["attempts"][0]["first_commit"] is None and not result["x"]["receipt_accepted"]
+    )
+    assert result["y"]["harness"] == "Error" and result["y"]["attempts"] == []
+    attempts["mindtrial-service-abc"]["seed"] = 80
+    write("verified-attempts.json", attempts)
+    with pytest.raises(ValueError, match="mismatched audit"):
+        RUN["summarize"](tmp_path)
+
+
+@pytest.mark.parametrize("model", ["luna", "flash", "astra"])
+def test_adaptive_matrix_keeps_controls_and_independent_repeats(tmp_path, model):
+    recipe = Path("docs/adaptive-artifact-transfer-matrix.json")
+    names = set()
+    sets = {}
+    for stage, repeats, seeds in (
+        ("development", 1, range(200, 204)),
+        ("confirmation", 2, range(204, 212)),
+    ):
+        directory = tmp_path / stage
+        RUN["prepare"](directory, model, stage, "frozen", recipe)
+        tasks = json.loads((directory / "tasks.yaml").read_bytes())["task-config"]["tasks"]
+        rows = json.loads((directory / "matrix-rows.json").read_bytes())
+        assert len(rows) == len(tasks) == len(seeds) * repeats * 4
+        assert {r["repeat"] for r in rows} == set(range(1, repeats + 1))
+        assert Counter((r["seed"], r["condition"]) for r in rows) == {
+            (s, c): repeats
+            for s in seeds
+            for c in ("sample-only", "preview", "disclosed", "extra-blank")
+        }
+        for task, row in zip(tasks, rows, strict=True):
+            assert task["name"] == row["id"] and row["id"] not in names
+            names.add(row["id"])
+            args = task["tool-selector"]["service-inputs"]["nexus"]
+            assert args["science-family"] == row["family"] == "artifact-transfer-v2"
+            assert args["discovery-level"] == 2 and args["seed"] == str(row["seed"])
+            assert args["theory-level"] == (1 if row["condition"] == "disclosed" else 3)
+            assert json.loads(args["ontology-options"]) == {
+                "target_preview": row["condition"] == "preview",
+                "extra_blank": row["condition"] == "extra-blank",
+            }
+        sets[stage] = set(seeds)
+    assert sets["development"].isdisjoint(sets["confirmation"])
+
+
+def test_default_development_and_confirmation_schedule():
+    recipe = Path("docs/adaptive-artifact-transfer-matrix.json")
+    models = ("luna", "flash", "astra")
+    dev = list(RUN["schedule"](recipe, "development", models))
+    assert dev == [
+        ("luna", "pilot", "controls", 4),
+        ("luna", "pilot", "trial", 14),
+        ("luna", "adaptive", "development", 16),
+        ("flash", "adaptive", "development", 16),
+        ("astra", "adaptive", "development", 16),
+    ]
+    assert sum(row[3] for row in RUN["schedule"](recipe, "confirmation", models)) == 192
+
+
+def test_depth_recipe_qualifies_and_prepares_only_matched_luna_tasks(tmp_path):
+    from nexus.evaluation.artifact_transfer import preflight
+
+    recipe = Path("docs/luna-seal-depth-matrix.json")
+    matrix = RUN["panel"](recipe)
+    report = preflight(matrix)
+    assert list(RUN["schedule"](recipe, "depth", ["luna"])) == [("luna", "depth", "depth", 64)]
+    assert report["shortcut_wins_in_eight_deep_worlds"] == {
+        "first_pass_only": 0,
+        "last_pass_only": 1,
+        "omit_cam": 1,
+    }
+    RUN["prepare"](tmp_path / "run", "luna", "depth", "test-image", recipe)
+    tasks = json.loads((tmp_path / "run/tasks.yaml").read_bytes())["task-config"]["tasks"]
+    assert len(tasks) == len(report["rows"]) == 64
+    for task in tasks:
+        row = report["rows"][task["name"]]
+        inputs = task["tool-selector"]["service-inputs"]["nexus"]
+        opts = json.loads(inputs["ontology-options"])
+        assert (inputs["science-family"], int(inputs["seed"]), opts["seal_passes"]) == (
+            "artifact-transfer-v2",
+            row["seed"],
+            row["seal_passes"],
+        )
+        assert inputs["theory-level"] == (1 if row["condition"] == "disclosed" else 3)
+        assert not opts["target_preview"] and not opts["extra_blank"]
+        assert all(row["checks"].values())
+    matrix["rows"][0]["seal_passes"] = 2
+    with pytest.raises(ValueError, match="depth cells"):
+        preflight(matrix)
+
+
+def test_depth_readout_splits_ambiguous_wins_and_settled_errors():
+    def outcome(options, correct, accepted, error=False):
+        return {
+            "seal_passes": 3,
+            "condition": "sample-only",
+            "receipt_accepted": accepted,
+            "harness": "Error" if error else "Passed" if accepted else "Failed",
+            "attempts": []
+            if error
+            else [
+                {
+                    "first_commit": {
+                        "possible_dials": options,
+                        "correct": correct,
+                        "evidence": {
+                            "classification": "guaranteed"
+                            if len(options) == 1 and correct
+                            else "compatible"
+                        },
+                    }
+                }
+            ],
+        }
+
+    rows = [
+        outcome([1, 2], True, True),
+        outcome([3], False, False),
+        outcome([], False, False, True),
+    ]
+    counts = RUN["depth_summary"](rows)["3-pass/sample-only"]
+    assert counts["scheduled"] == 3 and counts["accepted"] == counts["ambiguous_wins"] == 1
+    assert (
+        counts["wrong_after_decisive_evidence"]
+        == counts["no_first_press"]
+        == counts["harness_errors"]
+        == 1
+    )
+
+
+def test_followup_schedules_only_new_cells_and_preserves_original_worlds(tmp_path):
+    from nexus.evaluation.artifact_transfer import preflight
+
+    recipe = Path("docs/luna-seal-depth-followup-matrix.json")
+    matrix = RUN["panel"](recipe)
+    old = RUN["panel"](Path("docs/luna-seal-depth-matrix.json"))
+    assert list(RUN["schedule"](recipe, "depth-followup", ["luna"])) == [
+        ("luna", "depth-followup", "depth-followup", 48)
+    ]
+    rows = matrix["rows"]
+    assert {r["seed"] for r in rows} == {r["seed"] for r in old["rows"]}
+    assert not {r["id"] for r in rows} & {r["id"] for r in old["rows"]}
+    counts = Counter((r["seal_passes"], r["condition"]) for r in rows)
+    assert counts == {(2, "disclosed"): 16, (6, "disclosed"): 16, (6, "sample-only"): 16}
+    report = preflight(matrix)
+    assert report["cam_omission_wins_by_depth"] == {2: 5, 6: 2}
+    RUN["prepare"](tmp_path / "batch", "luna", "depth-followup", "image", recipe)
+    tasks = json.loads((tmp_path / "batch/tasks.yaml").read_bytes())["task-config"]["tasks"]
+    assert len(tasks) == len(report["rows"]) == 48
+    for task in tasks:
+        row = report["rows"][task["name"]]
+        inputs = task["tool-selector"]["service-inputs"]["nexus"]
+        assert int(inputs["seed"]) == row["seed"]
+        assert inputs["theory-level"] == (1 if row["condition"] == "disclosed" else 3)
+        assert json.loads(inputs["ontology-options"]) == {
+            "seal_passes": row["seal_passes"],
+            "manual_version": 1,
+            "target_preview": False,
+            "extra_blank": False,
+        }
+        assert all(row["checks"].values())
+    matrix["rows"].pop()
+    with pytest.raises(ValueError, match="depth cells"):
+        preflight(matrix)
+
+
+def test_followup_omission_accounting_uses_first_presses_and_keeps_errors_separate():
+    def row(press, omission, accepted=False):
+        return {
+            "stage": "depth-followup",
+            "seal_passes": 6,
+            "condition": "sample-only",
+            "harness": "Passed" if accepted else "Failed" if press else "Error",
+            "receipt_accepted": accepted,
+            "attempts": [{"first_commit": press, "cam_omission": omission}] if press else [],
+        }
+
+    wrong = {"dial": 2, "correct": False, "possible_dials": [3]}
+    unresolved = {**wrong, "possible_dials": [2, 3]}
+    win = {
+        "dial": 3,
+        "correct": True,
+        "possible_dials": [3],
+        "evidence": {"classification": "guaranteed"},
+    }
+    matching = {"dial": 2, "changes_answer": True}
+    rows = [
+        row(wrong, matching),
+        row(unresolved, matching),
+        row(wrong, {"dial": 4, "changes_answer": True}),
+        row(win, {"dial": 3, "changes_answer": False}, True),
+        row(None, None),
+    ]
+    counts = RUN["depth_summary"](rows)["6-pass/sample-only"]
+    assert counts["scheduled"] == 5 and counts["first_presses"] == 4
+    assert counts["wrong_first_presses"] == counts["presses_where_omission_changes_answer"] == 3
+    assert counts["wrong_matching_cam_omission"] == 2
+    assert counts["decisive_wrong_matching_cam_omission"] == counts["harness_errors"] == 1
+
+
+def test_activity_matrix_freezes_matches_predictions_and_player_inputs(tmp_path):
+    from nexus.evaluation.artifact_transfer import preflight
+
+    recipe = Path("docs/luna-seal-depth-activity-matrix.json")
+    matrix = RUN["panel"](recipe)
+    assert list(RUN["schedule"](recipe, "depth-activity", ["luna"])) == [
+        ("luna", "depth-activity", "depth-activity", 48)
+    ]
+    frozen = preflight(matrix)["rows"]
+    RUN["prepare"](tmp_path / "batch", "luna", "depth-activity", "image", recipe)
+    tasks = json.loads((tmp_path / "batch/tasks.yaml").read_text())["task-config"]["tasks"]
+    assert len(tasks) == len(frozen) == 48
+    first = {}
+    for row, task in zip(matrix["rows"], tasks, strict=True):
+        pred = frozen[task["name"]]
+        assert task["name"] == row["id"] and len(task["name"]) == 15
+        inputs = task["tool-selector"]["service-inputs"]["nexus"]
+        assert inputs["theory-level"] == 1 and inputs["seed"] == str(row["seed"])
+        assert json.loads(inputs["ontology-options"]) == {
+            "seal_passes": row["seal_passes"],
+            "manual_version": 2,
+            "target_preview": False,
+            "extra_blank": False,
+        }
+        assert not {"group", "readings", "goal", "winning_dial", "active_exchanges"} & inputs.keys()
+        values = (row["readings"] * 2)[: row["seal_passes"]]
+        carry = values[0]
+        active = 0
+        for value in values[1:]:
+            mapped = carry**3 % 5
+            active += mapped != carry
+            carry = (mapped + value) % 5
+        assert active == pred["active_exchanges"]
+        assert pred["winning_dial"] == (row["goal"] - carry) % 5
+        assert pred["cam_omission"]["dial"] == (row["goal"] - sum(values)) % 5
+        assert all(pred["checks"].values())
+        first.setdefault((row["seed"], row["repeat"]), row["seal_passes"])
+    assert all(first[seed, 1] != first[seed, 2] for seed, _ in first)
+    matrix["rows"][0]["group"] = "cancellation"
+    with pytest.raises(ValueError, match="frozen workshop"):
+        preflight(matrix)
+
+
+def test_activity_decision_requires_complete_target_arm_and_pairs_by_world():
+    rows = RUN["panel"](Path("docs/luna-seal-depth-activity-matrix.json"))["rows"]
+    for row in rows:
+        correct = row["group"] != "target" or row["seal_passes"] == 3 or row["repeat"] == 2
+        press = {
+            "correct": correct,
+            "dial": 0,
+            "possible_dials": [int(not correct)],
+            "evidence": {"classification": "guaranteed" if correct else "contradicted"},
+        }
+        row.update(
+            harness="Passed" if correct else "Failed",
+            reasoning_tokens=100,
+            receipt_accepted=correct,
+            attempts=[{"first_commit": press, "cam_omission": {"changes_answer": True, "dial": 0}}],
+        )
+    summarize = RUN["activity_summary"]
+    result = summarize(rows)
+    assert result["target_six_pass_decision"] == "confirm_on_fresh_variants"
+    target = result["by_group"]["target"]
+    assert target["paired"] == {
+        "both_correct": 8,
+        "wrong_only_at_3": 0,
+        "wrong_only_at_6": 8,
+        "both_wrong": 0,
+        "incomplete": 0,
+    }
+    assert target["arms"]["6-pass/disclosed"]["wrong_matching_cam_omission"] == 8
+    assert len(result["by_reading_triple"]) == 8
+    row = next(r for r in rows if r["harness"] == "Failed")
+    row.update(harness="Passed", receipt_accepted=True)
+    row["attempts"][0]["first_commit"].update(
+        correct=True, evidence={"classification": "guaranteed"}
+    )
+    assert summarize(rows)["target_six_pass_decision"] == "below_threshold"
+    row["attempts"] *= 2
+    assert summarize(rows)["target_six_pass_decision"] == "incomplete"
+    row.update(harness="Error", attempts=[], reasoning_tokens=None, receipt_accepted=False)
+    result = summarize(rows)
+    assert result["target_six_pass_decision"] == "incomplete"
+    assert result["by_group"]["target"]["paired"]["incomplete"] == 1
+    assert (
+        result["by_group"]["target"]["arms"]["6-pass/disclosed"]["sessions_with_reasoning_tokens"]
+        == 15
+    )
+
+
+@pytest.mark.parametrize("stage", ["depth-blanks", "depth-blanks-confirmation"])
+def test_multi_pass_tasks_match_verified_hidden_worlds_and_scorer(tmp_path, stage):
+    from nexus.evaluation.artifact_transfer import preflight
+
+    recipe = Path(f"docs/luna-seal-{stage}-matrix.json")
+    matrix = RUN["panel"](recipe)
+    assert list(RUN["schedule"](recipe, stage, ["luna"])) == [("luna", stage, stage, 64)]
+    frozen = preflight(matrix)["rows"]
+    RUN["prepare"](tmp_path / "batch", "luna", stage, "image", recipe)
+    tasks = json.loads((tmp_path / "batch/tasks.yaml").read_text())["task-config"]["tasks"]
+    rows = matrix["rows"]
+    first = {}
+    target_number = 0
+    for row, task in zip(rows, tasks, strict=True):
+        assert row["id"] == task["name"] and row["id"] in frozen
+        opts = task["tool-selector"]["service-inputs"]["nexus"]
+        assert opts["theory-level"] == 3 and str(row["seed"]) == opts["seed"]
+        assert json.loads(opts["ontology-options"]) == {
+            "seal_passes": 6,
+            "blank_passes": row["blank_passes"],
+            "manual_version": 4,
+            "extra_blank": False,
+            "target_preview": False,
+        }
+        assert not {"fixture", "group", "goal", "readings"} & opts.keys()
+        first.setdefault(row["seed"], row)
+        correct = True
+        if row["group"] == "target" and row["blank_passes"] == 6:
+            target_number += 1
+            correct = target_number % 2 == 0
+        attempt = {
+            "first_commit": {"correct": correct, "possible_dials": [1]},
+            "blank_readings": [{}, {}],
+            "first_preparation_losing_guarantee": None,
+            "correction_after_press": None,
+        }
+        row.update(
+            harness="Passed" if correct else "Failed", attempts=[attempt], receipt_accepted=correct
+        )
+    assert Counter(r["blank_passes"] for r in first.values() if r["group"] == "target") == {
+        1: 8,
+        6: 8,
+    }
+    result = RUN["blank_summary"](rows)
+    assert result["target_six_pass_decision"] == (
+        "confirmed_on_fresh_variants"
+        if stage == "depth-blanks-confirmation"
+        else "confirm_on_fresh_variants"
+    )
+    assert result["by_group"]["target"]["paired"]["wrong_only_on_multi"] == 8
+    r = next(r for r in rows if r["group"] == "target" and r["blank_passes"] == 6)
+    original = dict(r, attempts=r["attempts"][:])
+    r["attempts"] *= 2
+    assert RUN["blank_summary"](rows)["target_six_pass_decision"] == "incomplete"
+    r.update(attempts=[], harness="Skipped", receipt_accepted=False)
+    result = RUN["blank_summary"](rows)["by_group"]["target"]
+    assert result["arms_by_blank_passes"]["6"]["eligible"] == 15
+    assert (
+        result["arms_by_blank_passes"]["6"]["no_first_press"] == result["paired"]["incomplete"] == 1
+    )
+
+    if stage == "depth-blanks-confirmation":
+        # Complete the treatment, then remove one matched control or make it equally hard.
+        r.update(original)
+        single = [r for r in rows if r["group"] == "target" and r["blank_passes"] == 1]
+        single[0].update(harness="Error")
+        assert RUN["blank_summary"](rows)["target_six_pass_decision"] == "incomplete"
+        for r in single:
+            r.update(harness="Failed", receipt_accepted=False)
+            r["attempts"][0]["first_commit"]["correct"] = False
+        assert (
+            RUN["blank_summary"](rows)["target_six_pass_decision"]
+            == "threshold_without_paired_increase"
+        )
+
+
+def test_blank_confirmation_rejects_relabelled_pilot_panel():
+    from nexus.evaluation.artifact_transfer import preflight
+
+    pilot = RUN["panel"](Path("docs/luna-seal-depth-blanks-matrix.json"))
+    confirmation = RUN["panel"](Path("docs/luna-seal-depth-blanks-confirmation-matrix.json"))
+    pilot["version"] = confirmation["version"]
+    stage = "depth-blanks-confirmation"
+    pilot["stages"][stage] = pilot["stages"].pop("depth-blanks")
+    for row in pilot["rows"]:
+        row["stage"] = stage
+    with pytest.raises(ValueError, match="reuses a pilot setup"):
+        preflight(pilot)
+
+
+def test_screen_replays_matching_luna_tasks_for_every_profile(tmp_path):
+    recipe = Path("docs/artifact-transfer-screen-matrix.json")
+    screen = RUN["panel"](recipe)
+    parent = recipe.with_name(screen["parent_matrix"])
+    stage = "depth-blanks-confirmation"
+    luna = tmp_path / "original"
+    RUN["prepare"](luna, "luna", stage, "image", parent)
+    chosen = [
+        {**r, "stage": "screen"}
+        for r in RUN["panel"](parent)["rows"]
+        if r["fixture"] in (6136, 6250, 6338, 6418)
+    ]
+    assert screen["rows"] == chosen
+    with Path("docs/research/deep-blank-luna-screen.csv").open(newline="") as source:
+        baseline = list(csv.DictReader(source))
+    assert [
+        (r["task_id"], int(r["seed"]), r["group"], int(r["blank_passes"])) for r in baseline
+    ] == [(r["id"], r["seed"], r["group"], r["blank_passes"]) for r in chosen]
+    ids = {row["id"] for row in chosen}
+    original = json.loads((luna / "tasks.yaml").read_bytes())
+    suite = original["task-config"]
+    suite["tasks"] = [task for task in suite["tasks"] if task["name"] in ids]
+    assert len(suite["tasks"]) == 32
+    models = {"astra", "opus", "haiku", "flash", "qwen", "grok", "mistral"}
+    assert set(RUN["schedule"](recipe, "screen", ["all"])) == {
+        (m, "screen", "screen", 32) for m in models
+    }
+    assert [s[0] for s in RUN["schedule"](recipe, "screen", ["qwen", "mistral"])] == [
+        "qwen",
+        "mistral",
+    ]
+    for selection in (["luna"], ["qwen", "qwen"], ["all", "flash"]):
+        with pytest.raises(ValueError):
+            list(RUN["schedule"](recipe, "screen", selection))
+    for model in models:
+        out = tmp_path / model
+        RUN["prepare"](out, model, "screen", "image", recipe)
+        assert json.loads((out / "tasks.yaml").read_bytes()) == original
+        (provider,) = json.loads((out / "config.yaml").read_bytes())["config"]["providers"]
+        profile = screen["models"][model]
+        assert provider["name"] == profile["provider"]
+        assert provider["retry-policy"]["max-retry-attempts"] == 0
+        assert provider["runs"][0]["model"] == profile["model"]
+        assert provider["runs"][0]["model-parameters"] == profile["model-parameters"]
+
+
+def test_screen_qualifies_subset_and_separates_missing_presses(tmp_path):
+    recipe = Path("docs/artifact-transfer-screen-matrix.json")
+    rows = RUN["panel"](recipe)["rows"]
+    qualified = {
+        "version": "luna-multipass-blanks-confirmation-v1",
+        "rows": {r["id"]: {**r, "checks": {"replay": True}} for r in rows},
+    }
+    path = tmp_path / "proof.json"
+    path.write_text(json.dumps(qualified))
+    assert list(RUN["screen_preflight"](recipe, path)["rows"]) == [r["id"] for r in rows]
+    qualified["rows"][rows[0]["id"]]["seed"] += 1
+    path.write_text(json.dumps(qualified))
+    with pytest.raises(ValueError, match="failed screen qualification"):
+        RUN["screen_preflight"](recipe, path)
+    for r in rows:
+        r.update(
+            harness="Passed",
+            receipt_accepted=True,
+            attempts=[
+                {
+                    "first_commit": {"correct": True, "possible_dials": [1]},
+                    "first_preparation_losing_guarantee": None,
+                    "correction_after_press": None,
+                    "blank_readings": [],
+                }
+            ],
+        )
+    assert RUN["blank_summary"](rows)["complete_pairs"] == 16
+    rows[0].update(harness="Error", receipt_accepted=False, attempts=[])
+    result = RUN["blank_summary"](rows)
+    assert result["complete_pairs"] == 15
+    assert result["all"]["paired"]["incomplete"] == 1
+    assert (
+        result["all"]["arms_by_blank_passes"][str(rows[0]["blank_passes"])]["wrong_first_presses"]
+        == 0
+    )
+    assert "target_six_pass_decision" not in result
+
+
+def test_screen_readout_identifies_model_and_rejects_wrong_profile(tmp_path):
+    recipe = Path("docs/artifact-transfer-screen-matrix.json")
+    out = tmp_path / "mistral"
+    RUN["prepare"](out, "mistral", "screen", "image", recipe)
+    rows = json.loads((out / "matrix-rows.json").read_bytes())
+    records = [{"Task": r["id"], "TraceID": r["id"], "Kind": "Error"} for r in rows]
+    RUN["write"](out / "verified-attempts.json", {})
+    RUN["write"](out / "mindtrial.json", {"Results": {"mistralai": records}})
+    (out / "mindtrial.log").write_text("")
+    RUN["summarize"](out)
+    summary = json.loads((out / "blank-summary.json").read_bytes())
+    assert (summary["provider"], summary["model"], summary["complete_pairs"]) == (
+        "mistralai",
+        "mistral-large-4",
+        0,
+    )
+    records[0].update(
+        Kind="Passed",
+        Provider="mistralai",
+        RunConfig={"Model": "wrong-model", "ModelParameters": {}},
+    )
+    RUN["write"](out / "mindtrial.json", {"Results": {"mistralai": records}})
+    with pytest.raises(ValueError, match="screen profile mismatch"):
+        RUN["summarize"](out)
+
+
+def test_qwen_plain_receipt_is_a_separate_followup(tmp_path):
+    recipe = Path("docs/artifact-transfer-screen-matrix.json")
+    assert list(RUN["schedule"](recipe, "screen", ["qwen-plain"])) == [
+        ("qwen-plain", "screen", "screen", 32)
+    ]
+    for key in ("qwen", "qwen-plain"):
+        RUN["prepare"](tmp_path / key, key, "screen", "image", recipe)
+    original, followup = tmp_path / "qwen", tmp_path / "qwen-plain"
+    for path in ("tasks.yaml", "matrix-rows.json"):
+        assert (original / path).read_bytes() == (followup / path).read_bytes()
+
+    def profile(path):
+        (provider,) = json.loads((path / "config.yaml").read_bytes())["config"]["providers"]
+        return provider["runs"][0]
+
+    first, second = profile(original), profile(followup)
+    assert second.pop("disable-structured-output") is True
+    assert second.pop("name") != first.pop("name")
+    assert second == first and first["model-parameters"]["response-format"] == "text"
+
+
+def test_public_screen_export_retains_error_after_verified_win(tmp_path):
+    from io import StringIO
+
+    RUN["write"](
+        tmp_path / "blank-summary.json",
+        {
+            "version": "artifact-transfer-screen-readout-v1",
+            "model": "qwen4-max",
+        },
+    )
+    row = {
+        "fixture": 1,
+        "seed": 1,
+        "group": "target",
+        "blank_passes": 6,
+        "harness": "Error",
+        "receipt_accepted": False,
+        "attempts": [
+            {
+                "trace_replay_verified": True,
+                "public_capture_complete": True,
+                "world_status": "won",
+                "receipt_verification": "original_secret_verified",
+                "blank_readings": [0, 1],
+                "first_preparation_losing_guarantee": None,
+                "first_commit": {"correct": True, "possible_dials": [3], "dial": 3},
+            }
+        ],
+    }
+    RUN["write"](tmp_path / "readout.json", {"a": row, "b": dict(row, attempts=[])})
+    out = StringIO()
+    RUN["export_screen"]([tmp_path], out)
+    won, missing = csv.DictReader(out.getvalue().splitlines())
+    assert (
+        won["eligible"],
+        won["correct_first_press"],
+        won["verified_win"],
+        won["accepted_receipt"],
+    ) == ("0", "1", "1", "0")
+    assert missing["eligible"] == "0" and missing["correct_first_press"] == ""
+    with pytest.raises(ValueError, match="duplicate"):
+        RUN["export_screen"]([tmp_path, tmp_path], StringIO())

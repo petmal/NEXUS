@@ -104,7 +104,12 @@ def step(state: WorldState, action: Action, episode: PrivateEpisode) -> StepResu
             if artifact is None or artifact.location != INVENTORY:
                 raise ValueError("artifact is not carried")
             if episode.public.investigation is not None:
-                transformed = runtime_for(episode.public.investigation).transform(
+                runtime = runtime_for(episode.public.investigation)
+                if isinstance(action, ProbeAction):
+                    validate_probe = getattr(runtime, "validate_probe", None)
+                    if validate_probe is not None:
+                        validate_probe(episode.public.investigation, artifact)
+                transformed = runtime.transform(
                     artifact, machine.id, episode, machine.settings
                 )
                 if isinstance(action, OperateAction):
