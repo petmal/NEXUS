@@ -4,7 +4,7 @@ The screen tests whether other models share Luna’s difficulty choosing informa
 
 ## Models and reasoning settings
 
-The screen adds 224 sessions across seven models. Reusing 32 verified Luna sessions gives 256 observations. The reference column counts passed tasks out of all 98 scheduled tasks, including errors, in MindTrial set 44 (`mindtrial-eval-all-models-03-2026_44.json`). These are general-benchmark results at the listed effort. They guide sampling across performance bands. Effort labels are provider-specific, and the workshop measures a different skill.
+The screen adds 224 sessions across seven models. Reusing 32 verified Luna sessions gives 256 observations. The reference column counts passes out of all 98 scheduled tasks, including errors in the denominator. Scores come from MindTrial set 44 (`mindtrial-eval-all-models-03-2026_44.json`) and the Luna and Haiku follow-up (`20-02-24.json`, MindTrial v0.27.0). These are general-benchmark results at the listed effort. They guide sampling across performance bands. Effort labels are provider-specific, and the workshop measures a different skill.
 
 | Runner key | Native model | Workshop effort | MindTrial passes | Pass rate |
 |---|---|---|---:|---:|
@@ -12,12 +12,14 @@ The screen adds 224 sessions across seven models. Reusing 32 verified Luna sessi
 | `astra` | GPT-6 Astra | medium | 91/98 | 92.9% |
 | `flash` | Gemini 3.8 Flash | high | 86/98 | 87.8% |
 | `qwen` | Qwen4 Max | xhigh | 85/98 | 86.7% |
+| `haiku` | Claude Haiku 5.5 | medium | 81/98 | 82.7% |
 | `grok` | Grok 4.7 | xhigh | 71/98 | 72.4% |
+| Archived | GPT-6 Luna | medium | 71/98 | 72.4% |
 | `mistral` | Mistral Large 4 | high | 62/98 | 63.3% |
-| `haiku` | Claude Haiku 5.5 | medium | Pending | — |
-| Archived | GPT-6 Luna | medium | Pending | — |
 
 Astra and Haiku use medium to compare with the archived Luna configuration. Qwen and Flash give the 80% band two independent provider families. Grok and Mistral cover the 70% and 60% bands at their recorded effort. Qwen uses the native Alibaba provider. The exact model IDs, provider parameters and request rate limits are in the [screen matrix](../artifact-transfer-screen-matrix.json).
+
+In the MindTrial follow-up, each model ran the same 98 tasks once at medium and once at xhigh with the same evaluation seed. Luna passed 71 at both settings and Haiku passed 81 at both. Each model gained eight passes on individual tasks and lost eight elsewhere. Among tasks scored at both settings, Luna passed 71/96 at medium and 70/96 at xhigh, while Haiku passed 80/93 and 81/93. On those paired tasks xhigh used 2.87 times as many reasoning tokens for Luna and 2.54 times as many for Haiku. The equal totals support medium as an economical screening setting. A single run per setting leaves the size of any repeatable effort effect uncertain.
 
 ## Matched Luna baseline
 
