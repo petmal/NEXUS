@@ -25,6 +25,7 @@ FOUR_DIE_STAGES = ("four-die", "four-die-confirmation")
 BLANK_STAGES = ("depth-blanks", "depth-blanks-confirmation")
 SCREEN = "artifact-transfer-screen-v1"
 FOUR_DIE_SCREEN = "four-die-model-screen-v1"
+LOOKAHEAD = "four-die-lookahead-v1"
 LUNA_CONFIRMATION = HERE.parents[1] / "docs/research/four-die-luna-confirmation.csv"
 
 
@@ -37,6 +38,22 @@ def panel(recipe):
     matrix = json.loads(recipe.read_bytes())
     if "rows" in matrix:
         return matrix
+    if matrix["version"] == LOOKAHEAD:
+        profiles = json.loads(recipe.with_name(matrix["profile_matrix"]).read_bytes())["models"]
+        rows = []
+        for block in range(2):
+            for index, pair in enumerate(matrix["pairs"]):
+                arm = ("conflict", "control")[(block + index) % 2]
+                seed = pair[arm]
+                identity = f"{LOOKAHEAD}/{seed}"
+                rows.append({
+                    "id": "AT-" + hashlib.sha256(identity.encode()).hexdigest()[:12],
+                    "stage": "four-die-lookahead", "family": matrix["family"], "repeat": 1,
+                    "condition": "extra-blank", "workshop_mode": "random", "seed": seed,
+                    "minimum_worst_case_blanks": 3, "seal_passes": 6, "blank_passes": 6,
+                    "pair": index + 1, "arm": arm,
+                })
+        return {**matrix, "models": {k: profiles[k] for k in matrix["default_models"]}, "rows": rows}
     if matrix["version"] == FOUR_DIE_SCREEN:
         parent = panel(recipe.with_name(matrix["parent_matrix"]))
         if parent["version"] != "luna-four-die-confirmation-v1":
@@ -125,8 +142,8 @@ def panel(recipe):
 
 def schedule(recipe, mode, models):
     adaptive = panel(recipe)
-    if mode in ("screen", "four-die-screen"):
-        expected = SCREEN if mode == "screen" else FOUR_DIE_SCREEN
+    if mode in ("screen", "four-die-screen", "four-die-lookahead"):
+        expected = {"screen": SCREEN, "four-die-screen": FOUR_DIE_SCREEN, "four-die-lookahead": LOOKAHEAD}[mode]
         if adaptive["version"] != expected:
             raise ValueError("screen requires its frozen fixture selection")
         defaults = adaptive.get("default_models", adaptive["models"])
@@ -163,7 +180,7 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
     matrix = panel(matrix_file)
     family = matrix.get("family", "artifact-transfer-v1")
     adaptive = family == "artifact-transfer-v2"
-    is_screen = matrix.get("version") in (SCREEN, FOUR_DIE_SCREEN)
+    is_screen = matrix.get("version") in (SCREEN, FOUR_DIE_SCREEN, LOOKAHEAD)
     plain_receipt = matrix.get("version") == SCREEN and preset == "qwen-plain"
     profile_name = "qwen" if plain_receipt else preset
     if profile_name not in matrix["models"]:
@@ -249,7 +266,7 @@ def summarize(directory):
     result_set = json.loads((directory / "mindtrial.json").read_bytes())
     log = (directory / "mindtrial.log").read_text(encoding="utf-8")
     trial_provider = None
-    if selected and selected[0].get("stage") in ("screen", "four-die-screen", *FOUR_DIE_STAGES):
+    if selected and selected[0].get("stage") in ("screen", "four-die-screen", "four-die-lookahead", *FOUR_DIE_STAGES):
         settings = json.loads((directory / "config.yaml").read_bytes())["config"]
         (trial_provider,) = settings["providers"]
         (trial_run,) = trial_provider["runs"]
@@ -331,7 +348,7 @@ def summarize(directory):
                 "receipt_accepted": accepted,
                 "attempts": attempts,
             }
-            if planned[name].get("stage") in ("depth-activity", *FOUR_DIE_STAGES, "screen", "four-die-screen", *BLANK_STAGES):
+            if planned[name].get("stage") in ("depth-activity", *FOUR_DIE_STAGES, "screen", "four-die-screen", "four-die-lookahead", *BLANK_STAGES):
                 answer = (record.get("Details") or {}).get("Answer") or {}
                 rows[name]["reasoning_tokens"] = (answer.get("Usage") or {}).get("ReasoningTokens")
     if set(rows) != set(planned) or matched != set(audits):
@@ -361,6 +378,8 @@ def summarize(directory):
             }
             summary["paired_with_luna"] = compare_with_luna(rows)
         write(directory / "four-die-summary.json", summary)
+    elif selected and selected[0]["stage"] == "four-die-lookahead":
+        return rows  # The paired scorer also reads the verified preparation order.
     elif any("seal_passes" in row for row in selected):
         write(directory / "depth-summary.json", depth_summary(rows.values()))
     return rows
@@ -815,6 +834,7 @@ def main():
             "depth-activity",
             *FOUR_DIE_STAGES,
             "four-die-screen",
+            "four-die-lookahead",
             "screen",
             *BLANK_STAGES,
         ),
@@ -842,6 +862,7 @@ def main():
             "depth-activity",
             *FOUR_DIE_STAGES,
             "four-die-screen",
+            "four-die-lookahead",
             "screen",
             *BLANK_STAGES,
         ),

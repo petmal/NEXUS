@@ -25,6 +25,9 @@ case "$1" in
         | docker run --rm -i --network none --entrypoint python nexus-ci scripts/preflight_four_die.py \
         > "$NEXUS_CI_TEMP/$stage-preflight.json"
     done
+    python3 examples/mindtrial/artifact-transfer-runner.py expand docs/four-die-lookahead-matrix.json \
+      | docker run --rm -i --network none --entrypoint python nexus-ci scripts/preflight_four_die_lookahead.py \
+      > "$NEXUS_CI_TEMP/four-die-lookahead-preflight.json"
     docker run --rm --entrypoint python nexus-ci --version
     docker run --rm --entrypoint python nexus-ci scripts/preflight_repair.py
     docker run --rm --entrypoint python nexus-ci scripts/preflight_matrix.py --output /tmp/matrix-preflight.json

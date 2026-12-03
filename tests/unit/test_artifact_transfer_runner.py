@@ -918,3 +918,61 @@ def test_four_die_screen_scores_paired_presses_and_keeps_provider_errors():
     assert "decision" not in runpy.run_path("scripts/preflight_four_die.py")["score_confirmation"](
         {}, stage="four-die-screen"
     )
+
+
+def test_lookahead_panel_and_decision_before_reading(tmp_path, monkeypatch):
+    from nexus.evaluation.artifact_transfer import read_attempt
+    from nexus.models.actions import TakeAction, OperateAction
+    from nexus.protocol.audit import AuditRecorder
+    from nexus.protocol.session import Session
+
+    monkeypatch.syspath_prepend(str(Path("scripts").resolve()))
+    ops = runpy.run_path("scripts/preflight_four_die_lookahead.py")
+    stage = "four-die-lookahead"
+    recipe = Path("docs/four-die-lookahead-matrix.json")
+    panel = RUN["panel"](recipe)
+    assert list(RUN["schedule"](recipe, stage, ["all"])) == [
+        (model, stage, stage, 16) for model in ("haiku", "opus")
+    ]
+    with pytest.raises(ValueError):
+        list(RUN["schedule"](recipe, stage, ["luna"]))
+    for model in ("haiku", "opus"):
+        RUN["prepare"](tmp_path / model, model, stage, "image", recipe)
+    tasks = (tmp_path / "opus/tasks.yaml").read_bytes()
+    assert tasks == (tmp_path / "haiku/tasks.yaml").read_bytes()
+    assert b'conflict' not in tasks and b'lookahead' not in tasks
+
+    proofs = ops["verified_panel"](panel["rows"])
+    bad = [dict(row) for row in panel["rows"]]
+    bad[0]["seed"] = bad[1]["seed"]
+    with pytest.raises(ValueError, match="frozen"):
+        ops["verified_panel"](bad)
+    audits = tmp_path / "haiku/private-audits"
+    rows = {}
+    for row in panel["rows"]:
+        key = row["id"]
+        item = {**row, "harness": "Error", "receipt_accepted": False, "attempts": []}
+        rows[key] = item
+        if row["pair"] != 1:
+            continue
+        proof = proofs[key]
+        die = proof["safe"][0] if row["arm"] == "conflict" else proof["preferred"]
+        session = Session(ops["episode_for"](row["seed"], "random"))
+        instance = f"mindtrial-service-{row['seed']}"
+        recorder = AuditRecorder(session, audits / instance)
+        for act in (TakeAction(artifact="blank-1"), OperateAction(machine=die, artifact="blank-1")):
+            assert session.act(session.status().turn, act, player_only=True).ok
+        recorder.close()
+        audit = read_attempt(audits / instance)
+        assert audit["blank_readings"] == [] and audit["first_commit"] is None
+        item["attempts"].append({"instance": instance, **audit})
+    scored = ops["score"](rows, audits)
+    assert scored["paired_preferred"] == {"control_only": 1, "conflict_only": 0, "both": 0, "neither": 0, "incomplete": 7}
+    for arm in ("control", "conflict"):
+        assert scored["arms"][arm]["safe_openers"] == scored["arms"][arm]["observed_openers"] == 1
+        assert scored["arms"][arm]["correct_first_presses"] == 0
+
+    scan = runpy.run_path("scripts/analyze_four_die_policy.py")["search_openers"]
+    single = scan(9793, 9794)
+    assert single["counts"]["conflict"] == 1
+    assert single["candidates"][0]["preferred_index"] == 3

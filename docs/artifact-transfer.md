@@ -149,6 +149,8 @@ The runner prints the output directory. Under `luna/four-die-confirmation/`, `co
 
 Luna met the frozen confirmation rule with eight wrong catalogue presses and four wrong control presses across 16 complete pairs. The next screen runs seven other models on those same 32 games. The [confirmation results and screening guide](research/four-die-model-screen.md) includes the model settings, run command and scoring criteria.
 
+The [one-step rule pilot](research/four-die-lookahead.md) uses fresh six-pass workshops where the favorite first die either preserves or sacrifices a guaranteed solution. The guide includes the Haiku/Opus matrix, scoring protocol and run command.
+
 ### Implementation and qualification
 
 1. Preserve the original introductory workshop and its published matrix. An opt-in clarification of its player manual explains permanent pressing. The pilot backfill uses its original text.
