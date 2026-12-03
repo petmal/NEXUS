@@ -847,3 +847,74 @@ def test_confirmation_rejects_regenerated_pilot_structure(monkeypatch):
     )
     with pytest.raises(ValueError, match="reused catalogue decision structure"):
         preflight(matrix)
+
+
+def test_four_die_screen_matches_confirmation_for_every_model(tmp_path):
+    recipe = Path("docs/four-die-screen-matrix.json")
+    screen = RUN["panel"](recipe)
+    parent = recipe.with_name(screen["parent_matrix"])
+    stage = "four-die-screen"
+    rows = screen["rows"]
+    assert rows == [{**r, "stage": stage} for r in RUN["panel"](parent)["rows"]]
+    defaults = ["haiku", "astra", "flash", "qwen", "grok", "mistral", "opus"]
+    assert list(RUN["schedule"](recipe, stage, ["all"])) == [(m, stage, stage, 32) for m in defaults]
+    assert set(screen["models"]) == set(defaults + ["sol", "sonnet", "deepseek"])
+    assert list(RUN["schedule"](recipe, stage, ["sol"])) == [("sol", stage, stage, 32)]
+    for invalid in (["luna"], ["qwen-plain"], ["sol", "sol"]):
+        with pytest.raises(ValueError):
+            list(RUN["schedule"](recipe, stage, invalid))
+
+    luna = tmp_path / "luna"
+    RUN["prepare"](luna, "luna", "four-die-confirmation", "image", parent)
+    for model in screen["models"]:
+        run = tmp_path / model
+        RUN["prepare"](run, model, stage, "image", recipe)
+        assert (run / "tasks.yaml").read_bytes() == (luna / "tasks.yaml").read_bytes()
+        provider, = json.loads((run / "config.yaml").read_bytes())["config"]["providers"]
+        profile = screen["models"][model]
+        settings, = provider["runs"]
+        assert provider["name"] == profile["provider"]
+        assert settings["model-parameters"] == profile["model-parameters"]
+        assert settings.get("disable-structured-output", False) == (model in {"qwen", "mistral", "deepseek"})
+        if model == "qwen":
+            assert settings["model-parameters"]["response-format"] == "text"
+
+    ops = runpy.run_path("scripts/preflight_four_die.py")
+    proof = ops["preflight"](RUN["panel"](parent))
+    path = tmp_path / "proof.json"
+    RUN["write"](path, proof)
+    qualified = RUN["screen_preflight"](recipe, path)
+    assert qualified["version"] == screen["version"]
+    assert qualified["rows"] == proof["rows"]
+    altered = tmp_path / "altered.json"
+    RUN["write"](altered, {**screen, "rows": list(reversed(rows))})
+    with pytest.raises(ValueError, match="settings or order"):
+        RUN["screen_preflight"](altered, path)
+    proof["rows"].pop(rows[0]["id"])
+    RUN["write"](path, proof)
+    with pytest.raises(ValueError, match="all 32"):
+        RUN["screen_preflight"](recipe, path)
+
+
+def test_four_die_screen_scores_paired_presses_and_keeps_provider_errors():
+    screen = RUN["panel"](Path("docs/four-die-screen-matrix.json"))
+    rows = {r["id"]: r for r in screen["rows"]}
+    for original in RUN["matched_luna_baseline"](rows):
+        row = rows[original["task_id"]]
+        right = bool(int(original["correct_first_press"]))
+        row.update(harness="Passed" if right else "Failed", attempts=[{"first_commit": {"correct": right}}])
+    paired = RUN["compare_with_luna"](rows)
+    assert (paired["catalogue"]["both_wrong"], paired["random"]["both_wrong"]) == (8, 4)
+    assert (paired["catalogue"]["both_correct"], paired["random"]["both_correct"]) == (8, 12)
+    cat = [r for r in rows.values() if r["workshop_mode"] == "catalogue"]
+    fail = next(r for r in cat if r["harness"] == "Failed")
+    win = next(r for r in cat if r["harness"] == "Passed")
+    fail["attempts"][0]["first_commit"]["correct"] = True
+    fail["harness"] = "Passed"
+    win["harness"] = "Error"
+    paired = RUN["compare_with_luna"](rows)["catalogue"]
+    assert paired == {"both_correct": 7, "model_only_correct": 1, "luna_only_correct": 0,
+                      "both_wrong": 7, "incomplete": 1}
+    assert "decision" not in runpy.run_path("scripts/preflight_four_die.py")["score_confirmation"](
+        {}, stage="four-die-screen"
+    )

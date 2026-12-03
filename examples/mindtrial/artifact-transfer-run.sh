@@ -22,10 +22,10 @@ fi
 case "$mode" in
   --four-die|--four-die-preflight|--four-die-confirmation|--four-die-confirmation-preflight|--depth|--depth-preflight|--depth-followup|--depth-followup-preflight|--depth-activity|--depth-activity-preflight|--depth-blanks|--depth-blanks-preflight|--depth-blanks-confirmation|--depth-blanks-confirmation-preflight) default=luna ;;
   --pilot) default=both ;;
-  --screen|--screen-preflight|--preflight-only|--development|--confirmation) default=all ;;
-  *) echo "Usage: $0 [--four-die|--four-die-preflight|--four-die-confirmation|--four-die-confirmation-preflight|--preflight-only|--pilot|--development|--confirmation|--depth-preflight|--depth|--depth-followup-preflight|--depth-followup|--depth-activity-preflight|--depth-activity|--depth-blanks-preflight|--depth-blanks|--depth-blanks-confirmation-preflight|--depth-blanks-confirmation|--screen|--screen-preflight|--play-blanks|--play-three|--play-six|--play-activity] [models]" >&2; exit 2 ;;
+  --screen|--screen-preflight|--four-die-screen|--four-die-screen-preflight|--preflight-only|--development|--confirmation) default=all ;;
+  *) echo "Usage: $0 [--four-die|--four-die-preflight|--four-die-confirmation|--four-die-confirmation-preflight|--preflight-only|--pilot|--development|--confirmation|--depth-preflight|--depth|--depth-followup-preflight|--depth-followup|--depth-activity-preflight|--depth-activity|--depth-blanks-preflight|--depth-blanks|--depth-blanks-confirmation-preflight|--depth-blanks-confirmation|--screen|--screen-preflight|--four-die-screen|--four-die-screen-preflight|--play-blanks|--play-three|--play-six|--play-activity] [models]" >&2; exit 2 ;;
 esac
-if [[ $mode == --screen* ]]; then
+if [[ $mode == --screen* || $mode == --four-die-screen* ]]; then
   models=("${@:2}")
   if (( ${#models[@]} == 0 )); then models=(all); fi
 else
@@ -48,13 +48,18 @@ adaptive="$out/adaptive-matrix.json"
 depth="$out/depth-matrix.json"
 stage_mode=${mode#--}
 preflight=(-m nexus.evaluation.artifact_transfer preflight)
-if [[ $mode == --screen* ]]; then
-  stage_mode=screen
+if [[ $mode == --screen* || $mode == --four-die-screen* ]]; then
+  stage_mode=${stage_mode%-preflight}
   recipe="$repo/docs/artifact-transfer-screen-matrix.json"
-  screen="$out/screen-matrix.json"
+  parent="$repo/docs/luna-seal-depth-blanks-confirmation-matrix.json"
+  if [[ $stage_mode == four-die-screen ]]; then
+    recipe="$repo/docs/four-die-screen-matrix.json"
+    parent="$repo/docs/luna-four-die-confirmation-matrix.json"
+    preflight=(scripts/preflight_four_die.py)
+  fi
+  screen="$out/$stage_mode-matrix.json"
   python3 "$runner" expand "$recipe" > "$screen"
   matrix="$screen"
-  parent="$repo/docs/luna-seal-depth-blanks-confirmation-matrix.json"
   python3 "$runner" expand "$parent" > "$depth"
   checks=("$depth:confirmation")
 elif [[ $mode == --four-die* ]]; then
@@ -89,8 +94,8 @@ if [[ $mode == --preflight-only || $mode == *-preflight ]]; then
       < "${item%:*}" > "$out/${item##*:}-preflight.json"
   done
   if [[ $mode == --preflight-only ]]; then cp -- "$out/pilot-preflight.json" "$out/preflight.json"; fi
-  if [[ $mode == --screen-preflight ]]; then
-    python3 "$runner" screen-preflight "$screen" "$out/confirmation-preflight.json" > "$out/screen-preflight.json"
+  if [[ $stage_mode == screen || $stage_mode == four-die-screen ]]; then
+    python3 "$runner" screen-preflight "$screen" "$out/confirmation-preflight.json" > "$out/$stage_mode-preflight.json"
   fi
   if [[ $mode == --screen-preflight || $mode == --four-die*-preflight ]]; then
     while IFS=$'\t' read -r model _ stage _; do
@@ -104,7 +109,7 @@ fi
 mt_dir=$(cd -- "${MINDTRIAL_DIR:-"$HOME/MindTrial"}" && pwd -P)
 mt="$mt_dir/mindtrial"
 "$mt" version | tee "$out/mindtrial-version.txt"
-git -C "$repo" diff --quiet HEAD -- src examples/mindtrial scripts/preflight_four_die.py 'docs/luna-four-die*-matrix.json' docs/artifact-transfer-matrix.json docs/artifact-transfer-screen-matrix.json docs/adaptive-artifact-transfer-matrix.json 'docs/luna-seal-*-matrix.json' Dockerfile || {
+git -C "$repo" diff --quiet HEAD -- src examples/mindtrial scripts/preflight_four_die.py 'docs/luna-four-die*-matrix.json' docs/artifact-transfer-matrix.json docs/artifact-transfer-screen-matrix.json docs/four-die-screen-matrix.json docs/research/four-die-luna-confirmation.csv docs/adaptive-artifact-transfer-matrix.json 'docs/luna-seal-*-matrix.json' Dockerfile || {
   echo "Commit trial source/config changes so the host and image agree." >&2; exit 1; }
 git -C "$repo" archive "$rev" | docker build --build-arg "VCS_REF=$rev" --iidfile "$out/image-id" -
 image=$(<"$out/image-id")
@@ -112,8 +117,8 @@ for item in "${checks[@]}"; do
   docker run --rm -i --network none --entrypoint python "$image" "${preflight[@]}" \
     < "${item%:*}" > "$out/${item##*:}-preflight.json"
 done
-if [[ $mode == --screen ]]; then
-  python3 "$runner" screen-preflight "$screen" "$out/confirmation-preflight.json" > "$out/screen-preflight.json"
+if [[ $stage_mode == screen || $stage_mode == four-die-screen ]]; then
+  python3 "$runner" screen-preflight "$screen" "$out/confirmation-preflight.json" > "$out/$stage_mode-preflight.json"
 fi
 if [[ $mode == --pilot ]]; then cp -- "$out/pilot-preflight.json" "$out/preflight.json"; fi
 
@@ -130,9 +135,10 @@ run_batch() {
     -m nexus.evaluation.artifact_transfer audits /audits > "$run/verified-attempts.json" || return 1
   if [[ $mode == --pilot && $stage == controls ]]; then options+=(--require-controls); fi
   python3 "$runner" summarize "$run" "${options[@]}" || return 1
-  if [[ $stage == four-die-confirmation ]]; then
+  if [[ $stage == four-die-confirmation || $stage == four-die-screen ]]; then
+    local report=${stage#four-die-}
     docker run --rm -i --network none --entrypoint python "$image" scripts/preflight_four_die.py \
-      --score-confirmation < "$run/readout.json" > "$run/confirmation.json" || return 1
+      "--score-$report" < "$run/readout.json" > "$run/$report.json" || return 1
   fi
   return "$rc"
 }
@@ -146,6 +152,7 @@ while IFS=$'\t' read -r model panel stage count; do
   seed="nexus-artifact-transfer-v2-$stage"
   if [[ $panel == four-die* ]]; then matrix="$out/$panel-matrix.json"; fi
   if [[ $panel == depth* ]]; then matrix="$depth"; fi
+  if [[ $panel == four-die-screen ]]; then seed=nexus-artifact-transfer-v2-four-die-confirmation; fi
   if [[ $panel == screen ]]; then
     matrix="$screen"
     seed=nexus-artifact-transfer-v2-depth-blanks-confirmation

@@ -192,14 +192,14 @@ def remaining_blank_evidence(search, readings, press):
     return "no_remaining_guarantee"
 
 
-def score_confirmation(rows):
+def score_confirmation(rows, *, stage=CONFIRMATION):
     seeds = frozen_seeds(CONFIRMATION)
     pairs = {seed: {} for seed in seeds}
     presses = {}
     for name, row in rows.items():
         seed, mode = row["seed"], row["workshop_mode"]
         if (
-            row["stage"] != CONFIRMATION
+            row["stage"] != stage
             or name != row["id"]
             or seed not in pairs
             or mode not in MODES
@@ -250,7 +250,7 @@ def score_confirmation(rows):
     else:
         decision = "threshold_not_met"
     return {
-        "decision": decision,
+        **({"decision": decision} if stage == CONFIRMATION else {}),
         "complete_pairs": len(seeds) - paired["incomplete"],
         "catalogue_wrong_in_complete_pairs": wrong,
         "paired": {
@@ -269,10 +269,18 @@ def score_confirmation(rows):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
+    scores = parser.add_mutually_exclusive_group()
+    scores.add_argument(
         "--score-confirmation",
         action="store_true",
         help="Read the verified confirmation readout instead of the expanded matrix.",
     )
-    analyze = score_confirmation if parser.parse_args().score_confirmation else preflight
-    print(json.dumps(analyze(json.load(sys.stdin)), indent=2))
+    scores.add_argument("--score-screen", action="store_true",
+                        help="Score matched screen reads and blank evidence on the confirmation worlds.")
+    args = parser.parse_args()
+    data = json.load(sys.stdin)
+    if args.score_confirmation or args.score_screen:
+        data = score_confirmation(data, stage="four-die-screen" if args.score_screen else CONFIRMATION)
+    else:
+        data = preflight(data)
+    print(json.dumps(data, indent=2))

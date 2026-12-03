@@ -147,6 +147,8 @@ The primary outcome is a wrong first seal press on a completed, single-attempt g
 
 The runner prints the output directory. Under `luna/four-die-confirmation/`, `confirmation.json` gives the decision, paired counts and whether the remaining blanks could have settled each dial at commitment. That diagnostic measures the information obtainable within the blank allowance, including marked blanks still available to read. `four-die-summary.json` gives arm totals and `readout.json` contains the decisions and readings for each attempt.
 
+Luna met the frozen confirmation rule with eight wrong catalogue presses and four wrong control presses across 16 complete pairs. The next screen runs seven other models on those same 32 games. The [confirmation results and screening guide](research/four-die-model-screen.md) includes the model settings, run command and scoring criteria.
+
 ### Implementation and qualification
 
 1. Preserve the original introductory workshop and its published matrix. An opt-in clarification of its player manual explains permanent pressing. The pilot backfill uses its original text.
