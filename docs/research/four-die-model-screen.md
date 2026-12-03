@@ -32,6 +32,12 @@ Luna played the 16 pairs on NEXUS revision `8821f7b6` with MindTrial v0.27.0. Ea
 
 Haiku is the small-model comparison. Grok matched Luna’s general MindTrial score, which makes its workshop performance informative. The panel spans all four requested performance bands at the listed settings. Qwen uses native Alibaba text response mode and MindTrial’s plain-receipt parser. Mistral also uses plain receipts. On the earlier deep-blank screen, Opus returned a provider refusal on every six-pass-blank task. Count any recurrence separately from a wrong dial. [Earlier model profiles, scores and provider outcomes](deep-blank-model-screen.md)
 
+## Screen observations
+
+The [per-game screen data](four-die-screen-observations.csv) contains one row per scheduled task and model in the initial run on revision `a1e3c5e9` with MindTrial v0.27.0. The six non-Gemini profiles contribute 192 primary rows. Join the [32 archived Luna rows](four-die-luna-confirmation.csv) on `task_id` for matched comparisons. The first Gemini batch contributed three presses across three different seeds and 29 depleted-credit errors. Its 32 rows carry `analysis_set=interrupted`. The fresh Gemini batch is pending.
+
+For the main comparison, select `analysis_set=primary`. A within-model pair is complete when both rows for its seed have `eligible_first_press=1`. A blank `correct_first_press` means no seal press was observed. A verified press can survive a later harness error. For example, Qwen's length stop followed a wrong catalogue press. The file records that physical result alongside its ineligibility for paired scoring. The `possible_dials` column lists the winning dials consistent with the observations before the press. The first run archive has SHA-256 `5a7efe951449f02ee9a0b89404a9f125c67c08dc72432580645c26affaf8c663`.
+
 ## Run and score
 
 From the feature-branch checkout, run:
