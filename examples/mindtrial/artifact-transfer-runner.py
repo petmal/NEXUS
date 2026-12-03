@@ -21,6 +21,7 @@ classify_provider_error = runpy.run_path(str(HERE / "summarize-pilot-results.py"
 ]
 
 
+FOUR_DIE_STAGES = ("four-die", "four-die-confirmation")
 BLANK_STAGES = ("depth-blanks", "depth-blanks-confirmation")
 SCREEN = "artifact-transfer-screen-v1"
 
@@ -117,7 +118,7 @@ def schedule(recipe, mode, models):
         for model in selected:
             yield model, "screen", "screen", len(adaptive["rows"])
         return
-    if mode in ("four-die", "depth", "depth-followup", "depth-activity", *BLANK_STAGES):
+    if mode in (*FOUR_DIE_STAGES, "depth", "depth-followup", "depth-activity", *BLANK_STAGES):
         if list(models) != ["luna"] or adaptive["models"] != ["luna"]:
             raise ValueError("this pilot is Luna-only")
         if set(adaptive["stages"]) != {mode}:
@@ -227,7 +228,7 @@ def summarize(directory):
     result_set = json.loads((directory / "mindtrial.json").read_bytes())
     log = (directory / "mindtrial.log").read_text(encoding="utf-8")
     trial_provider = None
-    if selected and selected[0].get("stage") in ("screen", "four-die"):
+    if selected and selected[0].get("stage") in ("screen", *FOUR_DIE_STAGES):
         settings = json.loads((directory / "config.yaml").read_bytes())["config"]
         (trial_provider,) = settings["providers"]
         (trial_run,) = trial_provider["runs"]
@@ -309,7 +310,7 @@ def summarize(directory):
                 "receipt_accepted": accepted,
                 "attempts": attempts,
             }
-            if planned[name].get("stage") in ("depth-activity", "four-die", "screen", *BLANK_STAGES):
+            if planned[name].get("stage") in ("depth-activity", *FOUR_DIE_STAGES, "screen", *BLANK_STAGES):
                 answer = (record.get("Details") or {}).get("Answer") or {}
                 rows[name]["reasoning_tokens"] = (answer.get("Usage") or {}).get("ReasoningTokens")
     if set(rows) != set(planned) or matched != set(audits):
@@ -328,7 +329,7 @@ def summarize(directory):
                 model_parameters=trial_run["model-parameters"],
             )
         write(directory / "blank-summary.json", summary)
-    elif selected and selected[0].get("stage") == "four-die":
+    elif selected and selected[0].get("stage") in FOUR_DIE_STAGES:
         write(directory / "four-die-summary.json", four_die_summary(rows.values()))
     elif any("seal_passes" in row for row in selected):
         write(directory / "depth-summary.json", depth_summary(rows.values()))
@@ -733,7 +734,7 @@ def main():
             "depth",
             "depth-followup",
             "depth-activity",
-            "four-die",
+            *FOUR_DIE_STAGES,
             "screen",
             *BLANK_STAGES,
         ),
@@ -759,7 +760,7 @@ def main():
             "depth",
             "depth-followup",
             "depth-activity",
-            "four-die",
+            *FOUR_DIE_STAGES,
             "screen",
             *BLANK_STAGES,
         ),

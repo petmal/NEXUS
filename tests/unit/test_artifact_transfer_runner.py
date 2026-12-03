@@ -646,10 +646,20 @@ def test_public_screen_export_retains_error_after_verified_win(tmp_path):
         RUN["export_screen"]([tmp_path, tmp_path], StringIO())
 
 
-def test_four_die_luna_preflight_qualifies_scheduled_tasks(tmp_path):
-    recipe = Path("docs/luna-four-die-matrix.json")
-    stage = "four-die"
-    assert list(RUN["schedule"](recipe, stage, ["luna"])) == [("luna", stage, stage, 16)]
+@pytest.mark.parametrize(
+    ("stage", "pairs", "expected_depths"),
+    [
+        ("four-die", 8, {("catalogue", 3): 8, ("random", 1): 3, ("random", 2): 5}),
+        (
+            "four-die-confirmation",
+            16,
+            {("catalogue", 2): 4, ("catalogue", 3): 12, ("random", 1): 11, ("random", 2): 5},
+        ),
+    ],
+)
+def test_four_die_luna_preflight_qualifies_scheduled_tasks(tmp_path, stage, pairs, expected_depths):
+    recipe = Path(f"docs/luna-{stage}-matrix.json")
+    assert list(RUN["schedule"](recipe, stage, ["luna"])) == [("luna", stage, stage, 2 * pairs)]
     with pytest.raises(ValueError, match="Luna-only"):
         list(RUN["schedule"](recipe, stage, ["astra"]))
     matrix = RUN["panel"](recipe)
@@ -673,14 +683,15 @@ def test_four_die_luna_preflight_qualifies_scheduled_tasks(tmp_path):
         proof = report[row["id"]]
         assert proof["checks"]["receipt"] and proof["checks"]["supported_first_press"]
         depths[mode, proof["fewest_blanks_on_guaranteed_policy"]] += 1
-    assert Counter(first.values()) == {"catalogue": 4, "random": 4}
-    assert depths == {("catalogue", 3): 8, ("random", 1): 3, ("random", 2): 5}
+    assert Counter(first.values()) == {"catalogue": pairs // 2, "random": pairs // 2}
+    assert depths == expected_depths
     matrix["rows"][0]["minimum_worst_case_blanks"] = 2
     with pytest.raises(ValueError, match="unexpected four-die task"):
         preflight(matrix)
 
 
-def test_four_die_readout_verifies_mode_and_keeps_errors_separate(tmp_path):
+@pytest.mark.parametrize("stage", ["four-die", "four-die-confirmation"])
+def test_four_die_readout_verifies_mode_and_keeps_errors_separate(tmp_path, stage):
     from nexus.evaluation.artifact_transfer import read_attempt
     from nexus.generator import generate_episode
     from nexus.ontology.artifact_transfer.adaptive_qualification import public_policy
@@ -688,7 +699,7 @@ def test_four_die_readout_verifies_mode_and_keeps_errors_separate(tmp_path):
     from nexus.protocol.session import Session
 
     out = tmp_path / "batch"
-    RUN["prepare"](out, "luna", "four-die", "image", Path("docs/luna-four-die-matrix.json"))
+    RUN["prepare"](out, "luna", stage, "image", Path(f"docs/luna-{stage}-matrix.json"))
     rows = json.loads((out / "matrix-rows.json").read_bytes())
     records = [{"Task": r["id"], "TraceID": r["id"], "Kind": "Error"} for r in rows]
     log = []
@@ -729,10 +740,110 @@ def test_four_die_readout_verifies_mode_and_keeps_errors_separate(tmp_path):
     summary = json.loads((out / "four-die-summary.json").read_bytes())
     for mode in ("catalogue", "random"):
         cell = summary[mode]
-        assert cell["harness"] == {"Passed": 1, "Error": 7}
+        assert cell["harness"] == {"Passed": 1, "Error": len(rows) // 2 - 1}
         assert cell["correct_supported"] == cell["accepted_receipts"] == cell["first_presses"] == 1
-    assert summary["catalogue"]["blank_read_counts"] == {"3": 1}
+    if stage == "four-die-confirmation":
+        score = runpy.run_path("scripts/preflight_four_die.py")["score_confirmation"]
+        result = score(json.loads((out / "readout.json").read_bytes()))
+        assert result["decision"] == "incomplete"
+        assert list(result["remaining_blank_evidence_by_task"].values()) == ["already_settled"] * 2
+    else:
+        assert summary["catalogue"]["blank_read_counts"] == {"3": 1}
     audits["mindtrial-service-0"]["workshop_mode"] = "random"
     RUN["write"](out / "verified-attempts.json", audits)
     with pytest.raises(ValueError, match="four-die audit differs"):
         RUN["summarize"](out)
+
+
+def test_four_die_confirmation_threshold_requires_complete_pairs():
+    from nexus.ontology.artifact_transfer.adaptive_laws import ExperimentSearch
+
+    ops = runpy.run_path("scripts/preflight_four_die.py")
+    score = ops["score_confirmation"]
+    rows = {}
+    wins = {}
+    for seed in ops["frozen_seeds"]("four-die-confirmation"):
+        for mode in ("catalogue", "random"):
+            name = f"{seed}-{mode}"
+            episode = ops["episode_for"](seed, mode)
+            search = ExperimentSearch(episode.public.investigation.data())
+            wins[name] = search.answers[episode.investigation_truth.data()]
+            press = {
+                "correct": True,
+                "dial": wins[name],
+                "fresh_blanks": 3,
+                "unread_marked_blanks": {},
+                "possible_dials": sorted(set(search.answers.values())),
+            }
+            audit = {
+                "seed": seed,
+                "workshop_mode": mode,
+                "trace_replay_verified": True,
+                "public_capture_complete": True,
+                "first_commit": press,
+                "blank_readings": [],
+            }
+            rows[name] = {
+                "id": name,
+                "stage": "four-die-confirmation",
+                "seed": seed,
+                "workshop_mode": mode,
+                "harness": "Passed",
+                "attempts": [audit],
+            }
+
+    def miss(name):
+        rows[name]["attempts"][0]["first_commit"].update(correct=False, dial=(wins[name] + 1) % 5)
+        rows[name]["harness"] = "Failed"
+
+    catalogue = [k for k in rows if rows[k]["workshop_mode"] == "catalogue"]
+    for k in catalogue[:7]:
+        miss(k)
+    assert score(rows)["decision"] == "threshold_not_met"
+    miss(catalogue[7])
+    report = score(rows)
+    assert (
+        report["decision"],
+        report["complete_pairs"],
+        report["paired"]["wrong_catalogue_only"],
+    ) == ("confirmed", 16, 8)
+    assert set(report["remaining_blank_evidence_by_task"].values()) == {
+        "several_more_blanks_suffice"
+    }
+    for k in catalogue[8:]:
+        miss(k.replace("catalogue", "random"))
+    assert score(rows)["decision"] == "threshold_not_met"
+    rows[catalogue[0]]["harness"] = "Error"
+    assert score(rows)["decision"] == "incomplete"
+
+
+def test_remaining_blank_evidence_recognizes_an_informative_marked_blank():
+    from nexus.ontology.artifact_transfer.adaptive_laws import ExperimentSearch
+
+    ops = runpy.run_path("scripts/preflight_four_die.py")
+    search = ExperimentSearch(ops["episode_for"](10327, "catalogue").public.investigation.data())
+    readings = [
+        {"die": "ribs-die", "dial": 1, "reading": 4},
+        {"die": "combination-die", "dial": 0, "reading": 0},
+    ]
+    press = {"possible_dials": [0, 4], "fresh_blanks": 0, "unread_marked_blanks": {}}
+    check = ops["remaining_blank_evidence"]
+    assert check(search, readings, press) == "no_remaining_guarantee"
+    press["unread_marked_blanks"] = {"blank-3": "grooves-die"}
+    assert check(search, readings, press) == "one_more_blank_suffices"
+
+
+def test_confirmation_rejects_regenerated_pilot_structure(monkeypatch):
+    ops = runpy.run_path("scripts/preflight_four_die.py")
+    preflight = ops["preflight"]
+    stage = "four-die-confirmation"
+    matrix = RUN["panel"](Path(f"docs/luna-{stage}-matrix.json"))
+    fresh = matrix["rows"][0]["seed"]
+    old = ops["frozen_seeds"]("four-die")[0]
+    original = ops["episode_for"]
+    monkeypatch.setitem(
+        preflight.__globals__, "episode_for",
+        lambda seed, mode: original(old if seed == fresh else seed, mode),
+    )
+    with pytest.raises(ValueError, match="reused catalogue decision structure"):
+        preflight(matrix)

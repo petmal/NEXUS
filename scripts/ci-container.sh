@@ -20,9 +20,11 @@ case "$1" in
         -m nexus.evaluation.artifact_transfer preflight < "$NEXUS_CI_TEMP/$matrix-matrix.json" \
         > "$NEXUS_CI_TEMP/$matrix-preflight.json"
     done
-    python3 examples/mindtrial/artifact-transfer-runner.py expand docs/luna-four-die-matrix.json \
-      | docker run --rm -i --network none --entrypoint python nexus-ci scripts/preflight_four_die.py \
-      > "$NEXUS_CI_TEMP/four-die-preflight.json"
+    for stage in four-die four-die-confirmation; do
+      python3 examples/mindtrial/artifact-transfer-runner.py expand "docs/luna-$stage-matrix.json" \
+        | docker run --rm -i --network none --entrypoint python nexus-ci scripts/preflight_four_die.py \
+        > "$NEXUS_CI_TEMP/$stage-preflight.json"
+    done
     docker run --rm --entrypoint python nexus-ci --version
     docker run --rm --entrypoint python nexus-ci scripts/preflight_repair.py
     docker run --rm --entrypoint python nexus-ci scripts/preflight_matrix.py --output /tmp/matrix-preflight.json

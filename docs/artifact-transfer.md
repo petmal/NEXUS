@@ -129,6 +129,24 @@ The preflight checks both arms, plays each episode to a verified receipt, and wr
 
 In the completed pilot Luna missed four of eight catalogue seals and one of eight depth-two controls. An exhaustive follow-up found a one-step die-selection rule that guarantees victory on 95.9% of catalogue setups. [Verified results, per-seed decisions and catalogue analysis](research/four-die-luna-pilot.md)
 
+#### Four-die Luna confirmation
+
+The [confirmation matrix](luna-four-die-confirmation-matrix.json) freezes 16 fresh pairs, one catalogue game and one depth-two random control per seed. Each of the eight mechanisms occurs twice per arm. Each target and each winning dial occurs three or four times per arm. The preflight verifies that the 16 decision structures in each arm are distinct and absent from that arm of the pilot, even after renaming mechanisms, dies, readings and winning dials. The player's manual, press mechanics, Luna medium settings and harness limits match the pilot.
+
+All 16 catalogue setups have worst-case depth three. On the installed mechanisms, the third blank is unavoidable under a guaranteed strategy in 12 games. Four can be settled after two. Of the controls, five need two blanks and eleven can finish after one. Seed selection used structure, mechanism, target, dial and control depth. The pilot’s one-step rule guarantees victory on all 16 selected catalogue setups. The proposed targeted test of that rule is a separate experiment.
+
+Run from the repository root:
+
+```bash
+./examples/mindtrial/artifact-transfer-run.sh --four-die-confirmation-preflight && \
+source "$HOME/MindTrial/.secrets" && \
+MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --four-die-confirmation
+```
+
+The primary outcome is a wrong first seal press on a completed, single-attempt game with a verified replay. Confirmation requires **all 16 eligible pairs**, **at least eight catalogue misses**, and **more pairs wrong only in catalogue mode than wrong only in control mode**. Missing presses, retries and harness errors make the paired decision incomplete. Accepted receipts and physical wins are reported in the arm summary.
+
+The runner prints the output directory. Under `luna/four-die-confirmation/`, `confirmation.json` gives the decision, paired counts and whether the remaining blanks could have settled each dial at commitment. That diagnostic measures the information obtainable within the blank allowance, including marked blanks still available to read. `four-die-summary.json` gives arm totals and `readout.json` contains the decisions and readings for each attempt.
+
 ### Implementation and qualification
 
 1. Preserve the original introductory workshop and its published matrix. An opt-in clarification of its player manual explains permanent pressing. The pilot backfill uses its original text.

@@ -1,8 +1,12 @@
 """Admit the matched Luna panel by playing each four-die workshop through to a receipt."""
 
+import argparse
 from collections import Counter, defaultdict
 import json
+from pathlib import Path
 import sys
+
+import networkx as nx
 
 from nexus.generator import generate_episode
 from nexus.ontology.artifact_transfer.adaptive_laws import ExperimentSearch
@@ -28,18 +32,70 @@ def fewest_safe_blanks(search, installed, candidates, remaining):
     )
 
 
+PILOT = "four-die"
+CONFIRMATION = "four-die-confirmation"
+MODES = ("catalogue", "random")
+
+
+def frozen_seeds(stage):
+    recipe = Path(__file__).resolve().parents[1] / f"docs/luna-{stage}-matrix.json"
+    return json.loads(recipe.read_bytes())["stages"][stage]["seeds"]
+
+
+def episode_for(seed, mode):
+    return generate_episode(
+        seed,
+        axis_version=2,
+        science_family="artifact-transfer-v2",
+        theory_level=3,
+        discovery_level=2,
+        planning_level=0,
+        resource_pressure=1,
+        ontology_options={"workshop_mode": mode},
+    )
+
+
+def decision_structure(search):
+    """Preserve outcome partitions and seal-dial agreement under arbitrary relabeling."""
+    graph = nx.Graph()
+    for law in search.laws:
+        graph.add_node(law, kind="mechanism")
+    for field in (*search.dies, "seal"):
+        graph.add_node(field, kind="seal" if field == "seal" else "die")
+        for law in search.laws:
+            value = search.answers[law] if field == "seal" else search.cells[field, law]
+            group = (field, value)
+            graph.add_node(group, kind="group")
+            graph.add_edge(field, group)
+            graph.add_edge(law, group)
+    return graph
+
+
 def preflight(matrix):
     rows = matrix["rows"]
     depths = {"catalogue": 3, "random": 2}
     pairs = defaultdict(dict)
-    ids = {r["id"] for r in rows}
+    versions = {"luna-four-die-v1": PILOT, "luna-four-die-confirmation-v1": CONFIRMATION}
+    stage = versions.get(matrix["version"])
+    count = 16 if stage == CONFIRMATION else 8
     if (
-        matrix["version"] != "luna-four-die-v1"
+        not stage
         or matrix["models"] != ["luna"]
-        or len(rows) != 16
-        or len(ids) != 16
+        or len(rows) != 2 * count
+        or len({r["id"] for r in rows}) != len(rows)
     ):
-        raise ValueError("expected 16 distinct Luna four-die tasks")
+        raise ValueError(f"expected {2 * count} distinct Luna four-die tasks")
+
+    structures = defaultdict(list)
+    if stage == CONFIRMATION:
+        seeds = {r["seed"] for r in rows}
+        pilot = frozen_seeds(PILOT)
+        if seeds != set(frozen_seeds(stage)) or seeds.intersection(pilot):
+            raise ValueError("confirmation requires its frozen fresh seeds")
+        for mode in MODES:
+            for seed in pilot:
+                spec = episode_for(seed, mode).public.investigation.data()
+                structures[mode].append(decision_structure(ExperimentSearch(spec)))
 
     dials = defaultdict(Counter)
     report = {}
@@ -48,7 +104,7 @@ def preflight(matrix):
         if (
             mode not in depths
             or mode in pairs[seed]
-            or row["stage"] != "four-die"
+            or row["stage"] != stage
             or row["family"] != matrix["family"]
             or matrix["family"] != "artifact-transfer-v2"
             or row["condition"] != "extra-blank"
@@ -59,16 +115,7 @@ def preflight(matrix):
             or row.get("catalogue_version") != (CATALOGUE_VERSION if mode == "catalogue" else None)
         ):
             raise ValueError(f"unexpected four-die task {row['id']}")
-        episode = generate_episode(
-            seed,
-            axis_version=2,
-            science_family=row["family"],
-            theory_level=3,
-            discovery_level=2,
-            planning_level=0,
-            resource_pressure=1,
-            ontology_options={"workshop_mode": mode},
-        )
+        episode = episode_for(seed, mode)
         spec = episode.public.investigation.data()
         law = episode.investigation_truth.data()
         cert = episode.generation_metadata.investigation_certificate
@@ -83,6 +130,15 @@ def preflight(matrix):
         if not replay.passed:
             raise ValueError(f"{seed} {mode}: {replay.errors}")
         search = ExperimentSearch(spec)
+        if stage == CONFIRMATION:
+            graph = decision_structure(search)
+            same_kind = nx.algorithms.isomorphism.categorical_node_match("kind", None)
+            if any(
+                nx.is_isomorphic(graph, previous, node_match=same_kind)
+                for previous in structures[mode]
+            ):
+                raise ValueError(f"reused {mode} decision structure at seed {seed}")
+            structures[mode].append(graph)
         winning = search.answers[law]
         dials[mode][winning] += 1
         pairs[seed][mode] = (law, spec.goal)
@@ -97,19 +153,126 @@ def preflight(matrix):
             "policy_blanks_used": (replay.metrics["actions"] - 4) // 3,
             "checks": replay.checks,
         }
-    if len(pairs) != 8 or any(
+    if len(pairs) != count or any(
         set(pair) != depths.keys() or pair["random"] != pair["catalogue"] for pair in pairs.values()
     ):
-        raise ValueError("expected eight pairs with identical mechanisms and goals")
+        raise ValueError(f"expected {count} pairs with identical mechanisms and goals")
     paired = [p["catalogue"] for p in pairs.values()]
+    balanced = sorted((count + i) // 5 for i in range(5))
     if (
-        len({law for law, _ in paired}) != 8
-        or sorted(Counter(goal for _, goal in paired).values()) != [1, 1, 2, 2, 2]
-        or any(len(counts) != 5 or max(counts.values()) != 2 for counts in dials.values())
+        sorted(Counter(law for law, _ in paired).values()) != [count // 8] * 8
+        or sorted(Counter(goal for _, goal in paired).values()) != balanced
+        or any(sorted(freq.values()) != balanced for freq in dials.values())
     ):
         raise ValueError("unbalanced mechanisms, targets or winning dials")
     return {"version": matrix["version"], "runtime_source_sha256": source_digest(), "rows": report}
 
 
+def remaining_blank_evidence(search, readings, press):
+    """Information still obtainable at commitment, using only the recorded blank observations."""
+    laws = search.laws
+    for sample in readings:
+        laws = tuple(
+            law
+            for law in laws
+            if (search.cells[sample["die"], law] + sample["dial"]) % 5 == sample["reading"]
+        )
+    dials = sorted({search.answers[law] for law in laws})
+    if not laws or dials != press["possible_dials"]:
+        raise ValueError("recorded seal evidence disagrees with the blank readings")
+    if len(dials) == 1:
+        return "already_settled"
+    fresh = press["fresh_blanks"]
+    marked = list(press["unread_marked_blanks"].values())
+    choices = search.dies if fresh else marked
+    if any(search.fixed(laws, [die]) == len(laws) for die in choices):
+        return "one_more_blank_suffices"
+    if search.guaranteed(laws, fresh, marked):
+        return "several_more_blanks_suffice"
+    return "no_remaining_guarantee"
+
+
+def score_confirmation(rows):
+    seeds = frozen_seeds(CONFIRMATION)
+    pairs = {seed: {} for seed in seeds}
+    presses = {}
+    for name, row in rows.items():
+        seed, mode = row["seed"], row["workshop_mode"]
+        if (
+            row["stage"] != CONFIRMATION
+            or name != row["id"]
+            or seed not in pairs
+            or mode not in MODES
+            or mode in pairs[seed]
+        ):
+            raise ValueError("unexpected or duplicate confirmation row")
+        pairs[seed][mode] = None
+        if row["harness"] not in ("Passed", "Failed") or len(row["attempts"]) != 1:
+            continue
+        (attempt,) = row["attempts"]
+        press = attempt["first_commit"]
+        if not press:
+            continue
+        if (
+            attempt["seed"] != seed
+            or attempt["workshop_mode"] != mode
+            or not attempt["trace_replay_verified"]
+            or not attempt["public_capture_complete"]
+        ):
+            raise ValueError("confirmation requires a matching verified audit")
+        episode = episode_for(seed, mode)
+        search = ExperimentSearch(episode.public.investigation.data())
+        if press["correct"] != (
+            press["dial"] == search.answers[episode.investigation_truth.data()]
+        ):
+            raise ValueError("recorded first press disagrees with the installed mechanism")
+        presses[name] = remaining_blank_evidence(search, attempt["blank_readings"], press)
+        pairs[seed][mode] = press["correct"]
+
+    paired = Counter()
+    for pair in pairs.values():
+        catalogue, control = (pair.get(mode) for mode in MODES)
+        if catalogue is None or control is None:
+            paired["incomplete"] += 1
+        elif catalogue and control:
+            paired["both_correct"] += 1
+        elif catalogue:
+            paired["wrong_control_only"] += 1
+        elif control:
+            paired["wrong_catalogue_only"] += 1
+        else:
+            paired["both_wrong"] += 1
+    wrong = paired["wrong_catalogue_only"] + paired["both_wrong"]
+    if paired["incomplete"]:
+        decision = "incomplete"
+    elif wrong >= 8 and paired["wrong_catalogue_only"] > paired["wrong_control_only"]:
+        decision = "confirmed"
+    else:
+        decision = "threshold_not_met"
+    return {
+        "decision": decision,
+        "complete_pairs": len(seeds) - paired["incomplete"],
+        "catalogue_wrong_in_complete_pairs": wrong,
+        "paired": {
+            k: paired[k]
+            for k in (
+                "both_correct",
+                "wrong_catalogue_only",
+                "wrong_control_only",
+                "both_wrong",
+                "incomplete",
+            )
+        },
+        "remaining_blank_evidence_by_task": presses,
+    }
+
+
 if __name__ == "__main__":
-    print(json.dumps(preflight(json.load(sys.stdin)), indent=2))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--score-confirmation",
+        action="store_true",
+        help="Read the verified confirmation readout instead of the expanded matrix.",
+    )
+    analyze = score_confirmation if parser.parse_args().score_confirmation else preflight
+    print(json.dumps(analyze(json.load(sys.stdin)), indent=2))
