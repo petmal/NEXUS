@@ -100,7 +100,9 @@ uv run nexus generate "$game_dir" --seed 17 --axis-version 2 --science-family ar
 uv run nexus play "$game_dir/private.json"
 ```
 
-For a shorter random game of the same design, use `--seed 2` and `{"workshop_mode":"random"}`. One blank suffices for that public setup. The standalone game runs locally.
+For a shorter random game of the same design, use `--seed 2` and `{"workshop_mode":"random"}`. One well-chosen blank distinguishes the winning seal dial for every possible reading in this setup. Several mechanisms can produce the same reading when they require the same seal dial. The standalone game runs locally.
+
+To follow the press by hand, keep the column headings `ribs`, `bands`, `grooves` in that order on every line. Between passes, the press moves the old bands count into the ribs column, the old grooves count into bands, and the old ribs count into grooves. Read `S` and `R` again from their assigned columns on the new line. For example, if bands is the selector, the counts `[0, 1, 0]` give `S = 1` on the first pass and `[1, 0, 0]` give `S = 0` on the second. If the installed regime uses ribs for its response, `R` changes from 0 to 1 over those same passes. The same assignments apply to every die and the seal.
 
 The [offline builder](../scripts/build_workshop_catalogue.py) enumerates die stocks and checks the shipped catalogue against the runtime arithmetic. Run `uv run python scripts/build_workshop_catalogue.py` to verify it, or pass `--write` to regenerate it. Its rows store a route index, offset, sign, seal mark ID and four face IDs. Mark IDs encode `25 × ribs + 5 × bands + grooves`. Each of the 3,176 rows represents three cyclic mark rotations. The runtime directly samples this representation.
 
