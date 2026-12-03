@@ -127,6 +127,8 @@ MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --
 
 The preflight checks both arms, plays each episode to a verified receipt, and writes the exact tasks and config. The live command repeats qualification in the pinned image and prints the output directory under `$HOME/Downloads` (overridable with `OUTPUT_ROOT`). In `luna/four-die/four-die-summary.json`, compare correct first presses backed by decisive readings, correct guesses with unresolved dials, wrong presses and first preparations that lost the guarantee. Press and blank counts use completed, single-attempt games (harness Passed or Failed). World wins, accepted receipts, errors and retries are recorded separately. `readout.json` retains each seed and attempt for paired analysis. Eight games per arm support screening; each outcome changes its arm's rate by 12.5 percentage points.
 
+In the completed pilot Luna missed four of eight catalogue seals and one of eight depth-two controls. An exhaustive follow-up found a one-step die-selection rule that guarantees victory on 95.9% of catalogue setups. [Verified results, per-seed decisions and catalogue analysis](research/four-die-luna-pilot.md)
+
 ### Implementation and qualification
 
 1. Preserve the original introductory workshop and its published matrix. An opt-in clarification of its player manual explains permanent pressing. The pilot backfill uses its original text.
