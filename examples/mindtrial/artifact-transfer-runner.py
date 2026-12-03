@@ -378,7 +378,7 @@ def summarize(directory):
             }
             summary["paired_with_luna"] = compare_with_luna(rows)
         write(directory / "four-die-summary.json", summary)
-    elif selected and selected[0]["stage"] == "four-die-lookahead":
+    elif selected and selected[0].get("stage") == "four-die-lookahead":
         return rows  # The paired scorer also reads the verified preparation order.
     elif any("seal_passes" in row for row in selected):
         write(directory / "depth-summary.json", depth_summary(rows.values()))
