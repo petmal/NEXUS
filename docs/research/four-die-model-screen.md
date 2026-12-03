@@ -34,7 +34,22 @@ Haiku is the small-model comparison. Grok matched Luna’s general MindTrial sco
 
 ## Screen observations
 
-The [per-game screen data](four-die-screen-observations.csv) contains one row per scheduled task and model in the initial run on revision `a1e3c5e9` with MindTrial v0.27.0. The six non-Gemini profiles contribute 192 primary rows. Join the [32 archived Luna rows](four-die-luna-confirmation.csv) on `task_id` for matched comparisons. The first Gemini batch contributed three presses across three different seeds and 29 depleted-credit errors. Its 32 rows carry `analysis_set=interrupted`. The fresh Gemini batch is pending.
+The [per-game data](four-die-screen-observations.csv) contains 224 primary rows from seven models on revision `a1e3c5e9` with MindTrial v0.27.0. Each model played the 32 tasks from the [archived Luna baseline](four-die-luna-confirmation.csv), matched by `task_id`. The first Gemini batch contributed three presses on different seeds and 29 depleted-credit errors. Its 32 rows are labeled `interrupted`. The entire fresh batch supplies Gemini's primary observations.
+
+| Model | Correct catalogue presses / observed | Correct control presses / observed | Eligible pairs / 16 | Accepted receipts / 32 |
+|---|---:|---:|---:|---:|
+| Luna (archived) | 8/16 | 12/16 | 16 | 20 |
+| Haiku | 11/12 | 14/16 | 12 | 25 |
+| Astra | 15/16 | 16/16 | 16 | 31 |
+| Flash | 16/16 | 14/14 | 14 | 30 |
+| Qwen | 15/16 | 16/16 | 15 | 31 |
+| Grok | 16/16 | 16/16 | 16 | 32 |
+| Mistral | 9/12 | 15/15 | 11 | 24 |
+| Opus | 16/16 | 16/16 | 16 | 32 |
+
+Flash's 30 presses were all evidence-supported. Three catalogue preparations gave up a guarantee across possible outcomes, but subsequent readings settled the dial on the installed mechanisms. Control seed 20167 stopped on service unavailability before any accepted action. Control seed 20551 stopped after ten actions on a response-decoding error. Neither session pressed the seal. There were no retries or credit errors in the rerun. Its archive has SHA-256 `9e72e390d9c23fa2a0f5e2ec0326e054e6e24444a189ded91697440588c54938`.
+
+Across the seven new models all six wrong catalogue presses followed ambiguous evidence. Five of Luna's eight catalogue misses followed decisive evidence. Opus preserved a guaranteed strategy and pressed with decisive evidence in every game. Grok earned the same 32 receipts, including two catalogue wins with multiple dials still consistent. Four Haiku catalogue sessions ended in refusals, and five Mistral sessions encountered HTTP 520 errors before pressing.
 
 For the main comparison, select `analysis_set=primary`. A within-model pair is complete when both rows for its seed have `eligible_first_press=1`. A blank `correct_first_press` means no seal press was observed. A verified press can survive a later harness error. For example, Qwen's length stop followed a wrong catalogue press. The file records that physical result alongside its ineligibility for paired scoring. The `possible_dials` column lists the winning dials consistent with the observations before the press. The first run archive has SHA-256 `5a7efe951449f02ee9a0b89404a9f125c67c08dc72432580645c26affaf8c663`.
 
