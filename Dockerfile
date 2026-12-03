@@ -10,7 +10,7 @@ ENV PATH="/app/.venv/bin:$PATH"
 
 COPY pyproject.toml uv.lock README.md LICENSE ./
 COPY src ./src
-COPY scripts/preflight_planning.py ./scripts/
+COPY scripts/preflight_four_die.py scripts/preflight_planning.py ./scripts/
 COPY scripts/preflight_coordination.py ./scripts/
 COPY scripts/preflight_interference.py ./scripts/
 COPY scripts/preflight_interference_comparison.py ./scripts/

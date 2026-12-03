@@ -104,6 +104,27 @@ For a shorter random game of the same design, use `--seed 2` and `{"workshop_mod
 
 The [offline builder](../scripts/build_workshop_catalogue.py) enumerates die stocks and checks the shipped catalogue against the runtime arithmetic. Run `uv run python scripts/build_workshop_catalogue.py` to verify it, or pass `--write` to regenerate it. Its rows store a route index, offset, sign, seal mark ID and four face IDs. Mark IDs encode `25 × ribs + 5 × bands + grooves`. Each of the 3,176 rows represents three cyclic mark rotations. The runtime directly samples this representation.
 
+#### Luna pilot on experimental depth
+
+The [Luna test matrix](luna-four-die-matrix.json) schedules 16 fresh MindTrial sessions with GPT-6 Luna at medium reasoning, automatic reasoning summaries, a 48-call NEXUS allowance, and a 64-turn harness limit. Both arms use the hidden T3 workshop, four dies, three blanks, and six passes on every piece.
+
+| Setup source | Games | Blanks needed to guarantee victory in the worst case | Fewest blanks on the eight installed mechanisms, preserving a guarantee on every branch |
+|---|---:|---:|---|
+| High-usage catalogue | 8 | 3 | All eight require three |
+| Random generator, selected for depth two | 8 | 2 | Five require two and three can finish after one |
+
+Each seed appears once per arm. The pair shares its target and installed regime, coupling and cam mounting. Public layouts, die faces and seal marks may differ. The matrix covers all eight mechanisms in each arm and all five winning dials, with at most two wins per arm for any constant dial. Four pairs schedule the catalogue task first and four schedule the random task first. The control measures performance on qualified depth-two setups. Estimating the difficulty distribution of unrestricted random generation would require sampling seeds without this selection.
+
+From the repository root:
+
+```bash
+./examples/mindtrial/artifact-transfer-run.sh --four-die-preflight && \
+source "$HOME/MindTrial/.secrets" && \
+MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --four-die
+```
+
+The preflight checks both arms, plays each episode to a verified receipt, and writes the exact tasks and config. The live command repeats qualification in the pinned image and prints the output directory under `$HOME/Downloads` (overridable with `OUTPUT_ROOT`). In `luna/four-die/four-die-summary.json`, compare correct first presses backed by decisive readings, correct guesses with unresolved dials, wrong presses and first preparations that lost the guarantee. Press and blank counts use completed, single-attempt games (harness Passed or Failed). World wins, accepted receipts, errors and retries are recorded separately. `readout.json` retains each seed and attempt for paired analysis. Eight games per arm support screening; each outcome changes its arm's rate by 12.5 percentage points.
+
 ### Implementation and qualification
 
 1. Preserve the original introductory workshop and its published matrix. An opt-in clarification of its player manual explains permanent pressing. The pilot backfill uses its original text.

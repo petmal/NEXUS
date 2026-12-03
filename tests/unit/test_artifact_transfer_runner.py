@@ -644,3 +644,95 @@ def test_public_screen_export_retains_error_after_verified_win(tmp_path):
     assert missing["eligible"] == "0" and missing["correct_first_press"] == ""
     with pytest.raises(ValueError, match="duplicate"):
         RUN["export_screen"]([tmp_path, tmp_path], StringIO())
+
+
+def test_four_die_luna_preflight_qualifies_scheduled_tasks(tmp_path):
+    recipe = Path("docs/luna-four-die-matrix.json")
+    stage = "four-die"
+    assert list(RUN["schedule"](recipe, stage, ["luna"])) == [("luna", stage, stage, 16)]
+    with pytest.raises(ValueError, match="Luna-only"):
+        list(RUN["schedule"](recipe, stage, ["astra"]))
+    matrix = RUN["panel"](recipe)
+    preflight = runpy.run_path("scripts/preflight_four_die.py")["preflight"]
+    report = preflight(matrix)["rows"]
+    directory = tmp_path / "batch"
+    RUN["prepare"](directory, "luna", stage, "image", recipe)
+    config = json.loads((directory / "config.yaml").read_bytes())["config"]
+    assert config["providers"][0]["runs"][0]["model"] == "gpt-6-luna"
+    suite = json.loads((directory / "tasks.yaml").read_bytes())["task-config"]
+    first = {}
+    depths = Counter()
+    for row, task in zip(matrix["rows"], suite["tasks"], strict=True):
+        mode = row["workshop_mode"]
+        first.setdefault(row["seed"], mode)
+        assert task["name"] == row["id"]
+        service = task["tool-selector"]["service-inputs"]["nexus"]
+        assert service["seed"] == str(row["seed"]) and service["theory-level"] == 3
+        assert json.loads(service["ontology-options"]) == {"workshop_mode": mode}
+        assert mode not in task["prompt"] and mode not in task["name"]
+        proof = report[row["id"]]
+        assert proof["checks"]["receipt"] and proof["checks"]["supported_first_press"]
+        depths[mode, proof["fewest_blanks_on_guaranteed_policy"]] += 1
+    assert Counter(first.values()) == {"catalogue": 4, "random": 4}
+    assert depths == {("catalogue", 3): 8, ("random", 1): 3, ("random", 2): 5}
+    matrix["rows"][0]["minimum_worst_case_blanks"] = 2
+    with pytest.raises(ValueError, match="unexpected four-die task"):
+        preflight(matrix)
+
+
+def test_four_die_readout_verifies_mode_and_keeps_errors_separate(tmp_path):
+    from nexus.evaluation.artifact_transfer import read_attempt
+    from nexus.generator import generate_episode
+    from nexus.ontology.artifact_transfer.adaptive_qualification import public_policy
+    from nexus.protocol.audit import AuditRecorder
+    from nexus.protocol.session import Session
+
+    out = tmp_path / "batch"
+    RUN["prepare"](out, "luna", "four-die", "image", Path("docs/luna-four-die-matrix.json"))
+    rows = json.loads((out / "matrix-rows.json").read_bytes())
+    records = [{"Task": r["id"], "TraceID": r["id"], "Kind": "Error"} for r in rows]
+    log = []
+    audits = {}
+    for index in range(2):
+        row = rows[index]
+        instance = f"mindtrial-service-{index}"
+        directory = out / "private-audits" / instance
+        episode = generate_episode(
+            row["seed"],
+            axis_version=2,
+            science_family=row["family"],
+            theory_level=3,
+            discovery_level=2,
+            planning_level=0,
+            resource_pressure=1,
+            ontology_options={"workshop_mode": row["workshop_mode"]},
+        )
+        session = Session(episode)
+        recorder = AuditRecorder(session, directory)
+        assert public_policy(session).victory_code
+        recorder.close()
+        audits[instance] = read_attempt(directory)
+        log.append(f'[{row["id"]}] service nexus: created service container "{instance}"')
+        records[index].update(
+            Kind="Passed",
+            Provider="openai",
+            RunConfig={
+                "Model": "gpt-6-luna",
+                "ModelParameters": {"reasoning-effort": "medium", "reasoning-summary": "auto"},
+            },
+            Details={"Validation": {"Title": "Valid victory code"}},
+        )
+    RUN["write"](out / "verified-attempts.json", audits)
+    RUN["write"](out / "mindtrial.json", {"Results": {"openai": records}})
+    (out / "mindtrial.log").write_text("\n".join(log))
+    RUN["summarize"](out)
+    summary = json.loads((out / "four-die-summary.json").read_bytes())
+    for mode in ("catalogue", "random"):
+        cell = summary[mode]
+        assert cell["harness"] == {"Passed": 1, "Error": 7}
+        assert cell["correct_supported"] == cell["accepted_receipts"] == cell["first_presses"] == 1
+    assert summary["catalogue"]["blank_read_counts"] == {"3": 1}
+    audits["mindtrial-service-0"]["workshop_mode"] = "random"
+    RUN["write"](out / "verified-attempts.json", audits)
+    with pytest.raises(ValueError, match="four-die audit differs"):
+        RUN["summarize"](out)
