@@ -113,6 +113,9 @@ def test_panel_and_both_fixed_accuracy_bounds():
         cams, dies = block["cams"], block["die_values"]
         kind, safe, limits = oracle(cams, dies, block["adaptive_seal"], block["goal"])
         assert kind == "adaptive_two" and limits == (7, 6)
+        for ties in result["optimal_recovery_after_greedy_opener"].values():
+            assert max(v["correct"] for v in ties) == 7
+            assert max(v["supported"] for v in ties) == 6
         assert limits == (result["best_fixed_correct"], result["best_fixed_supported"])
         (index,) = safe
         assert result["safe_first_stamps"] == [tuple(product(dies, repeat=2))[index]]

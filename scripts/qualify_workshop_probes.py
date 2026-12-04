@@ -108,17 +108,32 @@ class Bench:
         }
 
     def fixed_limits(self, target):
-        best_correct = best_supported = 0
-        for blocks in self.fixed_partitions:
-            correct = supported = 0
-            for block in blocks:
-                counts = Counter(target[i] for i in block)
-                correct += max(counts.values())
-                if len(counts) == 1:
-                    supported += len(block)
-            best_correct = max(best_correct, correct)
-            best_supported = max(best_supported, supported)
-        return best_correct, best_supported
+        return best_scores(self.fixed_partitions, target)
+
+    def recovery(self, first, target):
+        """Choose the best remaining probe separately for each first reading."""
+        correct = supported = 0
+        for block in self.blocks[first]:
+            partitions = (groups(tuple(r[i] for i in block)) for r in self.responses)
+            wins, certified = best_scores(partitions, [target[i] for i in block])
+            correct += wins
+            supported += certified
+        return {"correct": correct, "supported": supported}
+
+
+def best_scores(partitions, target):
+    """Separately optimize correct guesses and evidence-supported dials."""
+    best_correct = best_supported = 0
+    for blocks in partitions:
+        correct = supported = 0
+        for block in blocks:
+            counts = Counter(target[i] for i in block)
+            correct += max(counts.values())
+            if len(counts) == 1:
+                supported += len(block)
+        best_correct = max(best_correct, correct)
+        best_supported = max(best_supported, supported)
+    return best_correct, best_supported
 
 
 @cache
@@ -235,7 +250,8 @@ def panel_proof(recipe):
         control_kind, control = bench.strategies(fixed)
         if (kind, control_kind) != ("adaptive_two", "fixed_two"):
             raise ValueError("the block does not separate adaptive from fixed two-blank jobs")
-        if any(set(top) & safe.keys() for top in bench.greedy(adaptive).values()):
+        top_openers = bench.greedy(adaptive)
+        if any(set(top) & safe.keys() for top in top_openers.values()):
             raise ValueError("a screened one-step opener guarantees the adaptive job")
         if any(not (set(top) & control.keys()) for top in bench.greedy(fixed).values()):
             raise ValueError("a control lacks a safe top-ranked opener")
@@ -259,6 +275,10 @@ def panel_proof(recipe):
                 "safe_first_stamps": [bench.probes[i] for i in safe],
                 "best_fixed_correct": correct,
                 "best_fixed_supported": supported,
+                "optimal_recovery_after_greedy_opener": {
+                    rule: [bench.recovery(first, adaptive) for first in top]
+                    for rule, top in top_openers.items()
+                },
                 "second_under_efficient_policy": needed,
                 "second_under_every_safe_opener": forced,
             }
