@@ -1,0 +1,13 @@
+{
+  "version": "workshop-composition-v1",
+  "family": "artifact-transfer-v3",
+  "profile_matrix": "artifact-transfer-screen-matrix.json",
+  "default_models": ["haiku"],
+  "conditions": ["sample-only", "disclosed"],
+  "stages": {
+    "composition": {
+      "seeds": [138, 187, 236, 195, 126, 21, 246, 131, 139, 186, 237, 194, 127, 20, 247, 130],
+      "repeats": 1
+    }
+  }
+}
