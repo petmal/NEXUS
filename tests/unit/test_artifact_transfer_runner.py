@@ -1065,3 +1065,24 @@ def test_haiku_budget_pairs_qualify_and_replay_at_the_limit(tmp_path, monkeypatc
     assert tight["exhausted"] and not tight["pressed"] and tight["actions"] == 13
     with pytest.raises(ValueError, match="frozen fixtures"):
         ops["panel_index"]([dict(r, action_budget=24) for r in rows.values()])
+
+
+def test_luna_budget_replication_matches_haiku_tasks_and_luna_confirmation_profile(tmp_path):
+    recipe = Path("docs/four-die-budget-matrix.json")
+    stage = "four-die-budget"
+    assert list(RUN["schedule"](recipe, stage, ["luna"])) == [("luna", stage, stage, 32)]
+    for model in ("luna", "haiku"):
+        RUN["prepare"](tmp_path / model, model, stage, "image", recipe)
+    for name in ("tasks.yaml", "matrix-rows.json"):
+        assert (tmp_path / "luna" / name).read_bytes() == (tmp_path / "haiku" / name).read_bytes()
+    original = Path("docs/luna-four-die-confirmation-matrix.json")
+    RUN["prepare"](tmp_path / "original", "luna", "four-die-confirmation", "image", original)
+    def provider_settings(directory):
+        config = json.loads((tmp_path / directory / "config.yaml").read_bytes())["config"]
+        provider, = config["providers"]
+        run, = provider.pop("runs")
+        del run["name"]
+        run.setdefault("disabled", False)
+        return provider, run
+
+    assert provider_settings("luna") == provider_settings("original")

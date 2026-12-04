@@ -53,7 +53,8 @@ def panel(recipe):
                     "stage": "four-die-budget", "parent_id": original["id"],
                     "resource_pressure": pressure, "action_budget": 24 if pressure == 1 else 13,
                 })
-        return {**matrix, "family": parent["family"], "models": {"haiku": parent["models"]["haiku"]}, "rows": rows}
+        profiles = {"haiku": parent["models"]["haiku"], **matrix.get("optional_profiles", {})}
+        return {**matrix, "family": parent["family"], "models": profiles, "rows": rows}
     if matrix["version"] == LOOKAHEAD:
         profiles = json.loads(recipe.with_name(matrix["profile_matrix"]).read_bytes())["models"]
         rows = []

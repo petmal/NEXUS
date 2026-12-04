@@ -1,4 +1,4 @@
-# Does a tighter action budget change Haiku’s experiment choices?
+# Does a tighter action budget change the models’ experiment choices?
 
 Claude Haiku 5.5 at medium effort earned 15/16 receipts in the lookahead pilot. It opened safely in every game. When it pressed the seal, its readings still supported two dials in three games. It won two of those three. This pilot asks whether a visible deadline improves the experiments Haiku chooses or primarily changes how it handles pieces and the press dial. [Earlier decisions by game](four-die-lookahead-observations.csv)
 
@@ -58,7 +58,25 @@ The four tight-budget ambiguous presses yielded two wins. The five slack-budget 
 
 **Verification.** MindTrial v0.27.0 ran revision `eecb4823`. The frozen matrix, full mechanical preflight, prepared task definitions, model profile, 32 single-attempt audit replays, task joins and paired scorer reproduced the archive. All 32 sessions made a physical first press. All 27 correct presses earned accepted receipts. There were no provider errors or retries. The public data uses one row per model session. A vertical bar separates successive dies or possible dials, and an empty loss field means that no die preparation forfeited the blank guarantee. Archive SHA-256: `fd38234082ea1b2bfe778e3eca400eab5416a8e69ab73170154d6422eef1fcfd`. [Per-game observations](four-die-pressure-observations.csv)
 
-## Run
+## Luna replication
+
+The Luna run repeats all 32 Haiku tasks in the same order with GPT-6 Luna at medium reasoning effort, the profile from its four-die confirmation. Each cap has eight conflict worlds and eight controls. The fresh 24-action arm provides Luna’s baseline for these particular worlds. Both arms allow 48 tool calls and 64 turns per session.
+
+The primary outcome is the paired change in evidence-supported wins under pressure. Count seeds where only the 13-action session earned a supported win and seeds where only the 24-action session did. Report incomplete pairs separately. Then compare Luna’s change with Haiku’s on those same seeds. Haiku earned 11/16 supported wins under each cap even as the number of games in which every die choice preserved a guaranteed solution rose from 9 to 15.
+
+Luna previously pressed at the wrong dial despite decisive readings in five of the 12 catalogue games where both models pressed. For this panel, record whether the readings fixed a single dial at the first seal press and, when they did, whether Luna used that dial. Examine those counts alongside safe die choices, ambiguous presses, extra actions and exhaustion. This distinguishes a change in experiment selection from a change in how Luna acts on the evidence it already has. [Earlier matched catalogue results](four-die-model-screen.md)
+
+From the repository root, run only Luna:
+
+```bash
+./examples/mindtrial/artifact-transfer-run.sh --four-die-budget-preflight luna &&
+source "$HOME/MindTrial/.secrets" &&
+MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --four-die-budget luna
+```
+
+The live command prints the output directory. Its `luna/four-die-budget/budget.json` contains the paired counts and individual decisions. Retain the full directory for replay and comparison with the [Haiku observations](four-die-pressure-observations.csv).
+
+## Run Haiku
 
 From the repository root:
 

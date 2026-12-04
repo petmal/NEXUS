@@ -1,5 +1,13 @@
 {
   "version": "four-die-budget-v1",
   "parent_matrix": "four-die-lookahead-matrix.json",
-  "default_models": ["haiku"]
+  "default_models": ["haiku"],
+  "optional_profiles": {
+    "luna": {
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "max-requests-per-minute": 20,
+      "model-parameters": {"reasoning-effort": "medium", "reasoning-summary": "auto"}
+    }
+  }
 }
