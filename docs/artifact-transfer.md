@@ -2,6 +2,8 @@
 
 The [two-row workshop pilot](research/workshop-mechanism-transfer.md) asks the player to reconstruct the order of two press components and apply it to a new seal. The protocol includes the qualification results, Haiku matrix and a short playable example.
 
+The [two-blank Haiku pilot](research/workshop-adaptive-probe-qualification.md#run-the-haiku-pilot) tests whether the player chooses the second experiment using the first reading. It includes matched fixed-pair and disclosed controls.
+
 For the three-model run, see [Adaptive workshop](#adaptive-workshop). The [cross-model screen](research/deep-blank-model-screen.md) compares seven models with the completed Luna confirmation on the same calibration workshops.
 
 ## Executive summary

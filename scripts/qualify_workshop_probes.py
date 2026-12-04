@@ -322,6 +322,22 @@ def panel_proof(recipe):
     }
 
 
+def runtime_panel(recipe, profile):
+    proof = panel_proof(recipe)
+    if (proof["model"], proof["effort"]) != (profile["model"], profile["model-parameters"]["effort"]):
+        raise ValueError("Haiku profile differs from the frozen pilot")
+    if (proof["world_actions"], proof["tool_calls"], proof["model_turns"]) != (24, 48, 64):
+        raise ValueError("probe pilot budgets changed")
+    family = "artifact-transfer-v4"
+    rows = []
+    for row in proof["rows"]:
+        member = 2 * row["cam_options"].index(row["cam"]) + int(row["order"] == "feed-first")
+        seed = 16 * "ABCD".index(row["block"]) + 8 * int(row["arm"] == "fixed") + member
+        rows.append({**row, "seed": seed, "stage": "adaptive-probes", "family": family, "repeat": 1,
+                     "condition": "disclosed" if row["arm"] == "disclosed" else "sample-only"})
+    return {**proof, "family": family, "default_models": ["haiku"], "models": {"haiku": profile}, "rows": rows}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(

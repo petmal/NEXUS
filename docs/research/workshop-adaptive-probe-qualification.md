@@ -2,7 +2,7 @@
 
 The clarified one-blank press produced 32 evidence-supported wins in 32 Haiku sessions, compared with 21/32 on the same jobs under the original wording. The ten original presses consistent with skipping the cam fell to zero. We keep the one-number register and the explicit component instructions. The new question is whether Haiku can choose an experiment whose possible readings each leave a viable next move. [One-blank protocol](workshop-mechanism-transfer.md)
 
-## Proposed bench
+## Two-blank bench
 
 The press takes two stamped rows as before. Its cam exchanges two specified register values and its feed adds row 2 modulo five. Its fixed assembly is cam-first or feed-first. The service plate lists the possible replacement cams. A hidden-job player knows exactly how each works and must determine enough about the installation to set the dial for a pre-stamped seal. Both expendable blanks and the commissioned seal use the same press and gauge. The disclosed control gives the installed cam and order.
 
@@ -63,7 +63,7 @@ The strongest nonadaptive baseline plans both probes after inspecting the public
 | Hidden, fixed pair sufficient | 4 | All 8 | 32 | Same two-blank worst-case depth, with a pair the player can select in advance |
 | Disclosed adaptive job | 4 | 2 | 8 | Same target as the adaptive arm, with cam and order supplied |
 
-All three arms of a block share the die faces, cam list, dial goal and budgets. The fixed control changes the seal pattern, matching the multiplicities of winning dial classes across installations. Each hidden arm contains four distinct decision structures. Disclosed rows balance the two orders and cover every combination of cam-list index and order once across the four blocks. Direct row comparisons with disclosure are limited to those eight matched installations. Proposed limits are 24 world actions, 48 tool calls and 64 model turns. The expanded operator matrix has opaque IDs and is interleaved by their hash. The player should only receive the public job, including the installed assembly on disclosed rows. [Frozen design](../workshop-adaptive-probe-panel.json)
+All three arms of a block share the die faces, cam list, dial goal and budgets. The fixed control changes the seal pattern, matching the multiplicities of winning dial classes across installations. Each hidden arm contains four distinct decision structures. Disclosed rows balance the two orders and cover every combination of cam-list index and order once across the four blocks. Direct row comparisons with disclosure are limited to those eight matched installations. Each session allows 24 world actions, 48 tool calls and 64 model turns. The expanded operator matrix has opaque IDs and is interleaved by their hash. Players see the bench, the job and any disclosed installation. Block, arm and construction seed remain operator data. [Frozen design](../workshop-adaptive-probe-panel.json)
 
 All four adaptive blocks have exactly one safe first stamp sequence. No single named sequence or value-rank sequence opens all four safely. All top choices of the three screened rules lose the guarantee on each adaptive block. Each rule has at least one safe top choice on each matched fixed control. The panel deliberately emphasizes these cases. Arm differences can reflect both opening selection and use of the second branch, so score them separately. Other shortcuts and memorization of public test cases remain possible.
 
@@ -86,4 +86,24 @@ python3 scripts/qualify_workshop_probes.py census > /tmp/workshop-probe-census.j
 python3 scripts/qualify_workshop_probes.py catalogue > /tmp/workshop-probe-catalogue.json
 ```
 
-These commands use the Python standard library. The panel file describes a future runtime. Before provider calls, the new two-blank family needs actuator and inventory integration, disclosure checks, a human playthrough, and a reference player earning and replaying a receipt on all 72 rows. Existing one-blank games and their archived manuals remain available for comparison.
+These commands use the Python standard library.
+
+## Run the Haiku pilot
+
+From the repository root on the feature branch, run the offline checks, then launch the 72 independent sessions:
+
+```bash
+./examples/mindtrial/artifact-transfer-run.sh --adaptive-probes-preflight haiku && \
+  source "$HOME/MindTrial/.secrets" && \
+  MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --adaptive-probes haiku
+```
+
+The launcher builds the checked-out revision, verifies all 72 public-policy receipts and replays in the image, and then starts MindTrial. It prints the output directory under `$HOME/Downloads` (override with `OUTPUT_ROOT`). The funded batch writes `haiku/adaptive-probes/probe-summary.json` and per-session `readout.json`. Count evidence-supported accepted wins out of the eligible sessions in each arm. Inspect incomplete sessions separately. A guarantee loss in the readout describes the remaining legal blank experiments and the currently compatible installations. Wasted world actions are visible in the action trace.
+
+To try a short hidden job through the player console, run:
+
+```bash
+./examples/mindtrial/artifact-transfer-run.sh --play-adaptive-probes
+```
+
+The playable profile is `artifact-transfer-v4` with D2, T1 or T3, P0 and R1. It cycles through the four pilot benches, two seals and eight installations (64 physical jobs). T1 discloses both installed components, and T3 hides them. The pilot samples 8 of the 32 matched adaptive jobs for the T1 controls. At most 12 actions suffice under the reference policy for a hidden job and four for a disclosed job.
