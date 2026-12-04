@@ -31,9 +31,34 @@ The primary comparison counts **evidence-supported wins** on the same seed. A wi
 
 For interpretation, compare the first die, the first preparation losing a guaranteed finish, remaining dial options at the seal press, excess actions through the press, and budget exhaustion. If Haiku mostly eliminates drops and dial changes, the result supports more economical execution. More supported seal decisions and fewer preparations losing the guarantee would be evidence of greater care in experimental selection. An increase in budget exhaustion after correct presses is a procedural cost. Sixteen targeted pairs can reveal these patterns, with limited precision about how often they occur on new setups.
 
+## Results
+
+Haiku earned **11 evidence-supported wins at each budget**. Ten seeds yielded a supported win under both allowances, one only at 24 actions, one only at 13, and four at neither. All 16 pairs were complete. The two-sided exact paired test on the two discordant worlds gives p = 1. This panel cannot establish equivalent performance on other worlds.
+
+| Replay measure | 24 actions | 13 actions |
+|---|---:|---:|
+| Accepted receipts | 14/16 | 13/16 |
+| Evidence-supported wins | 11/16 | 11/16 |
+| Safe first die | 12/16 | 15/16 |
+| All die preparations preserved the blank guarantee | 9/16 | 15/16 |
+| Winning dial uniquely determined at first press | 11/16 | 12/16 |
+| Pressed at a dial already ruled out | 0/16 | 2/16 |
+| Used all three blanks | 11/16 | 7/16 |
+| Exhausted the action budget | 0/16 | 0/16 |
+| Median accepted world actions | 13 | 10 |
+| Median reported reasoning tokens per session | 15,874 | 23,790.5 |
+
+**Experiment choice improved on the matched seeds.** Six worlds lost the blank guarantee only at 24 actions, none only at 13, and one at both. The secondary exact paired comparison gives p = 0.03125 before adjustment for examining multiple measures. The guarantee here concerns the die choices: for every possible sequence of readings, the remaining blanks suffice to determine the dial. Extra handling or dial changes can still leave too few world actions to execute that strategy. In 13 of 16 pairs the tight session used more reported reasoning tokens. Token counts cover the entire session and do not identify which decision received the extra computation.
+
+**The seal decisions explain the unchanged primary result.** On seed 772500, changing the opening die helped Haiku determine dial 2 under the tight budget and recover a previously missed seal. On seed 661515, the first two tight-budget readings already fixed dial 2. Haiku pressed at the initial dial 0 on action eight with ample time to configure it. On seed 708160 the tight readings allowed 0 or 2 and it pressed at 3. On seed 195374 it made the same compatible but wrong guess of 4 under both budgets. All three tight-budget losses came after just two blanks. An unused blank alone does not guarantee that time remains to read it, configure the press and finish.
+
+The four tight-budget ambiguous presses yielded two wins. The five slack-budget ambiguous presses yielded three. The original lookahead batch had 13 supported wins and 15 receipts at 24 actions, versus 11 and 14 in this fresh 24-action arm. The retrospective cutoff projected 12 receipts from historical actions. Only the two fresh arms measured how Haiku played when shown the different allowances.
+
+**Verification.** MindTrial v0.27.0 ran revision `eecb4823`. The frozen matrix, full mechanical preflight, prepared task definitions, model profile, 32 single-attempt audit replays, task joins and paired scorer reproduced the archive. All 32 sessions made a physical first press. All 27 correct presses earned accepted receipts. There were no provider errors or retries. The public data uses one row per model session. A vertical bar separates successive dies or possible dials, and an empty loss field means that no die preparation forfeited the blank guarantee. Archive SHA-256: `fd38234082ea1b2bfe778e3eca400eab5416a8e69ab73170154d6422eef1fcfd`. [Per-game observations](four-die-pressure-observations.csv)
+
 ## Run
 
-From the feature-branch checkout:
+From the repository root:
 
 ```bash
 ./examples/mindtrial/artifact-transfer-run.sh --four-die-budget-preflight &&
