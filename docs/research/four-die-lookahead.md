@@ -27,24 +27,36 @@ Report safe openers, decisive correct presses, all observed single-attempt first
 
 Two other simple rules, maximizing the entropy of the next reading or minimizing the largest group, pick safe openers on **all eight conflicts**. Neither picks the tested rule's favorite in any of the 16 games. The preflight records their top choices and the dies that maximize immediate dial accuracy, including ties. The readout reports which rules agreed with each actual opener. Use these alternatives when interpreting a model that avoids the favorite in both arms.
 
-## First run
+## Completed comparison
 
-MindTrial v0.27.0 ran the frozen matrix at NEXUS revision `701b6738`. Replay reproduced the opener, seal decision and receipt outcome for every played game. Four Opus sessions stopped at an Anthropic credit error before any player action. The denominators below count games with an observed first die.
+Both models played all 16 worlds. The table counts first seal presses. MindTrial accepted a receipt for every correct press.
 
 | Model and arm | First dies preserving a guaranteed win | Used the smallest-group favorite | Correct seals | Correct seals with only one dial still possible |
 |---|---:|---:|---:|---:|
 | Haiku, conflict | 8/8 | 0/8 | 8/8 | 8/8 |
 | Haiku, control | 8/8 | 4/8 | 7/8 | 5/8 |
-| Opus, conflict | 6/6 | 0/6 | 6/6 | 6/6 |
-| Opus, control | 6/6 | 1/6 | 6/6 | 6/6 |
+| Opus, conflict | 8/8 | 0/8 | 8/8 | 8/8 |
+| Opus, control | 8/8 | 1/8 | 8/8 | 8/8 |
 
-Haiku chose the favorite only on the control in four pairs and in neither game in four pairs. Opus chose it only on the control in one pair and in neither game in three pairs. Four Opus pairs await a second observation. Neither model chose the favorite in a conflict. All 14 observed conflict openers also minimized the largest group of mechanisms that could survive the next reading. That one-step rule can explain every observed conflict opener, so the data leave the depth of the models' planning open.
+| Paired use of the favorite | Control only | Conflict only | Both | Neither | Incomplete |
+|---|---:|---:|---:|---:|---:|
+| Haiku | 4 | 0 | 0 | 4 | 0 |
+| Opus | 1 | 0 | 0 | 7 | 0 |
 
-Haiku's one loss illustrates where the three-blank budget mattered. In pair 8's control (seed 916269), its first blank left dials 0, 2 and 3 possible. Choosing the grooves die for the second blank gave up the guarantee and its reading left all three dials possible. The third reading narrowed the choice to 0 or 3. Haiku pressed at 3 and needed 0. On two other controls it won with multiple dials still possible. Opus had enough evidence to determine the dial on all 12 games it completed.
+The two models chose the same first die in all eight conflicts and in two of eight controls. Every conflict opener minimized the largest group of mechanisms that could survive the next reading. Thus another one-step rule explains all 16 conflict choices across eight distinct worlds. Haiku used the original favorite selectively in four pairs. Opus usually avoided it in both games. These observations rule out always following the original rule and leave the depth of planning open.
+
+Haiku's only loss came in pair 8's control (seed 916269). Both models began with the bands die. Its reading left dials 0, 2 and 3 possible. Haiku's second choice, the grooves die, gave up the guarantee and left all three dials possible. Its final reading narrowed the choice to 0 or 3. It pressed at 3 and needed 0. Two other Haiku controls ended in wins with multiple possible dials. Opus retained a guaranteed strategy through every preparation and determined the dial before every seal press.
+
+MindTrial v0.27.0 ran the matrix at NEXUS revision `701b6738`. Four Opus sessions ended on a credit error before the first action. Revision `71ac6f91` ran just those four replacements with the same task definitions, model profile and runtime source digest. Replay reproduced the two original model readouts and the replacement readout. The final score uses the 28 original completed games and four replacements, matched by model and task ID. The per-game table identifies each replacement. [Public observations](four-die-lookahead-observations.csv)
+
+| Operator archive | SHA-256 |
+|---|---|
+| Original matrix | `72db2950d0d5395faba57899681de6315bc7deb018e93c303b071fb90a95df8f` |
+| Four Opus replacements | `e70ca60aa193408f7e75af5416f54946d6e8401459c6199156119ac4ada05f2c` |
 
 ## Run
 
-From the feature-branch checkout:
+From the repository root:
 
 ```bash
 ./examples/mindtrial/artifact-transfer-run.sh --four-die-lookahead-preflight && \
@@ -54,7 +66,7 @@ MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --
 
 Append `haiku` or `opus` to select a single model. The launcher writes the matrix, schedule, revision and preflight proof to the printed directory, with `readout.json` and `lookahead.json` under each model's `four-die-lookahead/` folder. Qualification replays a reference policy to a verified receipt for every task; it incurs no model calls.
 
-To complete the four credit-interrupted Opus tasks from the first run, use:
+The historical replacement batch used:
 
 ```bash
 tasks=(opus --tasks AT-6c99b20c12c3 AT-ae81ca008b92 AT-061553ae7b81 AT-74fd14bcc912) &&
@@ -63,7 +75,7 @@ source "$HOME/MindTrial/.secrets" &&
 MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --four-die-lookahead "${tasks[@]}"
 ```
 
-The rerun creates a fresh output directory. It qualifies all eight pairs and submits just the listed games, in their original order with their original seeds and Opus profile. Its paired counts describe only the rerun. For the final comparison, retain both directories and replace the four pre-action credit errors by matching model and task ID.
+The rerun creates a fresh output directory. It qualifies all eight pairs and submits just the listed games, in their original order with their original seeds and Opus profile. Its paired counts describe only the rerun. Reproducing the final comparison requires joining both batches by model and task ID before scoring pairs.
 
 ## Reproduce the candidate search
 
