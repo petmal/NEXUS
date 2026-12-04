@@ -6,7 +6,14 @@ The [action-budget experiment](four-die-action-budget.md) found that Haiku chose
 
 The player has a press, the ribs, bands and grooves dies, one two-row blank, a pre-stamped seal and 24 actions. Each named die stamps a publicly listed row value from 0 to 4. The blank can take one stamp or two in order, including a repeat. Pressing permanently sets its impression. The seal arrives with its own two row values. The same press and gauge serve both pieces. Set a dial, press the seal, carry it and finish at the requested reading. There is no target preview.
 
-A single row sets the register to its value. With a second row, the press runs a cam and a feed once each. The cam exchanges the two register values listed in the manual. The feed adds the second row modulo five. The fixed assembly puts either the cam or the feed first. The gauge adds the dial after both parts finish, modulo five. The player learns the two parts and their individual effects from the manual. Only their assembly order is hidden in the challenge arm. This pilot tests a binary behavioral distinction with a new application. It cannot tell whether a model represented an internal mechanism or computed an equivalent prediction table.
+The press loads row 1 into a register that holds one number. A one-row piece goes straight to the gauge. On a two-row piece the cam and feed each act once. The cam reads the current register value. For example, a 2–3 cam changes 2 to 3 and 3 to 2. Every other number passes through as it is. The feed adds row 2 to the register modulo five.
+
+| Installed order | What the cam acts on |
+|---|---|
+| Cam first | The value from row 1, before the feed adds row 2 |
+| Feed first | The sum of rows 1 and 2, already reduced modulo five |
+
+For every piece, the gauge displays `(final register + dial) modulo 5`. The manual gives the effects of both parts. Only their assembly order is hidden in the challenge arm. A player can predict the new seal by reconstructing the drive or by computing an equivalent prediction table. New games use revision 2 of the press manual. Games saved with the original wording retain revision 1 for replay.
 
 ## Qualification before model testing
 

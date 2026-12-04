@@ -30,8 +30,30 @@ BRIEF = (
     "Read press.json for this two-row order. A single blank is available for calibration."
 )
 
+ORIGINAL_DRIVE = (
+    "A single row gives its stamped value. For two rows, the first value starts "
+    "the register. The press then uses its cam and feed once each. The cam swaps the two "
+    "register values named by installed_cam and leaves the others alone. The feed adds "
+    "the second row value to the register modulo 5. The drive is assembled cam-first "
+    "or feed-first for the entire job. A disclosed order, when present, identifies it. "
+    "Every pressing starts afresh. The gauge adds the configured dial to the final "
+    "register modulo 5, for either kind of piece."
+)
+
 
 def manual(spec):
+    a, b = spec.cam_mount.split("-")
+    drive = (
+        "Each time you press a blank or seal, the press loads the value of row 1 into its "
+        "register. The register holds one number. A one-row piece goes straight to the gauge. "
+        "With two rows, the cam and feed each act once. The cam reads only the number currently "
+        f"in the register. The installed cam changes {a} to {b} and {b} to {a}. Any other "
+        "number passes through as it is. In a cam-first drive, the cam acts on the value from "
+        "row 1, then the feed adds row 2 modulo 5. In a feed-first drive, the feed adds the "
+        "two rows modulo 5, then the cam acts on that result. The installed order is fixed "
+        "for the whole job. If present, disclosed.order "
+        "gives that order. For every piece the gauge displays (final register + dial) modulo 5."
+    )
     return {
         "goal": spec.goal,
         "seal_marks": spec.seal_marks,
@@ -45,20 +67,14 @@ def manual(spec):
         "in the order shown. Operate press once on a carried piece with one or two rows. "
         "It displays the reading and fixes the impression permanently. There is no preview. "
         "Configure press with one dial from 0 to 4. It starts at 0.",
-        "drive": "A single row gives its stamped value. For two rows, the first value starts "
-        "the register. The press then uses its cam and feed once each. The cam swaps the two "
-        "register values named by installed_cam and leaves the others alone. The feed adds "
-        "the second row value to the register modulo 5. The drive is assembled cam-first "
-        "or feed-first for the entire job. A disclosed order, when present, identifies it. "
-        "Every pressing starts afresh. The gauge adds the configured dial to the final "
-        "register modulo 5, for either kind of piece.",
+        "drive": drive if spec.manual_version == 2 else ORIGINAL_DRIVE,
         "finish": "Carry the pressed seal and call finish in workshop. Its reading must equal "
         "goal. A wrong seal ends the attempt at eligible finish. Dial changes after pressing "
         "cannot change the impression. You can carry both pieces.",
     }
 
 
-def compiled(seed, theory, episode_id):
+def compiled(seed, theory, episode_id, manual_version=2):
     pair, member = divmod(seed, 2)
     bank = fixtures()
     cycle, index = divmod(pair, len(bank))
@@ -66,6 +82,7 @@ def compiled(seed, theory, episode_id):
     goal = (cycle + rng_for(index, FAMILY, "goal").randrange(5)) % 5
     law = MECHANISMS[member ^ rng_for(pair, FAMILY, "drive").randrange(2)]
     spec = Investigation(
+        manual_version=manual_version,
         theory=theory,
         cam_mount=mount,
         die_values=values,
@@ -108,12 +125,14 @@ def generate_episode(
 def validate_episode(episode):
     if type(episode.construction_seed) is not int:
         raise ValueError("two-row workshop needs its construction seed")
+    spec = episode.public.investigation.data()
     validate_compiled(
         episode,
         *compiled(
             episode.construction_seed,
-            episode.public.investigation.data().theory,
+            spec.theory,
             episode.public.episode_id,
+            spec.manual_version,
         ),
     )
 

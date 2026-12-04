@@ -3498,7 +3498,7 @@
     }
   ],
   "scope": "Two purpose-selected fresh seeds per family, no live outcomes used for selection. Distinct behavior classes/repair observation and acceptance signatures/PR kernels checked against committed historical matrices; not a random population sample or a proof of nonisomorphism. Reading certificates are not cognitive depth measures.",
-  "source_sha256": "a91f676a2194eee1f319fba10fa6e8e2024ac8a58ce40bb8a038f5e99f76d27d",
+  "source_sha256": "d25767c27ae364e084e436cc9fdafa490ca0f2922367b22ac322debefdcf83ec",
   "sources": {
     "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "cli.py": "694e86fc97946849c018677e05a216f1d8e6fba61afe20657a4e9ece028a08cb",
@@ -3590,8 +3590,8 @@
     "ontology/artifact_transfer/adaptive_schema.py": "cfb316854b908d7bb297147b9838494e9c52724748d11c231925959fcb66c82b",
     "ontology/artifact_transfer/composed_laws.py": "606fbec7bc556165bd4571033e62567f544d55c30a1af57f0851cc3d29c2b03c",
     "ontology/artifact_transfer/composed_qualification.py": "9e55772307123bacb613319eb24aded4b5af57a4d808d648a5ee845a4000bd2f",
-    "ontology/artifact_transfer/composed_schema.py": "e050a1aeb11a8bc4a4db06737b27de006c6ad1551cff83b7518dbe2dff00b427",
-    "ontology/artifact_transfer/composed_workshop.py": "e33ddcae7a3d2d78ea0ae69d21bde6623143a06a076a01a071b2eb341935efe3",
+    "ontology/artifact_transfer/composed_schema.py": "4b7be3b72e893a38c71829cd784f91c4d721dc0c675f1e26a4b67e5d260ec8dd",
+    "ontology/artifact_transfer/composed_workshop.py": "c4744b47c5075e96d61a64d52c10a1376cfce22f04662863f981e75271edaa39",
     "ontology/artifact_transfer/four_die.py": "7e91ef13497ff8b8f50b5616e46e9e9e8cc482da503e8172af151145af578e78",
     "ontology/artifact_transfer/generation.py": "68252c70a480a723b79cc8f60c0acb71f7898faf752fb117eb0b350c26baf3af",
     "ontology/artifact_transfer/laws.py": "ad2329f08448fa5311ac37c5f84d67d11c2015c0e12c2ed105da67b49e961098",
@@ -3837,5 +3837,5 @@
   },
   "status": "passed",
   "version": "fresh-world-preflight-v1",
-  "seconds": 16.71348146299988
+  "seconds": 17.430030671999702
 }

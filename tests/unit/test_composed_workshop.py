@@ -11,6 +11,7 @@ from nexus.evaluation.artifact_transfer import read_attempt
 from nexus.generator import generate_episode
 from nexus.models.actions import ConfigureAction, FinishAction, OperateAction, TakeAction
 from nexus.ontology.artifact_transfer.composed_laws import DIES, MECHANISMS, fixtures, reading
+from nexus.ontology.artifact_transfer.composed_workshop import compiled, validate_episode
 from nexus.protocol.audit import AuditRecorder
 from nexus.protocol.session import Session
 
@@ -52,6 +53,32 @@ def test_finite_catalogue_matches_independent_interpreter():
                 if a != b and (a, b) not in copies:
                     admitted.add((mount, values, seal))
     assert len(admitted) == 126 and admitted == set(fixtures())
+
+
+@pytest.mark.parametrize("mount", ["1-2", "2-3"])
+def test_press_manual_explains_current_register_and_preserves_earlier_games(mount):
+    seed = 2 * next(i for i, (cam, _, _) in enumerate(fixtures()) if cam == mount)
+    episode = generate_episode(
+        seed, axis_version=2, science_family="artifact-transfer-v3",
+        discovery_level=2, theory_level=3, planning_level=0, resource_pressure=1,
+    )
+    manual = json.loads(Session(episode).evidence("press.json"))
+    a, b = mount.split("-")
+    assert manual["installed_cam"] == mount and manual["disclosed"] is None
+    drive = manual["drive"]
+    assert f"changes {a} to {b} and {b} to {a}" in drive
+    assert "one-row piece goes straight to the gauge" in drive
+    assert "cam acts on the value from row 1, then the feed adds row 2 modulo 5" in drive
+    assert "two rows modulo 5, then the cam acts on that result" in drive
+    assert "(final register + dial) modulo 5" in drive
+    assert episode.public.investigation.payload["manual_version"] == 2
+
+    older, _, _ = compiled(seed, 3, episode.public.episode_id, manual_version=1)
+    saved = episode.model_copy(update={"public": older})
+    validate_episode(saved)
+    assert "manual_version" not in saved.public.investigation.payload
+    old_manual = json.loads(Session(saved).evidence("press.json"))
+    assert "The cam swaps the two register values" in old_manual["drive"]
 
 
 @pytest.mark.parametrize("seed", [32, 33])
