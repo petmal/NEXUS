@@ -5,6 +5,7 @@ from itertools import product
 
 from nexus.evaluation.adaptive_artifact_transfer import make_episode
 from nexus.evaluation.seal_depth import cam_omission, pass_readings
+from nexus.ontology.artifact_transfer.adaptive_laws import CAM_TABLES
 from nexus.ontology.artifact_transfer.adaptive_qualification import qualify
 from nexus.ontology.artifact_transfer.adaptive_runtime import expected
 from nexus.provenance import source_digest
@@ -21,9 +22,10 @@ def profile(episode):
     spec = episode.public.investigation.data()
     values = pass_readings(episode, spec.seal_passes)
     carry = values[0]
+    cam = CAM_TABLES[episode.investigation_truth.data().cam_mount or "2-3"]
     exchanges = 0
     for value in values[1:]:
-        changed = (0, 1, 3, 2, 4)[carry]
+        changed = cam[carry]
         exchanges += changed != carry
         carry = (changed + value) % 5
     dial = (spec.goal - carry) % 5

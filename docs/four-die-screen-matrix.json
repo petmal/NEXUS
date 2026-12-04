@@ -1,0 +1,28 @@
+{
+  "version": "four-die-model-screen-v1",
+  "parent_matrix": "luna-four-die-confirmation-matrix.json",
+  "profile_matrix": "artifact-transfer-screen-matrix.json",
+  "default_models": ["haiku", "astra", "flash", "qwen", "grok", "mistral", "opus"],
+  "plain_receipt_models": ["qwen", "mistral"],
+  "optional_profiles": {
+    "sol": {
+      "provider": "openai",
+      "model": "gpt-6.1-sol",
+      "max-requests-per-minute": 20,
+      "model-parameters": {"reasoning-effort": "medium", "reasoning-summary": "auto"}
+    },
+    "sonnet": {
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "max-requests-per-minute": 10,
+      "model-parameters": {"effort": "medium", "thinking-display": "summarized", "max-tokens": 65536, "stream": true}
+    },
+    "deepseek": {
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "max-requests-per-minute": 15,
+      "disable-structured-output": true,
+      "model-parameters": {"reasoning-effort": "max", "max-tokens": 65536}
+    }
+  }
+}

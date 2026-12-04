@@ -1,0 +1,43 @@
+{
+  "version": "four-die-lookahead-v1",
+  "family": "artifact-transfer-v2",
+  "profile_matrix": "artifact-transfer-screen-matrix.json",
+  "default_models": [
+    "haiku",
+    "opus"
+  ],
+  "pairs": [
+    {
+      "conflict": 195374,
+      "control": 1027937
+    },
+    {
+      "conflict": 366376,
+      "control": 113019
+    },
+    {
+      "conflict": 516701,
+      "control": 708160
+    },
+    {
+      "conflict": 632833,
+      "control": 754264
+    },
+    {
+      "conflict": 661515,
+      "control": 593227
+    },
+    {
+      "conflict": 724504,
+      "control": 287694
+    },
+    {
+      "conflict": 772500,
+      "control": 360631
+    },
+    {
+      "conflict": 802743,
+      "control": 916269
+    }
+  ]
+}

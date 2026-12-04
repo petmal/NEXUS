@@ -1,0 +1,28 @@
+{
+  "version": "luna-four-die-v1",
+  "family": "artifact-transfer-v2",
+  "models": ["luna"],
+  "arms": [
+    {
+      "condition": "extra-blank",
+      "workshop_mode": "catalogue",
+      "catalogue_version": "six-pass-high-usage-v1",
+      "seal_passes": 6,
+      "blank_passes": 6,
+      "minimum_worst_case_blanks": 3
+    },
+    {
+      "condition": "extra-blank",
+      "workshop_mode": "random",
+      "seal_passes": 6,
+      "blank_passes": 6,
+      "minimum_worst_case_blanks": 2
+    }
+  ],
+  "stages": {
+    "four-die": {
+      "seeds": [10031, 10113, 10213, 10244, 10252, 10261, 10327, 10336],
+      "repeats": 1
+    }
+  }
+}

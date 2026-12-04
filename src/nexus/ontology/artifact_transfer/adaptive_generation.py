@@ -8,7 +8,8 @@ import secrets
 from nexus.generator.randomness import rng_for
 from nexus.models.episode import PrivateEpisode
 
-from .adaptive_laws import LAWS, MARKS, marking_dies, reading, seal_reading
+from .adaptive_laws import CAM_TABLES, LAWS, MARKS, ExperimentSearch, marking_dies, reading, seal_reading
+from . import four_die
 from .adaptive_schema import FAMILY, Investigation, Law, Layout, Specimen
 from .generation import DESCRIPTION, validate_compiled, workshop
 
@@ -141,7 +142,19 @@ def records(spec, blanks):
                 "Only the seal uses the seal_passes setting and the cam between passes."
             )
             blank_brief = " A calibration blank stops after one pass. The pass count applies only to the seal."
-        if spec.manual_version == 4:
+        if spec.manual_version >= 4:
+            cam_text = (
+                "A part called the cam changes the previous carry: 2 becomes 3, 3 becomes 2, "
+                "and 0, 1 and 4 stay the same. "
+            )
+            if spec.workshop_mode:
+                manual["cam_mountings"] = list(CAM_TABLES)
+                cam_text = (
+                    "A cam inside the press acts on the previous carry. It is factory-mounted "
+                    "in one of two positions for this whole order. Mount 2-3 exchanges carry "
+                    "values 2 and 3. Mount 1-2 exchanges 1 and 2. Each leaves all other values "
+                    "alone. Every blank and the seal use the same installed mounting. "
+                )
             manual["marking"] = (
                 "The dies table lists the exact mark counts each die stamps in mark_order. "
                 "A die can stamp more than one type of mark."
@@ -153,8 +166,7 @@ def records(spec, blanks):
                 "Each pass uses the single-pass output at dial 0. The first output becomes the "
                 "carry, a number from 0 to 4. Before each later pass, rotate the mark counts "
                 "one place left: [ribs, bands, grooves] becomes [bands, grooves, ribs]. "
-                "The layout, regime and coupling stay fixed. A part called the cam changes "
-                "the previous carry: 2 becomes 3, 3 becomes 2, and 0, 1 and 4 stay the same. "
+                "The layout, regime and coupling stay fixed. " + cam_text +
                 "Add the cam output to the new single-pass output modulo 5 for the new carry. "
                 "After the last pass the press adds the configured dial once, modulo 5. "
                 "Only this final reading appears. Each piece starts with its own fresh carry."
@@ -166,9 +178,10 @@ def records(spec, blanks):
                 else f"A marked blank runs all {spec.blank_passes} passes of the same cycle as the seal."
             )
             blank_brief = f" {manual['blank_press']} {manual['seal_press']}"
+    die_count = "four" if spec.workshop_mode else "three"
     return {
         "facility.txt": DESCRIPTION + f" The required seal output is {spec.goal}. In workshop, "
-        f"the press stands beside three marking dies and {len(blanks)} blank calibration pieces. "
+        f"the press stands beside {die_count} marking dies and {len(blanks)} blank calibration pieces. "
         "Each piece bears counts of ribs, bands and grooves after marking. The seal already "
         f"carries all three marks.{blank_brief} Read press.json for the layout and controls.",
         "press.json": json.dumps(manual, sort_keys=True),
@@ -176,12 +189,18 @@ def records(spec, blanks):
 
 
 def compiled(
-    seed, theory, preview, extra, episode_id, seal_passes=None, manual_version=1, blank_passes=None
+    seed, theory, preview, extra, episode_id, seal_passes=None, manual_version=1, blank_passes=None,
+    workshop_mode=None,
 ):
     if theory == 1 and preview:
         raise ValueError("the direct preview control requires T3")
-    layout, marks, goal, law = selection(seed, cam=seal_passes is not None)
+    faces = None
+    if workshop_mode:
+        layout, marks, goal, law, faces = four_die.select(seed, workshop_mode)
+    else:
+        layout, marks, goal, law = selection(seed, cam=seal_passes is not None)
     spec = Investigation(
+        workshop_mode=workshop_mode, die_faces=faces,
         theory=theory,
         seal_passes=seal_passes,
         blank_passes=blank_passes,
@@ -197,8 +216,19 @@ def compiled(
     pieces = {name: Specimen() for name in blanks}
     pieces["seal"] = Specimen(marks=marks)
     upper = 4 if theory == 1 else 5 if preview else 10
+    certificate = {}
+    if workshop_mode:
+        search = ExperimentSearch(spec)
+        candidates = (law,) if theory == 1 else search.laws
+        depth = search.minimum_blanks(candidates, 3)
+        upper = 4 + 3 * depth if depth is not None else None
+        certificate = {"workshop_mode": workshop_mode, "minimum_worst_case_blanks": depth,
+                       "guaranteed_within_blank_budget": depth is not None}
+        if workshop_mode == "catalogue":
+            certificate["catalogue_version"] = four_die.CATALOGUE_VERSION
     return workshop(
-        FAMILY, episode_id, spec, law, pieces, records(spec, blanks), upper, marking_dies(spec)
+        FAMILY, episode_id, spec, law, pieces, records(spec, blanks), upper, marking_dies(spec),
+        certificate=certificate,
     )
 
 
@@ -226,6 +256,7 @@ def generate_episode(
         options.seal_passes,
         options.manual_version,
         options.blank_passes,
+        options.workshop_mode,
     )
     return PrivateEpisode(
         public=public,
@@ -253,5 +284,6 @@ def validate_episode(episode):
             spec.seal_passes,
             spec.manual_version,
             spec.blank_passes,
+            spec.workshop_mode,
         ),
     )

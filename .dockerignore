@@ -28,3 +28,6 @@ docs/*
 !docs/interference-matrix.json
 !docs/cross-axis-matrix.json
 !docs/fresh-world-matrix.json
+!docs/luna-four-die-matrix.json
+!docs/luna-four-die-confirmation-matrix.json
+!docs/four-die-lookahead-matrix.json

@@ -1,0 +1,47 @@
+{
+  "version": "luna-four-die-confirmation-v1",
+  "family": "artifact-transfer-v2",
+  "models": [
+    "luna"
+  ],
+  "arms": [
+    {
+      "condition": "extra-blank",
+      "workshop_mode": "catalogue",
+      "catalogue_version": "six-pass-high-usage-v1",
+      "seal_passes": 6,
+      "blank_passes": 6,
+      "minimum_worst_case_blanks": 3
+    },
+    {
+      "condition": "extra-blank",
+      "workshop_mode": "random",
+      "seal_passes": 6,
+      "blank_passes": 6,
+      "minimum_worst_case_blanks": 2
+    }
+  ],
+  "stages": {
+    "four-die-confirmation": {
+      "seeds": [
+        20048,
+        20146,
+        20161,
+        20167,
+        20187,
+        20261,
+        20280,
+        20418,
+        20481,
+        20494,
+        20502,
+        20516,
+        20550,
+        20551,
+        20567,
+        20595
+      ],
+      "repeats": 1
+    }
+  }
+}

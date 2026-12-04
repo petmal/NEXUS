@@ -92,7 +92,7 @@ def compiled(seed, theory, preview, episode_id, manual_version=1):
     return workshop(FAMILY, episode_id, spec, law, pieces, records(spec), upper)
 
 
-def workshop(family, episode_id, spec, law, pieces, evidence, upper, dies=()):
+def workshop(family, episode_id, spec, law, pieces, evidence, upper, dies=(), *, certificate=None):
     machines = {
         "press": Machine(id="press", room_id="workshop", settings=(0,), uses_remaining=None),
         **{die: Machine(id=die, room_id="workshop", uses_remaining=None) for die in dies},
@@ -130,14 +130,15 @@ def workshop(family, episode_id, spec, law, pieces, evidence, upper, dies=()):
         room_count=1,
         machine_count=len(machines),
         action_budget=BUDGET,
-        guaranteed_policy_action_count=upper,
-        resource_allowance=BUDGET - upper,
+        guaranteed_policy_action_count=upper or 0,
+        resource_allowance=BUDGET - upper if upper is not None else 0,
         recommended_tool_call_limit=48,
         investigation_certificate={
             "family": family,
             "experimental": True,
             "calibrated_axes": False,
-            "reference_action_upper": upper,
+            **({"reference_action_upper": upper} if upper is not None else {}),
+            **(certificate or {}),
             "action_budget": BUDGET,
         },
     )

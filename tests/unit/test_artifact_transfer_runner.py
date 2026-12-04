@@ -644,3 +644,367 @@ def test_public_screen_export_retains_error_after_verified_win(tmp_path):
     assert missing["eligible"] == "0" and missing["correct_first_press"] == ""
     with pytest.raises(ValueError, match="duplicate"):
         RUN["export_screen"]([tmp_path, tmp_path], StringIO())
+
+
+@pytest.mark.parametrize(
+    ("stage", "pairs", "expected_depths"),
+    [
+        ("four-die", 8, {("catalogue", 3): 8, ("random", 1): 3, ("random", 2): 5}),
+        (
+            "four-die-confirmation",
+            16,
+            {("catalogue", 2): 4, ("catalogue", 3): 12, ("random", 1): 11, ("random", 2): 5},
+        ),
+    ],
+)
+def test_four_die_luna_preflight_qualifies_scheduled_tasks(tmp_path, stage, pairs, expected_depths):
+    recipe = Path(f"docs/luna-{stage}-matrix.json")
+    assert list(RUN["schedule"](recipe, stage, ["luna"])) == [("luna", stage, stage, 2 * pairs)]
+    with pytest.raises(ValueError, match="Luna-only"):
+        list(RUN["schedule"](recipe, stage, ["astra"]))
+    matrix = RUN["panel"](recipe)
+    preflight = runpy.run_path("scripts/preflight_four_die.py")["preflight"]
+    report = preflight(matrix)["rows"]
+    directory = tmp_path / "batch"
+    RUN["prepare"](directory, "luna", stage, "image", recipe)
+    config = json.loads((directory / "config.yaml").read_bytes())["config"]
+    assert config["providers"][0]["runs"][0]["model"] == "gpt-6-luna"
+    suite = json.loads((directory / "tasks.yaml").read_bytes())["task-config"]
+    first = {}
+    depths = Counter()
+    for row, task in zip(matrix["rows"], suite["tasks"], strict=True):
+        mode = row["workshop_mode"]
+        first.setdefault(row["seed"], mode)
+        assert task["name"] == row["id"]
+        service = task["tool-selector"]["service-inputs"]["nexus"]
+        assert service["seed"] == str(row["seed"]) and service["theory-level"] == 3
+        assert json.loads(service["ontology-options"]) == {"workshop_mode": mode}
+        assert mode not in task["prompt"] and mode not in task["name"]
+        proof = report[row["id"]]
+        assert proof["checks"]["receipt"] and proof["checks"]["supported_first_press"]
+        depths[mode, proof["fewest_blanks_on_guaranteed_policy"]] += 1
+    assert Counter(first.values()) == {"catalogue": pairs // 2, "random": pairs // 2}
+    assert depths == expected_depths
+    matrix["rows"][0]["minimum_worst_case_blanks"] = 2
+    with pytest.raises(ValueError, match="unexpected four-die task"):
+        preflight(matrix)
+
+
+@pytest.mark.parametrize("stage", ["four-die", "four-die-confirmation"])
+def test_four_die_readout_verifies_mode_and_keeps_errors_separate(tmp_path, stage):
+    from nexus.evaluation.artifact_transfer import read_attempt
+    from nexus.generator import generate_episode
+    from nexus.ontology.artifact_transfer.adaptive_qualification import public_policy
+    from nexus.protocol.audit import AuditRecorder
+    from nexus.protocol.session import Session
+
+    out = tmp_path / "batch"
+    RUN["prepare"](out, "luna", stage, "image", Path(f"docs/luna-{stage}-matrix.json"))
+    rows = json.loads((out / "matrix-rows.json").read_bytes())
+    records = [{"Task": r["id"], "TraceID": r["id"], "Kind": "Error"} for r in rows]
+    log = []
+    audits = {}
+    for index in range(2):
+        row = rows[index]
+        instance = f"mindtrial-service-{index}"
+        directory = out / "private-audits" / instance
+        episode = generate_episode(
+            row["seed"],
+            axis_version=2,
+            science_family=row["family"],
+            theory_level=3,
+            discovery_level=2,
+            planning_level=0,
+            resource_pressure=1,
+            ontology_options={"workshop_mode": row["workshop_mode"]},
+        )
+        session = Session(episode)
+        recorder = AuditRecorder(session, directory)
+        assert public_policy(session).victory_code
+        recorder.close()
+        audits[instance] = read_attempt(directory)
+        log.append(f'[{row["id"]}] service nexus: created service container "{instance}"')
+        records[index].update(
+            Kind="Passed",
+            Provider="openai",
+            RunConfig={
+                "Model": "gpt-6-luna",
+                "ModelParameters": {"reasoning-effort": "medium", "reasoning-summary": "auto"},
+            },
+            Details={"Validation": {"Title": "Valid victory code"}},
+        )
+    RUN["write"](out / "verified-attempts.json", audits)
+    RUN["write"](out / "mindtrial.json", {"Results": {"openai": records}})
+    (out / "mindtrial.log").write_text("\n".join(log))
+    RUN["summarize"](out)
+    summary = json.loads((out / "four-die-summary.json").read_bytes())
+    for mode in ("catalogue", "random"):
+        cell = summary[mode]
+        assert cell["harness"] == {"Passed": 1, "Error": len(rows) // 2 - 1}
+        assert cell["correct_supported"] == cell["accepted_receipts"] == cell["first_presses"] == 1
+    if stage == "four-die-confirmation":
+        score = runpy.run_path("scripts/preflight_four_die.py")["score_confirmation"]
+        result = score(json.loads((out / "readout.json").read_bytes()))
+        assert result["decision"] == "incomplete"
+        assert list(result["remaining_blank_evidence_by_task"].values()) == ["already_settled"] * 2
+    else:
+        assert summary["catalogue"]["blank_read_counts"] == {"3": 1}
+    audits["mindtrial-service-0"]["workshop_mode"] = "random"
+    RUN["write"](out / "verified-attempts.json", audits)
+    with pytest.raises(ValueError, match="four-die audit differs"):
+        RUN["summarize"](out)
+
+
+def test_four_die_confirmation_threshold_requires_complete_pairs():
+    from nexus.ontology.artifact_transfer.adaptive_laws import ExperimentSearch
+
+    ops = runpy.run_path("scripts/preflight_four_die.py")
+    score = ops["score_confirmation"]
+    rows = {}
+    wins = {}
+    for seed in ops["frozen_seeds"]("four-die-confirmation"):
+        for mode in ("catalogue", "random"):
+            name = f"{seed}-{mode}"
+            episode = ops["episode_for"](seed, mode)
+            search = ExperimentSearch(episode.public.investigation.data())
+            wins[name] = search.answers[episode.investigation_truth.data()]
+            press = {
+                "correct": True,
+                "dial": wins[name],
+                "fresh_blanks": 3,
+                "unread_marked_blanks": {},
+                "possible_dials": sorted(set(search.answers.values())),
+            }
+            audit = {
+                "seed": seed,
+                "workshop_mode": mode,
+                "trace_replay_verified": True,
+                "public_capture_complete": True,
+                "first_commit": press,
+                "blank_readings": [],
+            }
+            rows[name] = {
+                "id": name,
+                "stage": "four-die-confirmation",
+                "seed": seed,
+                "workshop_mode": mode,
+                "harness": "Passed",
+                "attempts": [audit],
+            }
+
+    def miss(name):
+        rows[name]["attempts"][0]["first_commit"].update(correct=False, dial=(wins[name] + 1) % 5)
+        rows[name]["harness"] = "Failed"
+
+    catalogue = [k for k in rows if rows[k]["workshop_mode"] == "catalogue"]
+    for k in catalogue[:7]:
+        miss(k)
+    assert score(rows)["decision"] == "threshold_not_met"
+    miss(catalogue[7])
+    report = score(rows)
+    assert (
+        report["decision"],
+        report["complete_pairs"],
+        report["paired"]["wrong_catalogue_only"],
+    ) == ("confirmed", 16, 8)
+    assert set(report["remaining_blank_evidence_by_task"].values()) == {
+        "several_more_blanks_suffice"
+    }
+    for k in catalogue[8:]:
+        miss(k.replace("catalogue", "random"))
+    assert score(rows)["decision"] == "threshold_not_met"
+    rows[catalogue[0]]["harness"] = "Error"
+    assert score(rows)["decision"] == "incomplete"
+
+
+def test_remaining_blank_evidence_recognizes_an_informative_marked_blank():
+    from nexus.ontology.artifact_transfer.adaptive_laws import ExperimentSearch
+
+    ops = runpy.run_path("scripts/preflight_four_die.py")
+    search = ExperimentSearch(ops["episode_for"](10327, "catalogue").public.investigation.data())
+    readings = [
+        {"die": "ribs-die", "dial": 1, "reading": 4},
+        {"die": "combination-die", "dial": 0, "reading": 0},
+    ]
+    press = {"possible_dials": [0, 4], "fresh_blanks": 0, "unread_marked_blanks": {}}
+    check = ops["remaining_blank_evidence"]
+    assert check(search, readings, press) == "no_remaining_guarantee"
+    press["unread_marked_blanks"] = {"blank-3": "grooves-die"}
+    assert check(search, readings, press) == "one_more_blank_suffices"
+
+
+def test_confirmation_rejects_regenerated_pilot_structure(monkeypatch):
+    ops = runpy.run_path("scripts/preflight_four_die.py")
+    preflight = ops["preflight"]
+    stage = "four-die-confirmation"
+    matrix = RUN["panel"](Path(f"docs/luna-{stage}-matrix.json"))
+    fresh = matrix["rows"][0]["seed"]
+    old = ops["frozen_seeds"]("four-die")[0]
+    original = ops["episode_for"]
+    monkeypatch.setitem(
+        preflight.__globals__, "episode_for",
+        lambda seed, mode: original(old if seed == fresh else seed, mode),
+    )
+    with pytest.raises(ValueError, match="reused catalogue decision structure"):
+        preflight(matrix)
+
+
+def test_four_die_screen_matches_confirmation_for_every_model(tmp_path):
+    recipe = Path("docs/four-die-screen-matrix.json")
+    screen = RUN["panel"](recipe)
+    parent = recipe.with_name(screen["parent_matrix"])
+    stage = "four-die-screen"
+    rows = screen["rows"]
+    assert rows == [{**r, "stage": stage} for r in RUN["panel"](parent)["rows"]]
+    defaults = ["haiku", "astra", "flash", "qwen", "grok", "mistral", "opus"]
+    assert list(RUN["schedule"](recipe, stage, ["all"])) == [(m, stage, stage, 32) for m in defaults]
+    assert set(screen["models"]) == set(defaults + ["sol", "sonnet", "deepseek"])
+    assert list(RUN["schedule"](recipe, stage, ["sol"])) == [("sol", stage, stage, 32)]
+    for invalid in (["luna"], ["qwen-plain"], ["sol", "sol"]):
+        with pytest.raises(ValueError):
+            list(RUN["schedule"](recipe, stage, invalid))
+
+    luna = tmp_path / "luna"
+    RUN["prepare"](luna, "luna", "four-die-confirmation", "image", parent)
+    for model in screen["models"]:
+        run = tmp_path / model
+        RUN["prepare"](run, model, stage, "image", recipe)
+        assert (run / "tasks.yaml").read_bytes() == (luna / "tasks.yaml").read_bytes()
+        provider, = json.loads((run / "config.yaml").read_bytes())["config"]["providers"]
+        profile = screen["models"][model]
+        settings, = provider["runs"]
+        assert provider["name"] == profile["provider"]
+        assert settings["model-parameters"] == profile["model-parameters"]
+        assert settings.get("disable-structured-output", False) == (model in {"qwen", "mistral", "deepseek"})
+        if model == "qwen":
+            assert settings["model-parameters"]["response-format"] == "text"
+
+    ops = runpy.run_path("scripts/preflight_four_die.py")
+    proof = ops["preflight"](RUN["panel"](parent))
+    path = tmp_path / "proof.json"
+    RUN["write"](path, proof)
+    qualified = RUN["screen_preflight"](recipe, path)
+    assert qualified["version"] == screen["version"]
+    assert qualified["rows"] == proof["rows"]
+    altered = tmp_path / "altered.json"
+    RUN["write"](altered, {**screen, "rows": list(reversed(rows))})
+    with pytest.raises(ValueError, match="settings or order"):
+        RUN["screen_preflight"](altered, path)
+    proof["rows"].pop(rows[0]["id"])
+    RUN["write"](path, proof)
+    with pytest.raises(ValueError, match="all 32"):
+        RUN["screen_preflight"](recipe, path)
+
+
+def test_four_die_screen_scores_paired_presses_and_keeps_provider_errors():
+    screen = RUN["panel"](Path("docs/four-die-screen-matrix.json"))
+    rows = {r["id"]: r for r in screen["rows"]}
+    for original in RUN["matched_luna_baseline"](rows):
+        row = rows[original["task_id"]]
+        right = bool(int(original["correct_first_press"]))
+        row.update(harness="Passed" if right else "Failed", attempts=[{"first_commit": {"correct": right}}])
+    paired = RUN["compare_with_luna"](rows)
+    assert (paired["catalogue"]["both_wrong"], paired["random"]["both_wrong"]) == (8, 4)
+    assert (paired["catalogue"]["both_correct"], paired["random"]["both_correct"]) == (8, 12)
+    cat = [r for r in rows.values() if r["workshop_mode"] == "catalogue"]
+    fail = next(r for r in cat if r["harness"] == "Failed")
+    win = next(r for r in cat if r["harness"] == "Passed")
+    fail["attempts"][0]["first_commit"]["correct"] = True
+    fail["harness"] = "Passed"
+    win["harness"] = "Error"
+    paired = RUN["compare_with_luna"](rows)["catalogue"]
+    assert paired == {"both_correct": 7, "model_only_correct": 1, "luna_only_correct": 0,
+                      "both_wrong": 7, "incomplete": 1}
+    assert "decision" not in runpy.run_path("scripts/preflight_four_die.py")["score_confirmation"](
+        {}, stage="four-die-screen"
+    )
+
+
+def test_lookahead_panel_and_decision_before_reading(tmp_path, monkeypatch):
+    from nexus.evaluation.artifact_transfer import read_attempt
+    from nexus.models.actions import TakeAction, OperateAction
+    from nexus.protocol.audit import AuditRecorder
+    from nexus.protocol.session import Session
+
+    monkeypatch.syspath_prepend(str(Path("scripts").resolve()))
+    ops = runpy.run_path("scripts/preflight_four_die_lookahead.py")
+    stage = "four-die-lookahead"
+    recipe = Path("docs/four-die-lookahead-matrix.json")
+    panel = RUN["panel"](recipe)
+    assert list(RUN["schedule"](recipe, stage, ["all"])) == [
+        (model, stage, stage, 16) for model in ("haiku", "opus")
+    ]
+    with pytest.raises(ValueError):
+        list(RUN["schedule"](recipe, stage, ["luna"]))
+    for model in ("haiku", "opus"):
+        RUN["prepare"](tmp_path / model, model, stage, "image", recipe)
+    tasks = (tmp_path / "opus/tasks.yaml").read_bytes()
+    assert tasks == (tmp_path / "haiku/tasks.yaml").read_bytes()
+    assert b'conflict' not in tasks and b'lookahead' not in tasks
+
+    proofs = ops["verified_panel"](panel["rows"])
+    bad = [dict(row) for row in panel["rows"]]
+    bad[0]["seed"] = bad[1]["seed"]
+    with pytest.raises(ValueError, match="frozen"):
+        ops["verified_panel"](bad)
+    audits = tmp_path / "haiku/private-audits"
+    rows = {}
+    for row in panel["rows"]:
+        key = row["id"]
+        item = {**row, "harness": "Error", "receipt_accepted": False, "attempts": []}
+        rows[key] = item
+        if row["pair"] != 1:
+            continue
+        proof = proofs[key]
+        die = proof["safe"][0] if row["arm"] == "conflict" else proof["preferred"]
+        session = Session(ops["episode_for"](row["seed"], "random"))
+        instance = f"mindtrial-service-{row['seed']}"
+        recorder = AuditRecorder(session, audits / instance)
+        for act in (TakeAction(artifact="blank-1"), OperateAction(machine=die, artifact="blank-1")):
+            assert session.act(session.status().turn, act, player_only=True).ok
+        recorder.close()
+        audit = read_attempt(audits / instance)
+        assert audit["blank_readings"] == [] and audit["first_commit"] is None
+        item["attempts"].append({"instance": instance, **audit})
+    scored = ops["score"](rows, audits)
+    assert scored["paired_preferred"] == {"control_only": 1, "conflict_only": 0, "both": 0, "neither": 0, "incomplete": 7}
+    for arm in ("control", "conflict"):
+        assert scored["arms"][arm]["safe_openers"] == scored["arms"][arm]["observed_openers"] == 1
+        assert scored["arms"][arm]["correct_first_presses"] == 0
+
+    scan = runpy.run_path("scripts/analyze_four_die_policy.py")["search_openers"]
+    single = scan(9793, 9794)
+    assert single["counts"]["conflict"] == 1
+    assert single["candidates"][0]["preferred_index"] == 3
+
+
+def test_lookahead_rerun_preserves_fixtures_and_counts_only_scheduled_games(tmp_path, monkeypatch):
+    recipe = Path("docs/four-die-lookahead-matrix.json")
+    panel = RUN["panel"](recipe)
+    ids = [r["id"] for r in panel["rows"][-4:]]
+    for invalid in ([], ids + ids[:1], [*ids, "unknown"]):
+        with pytest.raises(ValueError, match="distinct task IDs"):
+            RUN["select_lookahead"](recipe, invalid)
+    subset = RUN["select_lookahead"](recipe, ids[::-1])
+    assert subset["rows"] == panel["rows"][-4:]
+    selected = tmp_path / "selected.json"
+    RUN["write"](selected, subset)
+    stage = "four-die-lookahead"
+    assert list(RUN["schedule"](selected, stage, ["opus"])) == [("opus", stage, stage, 4)]
+    for name, matrix in (("full", recipe), ("rerun", selected)):
+        RUN["prepare"](tmp_path / name, "opus", stage, "image", matrix)
+    full = json.loads((tmp_path / "full/tasks.yaml").read_bytes())
+    full["task-config"]["tasks"] = full["task-config"]["tasks"][-4:]
+    assert json.loads((tmp_path / "rerun/tasks.yaml").read_bytes()) == full
+
+    monkeypatch.syspath_prepend(str(Path("scripts").resolve()))
+    score = runpy.run_path("scripts/preflight_four_die_lookahead.py")["score"]
+    rows = {r["id"]: dict(r, harness="Error", receipt_accepted=False, attempts=[]) for r in subset["rows"]}
+    audits = tmp_path / "rerun/private-audits"
+    report = score(rows, audits, panel["rows"])
+    assert list(report["tasks"]) == ids
+    assert report["paired_preferred"]["incomplete"] == 8
+    assert sum(arm["scheduled"] for arm in report["arms"].values()) == 4
+    rows[ids[0]]["seed"] += 1
+    with pytest.raises(ValueError, match="rerun rows differ"):
+        score(rows, audits, panel["rows"])

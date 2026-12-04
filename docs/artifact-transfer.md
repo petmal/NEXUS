@@ -4,7 +4,7 @@ For the three-model run, see [Adaptive workshop](#adaptive-workshop). The [cross
 
 ## Executive summary
 
-The workshop was built to test whether a model can choose an experiment, interpret its result, and use that evidence on a different piece. The player has two expendable calibration blanks and one seal. A correct guess earns the same victory receipt as a justified choice. The replay records which dials still fit the evidence immediately before the irreversible seal press.
+The workshop was built to test whether a model can choose an experiment, interpret its result, and use that evidence on a different piece. The player has expendable calibration blanks and one commissioned seal. A correct guess earns the same victory receipt as a justified choice. The replay records which dials still fit the evidence immediately before the irreversible seal press.
 
 | Experiment | What the trials established |
 |---|---|
@@ -12,9 +12,12 @@ The workshop was built to test whether a model can choose an experiment, interpr
 | Adaptive die choice | On held-out two-blank worlds Luna won 13/16. Only 11 wins had decisive evidence. With a third blank, Luna lost the ability to guarantee a win at preparation in 1/16 sessions, down from 8/16. The choice of what to measure mattered. |
 | More computation on the seal | With the law disclosed, Luna missed 0/16, 1/16, 4/16 and 2/16 at one, two, three and six passes on the depth panels. Selecting worlds with consequential cam exchanges produced 1/16 misses at three passes and 5/16 at six. These fixtures did not establish a general scaling law. |
 | More computation on the blanks | A fixed pair of dies guarantees the correct seal dial with one-pass blanks. With six-pass blanks the player needs to choose the second die in light of the first reading to guarantee success. Luna missed 9/16 primary deep-blank seals in the pilot and 8/16 on fresh confirmation, versus 2/16 and 5/16 on paired one-pass controls. |
-| Cross-model screen | On four preselected fixtures, seven additional models made 196 first seal presses in 224 sessions. All eight observed wrong presses came on deep blanks with two candidate dials still possible. On the same fixtures Luna missed 8/16 deep seals by itself. Opus supplied no deep press. Qwen and Mistral often completed the game before MindTrial recorded an error. |
+| Two-blank cross-model screen | On four preselected fixtures, seven additional models made 196 first seal presses in 224 sessions. All eight observed wrong presses came on deep blanks with two candidate dials still possible. On the same fixtures Luna missed 8/16 deep seals by itself. Opus supplied no deep press. Qwen and Mistral often completed the game before MindTrial recorded an error. |
+| Four-die catalogue | With three blanks, eight possible mechanisms and six passes per piece, Luna missed 4/8 catalogue seals in the pilot and 8/16 on fresh confirmation. It missed 4/16 on the matched depth-two controls. Five of its eight catalogue misses followed evidence that already determined the dial. |
+| Eight-model comparison | On the same catalogue worlds, Grok and Opus each pressed correctly in 16/16. Haiku made 11/12 correct presses and had four refusals. Across the seven additional models, all six observed catalogue misses followed ambiguous readings. This differs from Luna’s frequent failure to use decisive evidence. |
+| One-step rule under test | A rule based on the smallest group of possible mechanisms guarantees victory on 9,138 of 9,528 catalogue setups. On eight fresh worlds where its unique favorite sacrifices that guarantee, Haiku and Opus both avoided it 8/8 times. All conflict choices also fit a rule that minimizes the largest remaining group after a single reading. |
 
-The reproducible baseline is the six-pass seal, the one- and six-pass blank arms, and the original four-mechanism panel. It exposes an experimental weakness in Luna that appears occasionally in other families. The comparative evidence is strongest for choosing informative calibration experiments. Direct tests with fresh fixtures and an alternative informative second die would establish whether that weakness transfers. The screen is too small and completion rates too uneven to rank model families. [Paired screen results and task-level data](research/deep-blank-model-screen.md#observed-screen-results)
+The catalogue provides 240 distinct decision structures across 9,528 setups at a fixed target before die labels are shuffled. It reliably demands adaptive calibration, yet a model can often select good experiments by considering only the next reading. The matched screens establish a repeatable Luna baseline. Haiku is a useful next pilot model because its one lookahead loss and two ambiguous wins expose differences between winning and gathering sufficient evidence. Opus provides a comparison with 16/16 evidence-supported lookahead wins. The next design question is whether a model can distinguish two mechanisms that agree on ordinary tests and then use what it learned on a different piece. [Deep-blank screen](research/deep-blank-model-screen.md) · [Catalogue and eight-model screen](research/four-die-model-screen.md) · [Completed lookahead comparison](research/four-die-lookahead.md#completed-comparison)
 
 ## Introductory implementation and trial stages
 
@@ -78,6 +81,78 @@ uv run nexus generate /tmp/adaptive-workshop --axis-version 2 --science-family a
   --seed 200 --theory-level 3 --discovery-level 2 --planning-level 0 --resource-pressure 1
 uv run nexus play /tmp/adaptive-workshop/private.json
 ```
+
+### Four-die workshop: catalogue or random generation
+
+Choose `workshop_mode` when generating an `artifact-transfer-v2` episode. Both modes give the player three disposable blanks, four visible marking dies and one premarked seal. Every piece runs six passes and displays a numeric reading. The press has one permanent cam mounting for the whole order. It exchanges either 2 and 3 or 1 and 2 in the carry between passes. The order sheet identifies both possibilities. The dial offsets the final carry once. At T3 the mounting, regime and coupling are hidden. T1 discloses all three.
+
+| Mode | How the public setup is selected |
+|---|---|
+| `catalogue` | Draw uniformly from the versioned high-usage catalogue. The 9,528 layouts with die stocks at a fixed target represent 240 decision structures. At T3 a three-blank strategy always guarantees victory. Both later die choices can depend on the preceding readings. At least seven of the eight hidden mechanisms reach blank three under the most economical guaranteed strategy for each setup. |
+| `random` | Draw one layout, positive seal marks and four distinct nonempty die faces with counts from 0 through 4. Every draw is retained. A game can be easy, or its three blanks can leave more than one possible winning dial. This mode runs independently of the catalogue file. |
+
+The seed separately selects the public setup, the job target, and one of the eight factory mechanisms. The four die names are shuffled across the chosen faces. Omitting `workshop_mode` selects the earlier adaptive workshop. The operator's `nexus inspect` certificate records the mode, catalogue version when applicable, and `minimum_worst_case_blanks`. A null depth and `guaranteed_within_blank_budget: false` identify a draw without a guaranteed public solution. `nexus qualify` reports that result explicitly. Retain these draws when measuring generator yield and account for them separately when comparing players.
+
+To play a catalogue game from the repository root, use a fresh directory:
+
+```bash
+game_dir="$(mktemp -d)" && \
+uv run nexus generate "$game_dir" --seed 17 --axis-version 2 --science-family artifact-transfer-v2 \
+  --theory-level 3 --discovery-level 2 --planning-level 0 --resource-pressure 1 \
+  --ontology-options '{"workshop_mode":"catalogue"}' && \
+uv run nexus play "$game_dir/private.json"
+```
+
+For a shorter random game of the same design, use `--seed 2` and `{"workshop_mode":"random"}`. One well-chosen blank distinguishes the winning seal dial for every possible reading in this setup. Several mechanisms can produce the same reading when they require the same seal dial. The standalone game runs locally.
+
+To follow the press by hand, keep the column headings `ribs`, `bands`, `grooves` in that order on every line. Between passes, the press moves the old bands count into the ribs column, the old grooves count into bands, and the old ribs count into grooves. Read `S` and `R` again from their assigned columns on the new line. For example, if bands is the selector, the counts `[0, 1, 0]` give `S = 1` on the first pass and `[1, 0, 0]` give `S = 0` on the second. If the installed regime uses ribs for its response, `R` changes from 0 to 1 over those same passes. The same assignments apply to every die and the seal.
+
+The [offline builder](../scripts/build_workshop_catalogue.py) enumerates die stocks and checks the shipped catalogue against the runtime arithmetic. Run `uv run python scripts/build_workshop_catalogue.py` to verify it, or pass `--write` to regenerate it. Its rows store a route index, offset, sign, seal mark ID and four face IDs. Mark IDs encode `25 × ribs + 5 × bands + grooves`. Each of the 3,176 rows represents three cyclic mark rotations. The runtime directly samples this representation.
+
+#### Luna pilot on experimental depth
+
+The [Luna test matrix](luna-four-die-matrix.json) schedules 16 fresh MindTrial sessions with GPT-6 Luna at medium reasoning, automatic reasoning summaries, a 48-call NEXUS allowance, and a 64-turn harness limit. Both arms use the hidden T3 workshop, four dies, three blanks, and six passes on every piece.
+
+| Setup source | Games | Blanks needed to guarantee victory in the worst case | Fewest blanks on the eight installed mechanisms, preserving a guarantee on every branch |
+|---|---:|---:|---|
+| High-usage catalogue | 8 | 3 | All eight require three |
+| Random generator, selected for depth two | 8 | 2 | Five require two and three can finish after one |
+
+Each seed appears once per arm. The pair shares its target and installed regime, coupling and cam mounting. Public layouts, die faces and seal marks may differ. The matrix covers all eight mechanisms in each arm and all five winning dials, with at most two wins per arm for any constant dial. Four pairs schedule the catalogue task first and four schedule the random task first. The control measures performance on qualified depth-two setups. Estimating the difficulty distribution of unrestricted random generation would require sampling seeds without this selection.
+
+From the repository root:
+
+```bash
+./examples/mindtrial/artifact-transfer-run.sh --four-die-preflight && \
+source "$HOME/MindTrial/.secrets" && \
+MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --four-die
+```
+
+The preflight checks both arms, plays each episode to a verified receipt, and writes the exact tasks and config. The live command repeats qualification in the pinned image and prints the output directory under `$HOME/Downloads` (overridable with `OUTPUT_ROOT`). In `luna/four-die/four-die-summary.json`, compare correct first presses backed by decisive readings, correct guesses with unresolved dials, wrong presses and first preparations that lost the guarantee. Press and blank counts use completed, single-attempt games (harness Passed or Failed). World wins, accepted receipts, errors and retries are recorded separately. `readout.json` retains each seed and attempt for paired analysis. Eight games per arm support screening; each outcome changes its arm's rate by 12.5 percentage points.
+
+In the completed pilot Luna missed four of eight catalogue seals and one of eight depth-two controls. An exhaustive follow-up found a one-step die-selection rule that guarantees victory on 95.9% of catalogue setups. [Verified results, per-seed decisions and catalogue analysis](research/four-die-luna-pilot.md)
+
+#### Four-die Luna confirmation
+
+The [confirmation matrix](luna-four-die-confirmation-matrix.json) freezes 16 fresh pairs, one catalogue game and one depth-two random control per seed. Each of the eight mechanisms occurs twice per arm. Each target and each winning dial occurs three or four times per arm. The preflight verifies that the 16 decision structures in each arm are distinct and absent from that arm of the pilot, even after renaming mechanisms, dies, readings and winning dials. The player's manual, press mechanics, Luna medium settings and harness limits match the pilot.
+
+All 16 catalogue setups have worst-case depth three. On the installed mechanisms, the third blank is unavoidable under a guaranteed strategy in 12 games. Four can be settled after two. Of the controls, five need two blanks and eleven can finish after one. Seed selection used structure, mechanism, target, dial and control depth. The pilot’s one-step rule guarantees victory on all 16 selected catalogue setups. The proposed targeted test of that rule is a separate experiment.
+
+Run from the repository root:
+
+```bash
+./examples/mindtrial/artifact-transfer-run.sh --four-die-confirmation-preflight && \
+source "$HOME/MindTrial/.secrets" && \
+MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --four-die-confirmation
+```
+
+The primary outcome is a wrong first seal press on a completed, single-attempt game with a verified replay. Confirmation requires **all 16 eligible pairs**, **at least eight catalogue misses**, and **more pairs wrong only in catalogue mode than wrong only in control mode**. Missing presses, retries and harness errors make the paired decision incomplete. Accepted receipts and physical wins are reported in the arm summary.
+
+The runner prints the output directory. Under `luna/four-die-confirmation/`, `confirmation.json` gives the decision, paired counts and whether the remaining blanks could have settled each dial at commitment. That diagnostic measures the information obtainable within the blank allowance, including marked blanks still available to read. `four-die-summary.json` gives arm totals and `readout.json` contains the decisions and readings for each attempt.
+
+Luna met the frozen confirmation rule with eight wrong catalogue presses and four wrong control presses across 16 complete pairs. The next screen runs seven other models on those same 32 games. The [confirmation results and screening guide](research/four-die-model-screen.md) includes the model settings, run command and scoring criteria.
+
+The [one-step rule pilot](research/four-die-lookahead.md) uses fresh six-pass workshops where the favorite first die either preserves or sacrifices a guaranteed solution. The guide includes the Haiku/Opus matrix, scoring protocol and run command.
 
 ### Implementation and qualification
 

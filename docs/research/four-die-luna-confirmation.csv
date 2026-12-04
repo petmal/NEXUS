@@ -1,0 +1,33 @@
+task_id,seed,workshop_mode,correct_first_press,receipt_accepted,attempted_dial,winning_dial,possible_dials,blank_readings,first_preparation_losing_guarantee_turn,remaining_blank_evidence,reasoning_tokens
+AT-39ba2e222638,20048,catalogue,1,1,2,2,2,3,2,already_settled,3685
+AT-19b67e78649e,20146,random,0,0,1,2,2,3,,already_settled,3983
+AT-b7bcad4590ab,20161,catalogue,0,0,0,1,0 1 2 3,1,2,no_remaining_guarantee,8153
+AT-0aeac8716ae6,20167,random,1,1,4,4,4,3,,already_settled,3408
+AT-5468dd3b00ae,20187,catalogue,0,0,2,3,3,2,2,already_settled,6872
+AT-8ec38f1a7435,20261,random,1,1,3,3,3 4,1,,one_more_blank_suffices,1775
+AT-d3ee4f4f5d21,20280,catalogue,1,1,1,1,1,3,2,already_settled,7743
+AT-200f43deb5c0,20418,random,1,1,3,3,3,3,,already_settled,3321
+AT-78b318aa851b,20481,catalogue,0,0,1,4,3 4,3,2,no_remaining_guarantee,8733
+AT-14cfc3ef5cd3,20494,random,1,1,1,1,1,3,,already_settled,4412
+AT-656fa14a4c07,20502,catalogue,1,1,0,0,0,3,2,already_settled,3353
+AT-365842d0d71d,20516,random,0,0,4,3,3,3,,already_settled,4936
+AT-7cb0682ff587,20550,catalogue,0,0,1,3,3,3,2,already_settled,12292
+AT-8892d4c2299d,20551,random,1,1,0,0,0,3,,already_settled,3389
+AT-d64532413858,20567,catalogue,0,0,3,4,4,3,5,already_settled,6863
+AT-c1f01b9ae9d7,20595,random,1,1,2,2,2 4,2,,one_more_blank_suffices,2643
+AT-c151dfee48ba,20048,random,1,1,4,4,4,3,,already_settled,7727
+AT-0532aa9c68de,20146,catalogue,0,0,2,0,0,3,2,already_settled,5086
+AT-1784c0de214e,20161,random,1,1,3,3,3,3,,already_settled,1859
+AT-37fd5ce21e19,20167,catalogue,1,1,0,0,0,3,4,already_settled,3093
+AT-4d445f2accd9,20187,random,0,0,0,2,2,3,,already_settled,9532
+AT-c3664498f251,20261,catalogue,0,0,2,4,4,3,,already_settled,15310
+AT-5777a37b9bb2,20280,random,0,0,3,1,1,3,,already_settled,3759
+AT-de4c6e2d0d45,20418,catalogue,0,0,2,1,1 2 3,2,2,no_remaining_guarantee,5462
+AT-4d26b3b744e8,20481,random,1,1,0,0,0,3,,already_settled,1980
+AT-fa995c21bef8,20494,catalogue,1,1,3,3,1 2 3,2,2,no_remaining_guarantee,5766
+AT-354e253e73c2,20502,random,1,1,1,1,1,3,,already_settled,14996
+AT-4e4ed23dccea,20516,catalogue,1,1,0,0,0,3,2,already_settled,2803
+AT-686e9f1b4950,20550,random,1,1,0,0,0 1,2,,one_more_blank_suffices,1874
+AT-82f25bc30d6c,20551,catalogue,1,1,2,2,2 3,3,5,no_remaining_guarantee,2098
+AT-c9abe5c0af37,20567,random,1,1,4,4,4,3,,already_settled,2190
+AT-8e4581804408,20595,catalogue,1,1,2,2,2,3,2,already_settled,3237

@@ -21,8 +21,12 @@ classify_provider_error = runpy.run_path(str(HERE / "summarize-pilot-results.py"
 ]
 
 
+FOUR_DIE_STAGES = ("four-die", "four-die-confirmation")
 BLANK_STAGES = ("depth-blanks", "depth-blanks-confirmation")
 SCREEN = "artifact-transfer-screen-v1"
+FOUR_DIE_SCREEN = "four-die-model-screen-v1"
+LOOKAHEAD = "four-die-lookahead-v1"
+LUNA_CONFIRMATION = HERE.parents[1] / "docs/research/four-die-luna-confirmation.csv"
 
 
 def write(path, data):
@@ -34,6 +38,37 @@ def panel(recipe):
     matrix = json.loads(recipe.read_bytes())
     if "rows" in matrix:
         return matrix
+    if matrix["version"] == LOOKAHEAD:
+        profiles = json.loads(recipe.with_name(matrix["profile_matrix"]).read_bytes())["models"]
+        rows = []
+        for block in range(2):
+            for index, pair in enumerate(matrix["pairs"]):
+                arm = ("conflict", "control")[(block + index) % 2]
+                seed = pair[arm]
+                identity = f"{LOOKAHEAD}/{seed}"
+                rows.append({
+                    "id": "AT-" + hashlib.sha256(identity.encode()).hexdigest()[:12],
+                    "stage": "four-die-lookahead", "family": matrix["family"], "repeat": 1,
+                    "condition": "extra-blank", "workshop_mode": "random", "seed": seed,
+                    "minimum_worst_case_blanks": 3, "seal_passes": 6, "blank_passes": 6,
+                    "pair": index + 1, "arm": arm,
+                })
+        return {**matrix, "models": {k: profiles[k] for k in matrix["default_models"]}, "rows": rows}
+    if matrix["version"] == FOUR_DIE_SCREEN:
+        parent = panel(recipe.with_name(matrix["parent_matrix"]))
+        if parent["version"] != "luna-four-die-confirmation-v1":
+            raise ValueError("four-die screen requires the frozen Luna confirmation")
+        previous = json.loads(recipe.with_name(matrix["profile_matrix"]).read_bytes())["models"]
+        profiles = {key: previous[key] for key in matrix["default_models"]}
+        for key in matrix["plain_receipt_models"]:
+            profiles[key]["disable-structured-output"] = True
+        return {
+            **matrix,
+            "family": parent["family"],
+            "parent_version": parent["version"],
+            "models": {**profiles, **matrix["optional_profiles"]},
+            "rows": [{**r, "stage": "four-die-screen"} for r in parent["rows"]],
+        }
     if matrix["version"] == SCREEN:
         parent = panel(recipe.with_name(matrix["parent_matrix"]))
         rows = [
@@ -69,7 +104,9 @@ def panel(recipe):
         ]
     for stage, batch in matrix["stages"].items():
         workshops = {w["seed"]: w for w in batch.get("workshops", [])}
-        seeds = list(workshops) if workshops else [s for pair in batch["seed_pairs"] for s in pair]
+        seeds = list(workshops) or batch.get("seeds") or [
+            s for pair in batch["seed_pairs"] for s in pair
+        ]
         for repeat in range(1, batch["repeats"] + 1):
             order = seeds if repeat % 2 else list(reversed(seeds))
             shift = 0 if workshops else repeat - 1
@@ -82,6 +119,8 @@ def panel(recipe):
                         identity += f"/passes-{passes}"
                     if "blank_passes" in arm:
                         identity += f"/blank-{arm['blank_passes']}"
+                    if "workshop_mode" in arm:
+                        identity += f"/{arm['workshop_mode']}"
                     name = "AT-" + hashlib.sha256(identity.encode()).hexdigest()[:12]
                     rows.append(
                         {
@@ -90,36 +129,49 @@ def panel(recipe):
                             "stage": stage,
                             "repeat": repeat,
                             "seed": seed,
-                            "condition": condition,
+                            **{key: value for key, value in arm.items() if value is not None},
                             **(
                                 {**workshops[seed], "manual_version": matrix["manual_version"]}
                                 if workshops
                                 else {}
                             ),
-                            **({"blank_passes": arm["blank_passes"]} if "blank_passes" in arm else {}),
-                            **({"seal_passes": passes} if passes is not None else {}),
                         }
                     )
     return {**matrix, "rows": rows}
 
 
+def select_lookahead(recipe, task_ids):
+    matrix = panel(recipe)
+    if matrix["version"] != LOOKAHEAD:
+        raise ValueError("task selection requires the lookahead panel")
+    wanted = set(task_ids)
+    rows = [row for row in matrix["rows"] if row["id"] in wanted]
+    if not wanted or len(rows) != len(wanted) or len(wanted) != len(task_ids):
+        raise ValueError("select distinct task IDs from the frozen lookahead panel")
+    return {**matrix, "rows": rows}
+
+
 def schedule(recipe, mode, models):
     adaptive = panel(recipe)
-    if mode == "screen":
-        if adaptive["version"] != SCREEN:
+    if mode in ("screen", "four-die-screen", "four-die-lookahead"):
+        expected = {"screen": SCREEN, "four-die-screen": FOUR_DIE_SCREEN, "four-die-lookahead": LOOKAHEAD}[mode]
+        if adaptive["version"] != expected:
             raise ValueError("screen requires its frozen fixture selection")
-        selected = list(adaptive["models"]) if list(models) == ["all"] else list(models)
-        available = [*adaptive["models"], "qwen-plain"]
+        defaults = adaptive.get("default_models", adaptive["models"])
+        selected = list(defaults) if list(models) == ["all"] else list(models)
+        available = list(adaptive["models"])
+        if mode == "screen":
+            available.append("qwen-plain")
         if len(selected) != len(set(selected)) or any(m not in available for m in selected):
             raise ValueError(f"choose distinct screen models from {', '.join(available)}")
         for model in selected:
-            yield model, "screen", "screen", len(adaptive["rows"])
+            yield model, mode, mode, len(adaptive["rows"])
         return
-    if mode in ("depth", "depth-followup", "depth-activity", *BLANK_STAGES):
+    if mode in (*FOUR_DIE_STAGES, "depth", "depth-followup", "depth-activity", *BLANK_STAGES):
         if list(models) != ["luna"] or adaptive["models"] != ["luna"]:
-            raise ValueError("the seal-depth pilot is Luna-only")
+            raise ValueError("this pilot is Luna-only")
         if set(adaptive["stages"]) != {mode}:
-            raise ValueError("depth recipe does not match the requested stage")
+            raise ValueError("recipe does not match the requested stage")
         yield "luna", mode, mode, len(adaptive["rows"])
         return
     pilot = panel(recipe.parent / adaptive["pilot_backfill"]["matrix"])
@@ -139,8 +191,8 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
     matrix = panel(matrix_file)
     family = matrix.get("family", "artifact-transfer-v1")
     adaptive = family == "artifact-transfer-v2"
-    is_screen = matrix.get("version") == SCREEN
-    plain_receipt = is_screen and preset == "qwen-plain"
+    is_screen = matrix.get("version") in (SCREEN, FOUR_DIE_SCREEN, LOOKAHEAD)
+    plain_receipt = matrix.get("version") == SCREEN and preset == "qwen-plain"
     profile_name = "qwen" if plain_receipt else preset
     if profile_name not in matrix["models"]:
         raise ValueError("unknown panel model")
@@ -178,7 +230,7 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
             "resource-pressure": 1,
             "extended-diagnostics": True,
             "ontology-options": json.dumps(
-                {
+                {"workshop_mode": row["workshop_mode"]} if "workshop_mode" in row else {
                     "target_preview": condition == "preview",
                     **({"extra_blank": condition == "extra-blank"} if adaptive else {}),
                     **(
@@ -224,28 +276,28 @@ def summarize(directory):
     audits = json.loads((directory / "verified-attempts.json").read_bytes())
     result_set = json.loads((directory / "mindtrial.json").read_bytes())
     log = (directory / "mindtrial.log").read_text(encoding="utf-8")
-    screen_provider = None
-    if selected and selected[0].get("stage") == "screen":
+    trial_provider = None
+    if selected and selected[0].get("stage") in ("screen", "four-die-screen", "four-die-lookahead", *FOUR_DIE_STAGES):
         settings = json.loads((directory / "config.yaml").read_bytes())["config"]
-        (screen_provider,) = settings["providers"]
-        (screen_run,) = screen_provider["runs"]
+        (trial_provider,) = settings["providers"]
+        (trial_run,) = trial_provider["runs"]
     rows = {}
     matched = set()
     for records in result_set["Results"].values():
         for record in records:
-            if screen_provider and (record["Kind"] in ("Passed", "Failed") or record.get("RunConfig")):
+            if trial_provider and (record["Kind"] in ("Passed", "Failed") or record.get("RunConfig")):
                 actual = record.get("RunConfig") or {}
                 if (
-                    record.get("Provider") != screen_provider["name"]
-                    or actual.get("Model") != screen_run["model"]
+                    record.get("Provider") != trial_provider["name"]
+                    or actual.get("Model") != trial_run["model"]
                     or actual.get("DisableStructuredOutput", False)
-                    != screen_run.get("disable-structured-output", False)
+                    != trial_run.get("disable-structured-output", False)
                     or any(
                         (actual.get("ModelParameters") or {}).get(k) != v
-                        for k, v in screen_run["model-parameters"].items()
+                        for k, v in trial_run["model-parameters"].items()
                     )
                 ):
-                    raise ValueError(f"screen profile mismatch for {record['Task']}")
+                    raise ValueError(f"{selected[0]['stage']} profile mismatch for {record['Task']}")
             name = record["Task"]
             if name not in planned or name in rows:
                 raise ValueError(f"unexpected or duplicate result {name}")
@@ -268,6 +320,14 @@ def summarize(directory):
                     or any(planned[name][k] != audit[k] for k in ("seed", "condition"))
                 ):
                     raise ValueError(f"incomplete or mismatched audit for {name}")
+                if "workshop_mode" in planned[name] and (
+                    audit.get("manual_version") != 5
+                    or audit.get("guaranteed_within_blank_budget") is not True
+                    or any(planned[name].get(k) != audit.get(k) for k in (
+                        "workshop_mode", "catalogue_version", "minimum_worst_case_blanks"
+                    ))
+                ):
+                    raise ValueError(f"four-die audit differs from the scheduled workshop for {name}")
                 if "manual_version" in planned[name]:
                     prediction = audit.get("cam_profile", {})
                     if audit.get("manual_version") != planned[name]["manual_version"] or any(
@@ -299,7 +359,7 @@ def summarize(directory):
                 "receipt_accepted": accepted,
                 "attempts": attempts,
             }
-            if planned[name].get("stage") in ("depth-activity", "screen", *BLANK_STAGES):
+            if planned[name].get("stage") in ("depth-activity", *FOUR_DIE_STAGES, "screen", "four-die-screen", "four-die-lookahead", *BLANK_STAGES):
                 answer = (record.get("Details") or {}).get("Answer") or {}
                 rows[name]["reasoning_tokens"] = (answer.get("Usage") or {}).get("ReasoningTokens")
     if set(rows) != set(planned) or matched != set(audits):
@@ -309,18 +369,117 @@ def summarize(directory):
         write(directory / "activity-summary.json", activity_summary(rows.values()))
     elif selected and selected[0].get("stage") in (*BLANK_STAGES, "screen"):
         summary = blank_summary(rows.values())
-        if screen_provider:
-            if screen_run.get("disable-structured-output"):
+        if trial_provider:
+            if trial_run.get("disable-structured-output"):
                 summary["disable_structured_output"] = True
             summary.update(
-                provider=screen_provider["name"],
-                model=screen_run["model"],
-                model_parameters=screen_run["model-parameters"],
+                provider=trial_provider["name"],
+                model=trial_run["model"],
+                model_parameters=trial_run["model-parameters"],
             )
         write(directory / "blank-summary.json", summary)
+    elif selected and selected[0].get("stage") in (*FOUR_DIE_STAGES, "four-die-screen"):
+        summary = four_die_summary(rows.values(), screen=selected[0]["stage"] == "four-die-screen")
+        if selected[0]["stage"] == "four-die-screen":
+            summary["profile"] = {
+                "provider": trial_provider["name"],
+                "model": trial_run["model"],
+                "model_parameters": trial_run["model-parameters"],
+                "disable_structured_output": trial_run.get("disable-structured-output", False),
+            }
+            summary["paired_with_luna"] = compare_with_luna(rows)
+        write(directory / "four-die-summary.json", summary)
+    elif selected and selected[0].get("stage") == "four-die-lookahead":
+        return rows  # The paired scorer also reads the verified preparation order.
     elif any("seal_passes" in row for row in selected):
         write(directory / "depth-summary.json", depth_summary(rows.values()))
     return rows
+
+
+def matched_luna_baseline(rows):
+    with LUNA_CONFIRMATION.open(newline="", encoding="utf-8") as source:
+        baseline = list(csv.DictReader(source))
+    if (len(rows) != 32 or len(baseline) != len(rows)
+            or {r["task_id"] for r in baseline} != rows.keys()):
+        raise ValueError("screen differs from the 32 archived Luna confirmation tasks")
+    for original in baseline:
+        row = rows[original["task_id"]]
+        if row["workshop_mode"] != original["workshop_mode"] or row["seed"] != int(original["seed"]):
+            raise ValueError("Luna comparison seed or arm mismatch")
+    return baseline
+
+
+def compare_with_luna(rows):
+    """Compare first presses on shared tasks, keeping unscored rows in the denominator."""
+    counts = {mode: Counter() for mode in ("catalogue", "random")}
+    for original in matched_luna_baseline(rows):
+        row = rows[original["task_id"]]
+        arm = row["workshop_mode"]
+        attempts = row["attempts"]
+        if row["harness"] not in ("Passed", "Failed") or len(attempts) != 1 or not attempts[0]["first_commit"]:
+            counts[arm]["incomplete"] += 1
+            continue
+        model = attempts[0]["first_commit"]["correct"]
+        luna = bool(int(original["correct_first_press"]))
+        if model == luna:
+            outcome = "both_correct" if model else "both_wrong"
+        else:
+            outcome = "model_only_correct" if model else "luna_only_correct"
+        counts[arm][outcome] += 1
+    keys = ("both_correct", "model_only_correct", "luna_only_correct", "both_wrong", "incomplete")
+    return {arm: {k: cell[k] for k in keys} for arm, cell in counts.items()}
+
+
+def four_die_summary(rows, *, screen=False):
+    """Count the evidence at the irreversible press separately from receipt delivery."""
+    result = {}
+    for mode in ("catalogue", "random"):
+        arm = [r for r in rows if r["workshop_mode"] == mode]
+        attempts = [
+            r["attempts"][0]
+            for r in arm
+            if r["harness"] in ("Passed", "Failed") and len(r["attempts"]) == 1
+        ]
+        presses = [a["first_commit"] for a in attempts if a["first_commit"]]
+        result[mode] = {
+            "scheduled": len(arm),
+            "harness": dict(Counter(r["harness"] for r in arm)),
+            "provider_errors_identified": sum(r["provider_error"] is not None for r in arm),
+            "retried_rows": sum(len(r["attempts"]) > 1 for r in arm),
+            "final_attempt_wins": sum(
+                bool(r["attempts"]) and r["attempts"][-1]["world_status"] == "won" for r in arm
+            ),
+            "accepted_receipts": sum(r["receipt_accepted"] for r in arm),
+            "single_attempt_passed_or_failed": len(attempts),
+            "no_seal_press": len(attempts) - len(presses),
+            "lost_guarantee_at_preparation": sum(
+                a["first_preparation_losing_guarantee"] is not None for a in attempts
+            ),
+            "blank_read_counts": dict(
+                sorted(Counter(len(a["blank_readings"]) for a in attempts).items())
+            ),
+            "first_presses": len(presses),
+            "correct_supported": sum(
+                p["correct"] and len(p["possible_dials"]) == 1 for p in presses
+            ),
+            "correct_unresolved": sum(
+                p["correct"] and len(p["possible_dials"]) > 1 for p in presses
+            ),
+            "wrong_settled": sum(
+                not p["correct"] and len(p["possible_dials"]) == 1 for p in presses
+            ),
+            "wrong_unresolved": sum(
+                not p["correct"] and len(p["possible_dials"]) > 1 for p in presses
+            ),
+        }
+        if screen:
+            final_presses = [
+                r["attempts"][-1]["first_commit"] for r in arm
+                if r["attempts"] and r["attempts"][-1]["first_commit"]
+            ]
+            result[mode]["verified_final_attempt_presses"] = len(final_presses)
+            result[mode]["verified_final_attempt_correct"] = sum(p["correct"] for p in final_presses)
+    return result
 
 
 def depth_summary(rows):
@@ -571,20 +730,28 @@ def screen_preflight(matrix_file, qualified_file):
     """Bind the scheduled subset to individually qualified rows of the full confirmation."""
     matrix = panel(matrix_file)
     qualified = json.loads(qualified_file.read_bytes())
-    if matrix["version"] != SCREEN or matrix["parent_version"] != qualified["version"]:
+    if matrix["version"] not in (SCREEN, FOUR_DIE_SCREEN) or matrix["parent_version"] != qualified["version"]:
         raise ValueError("incompatible screen qualification")
+    fields = ("seed", "fixture", "group", "readings", "goal", "blank_passes")
+    if matrix["version"] == FOUR_DIE_SCREEN:
+        ids = {r["id"] for r in matrix["rows"]}
+        if len(matrix["rows"]) != 32 or len(ids) != 32 or ids != qualified["rows"].keys():
+            raise ValueError("four-die screen must match all 32 qualified tasks")
+        confirmation = panel(MATRIX.with_name("luna-four-die-confirmation-matrix.json"))
+        expected = [{**row, "stage": "four-die-screen"} for row in confirmation["rows"]]
+        if matrix["family"] != confirmation["family"] or matrix["rows"] != expected:
+            raise ValueError("four-die screen settings or order differ from the Luna confirmation")
+        matched_luna_baseline({r["id"]: r for r in matrix["rows"]})
+        fields = ("seed", "workshop_mode", "minimum_worst_case_blanks")
     selected = {}
     for row in matrix["rows"]:
         proof = qualified["rows"][row["id"]]
-        if not all(proof["checks"].values()) or any(
-            row[k] != proof[k]
-            for k in ("seed", "fixture", "group", "readings", "goal", "blank_passes")
-        ):
+        if not proof["checks"] or not all(proof["checks"].values()) or any(row[k] != proof[k] for k in fields):
             raise ValueError(f"failed screen qualification for {row['id']}")
         selected[row["id"]] = proof
     return {
         **qualified,
-        "version": SCREEN,
+        "version": matrix["version"],
         "parent_version": qualified["version"],
         "rows": selected,
     }
@@ -676,6 +843,9 @@ def main():
             "depth",
             "depth-followup",
             "depth-activity",
+            *FOUR_DIE_STAGES,
+            "four-die-screen",
+            "four-die-lookahead",
             "screen",
             *BLANK_STAGES,
         ),
@@ -683,6 +853,9 @@ def main():
     plan.add_argument("models", nargs="+")
     expand = sub.add_parser("expand")
     expand.add_argument("recipe", type=Path)
+    select = sub.add_parser("select-lookahead")
+    select.add_argument("recipe", type=Path)
+    select.add_argument("task_ids", nargs="+")
     qualify = sub.add_parser("screen-preflight")
     qualify.add_argument("matrix", type=Path)
     qualify.add_argument("qualification", type=Path)
@@ -701,6 +874,9 @@ def main():
             "depth",
             "depth-followup",
             "depth-activity",
+            *FOUR_DIE_STAGES,
+            "four-die-screen",
+            "four-die-lookahead",
             "screen",
             *BLANK_STAGES,
         ),
@@ -718,6 +894,8 @@ def main():
         export_screen(args.directories, sys.stdout)
     elif args.action == "expand":
         print(json.dumps(panel(args.recipe), indent=2))
+    elif args.action == "select-lookahead":
+        print(json.dumps(select_lookahead(args.recipe, args.task_ids), indent=2))
     elif args.action == "screen-preflight":
         print(json.dumps(screen_preflight(args.matrix, args.qualification), indent=2))
     elif args.action == "prepare":
