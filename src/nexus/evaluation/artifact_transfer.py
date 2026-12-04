@@ -7,7 +7,9 @@ from pathlib import Path
 import sys
 
 from nexus.evaluation import adaptive_artifact_transfer as adaptive
-from nexus.ontology.artifact_transfer import composed_qualification, composed_schema
+from nexus.ontology.artifact_transfer import (
+    composed_qualification, composed_schema, probe_qualification, probe_schema,
+)
 from nexus.ontology.artifact_transfer.adaptive_qualification import decisions
 from nexus.generator import generate_episode
 from nexus.io import load_private, load_trace
@@ -123,10 +125,17 @@ def read_attempt(directory):
     episode = load_private(directory / "private.json")
     spec = episode.public.investigation
     family = getattr(spec, "ontology", None)
-    if family not in (FAMILY, adaptive.FAMILY, composed_schema.FAMILY):
+    if family not in (FAMILY, adaptive.FAMILY, composed_schema.FAMILY, probe_schema.FAMILY):
         raise ValueError("audit is for a different family")
     data = spec.data()
     trace = load_trace(directory / "trace.jsonl")
+    if family == probe_schema.FAMILY:
+        return {
+            **verified, "family": family, "seed": episode.construction_seed,
+            "condition": "disclosed" if data.disclosed else "sample-only",
+            "installed_assembly": episode.investigation_truth.data().model_dump(mode="json"),
+            **probe_qualification.decisions(spec, trace),
+        }
     if family == composed_schema.FAMILY:
         return {**verified, "family": family, "seed": episode.construction_seed,
                 "condition": "disclosed" if data.disclosed else "sample-only",
