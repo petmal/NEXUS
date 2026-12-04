@@ -48,7 +48,20 @@ Each column covers 16 sessions. A die choice preserves the blank guarantee if th
 | Used all three blanks | 11 | 7 | 12 | 12 |
 | Exhausted the action budget | 0 | 0 | 0 | 5 |
 | Median accepted world actions | 13 | 10 | 13 | 13 |
-| Median reported reasoning tokens per session | 15,874 | 23,790.5 | 5,619 | 3,812.5 |
+
+### Reported token usage
+
+MindTrial recorded output and reasoning tokens for all 64 pressure sessions, including losses. Each session covers the full sequence of model responses. Every record in `mindtrial.json` marks `OutputTokens` as including `ReasoningTokens`, so the reasoning column is a subset of output. The per-game counts are in the [Haiku observations](four-die-pressure-observations.csv) and [Luna observations](four-die-luna-pressure-observations.csv).
+
+| Model | Action budget | Sessions | Total output tokens | Of which reasoning | Median output per session | Median reasoning per session |
+|---|---:|---:|---:|---:|---:|---:|
+| Haiku | 24 | 16 | 320,737 | 294,591 | 17,587 | 15,874 |
+| Haiku | 13 | 16 | 451,780 | 427,302 | 25,255.5 | 23,790.5 |
+| Luna | 24 | 16 | 104,354 | 94,713 | 6,232.5 | 5,619 |
+| Luna | 13 | 16 | 91,497 | 81,909 | 4,314 | 3,812.5 |
+| **Both models** | **Both budgets** | **64** | **968,368** | **898,515** | — | — |
+
+Across the same 16 worlds, Haiku used 40.9% more output tokens at 13 actions than at 24, including 45.0% more reasoning tokens. Luna used 12.3% fewer output tokens, including 13.5% fewer reasoning tokens. The arm totals and the per-session medians therefore agree on the direction of change for each model.
 
 ### Haiku
 
