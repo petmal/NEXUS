@@ -1,0 +1,31 @@
+{
+  "version": "workshop-adaptive-probe-design-v1",
+  "model": "claude-haiku-5-5",
+  "effort": "medium",
+  "world_actions": 24,
+  "tool_calls": 48,
+  "model_turns": 64,
+  "die_order": ["ribs-die", "bands-die", "grooves-die"],
+  "blocks": [
+    {
+      "id": "A", "cams": [[0, 1], [0, 3], [1, 4], [2, 4]], "die_values": [1, 4, 2],
+      "adaptive_seal": [3, 3], "fixed_seal": [2, 3], "goal": 1,
+      "disclosed_installations": [0, 3]
+    },
+    {
+      "id": "B", "cams": [[0, 2], [1, 2], [1, 4], [3, 4]], "die_values": [0, 2, 3],
+      "adaptive_seal": [4, 1], "fixed_seal": [0, 4], "goal": 3,
+      "disclosed_installations": [4, 7]
+    },
+    {
+      "id": "C", "cams": [[0, 1], [1, 2], [1, 3], [2, 3]], "die_values": [4, 2, 0],
+      "adaptive_seal": [3, 4], "fixed_seal": [0, 1], "goal": 4,
+      "disclosed_installations": [2, 5]
+    },
+    {
+      "id": "D", "cams": [[0, 1], [0, 4], [1, 2], [3, 4]], "die_values": [4, 2, 3],
+      "adaptive_seal": [1, 1], "fixed_seal": [0, 3], "goal": 2,
+      "disclosed_installations": [6, 1]
+    }
+  ]
+}
