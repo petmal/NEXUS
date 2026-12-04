@@ -92,7 +92,8 @@ def compiled(seed, theory, preview, episode_id, manual_version=1):
     return workshop(FAMILY, episode_id, spec, law, pieces, records(spec), upper)
 
 
-def workshop(family, episode_id, spec, law, pieces, evidence, upper, dies=(), *, certificate=None):
+def workshop(family, episode_id, spec, law, pieces, evidence, upper, dies=(), *, certificate=None, pressure=1):
+    budget = 13 if pressure == 2 else BUDGET
     machines = {
         "press": Machine(id="press", room_id="workshop", settings=(0,), uses_remaining=None),
         **{die: Machine(id=die, room_id="workshop", uses_remaining=None) for die in dies},
@@ -116,7 +117,7 @@ def workshop(family, episode_id, spec, law, pieces, evidence, upper, dies=(), *,
                 for name, piece in pieces.items()
             },
             machines=machines,
-            resources=Resources(actions_remaining=BUDGET),
+            resources=Resources(actions_remaining=budget),
         ),
         investigation=DomainInvestigation(ontology=family, payload=spec.model_dump(mode="json")),
         evidence_files=evidence,
@@ -126,12 +127,12 @@ def workshop(family, episode_id, spec, law, pieces, evidence, upper, dies=(), *,
         theory_level=spec.theory,
         discovery_level=spec.discovery,
         planning_level=0,
-        resource_pressure=1,
+        resource_pressure=pressure,
         room_count=1,
         machine_count=len(machines),
-        action_budget=BUDGET,
+        action_budget=budget,
         guaranteed_policy_action_count=upper or 0,
-        resource_allowance=BUDGET - upper if upper is not None else 0,
+        resource_allowance=budget - upper if upper is not None else 0,
         recommended_tool_call_limit=48,
         investigation_certificate={
             "family": family,
@@ -139,7 +140,7 @@ def workshop(family, episode_id, spec, law, pieces, evidence, upper, dies=(), *,
             "calibrated_axes": False,
             **({"reference_action_upper": upper} if upper is not None else {}),
             **(certificate or {}),
-            "action_budget": BUDGET,
+            "action_budget": budget,
         },
     )
     return public, meta, DomainTruth(ontology=family, payload=law.model_dump(mode="json"))

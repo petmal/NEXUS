@@ -26,6 +26,7 @@ BLANK_STAGES = ("depth-blanks", "depth-blanks-confirmation")
 SCREEN = "artifact-transfer-screen-v1"
 FOUR_DIE_SCREEN = "four-die-model-screen-v1"
 LOOKAHEAD = "four-die-lookahead-v1"
+BUDGET = "four-die-budget-v1"
 LUNA_CONFIRMATION = HERE.parents[1] / "docs/research/four-die-luna-confirmation.csv"
 
 
@@ -38,6 +39,21 @@ def panel(recipe):
     matrix = json.loads(recipe.read_bytes())
     if "rows" in matrix:
         return matrix
+    if matrix["version"] == BUDGET:
+        parent = panel(recipe.with_name(matrix["parent_matrix"]))
+        if parent["version"] != LOOKAHEAD or matrix["default_models"] != ["haiku"]:
+            raise ValueError("the budget comparison requires the Haiku lookahead fixtures")
+        rows = []
+        for block in range(2):
+            for i, original in enumerate(parent["rows"]):
+                pressure = 1 + ((i // 2 + block) % 2)
+                identity = f"{BUDGET}/{original['seed']}/{pressure}"
+                rows.append({
+                    **original, "id": "AT-" + hashlib.sha256(identity.encode()).hexdigest()[:12],
+                    "stage": "four-die-budget", "parent_id": original["id"],
+                    "resource_pressure": pressure, "action_budget": 24 if pressure == 1 else 13,
+                })
+        return {**matrix, "family": parent["family"], "models": {"haiku": parent["models"]["haiku"]}, "rows": rows}
     if matrix["version"] == LOOKAHEAD:
         profiles = json.loads(recipe.with_name(matrix["profile_matrix"]).read_bytes())["models"]
         rows = []
@@ -153,8 +169,8 @@ def select_lookahead(recipe, task_ids):
 
 def schedule(recipe, mode, models):
     adaptive = panel(recipe)
-    if mode in ("screen", "four-die-screen", "four-die-lookahead"):
-        expected = {"screen": SCREEN, "four-die-screen": FOUR_DIE_SCREEN, "four-die-lookahead": LOOKAHEAD}[mode]
+    if mode in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget"):
+        expected = {"screen": SCREEN, "four-die-screen": FOUR_DIE_SCREEN, "four-die-lookahead": LOOKAHEAD, "four-die-budget": BUDGET}[mode]
         if adaptive["version"] != expected:
             raise ValueError("screen requires its frozen fixture selection")
         defaults = adaptive.get("default_models", adaptive["models"])
@@ -191,7 +207,7 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
     matrix = panel(matrix_file)
     family = matrix.get("family", "artifact-transfer-v1")
     adaptive = family == "artifact-transfer-v2"
-    is_screen = matrix.get("version") in (SCREEN, FOUR_DIE_SCREEN, LOOKAHEAD)
+    is_screen = matrix.get("version") in (SCREEN, FOUR_DIE_SCREEN, LOOKAHEAD, BUDGET)
     plain_receipt = matrix.get("version") == SCREEN and preset == "qwen-plain"
     profile_name = "qwen" if plain_receipt else preset
     if profile_name not in matrix["models"]:
@@ -227,7 +243,7 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
             "theory-level": 1 if condition == "disclosed" else 3,
             "discovery-level": 2 if adaptive else 1,
             "planning-level": 0,
-            "resource-pressure": 1,
+            "resource-pressure": row.get("resource_pressure", 1),
             "extended-diagnostics": True,
             "ontology-options": json.dumps(
                 {"workshop_mode": row["workshop_mode"]} if "workshop_mode" in row else {
@@ -277,7 +293,7 @@ def summarize(directory):
     result_set = json.loads((directory / "mindtrial.json").read_bytes())
     log = (directory / "mindtrial.log").read_text(encoding="utf-8")
     trial_provider = None
-    if selected and selected[0].get("stage") in ("screen", "four-die-screen", "four-die-lookahead", *FOUR_DIE_STAGES):
+    if selected and selected[0].get("stage") in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget", *FOUR_DIE_STAGES):
         settings = json.loads((directory / "config.yaml").read_bytes())["config"]
         (trial_provider,) = settings["providers"]
         (trial_run,) = trial_provider["runs"]
@@ -359,7 +375,7 @@ def summarize(directory):
                 "receipt_accepted": accepted,
                 "attempts": attempts,
             }
-            if planned[name].get("stage") in ("depth-activity", *FOUR_DIE_STAGES, "screen", "four-die-screen", "four-die-lookahead", *BLANK_STAGES):
+            if planned[name].get("stage") in ("depth-activity", *FOUR_DIE_STAGES, "screen", "four-die-screen", "four-die-lookahead", "four-die-budget", *BLANK_STAGES):
                 answer = (record.get("Details") or {}).get("Answer") or {}
                 rows[name]["reasoning_tokens"] = (answer.get("Usage") or {}).get("ReasoningTokens")
     if set(rows) != set(planned) or matched != set(audits):
@@ -389,7 +405,7 @@ def summarize(directory):
             }
             summary["paired_with_luna"] = compare_with_luna(rows)
         write(directory / "four-die-summary.json", summary)
-    elif selected and selected[0].get("stage") == "four-die-lookahead":
+    elif selected and selected[0].get("stage") in ("four-die-lookahead", "four-die-budget"):
         return rows  # The paired scorer also reads the verified preparation order.
     elif any("seal_passes" in row for row in selected):
         write(directory / "depth-summary.json", depth_summary(rows.values()))
@@ -846,6 +862,7 @@ def main():
             *FOUR_DIE_STAGES,
             "four-die-screen",
             "four-die-lookahead",
+            "four-die-budget",
             "screen",
             *BLANK_STAGES,
         ),
@@ -877,6 +894,7 @@ def main():
             *FOUR_DIE_STAGES,
             "four-die-screen",
             "four-die-lookahead",
+            "four-die-budget",
             "screen",
             *BLANK_STAGES,
         ),

@@ -1,0 +1,5 @@
+{
+  "version": "four-die-budget-v1",
+  "parent_matrix": "four-die-lookahead-matrix.json",
+  "default_models": ["haiku"]
+}

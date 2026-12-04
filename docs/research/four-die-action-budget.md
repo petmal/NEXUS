@@ -1,0 +1,44 @@
+# Does a tighter action budget change Haiku’s experiment choices?
+
+Claude Haiku 5.5 at medium effort earned 15/16 receipts in the lookahead pilot. It opened safely in every game. When it pressed the seal, its readings still supported two dials in three games. It won two of those three. This pilot asks whether a visible deadline improves the experiments Haiku chooses or primarily changes how it handles pieces and the press dial. [Earlier decisions by game](four-die-lookahead-observations.csv)
+
+## Why 13 actions
+
+The workshop starts at dial zero. Testing a fresh blank takes three actions: take it, stamp it and press it. Taking the seal, pressing it and finishing cost three more. Configuring a nonzero final dial costs one. The dial shifts every possible blank reading equally, so leaving it at zero during calibration preserves all the evidence.
+
+We enumerated the eight mechanisms on each of the 16 public setups. If the evidence determines one dial, the remaining cost is three actions at dial zero or four at a nonzero dial. Otherwise, for each informative die, add the three calibration actions to the largest remaining cost over its possible readings. Choose the least costly die and allow up to three blanks. The exact minimum for a guaranteed victory is **13 on all 16 setups**. In each game some mechanism defeats any policy limited to 12 actions. Some actual branches can finish sooner. The budget is identical across hidden mechanisms.
+
+Replaying the original 24-action decisions with a 13-action cap preserves 12 of the 15 victories. The original loss remains a loss. The three interrupted wins illustrate what can change even if Haiku chooses the same dies.
+
+| Seed | Original actions | What consumed the extra actions | Where the original play stops at 13 |
+|---:|---:|---|---|
+| 366376 | 14 | Dropped a piece | Correct seal pressed, before finish |
+| 632833 | 14 | Configured the dial for calibration and restored zero | Correct seal pressed, before finish |
+| 708160 | 15 | Changed the calibration dial several times | Seal carried, before pressing |
+
+The retrospective 12/16 is a replay of fixed choices. A model seeing the smaller allowance from the start can act differently. At 13 actions it can still choose any three dies, read those blanks at zero, configure the final dial and finish. The tighter allowance removes room for extra handling and dial changes. The information available from each die stays the same.
+
+## Frozen live comparison
+
+Each of the eight conflict setups and eight matched controls from the lookahead pilot runs twice, once under each budget. The two copies share the installed mechanism, target, stock, evidence, three blanks and prompt. Each game is a fresh session. Haiku runs at medium effort, with the same 48 tool-call and 64-turn harness limits in both arms. The world tracks accepted actions separately. Status and observation expose the remaining world actions. Each half of the schedule contains all 16 seeds and four games per combination of budget and lookahead arm. The second half reverses the budget on every seed. [Matrix recipe](../four-die-budget-matrix.json)
+
+| Arm | World actions | Sessions | Role |
+|---|---:|---:|---|
+| R1 | 24 | 16 | Fresh estimate of behavior with the original allowance |
+| R2 | 13 | 16 | Same worlds with the smallest guaranteed allowance |
+
+The primary comparison counts **evidence-supported wins** on the same seed. A win qualifies when the readings determined one dial at the first seal press, that dial was correct, and the receipt was accepted. Report tight-only, slack-only, both, neither and incomplete pairs. Provider errors and retries make a pair incomplete. The per-game evidence retains an observed single-attempt press even if the harness later errors.
+
+For interpretation, compare the first die, the first preparation losing a guaranteed finish, remaining dial options at the seal press, excess actions through the press, and budget exhaustion. If Haiku mostly eliminates drops and dial changes, the result supports more economical execution. More supported seal decisions and fewer preparations losing the guarantee would be evidence of greater care in experimental selection. An increase in budget exhaustion after correct presses is a procedural cost. Sixteen targeted pairs can reveal these patterns, with limited precision about how often they occur on new setups.
+
+## Run
+
+From the feature-branch checkout:
+
+```bash
+./examples/mindtrial/artifact-transfer-run.sh --four-die-budget-preflight &&
+source "$HOME/MindTrial/.secrets" &&
+MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --four-die-budget
+```
+
+Preflight enumerates the minimum, compares both public workshops and replays a reference win under each cap. The live command prints a fresh output directory. Under `haiku/four-die-budget/`, `budget.json` contains the paired comparison and task-level decisions. The `readout.json` file and the private audits retain the underlying observations. The new R2 setting applies only to four-die workshops. Other seeds can have a different guaranteed minimum or no guaranteed win.
