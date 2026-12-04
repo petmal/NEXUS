@@ -29,6 +29,7 @@
   ],
   "scientific": [
     "tests/unit/test_adaptive_artifact_transfer.py",
+    "tests/unit/test_composed_workshop.py",
     "tests/unit/test_four_die_workshop.py",
     "tests/unit/test_artifact_transfer.py",
     "tests/unit/test_causal_mechanisms.py",

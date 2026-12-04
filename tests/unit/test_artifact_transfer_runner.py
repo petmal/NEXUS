@@ -1086,3 +1086,29 @@ def test_luna_budget_replication_matches_haiku_tasks_and_luna_confirmation_profi
         return provider, run
 
     assert provider_settings("luna") == provider_settings("original")
+
+
+def test_composition_readout_separates_supported_transfer_guess_and_missing_usage():
+    def row(condition, correct, possible, accepted, *, tokens):
+        return {
+            "condition": condition, "harness": "Passed" if accepted else "Failed",
+            "receipt_accepted": accepted, "reasoning_tokens": tokens, "output_tokens": tokens,
+            "attempts": [{"first_commit": {"correct": correct, "possible_orders": possible},
+                          "blank_experiment": {"separating": len(possible) == 1}
+                          if condition == "sample-only" else None}],
+        }
+
+    a, b = "cam-first", "feed-first"
+    rows = [
+        row("sample-only", True, [a], True, tokens=25),
+        row("sample-only", True, [a, b], True, tokens=0),
+        row("sample-only", False, [b], False, tokens=None),
+        row("disclosed", True, [a], False, tokens=None),
+        {"condition": "disclosed", "harness": "Error", "attempts": []},
+    ]
+    hidden, control = (RUN["composition_summary"](rows)[c] for c in ("sample-only", "disclosed"))
+    assert (hidden["receipts"], hidden["supported_win"], hidden["ambiguous_press"],
+            hidden["wrong_with_decisive_evidence"]) == (2, 1, 1, 1)
+    assert hidden["output_tokens"] == {"reported_sessions": 2, "sum": 25}
+    assert control["incomplete"] == control["correct_press"] == 1 and control["receipts"] == 0
+    assert control["reasoning_tokens"] == {"reported_sessions": 0, "sum": None}

@@ -27,6 +27,7 @@ SCREEN = "artifact-transfer-screen-v1"
 FOUR_DIE_SCREEN = "four-die-model-screen-v1"
 LOOKAHEAD = "four-die-lookahead-v1"
 BUDGET = "four-die-budget-v1"
+COMPOSITION = "workshop-composition-v1"
 LUNA_CONFIRMATION = HERE.parents[1] / "docs/research/four-die-luna-confirmation.csv"
 
 
@@ -112,6 +113,9 @@ def panel(recipe):
             "rows": rows,
         }
     rows = []
+    if matrix["version"] == COMPOSITION:
+        profiles = json.loads(recipe.with_name(matrix["profile_matrix"]).read_bytes())["models"]
+        matrix["models"] = {model: profiles[model] for model in matrix["default_models"]}
     if "arms" in matrix:
         arms = matrix["arms"]
     else:
@@ -170,8 +174,8 @@ def select_lookahead(recipe, task_ids):
 
 def schedule(recipe, mode, models):
     adaptive = panel(recipe)
-    if mode in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget"):
-        expected = {"screen": SCREEN, "four-die-screen": FOUR_DIE_SCREEN, "four-die-lookahead": LOOKAHEAD, "four-die-budget": BUDGET}[mode]
+    if mode in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition"):
+        expected = {"screen": SCREEN, "four-die-screen": FOUR_DIE_SCREEN, "four-die-lookahead": LOOKAHEAD, "four-die-budget": BUDGET, "composition": COMPOSITION}[mode]
         if adaptive["version"] != expected:
             raise ValueError("screen requires its frozen fixture selection")
         defaults = adaptive.get("default_models", adaptive["models"])
@@ -208,7 +212,7 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
     matrix = panel(matrix_file)
     family = matrix.get("family", "artifact-transfer-v1")
     adaptive = family == "artifact-transfer-v2"
-    is_screen = matrix.get("version") in (SCREEN, FOUR_DIE_SCREEN, LOOKAHEAD, BUDGET)
+    is_screen = matrix.get("version") in (SCREEN, FOUR_DIE_SCREEN, LOOKAHEAD, BUDGET, COMPOSITION)
     plain_receipt = matrix.get("version") == SCREEN and preset == "qwen-plain"
     profile_name = "qwen" if plain_receipt else preset
     if profile_name not in matrix["models"]:
@@ -242,7 +246,7 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
             "science-family": family,
             "seed": str(row["seed"]),
             "theory-level": 1 if condition == "disclosed" else 3,
-            "discovery-level": 2 if adaptive else 1,
+            "discovery-level": 2 if adaptive or matrix.get("version") == COMPOSITION else 1,
             "planning-level": 0,
             "resource-pressure": row.get("resource_pressure", 1),
             "extended-diagnostics": True,
@@ -262,6 +266,8 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
                 }
             ),
         }
+        if matrix.get("version") == COMPOSITION:
+            del task["tool-selector"]["service-inputs"]["nexus"]["ontology-options"]
         suite["tasks"].append(task)
     directory.mkdir(mode=0o700, parents=True, exist_ok=False)
     parent = directory / "private-audits"
@@ -294,7 +300,7 @@ def summarize(directory):
     result_set = json.loads((directory / "mindtrial.json").read_bytes())
     log = (directory / "mindtrial.log").read_text(encoding="utf-8")
     trial_provider = None
-    if selected and selected[0].get("stage") in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget", *FOUR_DIE_STAGES):
+    if selected and selected[0].get("stage") in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", *FOUR_DIE_STAGES):
         settings = json.loads((directory / "config.yaml").read_bytes())["config"]
         (trial_provider,) = settings["providers"]
         (trial_run,) = trial_provider["runs"]
@@ -376,9 +382,13 @@ def summarize(directory):
                 "receipt_accepted": accepted,
                 "attempts": attempts,
             }
-            if planned[name].get("stage") in ("depth-activity", *FOUR_DIE_STAGES, "screen", "four-die-screen", "four-die-lookahead", "four-die-budget", *BLANK_STAGES):
+            if planned[name].get("stage") in ("depth-activity", *FOUR_DIE_STAGES, "screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", *BLANK_STAGES):
                 answer = (record.get("Details") or {}).get("Answer") or {}
-                rows[name]["reasoning_tokens"] = (answer.get("Usage") or {}).get("ReasoningTokens")
+                usage = answer.get("Usage") or {}
+                rows[name]["reasoning_tokens"] = usage.get("ReasoningTokens")
+                if planned[name]["stage"] == "composition":
+                    rows[name]["output_tokens"] = usage.get("OutputTokens")
+                    rows[name]["output_token_accounting"] = usage.get("OutputTokenAccounting")
     if set(rows) != set(planned) or matched != set(audits):
         raise ValueError("incomplete row or service inventory; inspect the retained files")
     write(directory / "readout.json", rows)
@@ -406,11 +416,47 @@ def summarize(directory):
             }
             summary["paired_with_luna"] = compare_with_luna(rows)
         write(directory / "four-die-summary.json", summary)
+    elif selected and selected[0].get("stage") == "composition":
+        write(directory / "composition-summary.json", composition_summary(rows.values()))
     elif selected and selected[0].get("stage") in ("four-die-lookahead", "four-die-budget"):
         return rows  # The paired scorer also reads the verified preparation order.
     elif any("seal_passes" in row for row in selected):
         write(directory / "depth-summary.json", depth_summary(rows.values()))
     return rows
+
+
+def composition_summary(rows):
+    summary = {}
+    for condition in ("sample-only", "disclosed"):
+        arm = [row for row in rows if row["condition"] == condition]
+        counts = Counter(scheduled=len(arm))
+        if not arm:
+            raise ValueError("missing composition condition")
+        for row in arm:
+            if row["harness"] not in ("Passed", "Failed") or len(row["attempts"]) != 1:
+                counts["incomplete"] += 1
+                continue
+            attempt, = row["attempts"]
+            counts["eligible"] += 1
+            experiment = attempt["blank_experiment"]
+            counts["separating_experiment"] += bool(experiment and experiment["separating"])
+            commit = attempt["first_commit"]
+            counts["pressed"] += commit is not None
+            counts["receipts"] += row["receipt_accepted"]
+            if commit:
+                counts["correct_press"] += commit["correct"]
+                supported = len(commit["possible_orders"]) == 1
+                counts["supported_win"] += supported and commit["correct"] and row["receipt_accepted"]
+                counts["wrong_with_decisive_evidence"] += supported and not commit["correct"]
+                counts["ambiguous_press"] += not supported
+        summary[condition] = {k: counts[k] for k in (
+            "scheduled", "eligible", "incomplete", "separating_experiment", "pressed",
+            "correct_press", "receipts", "supported_win", "wrong_with_decisive_evidence", "ambiguous_press"
+        )}
+        for field in ("output_tokens", "reasoning_tokens"):
+            values = [row[field] for row in arm if row.get(field) is not None]
+            summary[condition][field] = {"reported_sessions": len(values), "sum": sum(values) if values else None}
+    return summary
 
 
 def matched_luna_baseline(rows):
@@ -864,6 +910,7 @@ def main():
             "four-die-screen",
             "four-die-lookahead",
             "four-die-budget",
+            "composition",
             "screen",
             *BLANK_STAGES,
         ),
@@ -896,6 +943,7 @@ def main():
             "four-die-screen",
             "four-die-lookahead",
             "four-die-budget",
+            "composition",
             "screen",
             *BLANK_STAGES,
         ),

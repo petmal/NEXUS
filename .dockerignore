@@ -31,3 +31,4 @@ docs/*
 !docs/luna-four-die-matrix.json
 !docs/luna-four-die-confirmation-matrix.json
 !docs/four-die-lookahead-matrix.json
+!docs/workshop-composition-matrix.json
