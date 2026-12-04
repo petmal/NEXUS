@@ -25,7 +25,14 @@ case "$mode" in
   --four-die-lookahead|--four-die-lookahead-preflight|--screen|--screen-preflight|--four-die-screen|--four-die-screen-preflight|--preflight-only|--development|--confirmation) default=all ;;
   *) echo "Usage: $0 [--four-die|--four-die-preflight|--four-die-confirmation|--four-die-confirmation-preflight|--preflight-only|--pilot|--development|--confirmation|--depth-preflight|--depth|--depth-followup-preflight|--depth-followup|--depth-activity-preflight|--depth-activity|--depth-blanks-preflight|--depth-blanks|--depth-blanks-confirmation-preflight|--depth-blanks-confirmation|--four-die-lookahead|--four-die-lookahead-preflight|--screen|--screen-preflight|--four-die-screen|--four-die-screen-preflight|--play-blanks|--play-three|--play-six|--play-activity] [models]" >&2; exit 2 ;;
 esac
-if [[ $mode == --screen* || $mode == --four-die-screen* || $mode == --four-die-lookahead* ]]; then
+task_ids=()
+if [[ ( $mode == --four-die-lookahead || $mode == --four-die-lookahead-preflight ) && ${3:-} == --tasks ]]; then
+  if [[ ( $2 != opus && $2 != haiku ) || $# -lt 4 ]]; then
+    echo "Use one lookahead model followed by --tasks and at least one task ID." >&2; exit 2
+  fi
+  models=("$2")
+  task_ids=("${@:4}")
+elif [[ $mode == --screen* || $mode == --four-die-screen* || $mode == --four-die-lookahead* ]]; then
   models=("${@:2}")
   if (( ${#models[@]} == 0 )); then models=(all); fi
 else
@@ -89,7 +96,14 @@ else
   if [[ $mode == --pilot || $mode == --preflight-only ]]; then matrix="$pilot"; fi
   if [[ $mode == --preflight-only ]]; then stage_mode=development; fi
 fi
-cp -- "$matrix" "$out/matrix.json"
+if (( ${#task_ids[@]} )); then
+  # Keep the complete panel for the solver, but schedule only the selected rows.
+  python3 "$runner" select-lookahead "$matrix" "${task_ids[@]}" > "$out/matrix.json"
+  matrix="$out/matrix.json"
+  recipe="$matrix"
+else
+  cp -- "$matrix" "$out/matrix.json"
+fi
 python3 "$runner" schedule "$recipe" "$stage_mode" "${models[@]}" > "$out/schedule.tsv"
 if [[ $mode == --preflight-only || $mode == *-preflight ]]; then
   cd -- "$repo"
@@ -140,8 +154,13 @@ run_batch() {
   if [[ $mode == --pilot && $stage == controls ]]; then options+=(--require-controls); fi
   python3 "$runner" summarize "$run" "${options[@]}" || return 1
   if [[ $stage == four-die-lookahead ]]; then
-    docker run --rm -i --network none -v "$run/private-audits:/audits:ro" --entrypoint python "$image" \
-      scripts/preflight_four_die_lookahead.py --score /audits < "$run/readout.json" > "$run/lookahead.json" || return 1
+    local mounts=() score_args=()
+    if (( ${#task_ids[@]} )); then
+      mounts=(-v "$out/four-die-lookahead-matrix.json:/full-matrix.json:ro,z")
+      score_args=(--full-matrix /full-matrix.json)
+    fi
+    docker run --rm -i --network none -v "$run/private-audits:/audits:ro" "${mounts[@]}" --entrypoint python "$image" \
+      scripts/preflight_four_die_lookahead.py --score /audits "${score_args[@]}" < "$run/readout.json" > "$run/lookahead.json" || return 1
   elif [[ $stage == four-die-confirmation || $stage == four-die-screen ]]; then
     local report=${stage#four-die-}
     docker run --rm -i --network none --entrypoint python "$image" scripts/preflight_four_die.py \
@@ -157,7 +176,7 @@ while IFS=$'\t' read -r model panel stage count; do
   matrix="$adaptive"
   prefix="$out/$model"
   seed="nexus-artifact-transfer-v2-$stage"
-  if [[ $panel == four-die* ]]; then matrix="$out/$panel-matrix.json"; fi
+  if [[ $panel == four-die* ]]; then matrix="$out/matrix.json"; fi
   if [[ $panel == depth* ]]; then matrix="$depth"; fi
   if [[ $panel == four-die-screen ]]; then seed=nexus-artifact-transfer-v2-four-die-confirmation; fi
   if [[ $panel == screen ]]; then

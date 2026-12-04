@@ -27,6 +27,21 @@ Report safe openers, decisive correct presses, all observed single-attempt first
 
 Two other simple rules, maximizing the entropy of the next reading or minimizing the largest group, pick safe openers on **all eight conflicts**. Neither picks the tested rule's favorite in any of the 16 games. The preflight records their top choices and the dies that maximize immediate dial accuracy, including ties. The readout reports which rules agreed with each actual opener. Use these alternatives when interpreting a model that avoids the favorite in both arms.
 
+## First run
+
+MindTrial v0.27.0 ran the frozen matrix at NEXUS revision `701b6738`. Replay reproduced the opener, seal decision and receipt outcome for every played game. Four Opus sessions stopped at an Anthropic credit error before any player action. The denominators below count games with an observed first die.
+
+| Model and arm | First dies preserving a guaranteed win | Used the smallest-group favorite | Correct seals | Correct seals with only one dial still possible |
+|---|---:|---:|---:|---:|
+| Haiku, conflict | 8/8 | 0/8 | 8/8 | 8/8 |
+| Haiku, control | 8/8 | 4/8 | 7/8 | 5/8 |
+| Opus, conflict | 6/6 | 0/6 | 6/6 | 6/6 |
+| Opus, control | 6/6 | 1/6 | 6/6 | 6/6 |
+
+Haiku chose the favorite only on the control in four pairs and in neither game in four pairs. Opus chose it only on the control in one pair and in neither game in three pairs. Four Opus pairs await a second observation. Neither model chose the favorite in a conflict. All 14 observed conflict openers also minimized the largest group of mechanisms that could survive the next reading. That one-step rule can explain every observed conflict opener, so the data leave the depth of the models' planning open.
+
+Haiku's one loss illustrates where the three-blank budget mattered. In pair 8's control (seed 916269), its first blank left dials 0, 2 and 3 possible. Choosing the grooves die for the second blank gave up the guarantee and its reading left all three dials possible. The third reading narrowed the choice to 0 or 3. Haiku pressed at 3 and needed 0. On two other controls it won with multiple dials still possible. Opus had enough evidence to determine the dial on all 12 games it completed.
+
 ## Run
 
 From the feature-branch checkout:
@@ -38,6 +53,17 @@ MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --
 ```
 
 Append `haiku` or `opus` to select a single model. The launcher writes the matrix, schedule, revision and preflight proof to the printed directory, with `readout.json` and `lookahead.json` under each model's `four-die-lookahead/` folder. Qualification replays a reference policy to a verified receipt for every task; it incurs no model calls.
+
+To complete the four credit-interrupted Opus tasks from the first run, use:
+
+```bash
+tasks=(opus --tasks AT-6c99b20c12c3 AT-ae81ca008b92 AT-061553ae7b81 AT-74fd14bcc912) &&
+./examples/mindtrial/artifact-transfer-run.sh --four-die-lookahead-preflight "${tasks[@]}" &&
+source "$HOME/MindTrial/.secrets" &&
+MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --four-die-lookahead "${tasks[@]}"
+```
+
+The rerun creates a fresh output directory. It qualifies all eight pairs and submits just the listed games, in their original order with their original seeds and Opus profile. Its paired counts describe only the rerun. For the final comparison, retain both directories and replace the four pre-action credit errors by matching model and task ID.
 
 ## Reproduce the candidate search
 

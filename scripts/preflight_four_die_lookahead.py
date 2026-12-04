@@ -162,13 +162,22 @@ def first_preparation(trace, commit):
     return None
 
 
-def score(rows, audits):
+def score(rows, audits, full_panel=None):
     if any(key != row["id"] for key, row in rows.items()):
         raise ValueError("task ID mismatch")
-    proofs = verified_panel(list(rows.values()))
+    if full_panel is None:
+        proofs = verified_panel(list(rows.values()))
+    else:
+        proofs = verified_panel(full_panel)
+        planned = {r["id"]: r for r in full_panel}
+        if not rows or any(
+            key not in planned or any(row.get(k) != v for k, v in planned[key].items())
+            for key, row in rows.items()
+        ):
+            raise ValueError("rerun rows differ from the qualified panel")
     used = set()
     outcomes = {}
-    primary = {}
+    primary = {p["pair"]: {} for p in proofs.values()}
     totals = {arm: Counter() for arm in ARMS}
     for key, row in rows.items():
         p = proofs[key]
@@ -223,12 +232,12 @@ def score(rows, audits):
             "seed": row["seed"],
             "opener": prep,
         }
-        primary.setdefault(row["pair"], {})[row["arm"]] = top
+        primary[row["pair"]][row["arm"]] = top
     if used != {p.name for p in audits.glob("mindtrial-service-*")}:
         raise ValueError("unmatched audit inventory")
     paired = Counter()
     for pair in primary.values():
-        conflict, control = (pair[a] for a in ARMS)
+        conflict, control = (pair.get(a) for a in ARMS)
         if conflict is None or control is None:
             paired["incomplete"] += 1
         else:
@@ -264,10 +273,12 @@ def score(rows, audits):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--score", metavar="AUDITS", type=Path)
+    parser.add_argument("--full-matrix", type=Path, help="qualify all pairs when scoring a task subset")
     args = parser.parse_args()
     data = json.load(sys.stdin)
     if args.score:
-        result = score(data, args.score)
+        full_panel = json.loads(args.full_matrix.read_bytes())["rows"] if args.full_matrix else None
+        result = score(data, args.score, full_panel)
     else:
         if data["version"] != "four-die-lookahead-v1":
             raise ValueError("unexpected matrix version")

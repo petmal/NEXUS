@@ -140,6 +140,17 @@ def panel(recipe):
     return {**matrix, "rows": rows}
 
 
+def select_lookahead(recipe, task_ids):
+    matrix = panel(recipe)
+    if matrix["version"] != LOOKAHEAD:
+        raise ValueError("task selection requires the lookahead panel")
+    wanted = set(task_ids)
+    rows = [row for row in matrix["rows"] if row["id"] in wanted]
+    if not wanted or len(rows) != len(wanted) or len(wanted) != len(task_ids):
+        raise ValueError("select distinct task IDs from the frozen lookahead panel")
+    return {**matrix, "rows": rows}
+
+
 def schedule(recipe, mode, models):
     adaptive = panel(recipe)
     if mode in ("screen", "four-die-screen", "four-die-lookahead"):
@@ -842,6 +853,9 @@ def main():
     plan.add_argument("models", nargs="+")
     expand = sub.add_parser("expand")
     expand.add_argument("recipe", type=Path)
+    select = sub.add_parser("select-lookahead")
+    select.add_argument("recipe", type=Path)
+    select.add_argument("task_ids", nargs="+")
     qualify = sub.add_parser("screen-preflight")
     qualify.add_argument("matrix", type=Path)
     qualify.add_argument("qualification", type=Path)
@@ -880,6 +894,8 @@ def main():
         export_screen(args.directories, sys.stdout)
     elif args.action == "expand":
         print(json.dumps(panel(args.recipe), indent=2))
+    elif args.action == "select-lookahead":
+        print(json.dumps(select_lookahead(args.recipe, args.task_ids), indent=2))
     elif args.action == "screen-preflight":
         print(json.dumps(screen_preflight(args.matrix, args.qualification), indent=2))
     elif args.action == "prepare":

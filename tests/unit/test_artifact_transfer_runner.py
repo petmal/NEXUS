@@ -976,3 +976,35 @@ def test_lookahead_panel_and_decision_before_reading(tmp_path, monkeypatch):
     single = scan(9793, 9794)
     assert single["counts"]["conflict"] == 1
     assert single["candidates"][0]["preferred_index"] == 3
+
+
+def test_lookahead_rerun_preserves_fixtures_and_counts_only_scheduled_games(tmp_path, monkeypatch):
+    recipe = Path("docs/four-die-lookahead-matrix.json")
+    panel = RUN["panel"](recipe)
+    ids = [r["id"] for r in panel["rows"][-4:]]
+    for invalid in ([], ids + ids[:1], [*ids, "unknown"]):
+        with pytest.raises(ValueError, match="distinct task IDs"):
+            RUN["select_lookahead"](recipe, invalid)
+    subset = RUN["select_lookahead"](recipe, ids[::-1])
+    assert subset["rows"] == panel["rows"][-4:]
+    selected = tmp_path / "selected.json"
+    RUN["write"](selected, subset)
+    stage = "four-die-lookahead"
+    assert list(RUN["schedule"](selected, stage, ["opus"])) == [("opus", stage, stage, 4)]
+    for name, matrix in (("full", recipe), ("rerun", selected)):
+        RUN["prepare"](tmp_path / name, "opus", stage, "image", matrix)
+    full = json.loads((tmp_path / "full/tasks.yaml").read_bytes())
+    full["task-config"]["tasks"] = full["task-config"]["tasks"][-4:]
+    assert json.loads((tmp_path / "rerun/tasks.yaml").read_bytes()) == full
+
+    monkeypatch.syspath_prepend(str(Path("scripts").resolve()))
+    score = runpy.run_path("scripts/preflight_four_die_lookahead.py")["score"]
+    rows = {r["id"]: dict(r, harness="Error", receipt_accepted=False, attempts=[]) for r in subset["rows"]}
+    audits = tmp_path / "rerun/private-audits"
+    report = score(rows, audits, panel["rows"])
+    assert list(report["tasks"]) == ids
+    assert report["paired_preferred"]["incomplete"] == 8
+    assert sum(arm["scheduled"] for arm in report["arms"].values()) == 4
+    rows[ids[0]]["seed"] += 1
+    with pytest.raises(ValueError, match="rerun rows differ"):
+        score(rows, audits, panel["rows"])
