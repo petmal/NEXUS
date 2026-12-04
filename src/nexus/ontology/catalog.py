@@ -157,6 +157,14 @@ REGISTRY = OntologyRegistry.from_definitions(
             standalone_contract=True,
         ),
         OntologyDefinition(
+            "artifact-transfer-v3", "artifact-transfer-v3",
+            runtime_module="nexus.ontology.artifact_transfer.composed_workshop",
+            schema_module="nexus.ontology.artifact_transfer.composed_schema",
+            generator=("nexus.ontology.artifact_transfer.composed_workshop", "generate_episode"),
+            qualifier=("nexus.ontology.artifact_transfer.composed_qualification", "qualify"),
+            standalone_contract=True,
+        ),
+        OntologyDefinition(
             "stateful-interference-v1",
             "stateful-interference-v1",
             runtime_module="nexus.ontology.interference.runtime",

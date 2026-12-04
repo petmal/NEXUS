@@ -1,5 +1,7 @@
 # Artifact transfer facility
 
+The [two-row workshop pilot](research/workshop-mechanism-transfer.md) asks the player to reconstruct the order of two press components and apply it to a new seal. The protocol includes the qualification results, Haiku matrix and a short playable example.
+
 For the three-model run, see [Adaptive workshop](#adaptive-workshop). The [cross-model screen](research/deep-blank-model-screen.md) compares seven models with the completed Luna confirmation on the same calibration workshops.
 
 ## Executive summary
