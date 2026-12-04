@@ -32,3 +32,5 @@ docs/*
 !docs/luna-four-die-confirmation-matrix.json
 !docs/four-die-lookahead-matrix.json
 !docs/workshop-composition-matrix.json
+!docs/workshop-adaptive-probe-panel.json
+!docs/artifact-transfer-screen-matrix.json

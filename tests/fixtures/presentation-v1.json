@@ -73,5 +73,8 @@
   },
   "artifact-transfer-v3": {
     "sha256": "ebbc2f8b1be915b15fc90a3af8c40e11fa957b16352500fbc46b7d6166768eba"
+  },
+  "artifact-transfer-v4": {
+    "sha256": "f4158a497011f06f942a3ea194d35a228f01052b9e5685d07abd886af5bf2142"
   }
 }

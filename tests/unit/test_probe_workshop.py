@@ -1,0 +1,98 @@
+"""Check the operator panel and the distinction between a supported seal and a lucky one."""
+
+from itertools import combinations, product
+import json
+from pathlib import Path
+import runpy
+
+import pytest
+
+from nexus.evaluation.artifact_transfer import read_attempt
+from nexus.generator import generate_episode
+from nexus.models.actions import ConfigureAction, FinishAction, OperateAction, TakeAction
+from nexus.ontology.artifact_transfer.probe_schema import Assembly, FAMILY
+from nexus.ontology.artifact_transfer.probe_workshop import reading
+from nexus.protocol.audit import AuditRecorder
+from nexus.protocol.session import Session
+
+
+def test_press_matches_operator_predictions_for_all_cams_rows_and_dials():
+    oracle = runpy.run_path("scripts/qualify_workshop_probes.py")["predictions"]
+    for cam in combinations(range(5), 2):
+        laws = [Assembly(cam=cam, order=o) for o in ("cam-first", "feed-first")]
+        for size in (1, 2):
+            for rows in product(range(5), repeat=size):
+                zero = (rows[0], rows[0]) if size == 1 else oracle((cam,), rows)
+                for dial in range(5):
+                    assert [reading(law, rows, dial) for law in laws] == [
+                        (v + dial) % 5 for v in zero
+                    ]
+
+
+@pytest.mark.parametrize("unsafe", [False, True])
+def test_partial_blanks_and_commit_support_in_replayed_audits(tmp_path, unsafe):
+    ep = generate_episode(
+        7,
+        axis_version=2,
+        science_family=FAMILY,
+        discovery_level=2,
+        theory_level=3,
+        planning_level=0,
+        resource_pressure=1,
+    )
+    session = Session(ep)
+    recorder = AuditRecorder(session, tmp_path / "audit")
+
+    def act(action):
+        result = session.act(session.state.turn, action)
+        assert result.ok, result.message
+
+    # Preparing the spare before the reading restricts the possible follow-up probes.
+    # On this bench even a correct first probe on the other blank cannot restore a guarantee.
+    for blank in ("blank-1", "blank-2"):
+        act(TakeAction(artifact=blank))
+        die = "ribs-die" if unsafe or blank == "blank-1" else "grooves-die"
+        act(OperateAction(machine=die, artifact=blank))
+    act(OperateAction(machine="grooves-die", artifact="blank-2"))
+    act(ConfigureAction(machine="press", settings=(3,)))
+    act(OperateAction(machine="press", artifact="blank-2"))
+    act(TakeAction(artifact="seal"))
+    assert not session.act(
+        session.state.turn, OperateAction(machine="ribs-die", artifact="seal")
+    ).ok
+    act(ConfigureAction(machine="press", settings=(0,)))
+    act(OperateAction(machine="press", artifact="seal"))
+    act(FinishAction())
+    recorder.close()
+    audit = read_attempt(tmp_path / "audit")
+    assert (
+        audit["trace_replay_verified"]
+        and audit["receipt_verification"] == "original_secret_verified"
+    )
+    assert audit["first_commit"]["correct"]
+    assert (audit["first_commit"]["evidence"]["classification"] == "guaranteed") != unsafe
+    loss = audit["first_guarantee_loss"]
+    assert loss == {"turn": 2, "action": "stamp", "blank": "blank-1", "die": "ribs-die"}
+    (probe,) = audit["blank_experiments"]
+    assert probe["dial"] == 3 and probe["reading"] == reading(
+        ep.investigation_truth.data(), probe["rows"], 3
+    )
+
+
+def test_panel_generates_opaque_tasks_with_frozen_limits(tmp_path):
+    runner = runpy.run_path("examples/mindtrial/artifact-transfer-runner.py")
+    recipe = Path("docs/workshop-adaptive-probe-panel.json")
+    stage = "adaptive-probes"
+    assert list(runner["schedule"](recipe, stage, ["all"])) == [("haiku", stage, stage, 72)]
+    with pytest.raises(ValueError):
+        list(runner["schedule"](recipe, stage, ["opus"]))
+    runner["prepare"](tmp_path / "run", "haiku", stage, "test-image", recipe)
+    suite = json.loads((tmp_path / "run/tasks.yaml").read_bytes())["task-config"]
+    rows = json.loads((tmp_path / "run/matrix-rows.json").read_bytes())
+    assert suite["max-turns"] == 64 and suite["tool-selector"]["tools"][0]["max-calls"] == 48
+    for task, row in zip(suite["tasks"], rows, strict=True):
+        assert task["name"] == row["id"] and task["name"].startswith("WP-")
+        args = task["tool-selector"]["service-inputs"]["nexus"]
+        assert args["science-family"] == FAMILY and args["seed"] == str(row["seed"])
+        assert args["theory-level"] == (1 if row["arm"] == "disclosed" else 3)
+        assert "ontology-options" not in args
