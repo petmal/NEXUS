@@ -22,8 +22,8 @@ fi
 case "$mode" in
   --four-die|--four-die-preflight|--four-die-confirmation|--four-die-confirmation-preflight|--depth|--depth-preflight|--depth-followup|--depth-followup-preflight|--depth-activity|--depth-activity-preflight|--depth-blanks|--depth-blanks-preflight|--depth-blanks-confirmation|--depth-blanks-confirmation-preflight) default=luna ;;
   --pilot) default=both ;;
-  --four-die-lookahead|--four-die-lookahead-preflight|--screen|--screen-preflight|--four-die-screen|--four-die-screen-preflight|--preflight-only|--development|--confirmation) default=all ;;
-  *) echo "Usage: $0 [--four-die|--four-die-preflight|--four-die-confirmation|--four-die-confirmation-preflight|--preflight-only|--pilot|--development|--confirmation|--depth-preflight|--depth|--depth-followup-preflight|--depth-followup|--depth-activity-preflight|--depth-activity|--depth-blanks-preflight|--depth-blanks|--depth-blanks-confirmation-preflight|--depth-blanks-confirmation|--four-die-lookahead|--four-die-lookahead-preflight|--screen|--screen-preflight|--four-die-screen|--four-die-screen-preflight|--play-blanks|--play-three|--play-six|--play-activity] [models]" >&2; exit 2 ;;
+  --four-die-budget|--four-die-budget-preflight|--four-die-lookahead|--four-die-lookahead-preflight|--screen|--screen-preflight|--four-die-screen|--four-die-screen-preflight|--preflight-only|--development|--confirmation) default=all ;;
+  *) echo "Usage: $0 [--four-die|--four-die-preflight|--four-die-confirmation|--four-die-confirmation-preflight|--preflight-only|--pilot|--development|--confirmation|--depth-preflight|--depth|--depth-followup-preflight|--depth-followup|--depth-activity-preflight|--depth-activity|--depth-blanks-preflight|--depth-blanks|--depth-blanks-confirmation-preflight|--depth-blanks-confirmation|--four-die-budget|--four-die-budget-preflight|--four-die-lookahead|--four-die-lookahead-preflight|--screen|--screen-preflight|--four-die-screen|--four-die-screen-preflight|--play-blanks|--play-three|--play-six|--play-activity] [models]" >&2; exit 2 ;;
 esac
 task_ids=()
 if [[ ( $mode == --four-die-lookahead || $mode == --four-die-lookahead-preflight ) && ${3:-} == --tasks ]]; then
@@ -32,7 +32,7 @@ if [[ ( $mode == --four-die-lookahead || $mode == --four-die-lookahead-preflight
   fi
   models=("$2")
   task_ids=("${@:4}")
-elif [[ $mode == --screen* || $mode == --four-die-screen* || $mode == --four-die-lookahead* ]]; then
+elif [[ $mode == --screen* || $mode == --four-die-screen* || $mode == --four-die-lookahead* || $mode == --four-die-budget* ]]; then
   models=("${@:2}")
   if (( ${#models[@]} == 0 )); then models=(all); fi
 else
@@ -76,6 +76,9 @@ elif [[ $mode == --four-die* ]]; then
   if [[ $stage_mode == four-die-lookahead ]]; then
     recipe="$repo/docs/four-die-lookahead-matrix.json"
     preflight=(scripts/preflight_four_die_lookahead.py)
+  elif [[ $stage_mode == four-die-budget ]]; then
+    recipe="$repo/docs/four-die-budget-matrix.json"
+    preflight=(scripts/preflight_four_die_budget.py)
   fi
   matrix="$out/$stage_mode-matrix.json"
   python3 "$runner" expand "$recipe" > "$matrix"
@@ -127,7 +130,7 @@ fi
 mt_dir=$(cd -- "${MINDTRIAL_DIR:-"$HOME/MindTrial"}" && pwd -P)
 mt="$mt_dir/mindtrial"
 "$mt" version | tee "$out/mindtrial-version.txt"
-git -C "$repo" diff --quiet HEAD -- src examples/mindtrial scripts/preflight_four_die.py scripts/preflight_four_die_lookahead.py docs/four-die-lookahead-matrix.json 'docs/luna-four-die*-matrix.json' docs/artifact-transfer-matrix.json docs/artifact-transfer-screen-matrix.json docs/four-die-screen-matrix.json docs/research/four-die-luna-confirmation.csv docs/adaptive-artifact-transfer-matrix.json 'docs/luna-seal-*-matrix.json' Dockerfile || {
+git -C "$repo" diff --quiet HEAD -- src examples/mindtrial scripts/preflight_four_die.py scripts/preflight_four_die_lookahead.py scripts/preflight_four_die_budget.py docs/four-die-budget-matrix.json docs/four-die-lookahead-matrix.json 'docs/luna-four-die*-matrix.json' docs/artifact-transfer-matrix.json docs/artifact-transfer-screen-matrix.json docs/four-die-screen-matrix.json docs/research/four-die-luna-confirmation.csv docs/adaptive-artifact-transfer-matrix.json 'docs/luna-seal-*-matrix.json' Dockerfile || {
   echo "Commit trial source/config changes so the host and image agree." >&2; exit 1; }
 git -C "$repo" archive "$rev" | docker build --build-arg "VCS_REF=$rev" --iidfile "$out/image-id" -
 image=$(<"$out/image-id")
@@ -161,6 +164,9 @@ run_batch() {
     fi
     docker run --rm -i --network none -v "$run/private-audits:/audits:ro" "${mounts[@]}" --entrypoint python "$image" \
       scripts/preflight_four_die_lookahead.py --score /audits "${score_args[@]}" < "$run/readout.json" > "$run/lookahead.json" || return 1
+  elif [[ $stage == four-die-budget ]]; then
+    docker run --rm -i --network none -v "$run/private-audits:/audits:ro" --entrypoint python "$image" \
+      scripts/preflight_four_die_budget.py --score /audits < "$run/readout.json" > "$run/budget.json" || return 1
   elif [[ $stage == four-die-confirmation || $stage == four-die-screen ]]; then
     local report=${stage#four-die-}
     docker run --rm -i --network none --entrypoint python "$image" scripts/preflight_four_die.py \

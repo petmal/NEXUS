@@ -190,8 +190,10 @@ def records(spec, blanks):
 
 def compiled(
     seed, theory, preview, extra, episode_id, seal_passes=None, manual_version=1, blank_passes=None,
-    workshop_mode=None,
+    workshop_mode=None, pressure=1,
 ):
+    if pressure not in (1, 2) or (pressure == 2 and not workshop_mode):
+        raise ValueError("R2 requires a four-die workshop")
     if theory == 1 and preview:
         raise ValueError("the direct preview control requires T3")
     faces = None
@@ -228,7 +230,7 @@ def compiled(
             certificate["catalogue_version"] = four_die.CATALOGUE_VERSION
     return workshop(
         FAMILY, episode_id, spec, law, pieces, records(spec, blanks), upper, marking_dies(spec),
-        certificate=certificate,
+        certificate=certificate, pressure=pressure,
     )
 
 
@@ -243,8 +245,8 @@ def generate_episode(
     options,
 ):
     axes = (discovery_level, theory_level, planning_level, resource_pressure)
-    if any(type(n) is not int for n in (seed, *axes)) or axes not in ((2, 1, 0, 1), (2, 3, 0, 1)):
-        raise ValueError("adaptive artifact transfer supports T1/T3, D2, P0, R1")
+    if any(type(n) is not int for n in (seed, *axes)) or (discovery_level != 2 or theory_level not in (1, 3) or planning_level != 0):
+        raise ValueError("adaptive artifact transfer supports T1/T3, D2, P0, R1 (four dies also support R2)")
     if verifier_secret == "":
         raise ValueError("verifier secret must not be empty")
     public, meta, truth = compiled(
@@ -256,7 +258,7 @@ def generate_episode(
         options.seal_passes,
         options.manual_version,
         options.blank_passes,
-        options.workshop_mode,
+        options.workshop_mode, resource_pressure,
     )
     return PrivateEpisode(
         public=public,
@@ -284,6 +286,6 @@ def validate_episode(episode):
             spec.seal_passes,
             spec.manual_version,
             spec.blank_passes,
-            spec.workshop_mode,
+            spec.workshop_mode, episode.generation_metadata.resource_pressure,
         ),
     )

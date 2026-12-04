@@ -1008,3 +1008,60 @@ def test_lookahead_rerun_preserves_fixtures_and_counts_only_scheduled_games(tmp_
     rows[ids[0]]["seed"] += 1
     with pytest.raises(ValueError, match="rerun rows differ"):
         score(rows, audits, panel["rows"])
+
+
+def test_haiku_budget_pairs_qualify_and_replay_at_the_limit(tmp_path, monkeypatch):
+    from nexus.evaluation.artifact_transfer import read_attempt
+    from nexus.generator import generate_episode
+    from nexus.models.actions import WaitAction
+    from nexus.ontology.artifact_transfer.adaptive_qualification import public_policy
+    from nexus.protocol.audit import AuditRecorder
+    from nexus.protocol.session import Session
+
+    monkeypatch.syspath_prepend(str(Path("scripts").resolve()))
+    ops = runpy.run_path("scripts/preflight_four_die_budget.py")
+    recipe = Path("docs/four-die-budget-matrix.json")
+    stage = "four-die-budget"
+    matrix = RUN["panel"](recipe)
+    assert list(RUN["schedule"](recipe, stage, ["all"])) == [("haiku", stage, stage, 32)]
+    assert len(ops["preflight"](matrix)["worlds"]) == 16
+    RUN["prepare"](tmp_path / "run", "haiku", stage, "image", recipe)
+    suite = json.loads((tmp_path / "run/tasks.yaml").read_bytes())["task-config"]
+    tasks = suite["tasks"]
+    for first, second in zip(tasks[:16], tasks[16:], strict=True):
+        a, b = (task["tool-selector"]["service-inputs"]["nexus"].copy() for task in (first, second))
+        assert {a.pop("resource-pressure"), b.pop("resource-pressure")} == {1, 2} and a == b
+        assert first["name"] != second["name"]
+    for arm in ("conflict", "control"):
+        assert sum(row["resource_pressure"] == 2 for row in matrix["rows"][:16] if row["arm"] == arm) == 4
+    rows = {r["id"]: dict(r, harness="Error", attempts=[], receipt_accepted=False)
+            for r in matrix["rows"]}
+    audits = tmp_path / "run/private-audits"
+    for r in rows.values():
+        if r["seed"] != matrix["rows"][0]["seed"]:
+            continue
+        pressure = r["resource_pressure"]
+        ep = generate_episode(r["seed"], science_family="artifact-transfer-v2", axis_version=2,
+                              theory_level=3, discovery_level=2, planning_level=0,
+                              resource_pressure=pressure, ontology_options={"workshop_mode": "random"})
+        player = Session(ep)
+        assert player.status().actions_remaining == r["action_budget"]
+        instance = f"mindtrial-service-budget{pressure}"
+        recorder = AuditRecorder(player, audits / instance)
+        if pressure == 2:
+            for turn in range(13):
+                assert player.act(turn, WaitAction()).ok
+        else:
+            assert public_policy(player).victory_code
+        recorder.close()
+        audit = read_attempt(audits / instance)
+        r.update(harness="Passed" if pressure == 1 else "Failed", receipt_accepted=pressure == 1,
+                 attempts=[{"instance": instance, **audit}])
+    scored = ops["score"](rows, audits)
+    assert scored["paired_supported_wins"] == {
+        "both": 0, "slack_only": 1, "tight_only": 0, "neither": 0, "incomplete": 15,
+    }
+    tight, = (r for r in scored["tasks"].values() if r["eligible"] and r["budget"] == 13)
+    assert tight["exhausted"] and not tight["pressed"] and tight["actions"] == 13
+    with pytest.raises(ValueError, match="frozen fixtures"):
+        ops["panel_index"]([dict(r, action_budget=24) for r in rows.values()])
