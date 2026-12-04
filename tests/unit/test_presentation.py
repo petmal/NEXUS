@@ -130,6 +130,15 @@ def test_every_shipped_family_preserves_v1_text_and_shares_v2_player_records(fam
 
         # This golden record predates the separately versioned D5 scope correction.
         historical.evidence_files = files(historical.investigation.data(), version=1)
+    elif family == "artifact-transfer-v3":
+        from nexus.ontology.artifact_transfer.composed_workshop import compiled
+
+        # This golden record captures the original two-row press manual.
+        historical, _, _ = compiled(
+            episode.construction_seed, historical.investigation.data().theory,
+            historical.episode_id, manual_version=1,
+        )
+        historical.presentation_version = "sealed-facility-v1"
     old_text = {
         "description": description(historical),
         "evidence": evidence_files(historical),
