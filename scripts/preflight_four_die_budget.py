@@ -1,4 +1,4 @@
-"""Qualify and compare matched 13- and 24-action Haiku workshops."""
+"""Qualify and compare matched 13- and 24-action workshops."""
 
 import argparse
 from collections import Counter
@@ -64,8 +64,10 @@ def panel_index(rows):
 
 
 def preflight(matrix):
-    if matrix["version"] != "four-die-budget-v1" or list(matrix["models"]) != ["haiku"]:
-        raise ValueError("expected the Haiku action-budget comparison")
+    if matrix["version"] != "four-die-budget-v1" or set(matrix["models"]) not in (
+        {"haiku"}, {"haiku", "luna"}
+    ):
+        raise ValueError("expected the frozen four-die action-budget comparison")
     lookup = panel_index(matrix["rows"])
     worlds = {}
     for seed in sorted({seed for seed, _ in lookup}):
