@@ -1,0 +1,382 @@
+{
+  "version": "workshop-disjoint-cam-census-v1",
+  "goals_per_setup": 5,
+  "installations_per_goal": 8,
+  "pilot_thresholds": {
+    "unresolved_fraction": "1/3",
+    "wrong_fraction": "1/5"
+  },
+  "single_swap_baseline": {
+    "named_setups": 315000,
+    "physical_worlds": 12600000,
+    "setup_classes": {
+      "adaptive_two": 16440,
+      "fixed_two": 144504,
+      "one": 138732,
+      "over_budget": 10824,
+      "zero": 4500
+    },
+    "adaptive": {
+      "named_setups": 16440,
+      "structures": 437,
+      "physical_worlds": 657600
+    },
+    "all_three_rules_miss": {
+      "named_setups": 1512,
+      "structures": 29,
+      "physical_worlds": 60480
+    },
+    "best_tempting_opening": {
+      "minimax": [
+        {
+          "unresolved": 2,
+          "wrong": 1,
+          "named_setups": 1512
+        }
+      ],
+      "entropy": [
+        {
+          "unresolved": 2,
+          "wrong": 1,
+          "named_setups": 1512
+        }
+      ],
+      "immediate_dial": [
+        {
+          "unresolved": 2,
+          "wrong": 1,
+          "named_setups": 1416
+        },
+        {
+          "unresolved": 3,
+          "wrong": 1,
+          "named_setups": 96
+        }
+      ],
+      "union": [
+        {
+          "unresolved": 2,
+          "wrong": 1,
+          "named_setups": 1512
+        }
+      ]
+    },
+    "all_tempting_openings_meet_gate": {
+      "named_setups": 0,
+      "structures": 0,
+      "physical_worlds": 0
+    },
+    "some_tempting_opening_meets_gate": {
+      "named_setups": 96,
+      "structures": 4,
+      "physical_worlds": 3840
+    },
+    "uniform_top_opening_risk": {
+      "unresolved": "55777/211680",
+      "wrong": "335/2646"
+    },
+    "second_blank_required_under_every_safe_opening": {
+      "installations": 10320,
+      "total_in_filtered_setups": 12096
+    },
+    "some_tie_example": {
+      "menu": [
+        [
+          [
+            0,
+            1
+          ]
+        ],
+        [
+          [
+            0,
+            4
+          ]
+        ],
+        [
+          [
+            1,
+            2
+          ]
+        ],
+        [
+          [
+            2,
+            3
+          ]
+        ]
+      ],
+      "dies": [
+        1,
+        2,
+        3
+      ],
+      "seal": [
+        0,
+        0
+      ],
+      "safe_openings": [
+        [
+          3,
+          3
+        ]
+      ],
+      "tempting_openings": [
+        {
+          "rows": [
+            1,
+            1
+          ],
+          "rules": [
+            "minimax",
+            "entropy",
+            "immediate_dial"
+          ],
+          "unresolved": 2,
+          "wrong": 1
+        },
+        {
+          "rows": [
+            1,
+            3
+          ],
+          "rules": [
+            "immediate_dial"
+          ],
+          "unresolved": 3,
+          "wrong": 1
+        },
+        {
+          "rows": [
+            2,
+            1
+          ],
+          "rules": [
+            "immediate_dial"
+          ],
+          "unresolved": 3,
+          "wrong": 1
+        },
+        {
+          "rows": [
+            2,
+            3
+          ],
+          "rules": [
+            "minimax",
+            "entropy"
+          ],
+          "unresolved": 2,
+          "wrong": 1
+        },
+        {
+          "rows": [
+            3,
+            1
+          ],
+          "rules": [
+            "immediate_dial"
+          ],
+          "unresolved": 4,
+          "wrong": 2
+        },
+        {
+          "rows": [
+            3,
+            2
+          ],
+          "rules": [
+            "immediate_dial"
+          ],
+          "unresolved": 2,
+          "wrong": 1
+        }
+      ]
+    }
+  },
+  "one_double_swap_replacement": {
+    "named_setups": 2700000,
+    "physical_worlds": 108000000,
+    "setup_classes": {
+      "adaptive_two": 76056,
+      "fixed_two": 1291152,
+      "one": 1240824,
+      "over_budget": 73968,
+      "zero": 18000
+    },
+    "adaptive": {
+      "named_setups": 76056,
+      "structures": 2257,
+      "physical_worlds": 3042240
+    },
+    "all_three_rules_miss": {
+      "named_setups": 7056,
+      "structures": 179,
+      "physical_worlds": 282240
+    },
+    "best_tempting_opening": {
+      "minimax": [
+        {
+          "unresolved": 2,
+          "wrong": 1,
+          "named_setups": 7056
+        }
+      ],
+      "entropy": [
+        {
+          "unresolved": 2,
+          "wrong": 1,
+          "named_setups": 7032
+        },
+        {
+          "unresolved": 3,
+          "wrong": 1,
+          "named_setups": 24
+        }
+      ],
+      "immediate_dial": [
+        {
+          "unresolved": 2,
+          "wrong": 1,
+          "named_setups": 6888
+        },
+        {
+          "unresolved": 3,
+          "wrong": 1,
+          "named_setups": 168
+        }
+      ],
+      "union": [
+        {
+          "unresolved": 2,
+          "wrong": 1,
+          "named_setups": 7056
+        }
+      ]
+    },
+    "all_tempting_openings_meet_gate": {
+      "named_setups": 0,
+      "structures": 0,
+      "physical_worlds": 0
+    },
+    "some_tempting_opening_meets_gate": {
+      "named_setups": 264,
+      "structures": 11,
+      "physical_worlds": 10560
+    },
+    "uniform_top_opening_risk": {
+      "unresolved": "7349/28224",
+      "wrong": "1187/9408"
+    },
+    "second_blank_required_under_every_safe_opening": {
+      "installations": 49032,
+      "total_in_filtered_setups": 56448
+    },
+    "some_tie_example": {
+      "menu": [
+        [
+          [
+            0,
+            1
+          ]
+        ],
+        [
+          [
+            0,
+            2
+          ]
+        ],
+        [
+          [
+            3,
+            4
+          ]
+        ],
+        [
+          [
+            0,
+            1
+          ],
+          [
+            2,
+            3
+          ]
+        ]
+      ],
+      "dies": [
+        0,
+        1,
+        2
+      ],
+      "seal": [
+        3,
+        3
+      ],
+      "safe_openings": [
+        [
+          1,
+          2
+        ]
+      ],
+      "tempting_openings": [
+        {
+          "rows": [
+            0,
+            0
+          ],
+          "rules": [
+            "immediate_dial"
+          ],
+          "unresolved": 2,
+          "wrong": 1
+        },
+        {
+          "rows": [
+            0,
+            1
+          ],
+          "rules": [
+            "minimax",
+            "entropy",
+            "immediate_dial"
+          ],
+          "unresolved": 2,
+          "wrong": 1
+        },
+        {
+          "rows": [
+            0,
+            2
+          ],
+          "rules": [
+            "minimax"
+          ],
+          "unresolved": 2,
+          "wrong": 1
+        },
+        {
+          "rows": [
+            1,
+            0
+          ],
+          "rules": [
+            "immediate_dial"
+          ],
+          "unresolved": 4,
+          "wrong": 2
+        },
+        {
+          "rows": [
+            2,
+            0
+          ],
+          "rules": [
+            "immediate_dial"
+          ],
+          "unresolved": 2,
+          "wrong": 1
+        }
+      ]
+    }
+  }
+}
