@@ -27,6 +27,7 @@ SCREEN = "artifact-transfer-screen-v1"
 FOUR_DIE_SCREEN = "four-die-model-screen-v1"
 LOOKAHEAD = "four-die-lookahead-v1"
 BUDGET = "four-die-budget-v1"
+BOND = "workshop-bond-pilot-v1"
 COMPOSITION = "workshop-composition-v1"
 PROBE_VERSIONS = {
     "adaptive-probes-pressure": "workshop-adaptive-probe-pressure-v1",
@@ -122,7 +123,7 @@ def panel(recipe):
             "rows": rows,
         }
     rows = []
-    if matrix["version"] == COMPOSITION:
+    if matrix["version"] in (COMPOSITION, BOND):
         profiles = json.loads(recipe.with_name(matrix["profile_matrix"]).read_bytes())["models"]
         matrix["models"] = {model: profiles[model] for model in matrix["default_models"]}
     if "arms" in matrix:
@@ -183,8 +184,8 @@ def select_lookahead(recipe, task_ids):
 
 def schedule(recipe, mode, models):
     adaptive = panel(recipe)
-    if mode in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", *PROBE_VERSIONS):
-        expected = {"screen": SCREEN, "four-die-screen": FOUR_DIE_SCREEN, "four-die-lookahead": LOOKAHEAD, "four-die-budget": BUDGET, "composition": COMPOSITION, **PROBE_VERSIONS}[mode]
+    if mode in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", "bond-laws", *PROBE_VERSIONS):
+        expected = {"screen": SCREEN, "four-die-screen": FOUR_DIE_SCREEN, "four-die-lookahead": LOOKAHEAD, "four-die-budget": BUDGET, "composition": COMPOSITION, "bond-laws": BOND, **PROBE_VERSIONS}[mode]
         if adaptive["version"] != expected:
             raise ValueError("screen requires its frozen fixture selection")
         defaults = adaptive.get("default_models", adaptive["models"])
@@ -221,7 +222,7 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
     matrix = panel(matrix_file)
     family = matrix.get("family", "artifact-transfer-v1")
     adaptive = family == "artifact-transfer-v2"
-    is_screen = matrix.get("version") in (SCREEN, FOUR_DIE_SCREEN, LOOKAHEAD, BUDGET, COMPOSITION, *PROBE_VERSIONS.values())
+    is_screen = matrix.get("version") in (SCREEN, FOUR_DIE_SCREEN, LOOKAHEAD, BUDGET, COMPOSITION, BOND, *PROBE_VERSIONS.values())
     plain_receipt = matrix.get("version") == SCREEN and preset == "qwen-plain"
     profile_name = "qwen" if plain_receipt else preset
     if profile_name not in matrix["models"]:
@@ -255,7 +256,7 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
             "science-family": family,
             "seed": str(row["seed"]),
             "theory-level": 1 if condition == "disclosed" else 3,
-            "discovery-level": 2 if adaptive or matrix.get("version") in (COMPOSITION, *PROBE_VERSIONS.values()) else 1,
+            "discovery-level": 2 if adaptive or matrix.get("version") in (COMPOSITION, BOND, *PROBE_VERSIONS.values()) else 1,
             "planning-level": 0,
             "resource-pressure": row.get("resource_pressure", 1),
             "extended-diagnostics": True,
@@ -279,7 +280,7 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
             task["tool-selector"]["service-inputs"]["nexus"]["ontology-options"] = json.dumps(
                 {"probe_catalogue": row["probe_catalogue"]}
             )
-        elif matrix.get("version") in (COMPOSITION, *PROBE_VERSIONS.values()):
+        elif matrix.get("version") in (COMPOSITION, BOND, *PROBE_VERSIONS.values()):
             del task["tool-selector"]["service-inputs"]["nexus"]["ontology-options"]
         suite["tasks"].append(task)
     directory.mkdir(mode=0o700, parents=True, exist_ok=False)
@@ -313,7 +314,7 @@ def summarize(directory):
     result_set = json.loads((directory / "mindtrial.json").read_bytes())
     log = (directory / "mindtrial.log").read_text(encoding="utf-8")
     trial_provider = None
-    if selected and selected[0].get("stage") in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", *PROBE_VERSIONS, *FOUR_DIE_STAGES):
+    if selected and selected[0].get("stage") in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", "bond-laws", *PROBE_VERSIONS, *FOUR_DIE_STAGES):
         settings = json.loads((directory / "config.yaml").read_bytes())["config"]
         (trial_provider,) = settings["providers"]
         (trial_run,) = trial_provider["runs"]
@@ -406,15 +407,15 @@ def summarize(directory):
                 "receipt_accepted": accepted,
                 "attempts": attempts,
             }
-            if planned[name].get("stage") in ("depth-activity", *FOUR_DIE_STAGES, "screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", *PROBE_VERSIONS, *BLANK_STAGES):
+            if planned[name].get("stage") in ("depth-activity", *FOUR_DIE_STAGES, "screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", "bond-laws", *PROBE_VERSIONS, *BLANK_STAGES):
                 answer = (record.get("Details") or {}).get("Answer") or {}
                 usage = answer.get("Usage") or {}
-                if planned[name]["stage"] == "adaptive-probes-pressure" and record["Kind"] == "Error":
+                if planned[name]["stage"] in ("adaptive-probes-pressure", "bond-laws") and record["Kind"] == "Error":
                     error = (record.get("Details") or {}).get("Error") or {}
                     usage = error.get("Usage") or usage
                     rows[name]["provider_stop_reason"] = (error.get("Details") or {}).get("Stop Reason")
                 rows[name]["reasoning_tokens"] = usage.get("ReasoningTokens")
-                if planned[name]["stage"] in ("composition", *PROBE_VERSIONS):
+                if planned[name]["stage"] in ("composition", "bond-laws", *PROBE_VERSIONS):
                     rows[name]["output_tokens"] = usage.get("OutputTokens")
                     rows[name]["output_token_accounting"] = usage.get("OutputTokenAccounting")
     if set(rows) != set(planned) or matched != set(audits):
@@ -450,6 +451,24 @@ def summarize(directory):
         write(directory / "probe-summary.json", probe_confirmation_summary(list(rows.values())))
     elif selected and selected[0].get("stage") == "adaptive-probes":
         write(directory / "probe-summary.json", probe_summary(rows.values()))
+    elif selected and selected[0].get("stage") == "bond-laws":
+        summary = {}
+        for condition in ("sample-only", "disclosed"):
+            arm = [r for r in rows.values() if r["condition"] == condition]
+            final = [r["attempts"][-1] for r in arm if r["attempts"]]
+            commits = [a["first_commit"] for a in final if a.get("first_commit")]
+            openings = [a["coupons"][0] for a in final if a["coupons"]]
+            summary[condition] = {
+                "scheduled": len(arm), "harness": dict(Counter(r["harness"] for r in arm)),
+                "physical_wins": sum(a["world_status"] == "won" for a in final),
+                "accepted": sum(r["receipt_accepted"] for r in arm),
+                "openings": len(openings), "safe_openings": sum(c["safe"] for c in openings),
+                "commit_evidence": dict(Counter(c["evidence"]["classification"] for c in commits)),
+            }
+            for key in ("output_tokens", "reasoning_tokens"):
+                observed = [r[key] for r in arm if r[key] is not None]
+                summary[condition][key] = {"reported": len(observed), "total": sum(observed) if observed else None}
+        write(directory / "bond-summary.json", summary)
     elif selected and selected[0].get("stage") == "composition":
         write(directory / "composition-summary.json", composition_summary(rows.values()))
     elif selected and selected[0].get("stage") in ("four-die-lookahead", "four-die-budget"):
@@ -1043,6 +1062,7 @@ def main():
             "four-die-lookahead",
             "four-die-budget",
             "composition",
+            "bond-laws",
             *PROBE_VERSIONS,
             "screen",
             *BLANK_STAGES,
@@ -1077,6 +1097,7 @@ def main():
             "four-die-lookahead",
             "four-die-budget",
             "composition",
+            "bond-laws",
             *PROBE_VERSIONS,
             "screen",
             *BLANK_STAGES,

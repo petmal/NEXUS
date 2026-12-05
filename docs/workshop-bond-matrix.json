@@ -1,0 +1,35 @@
+{
+  "version": "workshop-bond-pilot-v1",
+  "family": "workshop-bond-v1",
+  "profile_matrix": "artifact-transfer-screen-matrix.json",
+  "default_models": [
+    "haiku"
+  ],
+  "conditions": [
+    "sample-only",
+    "disclosed"
+  ],
+  "stages": {
+    "bond-laws": {
+      "seeds": [
+        416,
+        1931,
+        3013,
+        7838,
+        419,
+        1932,
+        3014,
+        7833,
+        420,
+        1935,
+        3009,
+        7834,
+        423,
+        1928,
+        3010,
+        7837
+      ],
+      "repeats": 1
+    }
+  }
+}

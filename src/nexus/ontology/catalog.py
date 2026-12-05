@@ -139,6 +139,14 @@ class OntologyRegistry:
 REGISTRY = OntologyRegistry.from_definitions(
     (
         OntologyDefinition(
+            "workshop-bond-v1", "workshop-bond-v1",
+            runtime_module="nexus.ontology.bond_workshop.runtime",
+            schema_module="nexus.ontology.bond_workshop.schema",
+            generator=("nexus.ontology.bond_workshop.runtime", "generate_episode"),
+            qualifier=("nexus.ontology.bond_workshop.qualification", "qualify"),
+            standalone_contract=True,
+        ),
+        OntologyDefinition(
             "artifact-transfer-v1", "artifact-transfer-v1",
             runtime_module="nexus.ontology.artifact_transfer.runtime",
             schema_module="nexus.ontology.artifact_transfer.schema",

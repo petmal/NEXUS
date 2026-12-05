@@ -1,0 +1,136 @@
+"""Independent matching oracle, transfer game tree, finite press cycles and audit scoring."""
+
+from collections import Counter
+from itertools import combinations, permutations, product
+import json
+from pathlib import Path
+import runpy
+
+from nexus.evaluation.artifact_transfer import read_attempt
+from nexus.generator import generate_episode
+from nexus.models.actions import (
+    ConfigureAction,
+    FinishAction,
+    OperateAction,
+    ProbeAction,
+    TakeAction,
+)
+from nexus.ontology.bond_workshop.laws import PEGS, SOCKETS, STOCK, PRIOR, bonds
+from nexus.ontology.bond_workshop.qualification import public_policy
+from nexus.ontology.bond_workshop.runtime import catalogue
+from nexus.protocol.audit import AuditRecorder
+from nexus.protocol.session import Session
+
+
+def episode(seed, theory=3):
+    return generate_episode(
+        seed,
+        axis_version=2,
+        science_family="workshop-bond-v1",
+        theory_level=theory,
+        discovery_level=2,
+        planning_level=0,
+        resource_pressure=1,
+        verifier_secret="test",
+    )
+
+
+def direct(packet, perm, complete):
+    sockets = {s for s in packet if s in SOCKETS}
+    need = {perm[PEGS.index(p)] for p in packet if p in PEGS}
+    return sockets == need if complete else bool(sockets & need)
+
+
+def test_law_oracle_and_catalogue_guarantees():
+    laws = [
+        (p, complete) for p in permutations(SOCKETS) if p[0] != "arch" for complete in (False, True)
+    ]
+    for size in range(2, 5):
+        for packet in combinations(PEGS + SOCKETS, size):
+            assert [bonds(packet, law) for law in PRIOR] == [direct(packet, *law) for law in laws]
+    table = [tuple(direct(packet, *law) for law in laws) for packet in STOCK]
+    benches = catalogue()
+    assert len(benches) == 1139
+    for coupons, seal in benches:
+        assert len(set(coupons + seal)) == 7
+        target = [tuple(table[p][w] for p in seal) for w in range(8)]
+
+        def certain(worlds, options, left):
+            if len({target[w] for w in worlds}) <= 1:
+                return True
+            return left > 0 and any(
+                all(
+                    certain([w for w in worlds if table[q][w] == reading], options - {q}, left - 1)
+                    for reading in (False, True)
+                )
+                for q in options
+            )
+
+        assert certain(range(8), set(coupons), 3)
+        assert not certain(range(8), set(coupons), 2)
+        assert all(not certain(range(8), set(fixed), 3) for fixed in combinations(coupons, 3))
+        assert max(Counter(target).values()) <= 3
+        assert all(target[i] != target[i + 1] for i in range(0, 8, 2))
+
+
+def test_readout_freezes_evidence_at_seal_and_physical_receipt(tmp_path):
+    for name, theory in (("hidden", 3), ("disclosed", 1)):
+        session = Session(episode(1931, theory))
+        audit = AuditRecorder(session, tmp_path / name)
+        outcome = public_policy(session)
+        audit.close()
+        result = read_attempt(tmp_path / name)
+        assert outcome.victory_code and result["world_status"] == "won"
+        assert result["receipt_verification"] == "original_secret_verified"
+        assert result["first_commit"]["evidence"]["classification"] == "guaranteed"
+        assert all(x["safe"] for x in result["coupons"])
+        assert bool(result["coupons"]) is (theory == 3)
+
+
+def test_wrong_routing_immutable_and_fourth_coupon_uses_seal_firing():
+    s = Session(episode(1931))
+
+    def act(a):
+        return s.act(expected_turn=s.status().turn, action=a, player_only=True)
+
+    act(TakeAction(artifact="seal"))
+    before = s.status().turn
+    assert not act(ProbeAction(machine="press", artifact="seal")).ok
+    assert not act(ConfigureAction(machine="press", settings=(1,))).ok and before == s.status().turn
+    assert act(OperateAction(machine="press", artifact="seal")).ok
+    piece = s.state.artifacts["seal"].data()
+    assert piece.routing == (0, 0, 0) and piece.readings != piece.routing
+    assert act(ConfigureAction(machine="press", settings=piece.readings)).ok
+    assert not act(OperateAction(machine="press", artifact="seal")).ok
+    assert act(FinishAction()).ok
+    assert s.state.terminal_status == "failed"
+    s = Session(episode(1931))
+    for name in ("coupon-1", "coupon-2", "coupon-3", "coupon-4"):
+        assert (
+            act(TakeAction(artifact=name)).ok
+            and act(OperateAction(machine="press", artifact=name)).ok
+        )
+    assert act(TakeAction(artifact="seal")).ok
+    assert s.state.machines["press"].uses_remaining == 0
+    assert not act(OperateAction(machine="press", artifact="seal")).ok
+
+
+def test_packaged_model_profile_and_stage(tmp_path):
+    runner = runpy.run_path("examples/mindtrial/artifact-transfer-runner.py")
+    stage = "bond-laws"
+    matrix = Path("docs/workshop-bond-matrix.json")
+    assert list(runner["schedule"](matrix, stage, ["all"])) == [("haiku", stage, stage, 32)]
+    runner["prepare"](tmp_path / "panel", "haiku", stage, "offline-image", matrix)
+    config = json.loads((tmp_path / "panel/config.yaml").read_bytes())["config"]
+    tasks = json.loads((tmp_path / "panel/tasks.yaml").read_bytes())["task-config"]["tasks"]
+    profile = config["providers"][0]["runs"][0]
+    assert (
+        profile["model"] == "claude-haiku-5-5" and profile["model-parameters"]["effort"] == "medium"
+    )
+    setup = [t["tool-selector"]["service-inputs"]["nexus"] for t in tasks]
+    assert all(
+        t["science-family"] == "workshop-bond-v1" and t["discovery-level"] == 2 for t in setup
+    )
+    seeds = {t["seed"] for t in setup}
+    assert len(seeds) == 16 and len(tasks) == 32 and len({t["name"] for t in tasks}) == 32
+    assert {(t["seed"], t["theory-level"]) for t in setup} == set(product(seeds, (1, 3)))

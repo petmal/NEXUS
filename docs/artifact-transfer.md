@@ -8,6 +8,8 @@ On eight fresh benches Haiku and Sonnet usually chose a decisive second experime
 
 For the three-model run, see [Adaptive workshop](#adaptive-workshop). The [cross-model screen](research/deep-blank-model-screen.md) compares seven models with the completed Luna confirmation on the same calibration workshops.
 
+The [abstract bond-law pilot](research/workshop-bond-pilot.md) keeps the press and seal and asks the player to route three new mixtures after testing expendable coupons. It includes a short playable job and a matched Haiku screen.
+
 ## Executive summary
 
 The workshop was built to test whether a model can choose an experiment, interpret its result, and use that evidence on a different piece. The player has expendable calibration blanks and one commissioned seal. A correct guess earns the same victory receipt as a justified choice. The replay records which dials still fit the evidence immediately before the irreversible seal press.

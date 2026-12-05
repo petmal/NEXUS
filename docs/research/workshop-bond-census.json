@@ -1,0 +1,73 @@
+{
+  "minimum_third_firings_per_eight_catalogue_worlds": {
+    "2": 50,
+    "3": 34,
+    "4": 394,
+    "5": 185,
+    "6": 321,
+    "7": 81,
+    "8": 74
+  },
+  "version": "bond-stock-v1",
+  "physical_laws_per_setup": 8,
+  "depth": {
+    "2": {
+      "setups": 220,
+      "structures": 92
+    },
+    "3": {
+      "setups": 8097,
+      "structures": 2991
+    },
+    "4": {
+      "setups": 410,
+      "structures": 162
+    },
+    "unsolvable": {
+      "setups": 111393,
+      "structures": 29921
+    }
+  },
+  "admitted_setups": 3321,
+  "admitted_structures": 1139,
+  "entropy_miss_setups": 72,
+  "entropy_miss_catalogue_indices": [
+    65,
+    226,
+    227,
+    229,
+    241,
+    242,
+    243,
+    371,
+    968,
+    975,
+    976,
+    977,
+    978,
+    979,
+    980,
+    990
+  ],
+  "best_entropy_opening_losses_out_of_eight": [
+    {
+      "unresolved": 0,
+      "wrong": 0,
+      "setups": 3249
+    },
+    {
+      "unresolved": 2,
+      "wrong": 1,
+      "setups": 54
+    },
+    {
+      "unresolved": 3,
+      "wrong": 1,
+      "setups": 18
+    }
+  ],
+  "best_fixed_three_correct_out_of_eight": {
+    "6": 284,
+    "7": 3037
+  }
+}
