@@ -17,6 +17,31 @@ from nexus.ontology.bond_workshop.schema import FAMILY
 RECIPE = Path(__file__).resolve().parents[1] / "docs/workshop-bond-matrix.json"
 
 
+def best_sample_coverage(worlds, remaining, targets, sampled, left):
+    """Maximize supported installations globally, then on the scheduled subset to break ties."""
+    if any(worlds & target == worlds for target in targets):
+        return worlds.bit_count(), (worlds & sampled).bit_count()
+    if not left:
+        return 0, 0
+    return max(coverage_after(worlds, remaining, targets, sampled, left, p) for p in remaining)
+
+
+def coverage_after(worlds, remaining, targets, sampled, left, probe):
+    rest = tuple(p for p in remaining if p != probe)
+    return tuple(
+        map(
+            sum,
+            zip(
+                *(
+                    best_sample_coverage(branch, rest, targets, sampled, left - 1)
+                    for branch in (worlds & probe, worlds & ~probe)
+                    if branch
+                )
+            ),
+        )
+    )
+
+
 def preflight(matrix):
     recipe = json.loads(RECIPE.read_bytes())
     stage = "bond-laws"
@@ -93,6 +118,14 @@ def preflight(matrix):
         fixed = max(score(FULL, subset, targets, 3)[1] for subset in combinations(probes, 3))
         top = min(abs(p.bit_count() - 4) for p in probes)
         entropy = max(s for p, s in zip(probes, scores) if abs(p.bit_count() - 4) == top)
+        subset = sum(1 << i for i in sampled)
+        sampled_supported = max(
+            coverage_after(FULL, probes, targets, subset, 3, p)[1]
+            for p in probes
+            if abs(p.bit_count() - 4) == top
+        )
+        if entropy[0] < 8 and sampled_supported == len(sampled):
+            raise ValueError("selected jobs hide the ambiguity after an entropy opening")
         if len(safe) != 2 or fixed != 7 or max(t.bit_count() for t in targets) != 2:
             raise ValueError("pilot must match blind accuracy and fixed-probe recovery")
         strata[entropy[0] == 8] += 1
@@ -101,6 +134,7 @@ def preflight(matrix):
             "safe_coupons": [f"coupon-{i + 1}" for i in safe],
             "best_entropy_supported_correct": entropy,
             "best_fixed_correct": fixed,
+            "best_entropy_supported_on_scheduled_four": sampled_supported,
         }
     if (
         len(benches) != 4
