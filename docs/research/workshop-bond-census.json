@@ -9,6 +9,10 @@
     "8": 74
   },
   "version": "bond-stock-v1",
+  "same_stock_without_archived_firing": {
+    "setups_solvable_using_all_four_coupons": 183,
+    "setups_solvable_with_three_coupons": 123
+  },
   "physical_laws_per_setup": 8,
   "depth": {
     "2": {

@@ -2,11 +2,11 @@
 
 import argparse
 from collections import Counter
-from itertools import combinations, permutations
+from itertools import combinations, permutations, product
 import json
 from pathlib import Path
 
-from nexus.ontology.bond_workshop.laws import FULL, PRIOR, STOCK, signature
+from nexus.ontology.bond_workshop.laws import FULL, PRIOR, RULES, SOCKETS, STOCK, bonds, signature
 from nexus.ontology.bond_workshop.policy import after, outcome_groups, score
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,6 +55,31 @@ def third_firings(worlds, coupons, targets, left):
     )
 
 
+def without_archive():
+    """Keep the identical 14 cartridges and admit all twelve installations."""
+    laws = tuple(product(permutations(SOCKETS), RULES))
+    masks = [sum(1 << i for i, law in enumerate(laws) if bonds(packet, law)) for packet in STOCK]
+    worlds = (1 << len(laws)) - 1
+    with_four = with_three = 0
+    for q in combinations(range(len(masks)), 4):
+        probes = tuple(masks[i] for i in q)
+        classes = outcome_groups(probes, worlds)
+        # A pocket can transfer only if its outcome is constant within each observable class.
+        identified = [
+            m
+            for i, m in enumerate(masks)
+            if i not in q and all((group & m) in (0, group) for group in classes)
+        ]
+        for seal in combinations(identified, 3):
+            with_four += 1
+            groups = outcome_groups(seal, worlds)
+            with_three += score(worlds, probes, groups, 3)[0] == len(laws)
+    return {
+        "setups_solvable_using_all_four_coupons": with_four,
+        "setups_solvable_with_three_coupons": with_three,
+    }
+
+
 def census():
     masks = tuple(map(signature, STOCK))
     named = Counter()
@@ -99,6 +124,7 @@ def census():
     return catalogue, {
         "minimum_third_firings_per_eight_catalogue_worlds": dict(sorted(third.items())),
         "version": "bond-stock-v1",
+        "same_stock_without_archived_firing": without_archive(),
         "physical_laws_per_setup": len(PRIOR),
         "depth": {
             str(k) if k != 5 else "unsolvable": {"setups": named[k], "structures": len(v)}
