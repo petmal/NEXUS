@@ -198,10 +198,11 @@ while IFS=$'\t' read -r model panel stage count; do
   matrix="$adaptive"
   prefix="$out/$model"
   seed="nexus-artifact-transfer-v2-$stage"
+  if [[ $panel == bond-laws ]]; then seed=nexus-workshop-bond-laws-v1; fi
   if [[ $panel == composition ]]; then seed=nexus-artifact-transfer-v3-composition; fi
   if [[ $panel == adaptive-probes ]]; then seed=nexus-workshop-adaptive-probes-v1; fi
   if [[ $panel == adaptive-probes-confirmation || $panel == adaptive-probes-screen ]]; then seed=nexus-workshop-adaptive-probes-confirmation-v1; fi
-  if [[ $panel == four-die* || $panel == composition || $panel == adaptive-probes* ]]; then matrix="$out/matrix.json"; fi
+  if [[ $panel == bond-laws || $panel == four-die* || $panel == composition || $panel == adaptive-probes* ]]; then matrix="$out/matrix.json"; fi
   if [[ $panel == depth* ]]; then matrix="$depth"; fi
   if [[ $panel == four-die-screen ]]; then seed=nexus-artifact-transfer-v2-four-die-confirmation; fi
   if [[ $panel == screen ]]; then

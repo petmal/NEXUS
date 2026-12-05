@@ -3,6 +3,9 @@
 from collections import Counter
 from itertools import combinations, permutations, product
 import json
+import os
+import shutil
+import subprocess
 from pathlib import Path
 import runpy
 
@@ -134,3 +137,89 @@ def test_packaged_model_profile_and_stage(tmp_path):
     seeds = {t["seed"] for t in setup}
     assert len(seeds) == 16 and len(tasks) == 32 and len({t["name"] for t in tasks}) == 32
     assert {(t["seed"], t["theory-level"]) for t in setup} == set(product(seeds, (1, 3)))
+
+
+def test_live_launcher_uses_the_qualified_matrix_without_provider_calls(tmp_path):
+    repo = tmp_path / "repo"
+    for name in (
+        "docs/workshop-bond-matrix.json",
+        "docs/artifact-transfer-screen-matrix.json",
+        "examples/mindtrial/artifact-transfer-run.sh",
+        "examples/mindtrial/artifact-transfer-runner.py",
+        "examples/mindtrial/summarize-pilot-results.py",
+        "examples/mindtrial/audit_mounts.py",
+        "examples/mindtrial/nexus-fresh-world-luna-config.yaml",
+        "examples/mindtrial/nexus-fresh-world-controls-tasks.yaml",
+    ):
+        dest = repo / name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(name, dest)
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    subprocess.run(["git", "add", "."], cwd=repo, check=True)
+    subprocess.run(
+        [
+            "git",
+            "-c",
+            "user.name=local",
+            "-c",
+            "user.email=local@example.invalid",
+            "commit",
+            "-qm",
+            "local fixture",
+        ],
+        cwd=repo,
+        check=True,
+    )
+    commands = tmp_path / "commands"
+    commands.mkdir()
+    docker = commands / "docker"
+    docker.write_text("""#!/usr/bin/env python3
+from pathlib import Path
+import json, sys
+args = sys.argv[1:]
+if args[0] == "build":
+    while sys.stdin.buffer.read(65536): pass
+    Path(args[args.index("--iidfile")+1]).write_text("local-image")
+elif "scripts/preflight_workshop_bonds.py" in args:
+    assert len(json.load(sys.stdin)["rows"]) == 32
+elif "audits" in args:
+    print("{}")
+else:
+    assert "-c" in args
+""")
+    mt = commands / "mindtrial"
+    mt.write_text("""#!/usr/bin/env python3
+from pathlib import Path
+import json, sys
+if sys.argv[1:] == ["version"]:
+    print("offline fixture")
+else:
+    assert "--evaluation-seed=nexus-workshop-bond-laws-v1" in sys.argv
+    path = Path(next(x.split("=",1)[1] for x in sys.argv if x.startswith("-tasks=")))
+    tasks = json.loads(path.read_text())["task-config"]["tasks"]
+    assert len(tasks) == 32
+    rows = [{"Kind":"Error", "Task":t["name"], "TraceID":t["name"], "Details":{}} for t in tasks]
+    (path.parent/"mindtrial.json").write_text(json.dumps({"Results":{"anthropic":rows}}))
+    (path.parent/"mindtrial.log").write_text("")
+""")
+    for exe in (docker, mt):
+        exe.chmod(0o755)
+    out = tmp_path / "out"
+    subprocess.run(
+        ["bash", "examples/mindtrial/artifact-transfer-run.sh", "--bond-laws"],
+        cwd=repo,
+        check=True,
+        capture_output=True,
+        text=True,
+        env={
+            **os.environ,
+            "PATH": str(commands) + os.pathsep + os.environ["PATH"],
+            "MINDTRIAL_DIR": str(commands),
+            "OUTPUT_ROOT": str(out),
+        },
+    )
+    summary = json.loads(next(out.glob("*/haiku/bond-laws/bond-summary.json")).read_bytes())
+    assert all(
+        arm["scheduled"] == 16 and arm["harness"] == {"Error": 16} for arm in summary.values()
+    )
+    assert all(arm["output_tokens"]["reported"] == 0 for arm in summary.values())
