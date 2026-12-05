@@ -1,5 +1,6 @@
 """Bind the frozen design to the player interface, assembly, budgets and replayed receipt."""
 
+from hashlib import sha256
 import json
 import sys
 
@@ -10,12 +11,13 @@ from nexus.ontology.artifact_transfer.probe_qualification import qualify
 from nexus.ontology.artifact_transfer.probe_schema import FAMILY
 from nexus.provenance import source_digest
 
-from qualify_workshop_probes import PANEL, runtime_panel
+from qualify_workshop_probes import CONFIRMATION_PANEL, CONFIRMATION_VERSION, PANEL, runtime_panel
 
 
 def preflight(matrix):
     profile = json.loads((PANEL.parent / "artifact-transfer-screen-matrix.json").read_bytes())
-    expected = runtime_panel(json.loads(PANEL.read_bytes()), profile["models"]["haiku"])
+    recipe = CONFIRMATION_PANEL if matrix["version"] == CONFIRMATION_VERSION else PANEL
+    expected = runtime_panel(json.loads(recipe.read_bytes()), profile["models"]["haiku"])
     if matrix != json.loads(json.dumps(expected)):
         raise ValueError("matrix differs from the frozen operator panel")
 
@@ -31,9 +33,17 @@ def preflight(matrix):
             discovery_level=2,
             planning_level=0,
             resource_pressure=1,
+            ontology_options={"probe_catalogue": row["probe_catalogue"]} if "probe_catalogue" in row else {},
         )
         surface = public_inputs(episode)
         manual = json.loads(surface[1]["press.json"])
+        variable_fields = {"cam_options", "dies", "seal_marks", "goal", "disclosed"}
+        # Digest of the wording delivered in all 72 pilot HTTP captures.
+        wording = [surface[0]["description"], surface[0]["action_contract"], surface[1]["facility.txt"],
+                   {k: v for k, v in manual.items() if k not in variable_fields}]
+        digest = sha256(json.dumps(wording, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        if digest != "94eca82144408a846d9b93bf4a3cc53e37f8811dcea422d54127ddcbcf63008c":
+            raise ValueError(f"{row['id']}: workshop instructions differ from the pilot")
         truth = {"cam": row["cam"], "order": row["order"]}
         if episode.investigation_truth.data().model_dump(mode="json") != truth:
             raise ValueError(f"{row['id']}: wrong installation")

@@ -1,0 +1,23 @@
+{
+  "version": "workshop-adaptive-probe-confirmation-v1",
+  "model": "claude-haiku-5-5",
+  "effort": "medium",
+  "world_actions": 24,
+  "tool_calls": 48,
+  "model_turns": 64,
+  "die_order": [
+    "ribs-die",
+    "bands-die",
+    "grooves-die"
+  ],
+  "blocks": [
+    {"id": "E", "cams": [[0, 4], [1, 2], [2, 4], [3, 4]], "die_values": [2, 0, 3], "adaptive_seal": [4, 4], "fixed_seal": [1, 3], "goal": 1, "disclosed_installations": [0, 3]},
+    {"id": "F", "cams": [[0, 1], [0, 2], [0, 3], [1, 3]], "die_values": [1, 3, 4], "adaptive_seal": [0, 2], "fixed_seal": [1, 2], "goal": 1, "disclosed_installations": [0, 3]},
+    {"id": "G", "cams": [[0, 1], [0, 3], [1, 3], [2, 4]], "die_values": [2, 3, 4], "adaptive_seal": [0, 0], "fixed_seal": [3, 0], "goal": 3, "disclosed_installations": [4, 7]},
+    {"id": "H", "cams": [[0, 1], [0, 4], [1, 2], [2, 3]], "die_values": [3, 1, 2], "adaptive_seal": [0, 0], "fixed_seal": [1, 4], "goal": 3, "disclosed_installations": [4, 7]},
+    {"id": "I", "cams": [[0, 1], [0, 3], [1, 2], [3, 4]], "die_values": [2, 1, 4], "adaptive_seal": [0, 0], "fixed_seal": [1, 0], "goal": 4, "disclosed_installations": [2, 5]},
+    {"id": "J", "cams": [[0, 4], [1, 3], [1, 4], [2, 3]], "die_values": [0, 1, 2], "adaptive_seal": [1, 3], "fixed_seal": [4, 2], "goal": 4, "disclosed_installations": [2, 5]},
+    {"id": "K", "cams": [[0, 3], [0, 4], [1, 2], [1, 3]], "die_values": [4, 1, 2], "adaptive_seal": [0, 4], "fixed_seal": [3, 1], "goal": 2, "disclosed_installations": [6, 1]},
+    {"id": "L", "cams": [[0, 2], [1, 4], [2, 3], [3, 4]], "die_values": [1, 0, 2], "adaptive_seal": [3, 2], "fixed_seal": [3, 3], "goal": 2, "disclosed_installations": [6, 1]}
+  ]
+}

@@ -130,7 +130,9 @@ def read_attempt(directory):
     data = spec.data()
     trace = load_trace(directory / "trace.jsonl")
     if family == probe_schema.FAMILY:
+        certificate = episode.generation_metadata.investigation_certificate or {}
         return {
+            **({"probe_catalogue": certificate["probe_catalogue"]} if "probe_catalogue" in certificate else {}),
             **verified, "family": family, "seed": episode.construction_seed,
             "condition": "disclosed" if data.disclosed else "sample-only",
             "installed_assembly": episode.investigation_truth.data().model_dump(mode="json"),

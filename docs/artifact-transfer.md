@@ -4,6 +4,8 @@ The [two-row workshop pilot](research/workshop-mechanism-transfer.md) asks the p
 
 The [two-blank Haiku pilot](research/workshop-adaptive-probe-qualification.md#run-the-haiku-pilot) tests whether the player chooses the second experiment using the first reading. It includes matched fixed-pair and disclosed controls.
 
+Haiku earned 31/32 receipts on each hidden two-blank arm. It opened safely in 12/32 adaptive jobs and 29/32 fixed-pair controls. The confirmation compares repeated-die and distinct-die openings on eight new benches. [Pilot results](research/haiku-two-blank-pilot.md) · [Confirmation matrix and command](research/workshop-adaptive-probe-confirmation.md)
+
 For the three-model run, see [Adaptive workshop](#adaptive-workshop). The [cross-model screen](research/deep-blank-model-screen.md) compares seven models with the completed Luna confirmation on the same calibration workshops.
 
 ## Executive summary

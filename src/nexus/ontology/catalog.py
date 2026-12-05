@@ -168,6 +168,7 @@ REGISTRY = OntologyRegistry.from_definitions(
             "artifact-transfer-v4", "artifact-transfer-v4",
             runtime_module="nexus.ontology.artifact_transfer.probe_workshop",
             schema_module="nexus.ontology.artifact_transfer.probe_schema",
+            options_schema=("nexus.ontology.artifact_transfer.probe_schema", "GenerationOptions"),
             generator=("nexus.ontology.artifact_transfer.probe_workshop", "generate_episode"),
             qualifier=("nexus.ontology.artifact_transfer.probe_qualification", "qualify"),
             standalone_contract=True,

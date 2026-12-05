@@ -28,7 +28,10 @@ FOUR_DIE_SCREEN = "four-die-model-screen-v1"
 LOOKAHEAD = "four-die-lookahead-v1"
 BUDGET = "four-die-budget-v1"
 COMPOSITION = "workshop-composition-v1"
-PROBES = "workshop-adaptive-probe-design-v1"
+PROBE_VERSIONS = {
+    "adaptive-probes": "workshop-adaptive-probe-design-v1",
+    "adaptive-probes-confirmation": "workshop-adaptive-probe-confirmation-v1",
+}
 LUNA_CONFIRMATION = HERE.parents[1] / "docs/research/four-die-luna-confirmation.csv"
 
 
@@ -41,7 +44,7 @@ def panel(recipe):
     matrix = json.loads(recipe.read_bytes())
     if "rows" in matrix:
         return matrix
-    if matrix["version"] == PROBES:
+    if matrix["version"] in PROBE_VERSIONS.values():
         qualifier = runpy.run_path(str(HERE.parents[1] / "scripts/qualify_workshop_probes.py"))
         profile = json.loads(recipe.with_name("artifact-transfer-screen-matrix.json").read_bytes())
         return qualifier["runtime_panel"](matrix, profile["models"]["haiku"])
@@ -179,8 +182,8 @@ def select_lookahead(recipe, task_ids):
 
 def schedule(recipe, mode, models):
     adaptive = panel(recipe)
-    if mode in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", "adaptive-probes"):
-        expected = {"screen": SCREEN, "four-die-screen": FOUR_DIE_SCREEN, "four-die-lookahead": LOOKAHEAD, "four-die-budget": BUDGET, "composition": COMPOSITION, "adaptive-probes": PROBES}[mode]
+    if mode in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", *PROBE_VERSIONS):
+        expected = {"screen": SCREEN, "four-die-screen": FOUR_DIE_SCREEN, "four-die-lookahead": LOOKAHEAD, "four-die-budget": BUDGET, "composition": COMPOSITION, **PROBE_VERSIONS}[mode]
         if adaptive["version"] != expected:
             raise ValueError("screen requires its frozen fixture selection")
         defaults = adaptive.get("default_models", adaptive["models"])
@@ -217,7 +220,7 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
     matrix = panel(matrix_file)
     family = matrix.get("family", "artifact-transfer-v1")
     adaptive = family == "artifact-transfer-v2"
-    is_screen = matrix.get("version") in (SCREEN, FOUR_DIE_SCREEN, LOOKAHEAD, BUDGET, COMPOSITION, PROBES)
+    is_screen = matrix.get("version") in (SCREEN, FOUR_DIE_SCREEN, LOOKAHEAD, BUDGET, COMPOSITION, *PROBE_VERSIONS.values())
     plain_receipt = matrix.get("version") == SCREEN and preset == "qwen-plain"
     profile_name = "qwen" if plain_receipt else preset
     if profile_name not in matrix["models"]:
@@ -251,7 +254,7 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
             "science-family": family,
             "seed": str(row["seed"]),
             "theory-level": 1 if condition == "disclosed" else 3,
-            "discovery-level": 2 if adaptive or matrix.get("version") in (COMPOSITION, PROBES) else 1,
+            "discovery-level": 2 if adaptive or matrix.get("version") in (COMPOSITION, *PROBE_VERSIONS.values()) else 1,
             "planning-level": 0,
             "resource-pressure": row.get("resource_pressure", 1),
             "extended-diagnostics": True,
@@ -271,7 +274,11 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
                 }
             ),
         }
-        if matrix.get("version") in (COMPOSITION, PROBES):
+        if "probe_catalogue" in row:
+            task["tool-selector"]["service-inputs"]["nexus"]["ontology-options"] = json.dumps(
+                {"probe_catalogue": row["probe_catalogue"]}
+            )
+        elif matrix.get("version") in (COMPOSITION, *PROBE_VERSIONS.values()):
             del task["tool-selector"]["service-inputs"]["nexus"]["ontology-options"]
         suite["tasks"].append(task)
     directory.mkdir(mode=0o700, parents=True, exist_ok=False)
@@ -305,7 +312,7 @@ def summarize(directory):
     result_set = json.loads((directory / "mindtrial.json").read_bytes())
     log = (directory / "mindtrial.log").read_text(encoding="utf-8")
     trial_provider = None
-    if selected and selected[0].get("stage") in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", "adaptive-probes", *FOUR_DIE_STAGES):
+    if selected and selected[0].get("stage") in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", *PROBE_VERSIONS, *FOUR_DIE_STAGES):
         settings = json.loads((directory / "config.yaml").read_bytes())["config"]
         (trial_provider,) = settings["providers"]
         (trial_run,) = trial_provider["runs"]
@@ -343,6 +350,7 @@ def summarize(directory):
                     or not audit["public_capture_complete"]
                     or audit.get("family", "artifact-transfer-v1")
                     != planned[name].get("family", "artifact-transfer-v1")
+                    or planned[name].get("probe_catalogue") != audit.get("probe_catalogue")
                     or planned[name].get("blank_passes") != audit.get("blank_passes")
                     or planned[name].get("seal_passes") != audit.get("seal_passes")
                     or any(planned[name][k] != audit[k] for k in ("seed", "condition"))
@@ -387,11 +395,11 @@ def summarize(directory):
                 "receipt_accepted": accepted,
                 "attempts": attempts,
             }
-            if planned[name].get("stage") in ("depth-activity", *FOUR_DIE_STAGES, "screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", "adaptive-probes", *BLANK_STAGES):
+            if planned[name].get("stage") in ("depth-activity", *FOUR_DIE_STAGES, "screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", *PROBE_VERSIONS, *BLANK_STAGES):
                 answer = (record.get("Details") or {}).get("Answer") or {}
                 usage = answer.get("Usage") or {}
                 rows[name]["reasoning_tokens"] = usage.get("ReasoningTokens")
-                if planned[name]["stage"] in ("composition", "adaptive-probes"):
+                if planned[name]["stage"] in ("composition", *PROBE_VERSIONS):
                     rows[name]["output_tokens"] = usage.get("OutputTokens")
                     rows[name]["output_token_accounting"] = usage.get("OutputTokenAccounting")
     if set(rows) != set(planned) or matched != set(audits):
@@ -421,6 +429,8 @@ def summarize(directory):
             }
             summary["paired_with_luna"] = compare_with_luna(rows)
         write(directory / "four-die-summary.json", summary)
+    elif selected and selected[0].get("stage") == "adaptive-probes-confirmation":
+        write(directory / "probe-summary.json", probe_confirmation_summary(list(rows.values())))
     elif selected and selected[0].get("stage") == "adaptive-probes":
         write(directory / "probe-summary.json", probe_summary(rows.values()))
     elif selected and selected[0].get("stage") == "composition":
@@ -432,7 +442,17 @@ def summarize(directory):
     return rows
 
 
-def probe_summary(rows):
+def probe_confirmation_summary(rows):
+    def grouped(key):
+        names = sorted({r[key] for r in rows})
+        return {name: probe_summary([r for r in rows if r[key] == name], followups=True)
+                for name in names}
+
+    return {"arms": probe_summary(rows, followups=True), "by_opening_type": grouped("opening_type"),
+            "by_block": grouped("block")}
+
+
+def probe_summary(rows, *, followups=False):
     summary = {}
     for arm in ("adaptive", "fixed", "disclosed"):
         group = [r for r in rows if r["arm"] == arm]
@@ -447,6 +467,9 @@ def probe_summary(rows):
             if probes:
                 counts["pressed_first_blank"] += 1
                 counts["safe_first_probe"] += probes[0]["safe_across_readings"]
+                if followups and len(probes[0]["dials_after"]) > 1 and probes[0]["branch_can_finish"]:
+                    counts["resolving_followup_available"] += 1
+                    counts["resolving_followup_chosen"] += len(probes) == 2 and probes[1]["safe_across_readings"]
             if len(probes) == 2:
                 counts["pressed_second_blank"] += 1
                 counts["unnecessary_second_blank"] += probes[1]["unnecessary"]
@@ -464,6 +487,9 @@ def probe_summary(rows):
             "pressed_second_blank", "unnecessary_second_blank", "second_blank_resolved_dial",
             "lost_guarantee_at_stamp", "pressed_seal", "receipts", "supported_win", "correct_with_ambiguous_dial",
         )}
+        if followups:
+            for key in ("resolving_followup_available", "resolving_followup_chosen"):
+                summary[arm][key] = counts[key]
         for field in ("output_tokens", "reasoning_tokens"):
             values = [r[field] for r in group if r.get(field) is not None]
             summary[arm][field] = {"reported_sessions": len(values), "sum": sum(values) if values else None}
@@ -956,7 +982,7 @@ def main():
             "four-die-lookahead",
             "four-die-budget",
             "composition",
-            "adaptive-probes",
+            *PROBE_VERSIONS,
             "screen",
             *BLANK_STAGES,
         ),
@@ -990,7 +1016,7 @@ def main():
             "four-die-lookahead",
             "four-die-budget",
             "composition",
-            "adaptive-probes",
+            *PROBE_VERSIONS,
             "screen",
             *BLANK_STAGES,
         ),

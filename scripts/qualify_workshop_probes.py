@@ -17,6 +17,10 @@ RULES = ("minimax", "entropy", "immediate_dial")
 PANEL = Path(__file__).resolve().parents[1] / "docs/workshop-adaptive-probe-panel.json"
 
 
+CONFIRMATION_PANEL = PANEL.with_name("workshop-adaptive-probe-confirmation.json")
+CONFIRMATION_VERSION = "workshop-adaptive-probe-confirmation-v1"
+
+
 def predictions(menu, rows):
     a, b = rows
     total = (a + b) % 5
@@ -223,7 +227,26 @@ def census(menus, n=3):
     return summary, representatives
 
 
+def pilot_structures(blocks):
+    shapes = set()
+    for block in blocks:
+        menu = tuple(map(tuple, block["cams"]))
+        signatures = {p: predictions(menu, p) for p in ALL_ROWS}
+        bench = Bench(menu, tuple(block["die_values"]), signatures)
+        for field in ("adaptive_seal", "fixed_seal"):
+            _, safe = bench.strategies(signatures[tuple(block[field])])
+            shapes.add(structure(safe, 3))
+    return shapes
+
+
 def panel_proof(recipe):
+    confirmation = recipe["version"] == CONFIRMATION_VERSION
+    ids = "EFGHIJKL" if confirmation else "ABCD"
+    if [b["id"] for b in recipe["blocks"]] != list(ids):
+        raise ValueError("unexpected identities or order of public benches")
+    if recipe["die_order"] != ["ribs-die", "bands-die", "grooves-die"]:
+        raise ValueError("unexpected die order")
+    strata = {}
     rows = []
     proofs = []
     adaptive_shapes = set()
@@ -269,9 +292,19 @@ def panel_proof(recipe):
         ):
             raise ValueError("each disclosed block needs both orders")
         disclosed_members.extend(disclosed)
+        details = {}
+        if confirmation:
+            if len(safe) != 1 or (correct, supported) != (7, 6):
+                raise ValueError("confirmation requires one safe opening and the fixed pilot bounds")
+            first, = safe
+            a, b = bench.probes[first]
+            group = "repeated" if a == b else "distinct"
+            strata[block["id"]] = (group, len(control), forced)
+            details = {"opening_type": group, "fixed_safe_openings": len(control)}
         proofs.append(
             {
                 "block": block["id"],
+                **details,
                 "safe_first_stamps": [bench.probes[i] for i in safe],
                 "best_fixed_correct": correct,
                 "best_fixed_supported": supported,
@@ -295,6 +328,7 @@ def panel_proof(recipe):
                         "id": "WP-" + sha256(identity.encode()).hexdigest()[:12],
                         "block": block["id"],
                         "arm": arm,
+                        **({"opening_type": group} if confirmation else {}),
                         "cam_options": menu,
                         "die_values": dies,
                         "goal": block["goal"],
@@ -303,18 +337,30 @@ def panel_proof(recipe):
                         "seal": block[seal_name],
                     }
                 )
-    if (len(adaptive_shapes), len(fixed_shapes), len({b["id"] for b in recipe["blocks"]})) != (
-        4,
-        4,
-        4,
-    ):
-        raise ValueError("the panel needs four distinct blocks and four shapes in each hidden arm")
+    count = len(ids)
+    if len(adaptive_shapes) != count or len(fixed_shapes) != count:
+        raise ValueError("each hidden arm needs a distinct decision structure per block")
     if set.intersection(*named_openers) or set.intersection(*ranked_openers):
         raise ValueError("one first probe guarantees all adaptive jobs")
-    if sorted(disclosed_members) != list(range(8)):
-        raise ValueError("disclosed sampling must cover each cam index and order once")
-    if len({r["id"] for r in rows}) != 72:
-        raise ValueError("panel requires 72 unique sessions")
+    if sorted(disclosed_members) != sorted(list(range(8)) * (count // 4)):
+        raise ValueError("disclosed sampling must cover every cam index and order equally")
+    if len({r["id"] for r in rows}) != 18 * count:
+        raise ValueError("panel has missing or duplicate sessions")
+    if confirmation:
+        pilot = json.loads(PANEL.read_bytes())["blocks"]
+        shapes = adaptive_shapes | fixed_shapes
+        menus = {tuple(map(tuple, b["cams"])) for b in recipe["blocks"]}
+        pilot_menus = {tuple(map(tuple, b["cams"])) for b in pilot}
+        if len(shapes) != 2 * count or shapes & pilot_structures(pilot):
+            raise ValueError("confirmation reuses a decision structure")
+        if len(menus) != count or menus & pilot_menus:
+            raise ValueError("confirmation reuses a cam menu")
+        for left, right in zip(recipe["blocks"][::2], recipe["blocks"][1::2], strict=True):
+            one, two = strata[left["id"]], strata[right["id"]]
+            if ({one[0], two[0]} != {"repeated", "distinct"} or one[1:] != two[1:]
+                    or left["goal"] != right["goal"]
+                    or left["disclosed_installations"] != right["disclosed_installations"]):
+                raise ValueError("unmatched confirmation pair")
     return {
         **{k: v for k, v in recipe.items() if k != "blocks"},
         "blocks": proofs,
@@ -330,10 +376,14 @@ def runtime_panel(recipe, profile):
         raise ValueError("probe pilot budgets changed")
     family = "artifact-transfer-v4"
     rows = []
+    confirmation = recipe["version"] == CONFIRMATION_VERSION
+    stage = "adaptive-probes-confirmation" if confirmation else "adaptive-probes"
+    ids = [b["id"] for b in recipe["blocks"]]
     for row in proof["rows"]:
         member = 2 * row["cam_options"].index(row["cam"]) + int(row["order"] == "feed-first")
-        seed = 16 * "ABCD".index(row["block"]) + 8 * int(row["arm"] == "fixed") + member
-        rows.append({**row, "seed": seed, "stage": "adaptive-probes", "family": family, "repeat": 1,
+        seed = 16 * ids.index(row["block"]) + 8 * int(row["arm"] == "fixed") + member
+        rows.append({**row, **({"probe_catalogue": "confirmation-v1"} if confirmation else {}),
+                     "seed": seed, "stage": stage, "family": family, "repeat": 1,
                      "condition": "disclosed" if row["arm"] == "disclosed" else "sample-only"})
     return {**proof, "family": family, "default_models": ["haiku"], "models": {"haiku": profile}, "rows": rows}
 
