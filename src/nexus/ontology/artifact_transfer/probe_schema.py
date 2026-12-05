@@ -8,6 +8,10 @@ from .schema import Cell, Marks, Payload
 FAMILY = "artifact-transfer-v4"
 
 
+class GenerationOptions(Payload):
+    probe_catalogue: Literal["pilot", "confirmation-v1"] = "pilot"
+
+
 class Assembly(Payload):
     cam: Marks
     order: Order

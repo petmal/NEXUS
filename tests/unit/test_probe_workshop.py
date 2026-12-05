@@ -1,5 +1,6 @@
 """Check the operator panel and the distinction between a supported seal and a lucky one."""
 
+from hashlib import sha256
 from itertools import combinations, product
 import json
 from pathlib import Path
@@ -79,11 +80,14 @@ def test_partial_blanks_and_commit_support_in_replayed_audits(tmp_path, unsafe):
     )
 
 
-def test_panel_generates_opaque_tasks_with_frozen_limits(tmp_path):
+@pytest.mark.parametrize(("stage", "filename", "count"), [
+    ("adaptive-probes", "workshop-adaptive-probe-panel.json", 72),
+    ("adaptive-probes-confirmation", "workshop-adaptive-probe-confirmation.json", 144),
+])
+def test_panel_generates_opaque_tasks_with_frozen_limits(tmp_path, stage, filename, count):
     runner = runpy.run_path("examples/mindtrial/artifact-transfer-runner.py")
-    recipe = Path("docs/workshop-adaptive-probe-panel.json")
-    stage = "adaptive-probes"
-    assert list(runner["schedule"](recipe, stage, ["all"])) == [("haiku", stage, stage, 72)]
+    recipe = Path("docs") / filename
+    assert list(runner["schedule"](recipe, stage, ["all"])) == [("haiku", stage, stage, count)]
     with pytest.raises(ValueError):
         list(runner["schedule"](recipe, stage, ["opus"]))
     runner["prepare"](tmp_path / "run", "haiku", stage, "test-image", recipe)
@@ -95,4 +99,8 @@ def test_panel_generates_opaque_tasks_with_frozen_limits(tmp_path):
         args = task["tool-selector"]["service-inputs"]["nexus"]
         assert args["science-family"] == FAMILY and args["seed"] == str(row["seed"])
         assert args["theory-level"] == (1 if row["arm"] == "disclosed" else 3)
-        assert "ontology-options" not in args
+        assert sha256(task["prompt"].encode()).hexdigest() == "8ee32890a840951d3e0b41ecb87b98f21bf8c3054d119190428a9be9cad3058b"
+        if stage.endswith("-confirmation"):
+            assert json.loads(args["ontology-options"]) == {"probe_catalogue": "confirmation-v1"}
+        else:
+            assert "ontology-options" not in args
