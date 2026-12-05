@@ -107,3 +107,5 @@ To try a short hidden job through the player console, run:
 ```
 
 The playable profile is `artifact-transfer-v4` with D2, T1 or T3, P0 and R1. It cycles through the four pilot benches, two seals and eight installations (64 physical jobs). T1 discloses both installed components, and T3 hides them. The pilot samples 8 of the 32 matched adaptive jobs for the T1 controls. At most 12 actions suffice under the reference policy for a hidden job and four for a disclosed job.
+
+[Completed pilot results](haiku-two-blank-pilot.md) · [Fresh-structure confirmation](workshop-adaptive-probe-confirmation.md)

@@ -125,3 +125,29 @@ def test_panel_and_both_fixed_accuracy_bounds():
     recipe["blocks"][0]["fixed_seal"] = recipe["blocks"][0]["adaptive_seal"]
     with pytest.raises(ValueError, match="does not separate"):
         API["panel_proof"](recipe)
+
+
+def test_confirmation_uses_fresh_balanced_structures_against_direct_oracle():
+    recipe = json.loads(API["CONFIRMATION_PANEL"].read_bytes())
+    matrix = API["panel_proof"](recipe)
+    seen = set()
+    for panel in (json.loads(API["PANEL"].read_bytes()), recipe):
+        for b in panel["blocks"]:
+            for field in ("adaptive_seal", "fixed_seal"):
+                kind, safe, _ = oracle(b["cams"], b["die_values"], b[field], b["goal"])
+                assert kind == ("adaptive_two" if field == "adaptive_seal" else "fixed_two")
+                shape = API["structure"](safe, 3)
+                assert shape not in seen
+                seen.add(shape)
+    assert len(seen) == 24
+    assert Counter((r["arm"], r["opening_type"]) for r in matrix["rows"]) == {
+        (arm, group): n for arm, n in (("adaptive", 32), ("fixed", 32), ("disclosed", 8))
+        for group in ("repeated", "distinct")
+    }
+    for group in ("repeated", "distinct"):
+        blocks = [b for b in matrix["blocks"] if b["opening_type"] == group]
+        assert sorted(b["fixed_safe_openings"] for b in blocks) == [2, 3, 5, 5]
+        assert sorted(b["second_under_every_safe_opener"] for b in blocks) == [6, 7, 7, 7]
+        for block in blocks:
+            (opening,) = block["safe_first_stamps"]
+            assert (opening[0] == opening[1]) == (group == "repeated")

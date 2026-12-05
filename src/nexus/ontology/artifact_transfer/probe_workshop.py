@@ -16,7 +16,7 @@ from .composed_workshop import (
 from .composed_workshop import public_contract as two_row_contract
 from .generation import validate_compiled, workshop
 from .laws import Belief
-from .probe_schema import FAMILY, Assembly, Investigation
+from .probe_schema import FAMILY, Assembly, GenerationOptions, Investigation
 from .runtime import (
     assess_mission as assess_mission,
     configure as configure,
@@ -49,6 +49,17 @@ BENCHES = (
     Bench(((0, 1), (1, 2), (1, 3), (2, 3)), (4, 2, 0), ((3, 4), (0, 1)), 4),
     Bench(((0, 1), (0, 4), (1, 2), (3, 4)), (4, 2, 3), ((1, 1), (0, 3)), 2),
 )
+CONFIRMATION_BENCHES = (
+    Bench(((0, 4), (1, 2), (2, 4), (3, 4)), (2, 0, 3), ((4, 4), (1, 3)), 1),
+    Bench(((0, 1), (0, 2), (0, 3), (1, 3)), (1, 3, 4), ((0, 2), (1, 2)), 1),
+    Bench(((0, 1), (0, 3), (1, 3), (2, 4)), (2, 3, 4), ((0, 0), (3, 0)), 3),
+    Bench(((0, 1), (0, 4), (1, 2), (2, 3)), (3, 1, 2), ((0, 0), (1, 4)), 3),
+    Bench(((0, 1), (0, 3), (1, 2), (3, 4)), (2, 1, 4), ((0, 0), (1, 0)), 4),
+    Bench(((0, 4), (1, 3), (1, 4), (2, 3)), (0, 1, 2), ((1, 3), (4, 2)), 4),
+    Bench(((0, 3), (0, 4), (1, 2), (1, 3)), (4, 1, 2), ((0, 4), (3, 1)), 2),
+    Bench(((0, 2), (1, 4), (2, 3), (3, 4)), (1, 0, 2), ((3, 2), (3, 3)), 2),
+)
+
 BRIEF = (
     "Carry the commissioned seal, press it to the required reading and finish in the workshop. "
     "Two expendable calibration blanks are on the bench. Read press.json for this job."
@@ -115,8 +126,10 @@ def manual(spec):
     }
 
 
-def compiled(seed, theory, episode_id):
-    bench = BENCHES[(seed // 16) % len(BENCHES)]
+def compiled(seed, theory, episode_id, options=GenerationOptions()):
+    confirmation = options.probe_catalogue == "confirmation-v1"
+    benches = CONFIRMATION_BENCHES if confirmation else BENCHES
+    bench = benches[(seed // 16) % len(benches)]
     seal = bench.seals[(seed // 8) % 2]
     law = Assembly(cam=bench.cams[(seed // 2) % 4], order=("cam-first", "feed-first")[seed % 2])
     spec = Investigation(
@@ -136,18 +149,20 @@ def compiled(seed, theory, episode_id):
         {"facility.txt": BRIEF, "press.json": json.dumps(manual(spec), sort_keys=True)},
         4 if theory == 1 else 12,
         DIES,
+        certificate=options.model_dump(exclude_defaults=True),
     )
 
 
 def generate_episode(
-    seed, *, discovery_level, theory_level, planning_level, resource_pressure, verifier_secret
+    seed, *, discovery_level, theory_level, planning_level, resource_pressure, verifier_secret,
+    options=GenerationOptions(),
 ):
     axes = discovery_level, theory_level, planning_level, resource_pressure
     if any(type(n) is not int for n in (seed, *axes)) or axes not in ((2, 1, 0, 1), (2, 3, 0, 1)):
         raise ValueError("two-blank press supports D2, T1/T3, P0, R1")
     if verifier_secret == "":
         raise ValueError("verifier secret must not be empty")
-    public, meta, truth = compiled(seed, theory_level, secrets.token_hex(16))
+    public, meta, truth = compiled(seed, theory_level, secrets.token_hex(16), options)
     return PrivateEpisode(
         public=public,
         rules={},
@@ -162,12 +177,15 @@ def generate_episode(
 def validate_episode(episode):
     if type(episode.construction_seed) is not int:
         raise ValueError("two-blank press needs its construction seed")
+    certificate = episode.generation_metadata.investigation_certificate or {}
+    options = GenerationOptions(probe_catalogue=certificate.get("probe_catalogue", "pilot"))
     validate_compiled(
         episode,
         *compiled(
             episode.construction_seed,
             episode.public.investigation.data().theory,
             episode.public.episode_id,
+            options,
         ),
     )
 
