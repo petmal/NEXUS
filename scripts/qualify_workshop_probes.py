@@ -19,6 +19,8 @@ PANEL = Path(__file__).resolve().parents[1] / "docs/workshop-adaptive-probe-pane
 
 CONFIRMATION_PANEL = PANEL.with_name("workshop-adaptive-probe-confirmation.json")
 CONFIRMATION_VERSION = "workshop-adaptive-probe-confirmation-v1"
+SCREEN_PANEL = PANEL.with_name("workshop-adaptive-probe-screen.json")
+SCREEN_VERSION = "workshop-adaptive-probe-screen-v1"
 
 
 def predictions(menu, rows):
@@ -386,6 +388,27 @@ def runtime_panel(recipe, profile):
                      "seed": seed, "stage": stage, "family": family, "repeat": 1,
                      "condition": "disclosed" if row["arm"] == "disclosed" else "sample-only"})
     return {**proof, "family": family, "default_models": ["haiku"], "models": {"haiku": profile}, "rows": rows}
+
+
+def load_runtime_panel(path):
+    recipe = json.loads(path.read_bytes())
+    haiku = json.loads(PANEL.with_name("artifact-transfer-screen-matrix.json").read_bytes())["models"]["haiku"]
+    if recipe["version"] != SCREEN_VERSION:
+        return runtime_panel(recipe, haiku)
+
+    parent = json.loads(path.with_name(recipe["parent_matrix"]).read_bytes())
+    if parent["version"] != CONFIRMATION_VERSION:
+        raise ValueError("the screen requires the frozen confirmation")
+    confirmation = runtime_panel(parent, haiku)
+    profiles = json.loads(path.with_name(recipe["profile_matrix"]).read_bytes())["optional_profiles"]
+    sonnet = profiles["sonnet"]
+    if sonnet != {**haiku, "model": "claude-sonnet-5-5"}:
+        raise ValueError("Sonnet must use the same provider settings as Haiku")
+    return {
+        **confirmation, **recipe, "parent_version": parent["version"],
+        "model": sonnet["model"], "default_models": ["sonnet"], "models": {"sonnet": sonnet},
+        "rows": [{**row, "stage": "adaptive-probes-screen"} for row in confirmation["rows"]],
+    }
 
 
 def main():

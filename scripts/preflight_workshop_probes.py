@@ -11,13 +11,14 @@ from nexus.ontology.artifact_transfer.probe_qualification import qualify
 from nexus.ontology.artifact_transfer.probe_schema import FAMILY
 from nexus.provenance import source_digest
 
-from qualify_workshop_probes import CONFIRMATION_PANEL, CONFIRMATION_VERSION, PANEL, runtime_panel
+from qualify_workshop_probes import (
+    CONFIRMATION_PANEL, CONFIRMATION_VERSION, PANEL, SCREEN_PANEL, SCREEN_VERSION, load_runtime_panel,
+)
 
 
 def preflight(matrix):
-    profile = json.loads((PANEL.parent / "artifact-transfer-screen-matrix.json").read_bytes())
-    recipe = CONFIRMATION_PANEL if matrix["version"] == CONFIRMATION_VERSION else PANEL
-    expected = runtime_panel(json.loads(recipe.read_bytes()), profile["models"]["haiku"])
+    recipe = {CONFIRMATION_VERSION: CONFIRMATION_PANEL, SCREEN_VERSION: SCREEN_PANEL}.get(matrix["version"], PANEL)
+    expected = load_runtime_panel(recipe)
     if matrix != json.loads(json.dumps(expected)):
         raise ValueError("matrix differs from the frozen operator panel")
 

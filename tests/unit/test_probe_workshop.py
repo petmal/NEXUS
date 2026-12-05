@@ -104,3 +104,28 @@ def test_panel_generates_opaque_tasks_with_frozen_limits(tmp_path, stage, filena
             assert json.loads(args["ontology-options"]) == {"probe_catalogue": "confirmation-v1"}
         else:
             assert "ontology-options" not in args
+
+
+def test_sonnet_screen_runs_the_same_mindtrial_tasks_as_haiku(tmp_path):
+    runner = runpy.run_path("examples/mindtrial/artifact-transfer-runner.py")
+    docs = Path("docs")
+    screen = docs / "workshop-adaptive-probe-screen.json"
+    original = docs / "workshop-adaptive-probe-confirmation.json"
+    stage = "adaptive-probes-screen"
+    assert list(runner["schedule"](screen, stage, ["all"])) == [("sonnet", stage, stage, 144)]
+    with pytest.raises(ValueError):
+        list(runner["schedule"](screen, stage, ["haiku"]))
+    runner["prepare"](tmp_path / "sonnet", "sonnet", stage, "test-image", screen)
+    runner["prepare"](tmp_path / "haiku", "haiku", "adaptive-probes-confirmation", "test-image", original)
+    assert (tmp_path / "sonnet/tasks.yaml").read_bytes() == (tmp_path / "haiku/tasks.yaml").read_bytes()
+
+    def provider(model):
+        config = json.loads((tmp_path / model / "config.yaml").read_bytes())
+        (provider,) = config["config"]["providers"]
+        return provider
+
+    expected = provider("haiku")
+    (run,) = expected["runs"]
+    run["model"] = "claude-sonnet-5-5"
+    run["name"] = run["name"].replace("claude-haiku-5-5", run["model"])
+    assert provider("sonnet") == expected
