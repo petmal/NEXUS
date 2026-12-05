@@ -444,7 +444,7 @@ def summarize(directory):
             }
             summary["paired_with_luna"] = compare_with_luna(rows)
         write(directory / "four-die-summary.json", summary)
-    elif selected and selected[0]["stage"] == "adaptive-probes-pressure":
+    elif selected and selected[0].get("stage") == "adaptive-probes-pressure":
         write(directory / "pressure-summary.json", probe_pressure_summary(rows.values()))
     elif selected and selected[0].get("stage") in ("adaptive-probes-confirmation", "adaptive-probes-screen"):
         write(directory / "probe-summary.json", probe_confirmation_summary(list(rows.values())))
