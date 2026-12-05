@@ -31,6 +31,13 @@ case "$1" in
     python3 examples/mindtrial/artifact-transfer-runner.py expand docs/four-die-budget-matrix.json \
       | docker run --rm -i --network none --entrypoint python nexus-ci scripts/preflight_four_die_budget.py \
       > "$NEXUS_CI_TEMP/four-die-budget-preflight.json"
+    # Expand on the host and run the same unmounted image preflight as the live workshop launcher.
+    for recipe in docs/workshop-adaptive-probe-*.json; do
+      name=${recipe##*/}
+      python3 examples/mindtrial/artifact-transfer-runner.py expand "$recipe" \
+        | docker run --rm -i --network none --entrypoint python nexus-ci scripts/preflight_workshop_probes.py \
+        > "$NEXUS_CI_TEMP/${name%.json}-preflight.json"
+    done
     docker run --rm --entrypoint python nexus-ci --version
     docker run --rm --entrypoint python nexus-ci scripts/preflight_repair.py
     docker run --rm --entrypoint python nexus-ci scripts/preflight_matrix.py --output /tmp/matrix-preflight.json
