@@ -92,8 +92,11 @@ def compiled(seed, theory, preview, episode_id, manual_version=1):
     return workshop(FAMILY, episode_id, spec, law, pieces, records(spec), upper)
 
 
-def workshop(family, episode_id, spec, law, pieces, evidence, upper, dies=(), *, certificate=None, pressure=1):
-    budget = 13 if pressure == 2 else BUDGET
+def workshop(
+    family, episode_id, spec, law, pieces, evidence, upper, dies=(), *, certificate=None,
+    pressure=1, tight_budget=13,
+):
+    budget = tight_budget if pressure == 2 else BUDGET
     machines = {
         "press": Machine(id="press", room_id="workshop", settings=(0,), uses_remaining=None),
         **{die: Machine(id=die, room_id="workshop", uses_remaining=None) for die in dies},

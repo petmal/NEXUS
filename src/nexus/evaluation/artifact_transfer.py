@@ -134,6 +134,9 @@ def read_attempt(directory):
         return {
             **({"probe_catalogue": certificate["probe_catalogue"]} if "probe_catalogue" in certificate else {}),
             **verified, "family": family, "seed": episode.construction_seed,
+            "resource_pressure": episode.generation_metadata.resource_pressure,
+            "action_budget": episode.public.initial_state.resources.actions_remaining,
+            "budget_exhausted": any(e.type == "budget_exhausted" for record in trace for e in record.events),
             "condition": "disclosed" if data.disclosed else "sample-only",
             "installed_assembly": episode.investigation_truth.data().model_dump(mode="json"),
             **probe_qualification.decisions(spec, trace),
