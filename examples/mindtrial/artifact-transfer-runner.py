@@ -29,6 +29,7 @@ LOOKAHEAD = "four-die-lookahead-v1"
 BUDGET = "four-die-budget-v1"
 COMPOSITION = "workshop-composition-v1"
 PROBE_VERSIONS = {
+    "adaptive-probes-screen": "workshop-adaptive-probe-screen-v1",
     "adaptive-probes": "workshop-adaptive-probe-design-v1",
     "adaptive-probes-confirmation": "workshop-adaptive-probe-confirmation-v1",
 }
@@ -46,8 +47,7 @@ def panel(recipe):
         return matrix
     if matrix["version"] in PROBE_VERSIONS.values():
         qualifier = runpy.run_path(str(HERE.parents[1] / "scripts/qualify_workshop_probes.py"))
-        profile = json.loads(recipe.with_name("artifact-transfer-screen-matrix.json").read_bytes())
-        return qualifier["runtime_panel"](matrix, profile["models"]["haiku"])
+        return qualifier["load_runtime_panel"](recipe)
     if matrix["version"] == BUDGET:
         parent = panel(recipe.with_name(matrix["parent_matrix"]))
         if parent["version"] != LOOKAHEAD or matrix["default_models"] != ["haiku"]:
@@ -429,7 +429,7 @@ def summarize(directory):
             }
             summary["paired_with_luna"] = compare_with_luna(rows)
         write(directory / "four-die-summary.json", summary)
-    elif selected and selected[0].get("stage") == "adaptive-probes-confirmation":
+    elif selected and selected[0].get("stage") in ("adaptive-probes-confirmation", "adaptive-probes-screen"):
         write(directory / "probe-summary.json", probe_confirmation_summary(list(rows.values())))
     elif selected and selected[0].get("stage") == "adaptive-probes":
         write(directory / "probe-summary.json", probe_summary(rows.values()))
