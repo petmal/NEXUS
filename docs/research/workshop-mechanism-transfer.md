@@ -41,6 +41,8 @@ The primary outcome is a correct, evidence-supported first seal press followed b
 
 Compare the hidden and disclosed results on each seed. If Haiku succeeds with disclosure but loses the guarantee on multiple distinct hidden setups, inspect its sequences before expanding the panel. If it identifies the drive and then presses the wrong dial, the error lies in applying evidence to the new job. Similar losses in the disclosed controls also implicate arithmetic or execution. Near-perfect supported wins in both arms would establish a ceiling for this two-order pilot. Fresh experiment-choice patterns would be needed for a confirmation run.
 
+The follow-up [two-blank qualification and proposed matrix](workshop-adaptive-probe-qualification.md) measures whether the first reading must determine the second experiment.
+
 ## Play or run
 
 From the feature branch, start a short hidden sample outside the model matrix:

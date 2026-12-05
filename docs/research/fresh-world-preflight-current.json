@@ -3498,7 +3498,7 @@
     }
   ],
   "scope": "Two purpose-selected fresh seeds per family, no live outcomes used for selection. Distinct behavior classes/repair observation and acceptance signatures/PR kernels checked against committed historical matrices; not a random population sample or a proof of nonisomorphism. Reading certificates are not cognitive depth measures.",
-  "source_sha256": "d25767c27ae364e084e436cc9fdafa490ca0f2922367b22ac322debefdcf83ec",
+  "source_sha256": "72c944c34571d19257508be161e7883b9834b598f3f7f652f23b65e260b74635",
   "sources": {
     "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "cli.py": "694e86fc97946849c018677e05a216f1d8e6fba61afe20657a4e9ece028a08cb",
@@ -3515,7 +3515,7 @@
     "entrypoint.py": "ee7dd624ebb36b8b20568583892728274744f5a71e6c2e9ece24557ec753a385",
     "evaluation/__init__.py": "fdf4cf1fa3c7213f2687aa137774dc54b0b8d2a1d624a85ccf9ec151600426e0",
     "evaluation/adaptive_artifact_transfer.py": "f752b42cbae10b859c28b89eadd9fcc4b829e5e2467bc358d2a43a894d1c0d0b",
-    "evaluation/artifact_transfer.py": "b058b9e7a52e65d433b3cc44334d9e02d542e21422a66d61b14c20d86562e908",
+    "evaluation/artifact_transfer.py": "fad1f68a0a887f75007b9a8545b565e358592f7d3187e39bd225c531cf22b632",
     "evaluation/artifacts.py": "6d064539063e9cec376d1966f7362f434b77fd5543a1a426a5ae7570b3772015",
     "evaluation/assembly.py": "c7765708e75a91c63a4dde5de95c06a2513234295592c1d4d23133fa0bf22d7b",
     "evaluation/budget_diagnostic.py": "b4a69be2dae5c30ef59d5a646936def9f7b352b7fadd12c2df89d51d1d50fbcc",
@@ -3595,6 +3595,9 @@
     "ontology/artifact_transfer/four_die.py": "7e91ef13497ff8b8f50b5616e46e9e9e8cc482da503e8172af151145af578e78",
     "ontology/artifact_transfer/generation.py": "68252c70a480a723b79cc8f60c0acb71f7898faf752fb117eb0b350c26baf3af",
     "ontology/artifact_transfer/laws.py": "ad2329f08448fa5311ac37c5f84d67d11c2015c0e12c2ed105da67b49e961098",
+    "ontology/artifact_transfer/probe_qualification.py": "7fe5d8eb0304e92b2f0105768b4712e957eb4b019f12f2bb08779cad6bd95d8e",
+    "ontology/artifact_transfer/probe_schema.py": "556c522720bf74772a35669e7be2c855657c93a2e618e1a3c6bfd6f92ee4c7a7",
+    "ontology/artifact_transfer/probe_workshop.py": "649afbb808424f60d1b90c7d706d2a858875ba8781fe02144efca78aad4ce106",
     "ontology/artifact_transfer/qualification.py": "0f5848d52870f144ec3e8aea4f7a0a530b11f40fbf181b72b287a57cbdaade9b",
     "ontology/artifact_transfer/runtime.py": "0597ae5bd70e134aa678540d02d04c0af5f27bc38da023d72e05e416a686b0cd",
     "ontology/artifact_transfer/schema.py": "869c541dac97add2b5d33d7436a4a57b9e8d73541e49ba8b7c99445f25c0be79",
@@ -3610,7 +3613,7 @@
     "ontology/assembly/schema.py": "e71540bdf6e47cc7825e074ed11d5427102e2d5546e7a3c4e7885d201fbf13f4",
     "ontology/assistance.py": "108b4385f210e2bb1c583c66762057020333380ddb5eb72fb697ebb58d86ef81",
     "ontology/builtin_runtime.py": "d202225154d67b0590a3eea5851409d882cf47a6ac7c4f4e3f252554187bea97",
-    "ontology/catalog.py": "0dd31f6a6f8d10a5171d115f97cc5cf2effcac7cb09c6e2936c769e424b48007",
+    "ontology/catalog.py": "770d3f7e0cdd6c6c2df7ddc696df63fd21188484a72f01d5994fd6ccf1991494",
     "ontology/categorical/__init__.py": "44c73eb1da7efc0b3a4fc470dadc0ff9048b11abf756c0c39198e2b8ab20780e",
     "ontology/categorical/generation.py": "f2a2002c54b96d408520cb9e1e1188d61cfa9a21255907ce90d0f2ef048dd97e",
     "ontology/categorical/inference.py": "2c80384f191551fb651e1e78726c7202bc306232ec618433217aa126eb58e8d3",
@@ -3837,5 +3840,5 @@
   },
   "status": "passed",
   "version": "fresh-world-preflight-v1",
-  "seconds": 17.430030671999702
+  "seconds": 16.849389098000074
 }
