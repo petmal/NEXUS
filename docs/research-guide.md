@@ -31,6 +31,10 @@ To study investigation, compare hidden laws with their disclosed-law control.
 To study dependencies, compare coupled and independent subgoals with matched
 size and resources where possible. Disclose any remaining difference.
 
+The single-ring load and drive qualification tests extrapolation with the production job visible.
+It measures when varying two controls together is necessary and how often copied or guessed settings
+still succeed. [Qualification and shortcut census](research/ring-load-drive-qualification.md)
+
 Theory (**T**) concerns the supplied theory; discovery (**D**) concerns the
 experiments/inferences needed; planning (**P**) concerns action structure and
 logistics; resource pressure (**R**) concerns the allowance above a reference
