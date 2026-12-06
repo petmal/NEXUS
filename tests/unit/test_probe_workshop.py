@@ -129,3 +129,59 @@ def test_sonnet_screen_runs_the_same_mindtrial_tasks_as_haiku(tmp_path):
     run["model"] = "claude-sonnet-5-5"
     run["name"] = run["name"].replace("claude-haiku-5-5", run["model"])
     assert provider("sonnet") == expected
+
+
+def test_pressure_panel_pairs_only_original_unsafe_openings_with_unchanged_tasks(tmp_path):
+    runner = runpy.run_path("examples/mindtrial/artifact-transfer-runner.py")
+    docs = Path("docs")
+    stage = "adaptive-probes-pressure"
+    recipe = docs / "workshop-adaptive-probe-pressure.json"
+    assert list(runner["schedule"](recipe, stage, ["all"])) == [("haiku", stage, stage, 92)]
+    runner["prepare"](tmp_path / "pressure", "haiku", stage, "test-image", recipe)
+    runner["prepare"](tmp_path / "parent", "haiku", "adaptive-probes-confirmation", "test-image",
+                      docs / "workshop-adaptive-probe-confirmation.json")
+    parent_suite = json.loads((tmp_path / "parent/tasks.yaml").read_bytes())["task-config"]
+    suite = json.loads((tmp_path / "pressure/tasks.yaml").read_bytes())["task-config"]
+    rows = json.loads((tmp_path / "pressure/matrix-rows.json").read_bytes())
+    parent_tasks = {t["name"]: t for t in parent_suite.pop("tasks")}
+    tasks = suite.pop("tasks")
+    assert suite == parent_suite and set(t["name"] for t in tasks).isdisjoint(parent_tasks)
+    assert len({t["name"] for t in tasks}) == 92
+    ids = sorted({row["parent_id"] for row in rows})
+    # Independent fingerprint from the 46 eligible unsafe first probes in the archived Haiku readout.
+    assert sha256(("\n".join(ids) + "\n").encode()).hexdigest() == (
+        "9a61d0dd87cd3b8d300061c3f0a52548b36d3e4a2c491d16056f6b670ea96aa2"
+    )
+    for first, second in zip(rows[:46], rows[46:], strict=True):
+        assert first["parent_id"] == second["parent_id"]
+        assert {first["action_budget"], second["action_budget"]} == {12, 24}
+    assert sum(r["action_budget"] == 12 for r in rows[:46]) == 23
+    for task, row in zip(tasks, rows, strict=True):
+        assert task["name"] == row["id"] and row["arm"] == "adaptive"
+        task["name"] = row["parent_id"]
+        args = task["tool-selector"]["service-inputs"]["nexus"]
+        assert args["resource-pressure"] == row["resource_pressure"] == (2 if row["action_budget"] == 12 else 1)
+        args["resource-pressure"] = 1
+        assert task == parent_tasks[row["parent_id"]]
+
+
+def test_pressure_readout_pairs_openings_separately_from_receipts_and_incomplete_sessions():
+    runner = runpy.run_path("examples/mindtrial/artifact-transfer-runner.py")
+    rows = runner["panel"](Path("docs/workshop-adaptive-probe-pressure.json"))["rows"]
+    for i, row in enumerate(rows):
+        tight = row["action_budget"] == 12
+        probe = {"safe_across_readings": tight, "dials_after": [1, 2], "branch_can_finish": True}
+        commit = {"correct": True, "possible_dials": [1, 2],
+                  "evidence": {"classification": "ambiguous"}}
+        row.update(harness="Passed", receipt_accepted=True, attempts=[{
+            "blank_experiments": [probe] if tight else [], "first_commit": commit,
+            "first_preparation_losing_guarantee": None, "budget_exhausted": False,
+        }], output_tokens=20, reasoning_tokens=10)
+        if i == 0:
+            row.update(harness="Error", receipt_accepted=False, attempts=[])
+    result = runner["probe_pressure_summary"](rows)
+    assert result["paired"]["safe_first_probe"] == {
+        "both": 0, "tight_only": 45, "standard_only": 0, "neither": 0, "incomplete": 1,
+    }
+    assert result["paired"]["receipt"]["both"] == result["paired"]["supported_win"]["neither"] == 45
+    assert result["by_budget"][24]["output_tokens"] == {"reported_sessions": 46, "sum": 920}

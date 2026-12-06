@@ -29,6 +29,7 @@ LOOKAHEAD = "four-die-lookahead-v1"
 BUDGET = "four-die-budget-v1"
 COMPOSITION = "workshop-composition-v1"
 PROBE_VERSIONS = {
+    "adaptive-probes-pressure": "workshop-adaptive-probe-pressure-v1",
     "adaptive-probes-screen": "workshop-adaptive-probe-screen-v1",
     "adaptive-probes": "workshop-adaptive-probe-design-v1",
     "adaptive-probes-confirmation": "workshop-adaptive-probe-confirmation-v1",
@@ -318,6 +319,7 @@ def summarize(directory):
         (trial_run,) = trial_provider["runs"]
     rows = {}
     matched = set()
+    pressure_episodes = set()
     for records in result_set["Results"].values():
         for record in records:
             if trial_provider and (record["Kind"] in ("Passed", "Failed") or record.get("RunConfig")):
@@ -356,6 +358,15 @@ def summarize(directory):
                     or any(planned[name][k] != audit[k] for k in ("seed", "condition"))
                 ):
                     raise ValueError(f"incomplete or mismatched audit for {name}")
+                if planned[name].get("stage") == "adaptive-probes-pressure":
+                    job = planned[name]
+                    if (audit["resource_pressure"] != job["resource_pressure"]
+                            or audit["action_budget"] != job["action_budget"]
+                            or audit["installed_assembly"] != {"cam": job["cam"], "order": job["order"]}):
+                        raise ValueError(f"pressure audit differs from scheduled installation or cap for {name}")
+                    if audit["episode_id"] in pressure_episodes:
+                        raise ValueError("fresh pressure sessions cannot reuse an episode")
+                    pressure_episodes.add(audit["episode_id"])
                 if "workshop_mode" in planned[name] and (
                     audit.get("manual_version") != 5
                     or audit.get("guaranteed_within_blank_budget") is not True
@@ -398,6 +409,10 @@ def summarize(directory):
             if planned[name].get("stage") in ("depth-activity", *FOUR_DIE_STAGES, "screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", *PROBE_VERSIONS, *BLANK_STAGES):
                 answer = (record.get("Details") or {}).get("Answer") or {}
                 usage = answer.get("Usage") or {}
+                if planned[name]["stage"] == "adaptive-probes-pressure" and record["Kind"] == "Error":
+                    error = (record.get("Details") or {}).get("Error") or {}
+                    usage = error.get("Usage") or usage
+                    rows[name]["provider_stop_reason"] = (error.get("Details") or {}).get("Stop Reason")
                 rows[name]["reasoning_tokens"] = usage.get("ReasoningTokens")
                 if planned[name]["stage"] in ("composition", *PROBE_VERSIONS):
                     rows[name]["output_tokens"] = usage.get("OutputTokens")
@@ -429,6 +444,8 @@ def summarize(directory):
             }
             summary["paired_with_luna"] = compare_with_luna(rows)
         write(directory / "four-die-summary.json", summary)
+    elif selected and selected[0].get("stage") == "adaptive-probes-pressure":
+        write(directory / "pressure-summary.json", probe_pressure_summary(rows.values()))
     elif selected and selected[0].get("stage") in ("adaptive-probes-confirmation", "adaptive-probes-screen"):
         write(directory / "probe-summary.json", probe_confirmation_summary(list(rows.values())))
     elif selected and selected[0].get("stage") == "adaptive-probes":
@@ -440,6 +457,50 @@ def summarize(directory):
     elif any("seal_passes" in row for row in selected):
         write(directory / "depth-summary.json", depth_summary(rows.values()))
     return rows
+
+
+def probe_pressure_summary(rows):
+    by_budget = {12: [], 24: []}
+    pairs = {}
+    for row in rows:
+        cap = row["action_budget"]
+        by_budget[cap].append(row)
+        pair = pairs.setdefault(row["parent_id"], {})
+        if cap in pair:
+            raise ValueError("duplicate budget for a pressure pair")
+        pair[cap] = None
+        if row["harness"] in ("Passed", "Failed") and len(row["attempts"]) == 1:
+            attempt, = row["attempts"]
+            probes = attempt["blank_experiments"]
+            commit = attempt["first_commit"]
+            pair[cap] = {
+                "safe_first_probe": bool(probes and probes[0]["safe_across_readings"]),
+                "supported_win": bool(row["receipt_accepted"] and commit and commit["correct"]
+                                      and commit["evidence"]["classification"] == "guaranteed"),
+                "receipt": row["receipt_accepted"],
+                "budget_exhausted": attempt["budget_exhausted"],
+            }
+    if len(pairs) != 46 or any(pair.keys() != by_budget.keys() for pair in pairs.values()):
+        raise ValueError("expected both budgets for each of the 46 pressure pairs")
+
+    outcomes = ("safe_first_probe", "supported_win", "receipt", "budget_exhausted")
+    paired = {metric: dict.fromkeys(("both", "tight_only", "standard_only", "neither", "incomplete"), 0)
+              for metric in outcomes}
+    for pair in pairs.values():
+        tight, standard = pair[12], pair[24]
+        for metric, counts in paired.items():
+            if tight is None or standard is None:
+                counts["incomplete"] += 1
+            elif tight[metric]:
+                counts["both" if standard[metric] else "tight_only"] += 1
+            else:
+                counts["standard_only" if standard[metric] else "neither"] += 1
+
+    return {
+        "version": "workshop-adaptive-probe-pressure-readout-v1",
+        "by_budget": {cap: probe_summary(group, followups=True)["adaptive"] for cap, group in by_budget.items()},
+        "paired": paired, "by_parent_task": pairs,
+    }
 
 
 def probe_confirmation_summary(rows):

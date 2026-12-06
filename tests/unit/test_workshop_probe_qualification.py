@@ -36,10 +36,10 @@ def buckets(indices, observations):
     return groups.values()
 
 
-def oracle(cams, dies, seal, goal):
-    dials = [(goal - r) % 5 for r in readings(cams, seal)]
+def oracle(cams, dies, seal, goal, read=readings):
+    dials = [(goal - r) % 5 for r in read(cams, seal)]
     truths = range(len(dials))
-    probes = [readings(cams, p) for p in product(dies, repeat=2)]
+    probes = [read(cams, p) for p in product(dies, repeat=2)]
 
     def certain(group):
         return len({dials[i] for i in group}) == 1
@@ -151,3 +151,65 @@ def test_confirmation_uses_fresh_balanced_structures_against_direct_oracle():
         for block in blocks:
             (opening,) = block["safe_first_stamps"]
             assert (opening[0] == opening[1]) == (group == "repeated")
+
+
+def test_replacement_cam_census_and_tempting_opening_ties(monkeypatch):
+    scripts = Path(__file__).resolve().parents[2] / "scripts"
+    monkeypatch.syspath_prepend(str(scripts))
+    import qualify_workshop_disjoint_cam as replacement
+
+    def read(cams, rows):
+        outputs = []
+        for cam in cams:
+            for steps in (("cam", "feed"), ("feed", "cam")):
+                register = rows[0]
+                for step in steps:
+                    if step == "feed":
+                        register = (register + rows[1]) % 5
+                    else:
+                        for pair in cam:
+                            if register in pair:
+                                register = sum(pair) - register
+                                break
+                outputs.append(register)
+        return tuple(outputs)
+
+    menus = set(replacement.mixed_menus())
+    assert len(menus) == 1800 and len(replacement.DOUBLE_CAMS) == 15
+    for double in replacement.DOUBLE_CAMS:
+        assert len(set(double[0] + double[1])) == 4
+        menu = (*replacement.SINGLE_CAMS[:3], double)
+        assert replacement.press_signatures(menu) == {p: read(menu, p) for p in API["ALL_ROWS"]}
+
+    menu = (((0, 1),), ((0, 2),), ((3, 4),), ((0, 1), (2, 3)))
+    assert menu in menus
+    dies = (0, 1, 2)
+    seal = (3, 3)
+    choices = tuple(product(dies, repeat=2))
+    kind, safe, _ = oracle(menu, dies, seal, 0, read)
+    assert kind == "adaptive_two" and {choices[i] for i in safe} == {(1, 2)}
+
+    # Score the actual second-reading groups directly, including early resolution.
+    targets = read(menu, seal)
+    probes = {p: read(menu, p) for p in choices}
+    for first, expected in [((1, 0), (4, 2)), ((0, 1), (2, 1)), ((1, 2), (0, 0))]:
+        unresolved = wrong = 0
+        for branch in buckets(range(8), probes[first]):
+            losses = []
+            for second in probes.values():
+                sizes = [Counter(targets[i] for i in group) for group in buckets(branch, second)]
+                losses.append((
+                    sum(counts.total() for counts in sizes if len(counts) > 1),
+                    sum(counts.total() - max(counts.values()) for counts in sizes),
+                ))
+            unresolved += min(a for a, _ in losses)
+            wrong += min(b for _, b in losses)
+        assert (unresolved, wrong) == expected
+
+    summary = replacement.census([menu])
+    example = summary["some_tie_example"]
+    assert example["safe_openings"] == [(1, 2)] and example["seal"] == seal
+    losses = {p["rows"]: (p["unresolved"], p["wrong"]) for p in example["tempting_openings"]}
+    assert losses[1, 0] == (4, 2) and losses[0, 1] == (2, 1)
+    assert summary["all_tempting_openings_meet_gate"]["named_setups"] == 0
+    assert summary["some_tempting_opening_meets_gate"]["named_setups"] > 0
