@@ -123,14 +123,21 @@ def preflight(matrix):
 def read_attempt(directory):
     from nexus.ontology.bond_workshop import qualification as bonds, schema as bond_schema
 
+    from nexus.ontology.ring_core import qualification as core, schema as core_schema
+
     verified = verify_bundle(directory)
     episode = load_private(directory / "private.json")
     spec = episode.public.investigation
     family = getattr(spec, "ontology", None)
-    if family not in (FAMILY, adaptive.FAMILY, composed_schema.FAMILY, probe_schema.FAMILY, bond_schema.FAMILY):
+    if family not in (FAMILY, adaptive.FAMILY, composed_schema.FAMILY, probe_schema.FAMILY, bond_schema.FAMILY, core_schema.FAMILY):
         raise ValueError("audit is for a different family")
     data = spec.data()
     trace = load_trace(directory / "trace.jsonl")
+    if family == core_schema.FAMILY:
+        return {**verified, "family": family, "seed": episode.construction_seed,
+                "condition": f"{data.options.timing}-{'disclosed' if data.disclosed else 'hidden'}",
+                "installed": episode.investigation_truth.data().model_dump(mode="json"),
+                **core.decisions(spec, trace)}
     if family == bond_schema.FAMILY:
         return {**verified, "family": family, "seed": episode.construction_seed,
                 "manual_version": data.manual_version,

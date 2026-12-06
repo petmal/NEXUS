@@ -139,6 +139,15 @@ class OntologyRegistry:
 REGISTRY = OntologyRegistry.from_definitions(
     (
         OntologyDefinition(
+            "ring-core-v1", "ring-core-v1",
+            runtime_module="nexus.ontology.ring_core.runtime",
+            schema_module="nexus.ontology.ring_core.schema",
+            options_schema=("nexus.ontology.ring_core.schema", "Options"),
+            generator=("nexus.ontology.ring_core.runtime", "generate_episode"),
+            qualifier=("nexus.ontology.ring_core.qualification", "qualify"),
+            standalone_contract=True,
+        ),
+        OntologyDefinition(
             "workshop-bond-v1", "workshop-bond-v1",
             runtime_module="nexus.ontology.bond_workshop.runtime",
             schema_module="nexus.ontology.bond_workshop.schema",

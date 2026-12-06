@@ -99,3 +99,5 @@ python3 scripts/qualify_ring_core.py
 ```
 
 [Enumerator](../../scripts/qualify_ring_core.py) · [Frozen census](ring-core-census.json) · [Independent tick and evidence checks](../../tests/unit/test_ring_core_qualification.py) · [Earlier cartridge transfer design](lab-core-transfer.md)
+
+The [playable pilot and Haiku matrix](ring-core-pilot.md) implement the fully equipped comparison.

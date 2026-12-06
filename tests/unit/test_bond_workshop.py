@@ -10,6 +10,8 @@ import subprocess
 from pathlib import Path
 import runpy
 
+import pytest
+
 from nexus.evaluation.artifact_transfer import read_attempt
 from nexus.generator import generate_episode
 from nexus.models.actions import (
@@ -174,10 +176,18 @@ def test_packaged_model_profile_and_stage(tmp_path):
     assert {(t["seed"], t["theory-level"]) for t in setup} == set(product(seeds, (1, 3)))
 
 
-def test_live_launcher_uses_the_qualified_matrix_without_provider_calls(tmp_path):
+@pytest.mark.parametrize("stage,recipe,validator,seed,counts,summary_file", [
+    ("bond-laws", "workshop-bond", "preflight_workshop_bonds", "nexus-workshop-bond-laws-v1",
+     [16, 16], "bond-summary"),
+    ("ring-core", "ring-core", "preflight_ring_core", "nexus-ring-core-pilot-v1",
+     [2, 2, 8, 8], "ring-core-summary"),
+])
+def test_live_launcher_uses_the_qualified_matrix_without_provider_calls(
+    tmp_path, stage, recipe, validator, seed, counts, summary_file
+):
     repo = tmp_path / "repo"
     for name in (
-        "docs/workshop-bond-matrix.json",
+        f"docs/{recipe}-matrix.json",
         "docs/artifact-transfer-screen-matrix.json",
         "examples/mindtrial/artifact-transfer-run.sh",
         "examples/mindtrial/artifact-transfer-runner.py",
@@ -215,13 +225,13 @@ args = sys.argv[1:]
 if args[0] == "build":
     while sys.stdin.buffer.read(65536): pass
     Path(args[args.index("--iidfile")+1]).write_text("local-image")
-elif "scripts/preflight_workshop_bonds.py" in args:
-    assert len(json.load(sys.stdin)["rows"]) == 32
+elif "scripts/VALIDATOR.py" in args:
+    assert len(json.load(sys.stdin)["rows"]) == COUNT
 elif "audits" in args:
     print("{}")
 else:
     assert "-c" in args
-""")
+""".replace("VALIDATOR", validator).replace("COUNT", str(sum(counts))))
     mt = commands / "mindtrial"
     mt.write_text("""#!/usr/bin/env python3
 from pathlib import Path
@@ -229,19 +239,19 @@ import json, sys
 if sys.argv[1:] == ["version"]:
     print("offline fixture")
 else:
-    assert "--evaluation-seed=nexus-workshop-bond-laws-v1" in sys.argv
+    assert "--evaluation-seed=SEED" in sys.argv
     path = Path(next(x.split("=",1)[1] for x in sys.argv if x.startswith("-tasks=")))
     tasks = json.loads(path.read_text())["task-config"]["tasks"]
-    assert len(tasks) == 32
+    assert len(tasks) == COUNT
     rows = [{"Kind":"Error", "Task":t["name"], "TraceID":t["name"], "Details":{}} for t in tasks]
     (path.parent/"mindtrial.json").write_text(json.dumps({"Results":{"anthropic":rows}}))
     (path.parent/"mindtrial.log").write_text("")
-""")
+""".replace("SEED", seed).replace("COUNT", str(sum(counts))))
     for exe in (docker, mt):
         exe.chmod(0o755)
     out = tmp_path / "out"
     subprocess.run(
-        ["bash", "examples/mindtrial/artifact-transfer-run.sh", "--bond-laws"],
+        ["bash", "examples/mindtrial/artifact-transfer-run.sh", f"--{stage}"],
         cwd=repo,
         check=True,
         capture_output=True,
@@ -253,8 +263,7 @@ else:
             "OUTPUT_ROOT": str(out),
         },
     )
-    summary = json.loads(next(out.glob("*/haiku/bond-laws/bond-summary.json")).read_bytes())
-    assert all(
-        arm["scheduled"] == 16 and arm["harness"] == {"Error": 16} for arm in summary.values()
-    )
+    summary = json.loads(next(out.glob(f"*/haiku/{stage}/{summary_file}.json")).read_bytes())
+    assert sorted(arm["scheduled"] for arm in summary.values()) == counts
+    assert all(arm["harness"] == {"Error": arm["scheduled"]} for arm in summary.values())
     assert all(arm["output_tokens"]["reported"] == 0 for arm in summary.values())
