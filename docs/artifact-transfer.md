@@ -10,6 +10,8 @@ For the three-model run, see [Adaptive workshop](#adaptive-workshop). The [cross
 
 The [abstract bond-law pilot](research/workshop-bond-pilot.md) keeps the press and seal and asks the player to route three new mixtures after testing expendable coupons. It includes a short playable job and the matched Haiku results. The [splitting and scanning qualification](research/workshop-splitting-qualification.md) tests whether a missing-fragment job requires the player to combine several measured properties.
 
+The [lab-to-core qualification](research/lab-core-transfer.md) tests whether experiments on calibration stock support a single stabilizing batch on unfamiliar materials. It includes paired laws, simpler predictors, and range checks for competing extrapolations.
+
 ## Executive summary
 
 The workshop was built to test whether a model can choose an experiment, interpret its result, and use that evidence on a different piece. The player has expendable calibration blanks and one commissioned seal. A correct guess earns the same victory receipt as a justified choice. The replay records which dials still fit the evidence immediately before the irreversible seal press.
