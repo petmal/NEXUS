@@ -104,28 +104,33 @@ def modal_count(labels):
     return max(Counter(labels).values())
 
 
-def shortcut_audit(laws, answers):
+def shortcut_audit(laws, answers, jobs=JOBS, lab_stock=LAB):
     """Target-side ablations get the true law for free, then lose a meter."""
     scores = Counter()
+    nearest_stock = {
+        p: min(lab_stock, key=lambda q: (sum(abs(x - y) for x, y in zip(p, q, strict=True)), q))
+        for job in jobs
+        for p in job
+    }
     for law, row in zip(laws, answers, strict=True):
         for axis in range(2):
             groups = defaultdict(list)
-            for (p, q), result in zip(JOBS, row, strict=True):
+            for (p, q), result in zip(jobs, row, strict=True):
                 groups[p[axis], q[axis]].append(result)
             scores[f"only_core_meter_{axis + 1}_known_law"] += sum(
                 map(modal_count, groups.values())
             )
-        for job, result in zip(JOBS, row, strict=True):
-            nearest = tuple(tuple(min(v, 3) for v in p) for p in job)
+        for job, result in zip(jobs, row, strict=True):
+            nearest = tuple(nearest_stock[p] for p in job)
             scores["nearest_lab_stock_known_strength"] += recipe(law.strength, nearest) == result
         counts = Counter(row)
         scores["same_law_changed_job_different_recipe_pairs"] += comb(len(row), 2) - sum(
             comb(n, 2) for n in counts.values()
         )
-    scores["same_law_job_pairs"] = len(laws) * comb(len(JOBS), 2)
+    scores["same_law_job_pairs"] = len(laws) * comb(len(jobs), 2)
     columns = tuple(zip(*answers, strict=True))
     scores["blind_known_job"] = sum(map(modal_count, columns))
-    scores["same_job_law_pairs"] = len(JOBS) * comb(len(laws), 2)
+    scores["same_job_law_pairs"] = len(jobs) * comb(len(laws), 2)
     scores["same_job_different_law_different_recipe_pairs"] = sum(
         comb(len(col), 2) - sum(comb(n, 2) for n in Counter(col).values()) for col in columns
     )
@@ -133,18 +138,18 @@ def shortcut_audit(laws, answers):
     scores["best_always_one_catalogue_law"] = max(
         sum(Counter(col)[pred] for col, pred in zip(columns, row, strict=True)) for row in answers
     )
-    scores["law_job_worlds"] = len(laws) * len(JOBS)
+    scores["law_job_worlds"] = len(laws) * len(jobs)
     return dict(sorted(scores.items()))
 
 
-def unrestricted_lab(laws, answers):
+def unrestricted_lab(laws, answers, stock=LAB):
     """Information bound for any two lab lots and independently adjustable counts."""
-    strengths = tuple(tuple(law.strength(p) for law in laws) for p in LAB)
+    strengths = tuple(tuple(law.strength(p) for law in laws) for p in stock)
     members = tuple(range(len(laws)))
     candidates = []
     # With positive strengths <= scale, this allowed batch decodes both strengths.
     scale = max(max(row) for row in strengths)
-    for i, j in combinations(range(len(LAB)), 2):
+    for i, j in combinations(range(len(stock)), 2):
         groups = buckets(tuple(zip(strengths[i], strengths[j], strict=True)), members)
         encoded = tuple(scale * a - b for a, b in zip(strengths[i], strengths[j], strict=True))
         assert buckets(encoded, members) == groups
@@ -160,9 +165,9 @@ def unrestricted_lab(laws, answers):
         distinct, card = max(
             (
                 len({n * a - m * b for a, b in zip(strengths[i], strengths[j], strict=True)}),
-                (LAB[i], LAB[j], n, m),
+                (stock[i], stock[j], n, m),
             )
-            for i, j in permutations(range(len(LAB)), 2)
+            for i, j in permutations(range(len(stock)), 2)
             for n, m in product(range(1, limit + 1), repeat=2)
             if max(n, m) == limit
         )
@@ -173,9 +178,9 @@ def unrestricted_lab(laws, answers):
         "distinct_readings_at_exact_capacity": by_capacity,
         "last_capacity_witness": card,
         "one_probe_correct": score,
-        "law_job_worlds": len(laws) * len(JOBS),
+        "law_job_worlds": len(laws) * len(answers[0]),
         "distinct_readings": classes,
-        "witness": [LAB[left], LAB[right], scale, 1],
+        "witness": [stock[left], stock[right], scale, 1],
     }
 
 
@@ -192,13 +197,11 @@ def extrapolation_controls(laws, answers):
     return changed
 
 
-def census(laws):
-    members = tuple(range(len(laws)))
-    readings = tuple(tuple(reading(law.strength, c) for law in laws) for c in CARDS)
-    answers = tuple(tuple(recipe(law.strength, job) for job in JOBS) for law in laws)
-    # Every law has a different complete transfer policy, verified from physical recipes.
-    assert len(set(answers)) == len(laws)
-    outside_menu = Law("unlisted interaction", lambda p: 1 + dot((2, 2, 1, 1, -1), features(p)))
+def study(readings, answers, panels, depth_floor):
+    """Decision analysis uses only the public action table and the held-out submissions."""
+    members = tuple(range(len(answers)))
+    n_jobs = len(answers[0])
+    assert len(set(answers)) == len(answers)
     shape_ids = {}
 
     def shape_id(key):
@@ -264,35 +267,30 @@ def census(laws):
         }
 
     all_benches, calibrated, deep = stats(), stats(), stats()
-    for bench in combinations(range(len(CARDS)), 5):
-        cards = tuple(CARDS[i] for i in bench)
-        inv = inverse(tuple(map(design_row, cards)))
-        if inv is not None:
-            for law in (*laws, outside_menu):
-                coefficients = fit(inv, cards, [reading(law.strength, c) for c in cards])
-                # Validate every novel material, including one law outside the planner's menu.
-                assert all(1 + dot(coefficients, features(p)) == law.strength(p) for p in CORE)
+    for bench, full_rank in panels:
+        decision.cache_clear()
+        capped.cache_clear()
         shape, depth, stops, policy_tree = decision(members, bench)
         label = "unresolved" if depth is None else str(depth)
         one_probe = capped(members, bench, 1)
         two_probes = capped(members, bench, 2)
         full = buckets(tuple(tuple(readings[c][i] for c in bench) for i in members), members)
-        all_five = sum(best_guess(g) for g in full)
+        all_tests = sum(best_guess(g) for g in full)
         fixed = next(
             (
                 k
-                for k in range(1, 6)
+                for k in range(1, len(bench) + 1)
                 if any(
-                    len({tuple(readings[c][i] for c in subset) for i in members}) == len(laws)
+                    len({tuple(readings[c][i] for c in subset) for i in members}) == len(members)
                     for subset in combinations(bench, k)
                 )
             ),
             None,
         )
         populations = [all_benches]
-        if inv is not None:
+        if full_rank:
             populations.append(calibrated)
-            if depth >= 3:
+            if depth >= depth_floor:
                 populations.append(deep)
         for stat in populations:
             stat["benches"] += 1
@@ -306,7 +304,7 @@ def census(laws):
                 {
                     "best_one_probe_correct": one_probe,
                     "best_two_probes_correct": two_probes,
-                    "all_five_correct": all_five,
+                    "all_tests_correct": all_tests,
                 }
             )
 
@@ -314,7 +312,7 @@ def census(laws):
         n = stat["benches"]
         return {
             "benches": n,
-            "worlds": n * len(laws) * len(JOBS),
+            "worlds": n * len(members) * n_jobs,
             "structures": sum(map(len, stat["shapes"].values())),
             "solvable_selected_policy_shapes": len(stat["policy_shapes"]),
             "structures_by_depth": {k: len(v) for k, v in sorted(stat["shapes"].items())},
@@ -324,32 +322,88 @@ def census(laws):
             **stat["scores"],
         }
 
+    return summarize(all_benches), summarize(calibrated), summarize(deep)
+
+
+def base_panels(laws):
+    outside_menu = Law("unlisted interaction", lambda p: 1 + dot((2, 2, 1, 1, -1), features(p)))
+    for bench in combinations(range(len(CARDS)), 5):
+        cards = tuple(CARDS[i] for i in bench)
+        inv = inverse(tuple(map(design_row, cards)))
+        if inv is not None:
+            for law in (*laws, outside_menu):
+                coefficients = fit(inv, cards, [reading(law.strength, c) for c in cards])
+                # Validate every novel material, including one law outside the planner's menu.
+                assert all(1 + dot(coefficients, features(p)) == law.strength(p) for p in CORE)
+        yield bench, inv is not None
+
+
+def census(laws):
+    readings = tuple(tuple(reading(law.strength, c) for law in laws) for c in CARDS)
+    answers = tuple(tuple(recipe(law.strength, job) for job in JOBS) for law in laws)
+    raw, qualified, deep = study(readings, answers, base_panels(laws), depth_floor=3)
     return {
         "laws": len(laws),
         "jobs": len(JOBS),
         "shortcut_counts": shortcut_audit(laws, answers),
-        "all": summarize(all_benches),
-        "full_rank": summarize(calibrated),
-        "full_rank_depth_at_least_three": summarize(deep),
+        "all": raw,
+        "full_rank": qualified,
+        "full_rank_depth_at_least_three": deep,
         "freely_adjustable_lab": unrestricted_lab(laws, answers),
         "cubic_rival_changes_recipe": extrapolation_controls(laws, answers),
     }
 
 
+CHECK_POINTS = ((4, 1), (1, 4))
+LEVEL_FIVE_JOBS = tuple(job for job in JOBS if all(5 in p for p in job))
+
+
+def range_laws(base):
+    return tuple(
+        Law(
+            f"{base.name} + range {x},{y}",
+            lambda p, x=x, y=y: base.strength(p) + x * comb(p[0] - 1, 3) + y * comb(p[1] - 1, 3),
+        )
+        for x, y in product((0, 1), repeat=2)
+    )
+
+
+def range_lab_census(base_laws):
+    laws = tuple(law for base in base_laws for law in range_laws(base))
+    cards = CARDS + tuple((p, REFERENCE, 1, 1) for p in CHECK_POINTS)
+    readings = tuple(tuple(reading(law.strength, c) for law in laws) for c in cards)
+    answers = tuple(tuple(recipe(law.strength, job) for job in LEVEL_FIVE_JOBS) for law in laws)
+    extra = tuple(range(len(CARDS), len(cards)))
+    panels = (
+        (bench + extra, True)
+        for bench in combinations(range(len(CARDS)), 5)
+        if inverse(tuple(design_row(CARDS[i]) for i in bench)) is not None
+    )
+    all_panels, _, deep = study(readings, answers, panels, depth_floor=4)
+    free_tests = (((3, 3), (1, 3), 3, 2), ((4, 1), (1, 4), 2, 1))
+    distinct = len({tuple(reading(law.strength, c) for c in free_tests) for law in laws})
+    return {
+        "laws": len(laws),
+        "jobs": len(LEVEL_FIVE_JOBS),
+        "all": all_panels,
+        "depth_at_least_four": deep,
+        "free_batch_one_test": unrestricted_lab(laws, answers, LAB + CHECK_POINTS),
+        "free_batch_two_test_distinct_laws": distinct,
+        "free_batch_two_test_plan": free_tests,
+        "shortcut_counts": shortcut_audit(laws, answers, LEVEL_FIVE_JOBS, LAB + CHECK_POINTS),
+    }
+
+
 def range_checks(laws):
     """Isolate extrapolation ambiguity after an oracle has supplied the base surface."""
-    check_points = ((4, 1), (1, 4))
-    held_out = [job for job in JOBS if all(5 in p for p in job)]
+    held_out = LEVEL_FIVE_JOBS
     scores = Counter()
     for base in laws:
         recipes, checks = [], []
-        for x, y in product((0, 1), repeat=2):
-
-            def extended(p, x=x, y=y):
-                return base.strength(p) + x * comb(p[0] - 1, 3) + y * comb(p[1] - 1, 3)
-
+        for law in range_laws(base):
+            extended = law.strength
             assert all(extended(p) == base.strength(p) for p in LAB)
-            checks.append(tuple(extended(p) - 1 for p in check_points))
+            checks.append(tuple(extended(p) - 1 for p in CHECK_POINTS))
             recipes.append([recipe(extended, j) for j in held_out])
         for name, indices in (
             ("original", ()),
@@ -376,6 +430,7 @@ def report():
         ),
     }
     data["range_checks_given_base_law"] = range_checks(extended)
+    data["range_checks_unknown_law"] = range_lab_census(extended)
     return data
 
 

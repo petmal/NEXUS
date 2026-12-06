@@ -105,11 +105,15 @@ def test_seven_raw_observations_transfer_to_every_level_five_job():
     cards = [((x, y), (1, 1), 1, 1) for x, y in ((2, 1), (3, 1), (1, 2), (1, 3), (2, 2))]
     jobs = [j for j in API["JOBS"] if all(5 in p for p in j)]
     count = 0
+    free_batch_readings = set()
     for law, k, t in product(API["surfaces"](), (0, 1), (0, 1)):
 
         def physical(p):
             return law.strength(p) + k * comb(p[0] - 1, 3) + t * comb(p[1] - 1, 3)
 
+        free_batch_readings.add(
+            (3 * physical((3, 3)) - 2 * physical((1, 3)), 2 * physical((4, 1)) - physical((1, 4)))
+        )
         # Independent finite differences, without the catalogue solver or its matrix inverse.
         a, r, b, s, mixed = (API["reading"](physical, c) for c in cards)
 
@@ -137,6 +141,39 @@ def test_seven_raw_observations_transfer_to_every_level_five_job():
             assert API["reading"](physical, (*job, n, m)) == 0
             count += 1
     assert count == 5184
+    assert len(free_batch_readings) == 72
+
+
+def test_range_lab_depth_with_both_necessary_checks_taken_first():
+    base_cards = API["CARDS"]
+    laws = [law for base in API["surfaces"]() for law in API["range_laws"](base)]
+    # Both range bits can affect unseen targets. No original cartridge sees either bit.
+    # Once both checks have been taken, which original load completes identification?
+    groups = defaultdict(list)
+    for i, law in enumerate(laws):
+        groups[law.strength((4, 1)), law.strength((1, 4))].append(i)
+    readings = [[API["reading"](law.strength, card) for law in laws] for card in base_cards]
+
+    def identifies(group, subset):
+        return len({tuple(readings[c][i] for c in subset) for i in group}) == len(group)
+
+    counts = Counter()
+    for bench in combinations(range(len(base_cards)), 5):
+        if API["inverse"](tuple(API["design_row"](base_cards[i]) for i in bench)) is None:
+            continue
+        if all(any(identifies(group, (c,)) for c in bench) for group in groups.values()):
+            counts["3"] += 1
+        else:
+            assert any(
+                all(identifies(group, pair) for group in groups.values())
+                for pair in combinations(bench, 2)
+            )
+            counts["4"] += 1
+    assert counts == {"3": 599, "4": 5}
+    assert (
+        dict(counts)
+        == json.loads(FROZEN.read_bytes())["range_checks_unknown_law"]["all"]["benches_by_depth"]
+    )
 
 
 @pytest.mark.slow

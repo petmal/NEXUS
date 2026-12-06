@@ -34,7 +34,7 @@
       },
       "best_one_probe_correct": 380160,
       "best_two_probes_correct": 380160,
-      "all_five_correct": 380160
+      "all_tests_correct": 380160
     },
     "full_rank": {
       "benches": 604,
@@ -55,7 +55,7 @@
       },
       "best_one_probe_correct": 289920,
       "best_two_probes_correct": 289920,
-      "all_five_correct": 289920
+      "all_tests_correct": 289920
     },
     "full_rank_depth_at_least_three": {
       "benches": 0,
@@ -148,7 +148,7 @@
       },
       "best_one_probe_correct": 1753728,
       "best_two_probes_correct": 3256318,
-      "all_five_correct": 3407408
+      "all_tests_correct": 3407408
     },
     "full_rank": {
       "benches": 604,
@@ -178,7 +178,7 @@
       },
       "best_one_probe_correct": 1329724,
       "best_two_probes_correct": 2491470,
-      "all_five_correct": 2609280
+      "all_tests_correct": 2609280
     },
     "full_rank_depth_at_least_three": {
       "benches": 244,
@@ -205,7 +205,7 @@
       },
       "best_one_probe_correct": 463632,
       "best_two_probes_correct": 936270,
-      "all_five_correct": 1054080
+      "all_tests_correct": 1054080
     },
     "freely_adjustable_lab": {
       "distinct_readings_at_exact_capacity": {
@@ -254,5 +254,139 @@
     "x_check": 2886,
     "y_check": 2808,
     "both": 5184
+  },
+  "range_checks_unknown_law": {
+    "laws": 72,
+    "jobs": 72,
+    "all": {
+      "benches": 604,
+      "worlds": 3131136,
+      "structures": 604,
+      "solvable_selected_policy_shapes": 7,
+      "structures_by_depth": {
+        "3": 599,
+        "4": 5
+      },
+      "benches_by_depth": {
+        "3": 599,
+        "4": 5
+      },
+      "realized_stops_solvable_bench_law_pairs": {
+        "3": 43368,
+        "4": 120
+      },
+      "fixed_plan_minimum": {
+        "3": 599,
+        "4": 5
+      },
+      "best_one_probe_correct": 615418,
+      "best_two_probes_correct": 1595886,
+      "all_tests_correct": 3131136
+    },
+    "depth_at_least_four": {
+      "benches": 5,
+      "worlds": 25920,
+      "structures": 5,
+      "solvable_selected_policy_shapes": 1,
+      "structures_by_depth": {
+        "4": 5
+      },
+      "benches_by_depth": {
+        "4": 5
+      },
+      "realized_stops_solvable_bench_law_pairs": {
+        "3": 240,
+        "4": 120
+      },
+      "fixed_plan_minimum": {
+        "4": 5
+      },
+      "best_one_probe_correct": 4780,
+      "best_two_probes_correct": 9560,
+      "all_tests_correct": 25920
+    },
+    "free_batch_one_test": {
+      "distinct_readings_at_exact_capacity": {
+        "1": 12,
+        "2": 19,
+        "3": 25,
+        "4": 29,
+        "5": 33,
+        "6": 34,
+        "7": 36,
+        "8": 36,
+        "9": 36,
+        "10": 36,
+        "11": 36,
+        "12": 36
+      },
+      "last_capacity_witness": [
+        [
+          4,
+          1
+        ],
+        [
+          3,
+          3
+        ],
+        12,
+        11
+      ],
+      "one_probe_correct": 2886,
+      "law_job_worlds": 5184,
+      "distinct_readings": 36,
+      "witness": [
+        [
+          3,
+          3
+        ],
+        [
+          4,
+          1
+        ],
+        12,
+        1
+      ]
+    },
+    "free_batch_two_test_distinct_laws": 72,
+    "free_batch_two_test_plan": [
+      [
+        [
+          3,
+          3
+        ],
+        [
+          1,
+          3
+        ],
+        3,
+        2
+      ],
+      [
+        [
+          4,
+          1
+        ],
+        [
+          1,
+          4
+        ],
+        2,
+        1
+      ]
+    ],
+    "shortcut_counts": {
+      "best_always_one_catalogue_law": 334,
+      "blind_known_job": 470,
+      "jobs_with_law_witness": 72,
+      "law_job_worlds": 5184,
+      "nearest_lab_stock_known_strength": 238,
+      "only_core_meter_1_known_law": 1521,
+      "only_core_meter_2_known_law": 1948,
+      "same_job_different_law_different_recipe_pairs": 180052,
+      "same_job_law_pairs": 184032,
+      "same_law_changed_job_different_recipe_pairs": 180085,
+      "same_law_job_pairs": 184032
+    }
   }
 }

@@ -1,8 +1,8 @@
 # Can lab experiments teach a rule that transfers to an unfamiliar core?
 
-**Build a small Haiku discovery pilot on the extended design.** Across 240 unfamiliar core jobs, an oracle that sees both core meters but skips the lab gets 14.2% right. Even with the true law supplied, removing either core meter cuts accuracy to at most 28.1%. On 604 benches, five measurements recover a rule that correctly predicts every new material, including under a law outside the 18 used to select benches. These are results from exact offline enumeration.
+**Build a small Haiku pilot on the 72-law design with two range checks.** It has 604 distinct experimental structures across 3,131,136 worlds. Every bench requires at least three lab experiments for guaranteed transfer to an unseen core job. The best two-experiment strategy gets 51.0% of final batches right when allowed to guess. Skipping the lab gives 9.1%. These are exact offline results.
 
-Two qualifications shape the pilot. A lab with freely adjustable batch sizes lets a player familiar with the 18 laws identify the installation in one reading. And five readings from a narrow operating range cannot establish what happens outside that range under every plausible law. The census includes an explicit rival and a practical test that separates it. The two-rule version of the original analogy works as a short human introduction.
+The original two-rule analogy makes a short human introduction. An intermediate family of 18 laws isolates cross-meter interaction and reveals two risks. A player with the finite catalogue can identify the installation with one freely composed batch. And rival functions give identical readings throughout the original lab while disagreeing on the core stock. The range checks address the second issue for an explicitly tested family. Factory-sealed loads address the first. The 72-law design tests transfer more directly than adaptive experiment ordering.
 
 ## The job as the player would encounter it
 
@@ -12,7 +12,7 @@ Two qualifications shape the pilot. A lab with freely adjustable batch sizes let
 >
 > The lab and the core use the same response rule. When you transfer to the core, the lab closes. You can read both meters on each new material before choosing the two counts. The core panel first reports its reading when you fire.
 
-There are five factory-prepared loads on a bench. Repeating a reading is harmless and supplies the same evidence. A common calibration record gives +1 for two units of standard stock in the left socket and one in the right, and +2 for three against one. The standard reads (1,1). The same record, controls, stock labels and batch limits apply under every law. A limit of 64 units per socket accommodates all the primary trials and the range checks. No target inventory, candidate menu, seed, hidden function, apparatus analogy or law-specific worked example appears in the brief. Stock becomes available only at handoff. This is a proposed presentation and has not been playtested.
+The original bench has five factory-prepared loads. The recommended version adds two range-check cartridges, available from the start. Repeating a reading is harmless and supplies the same evidence. A common calibration record gives +1 for two units of standard stock in the left socket and one in the right, and +2 for three against one. The standard reads (1,1). The same record, controls, stock labels and batch limits apply under every law. A limit of 64 units per socket accommodates all the primary trials and the range checks. No target inventory, candidate menu, seed, hidden function, apparatus analogy or law-specific worked example appears in the brief. Stock becomes available only at handoff. This is a proposed presentation and has not been playtested.
 
 ## What was qualified
 
@@ -77,11 +77,35 @@ A second exact comparison tested a repair. Allow both meters to have independent
 | (1,4) only | 2,808 | 54.2% |
 | Both | 5,184 | **100%** |
 
-The two residuals directly recover the two corrections. On a full-rank bench the original five readings can supply the base law: both corrections are zero throughout the original lab. This gives a constructive seven-reading guarantee for this expanded family. An independent test recovers the rule from seven raw displays and fires the correct minimum batch on all 5,184 law/job combinations on a representative bench. The table does not measure its minimum adaptive depth. A fourth-order correction that vanishes at readings 1 through 4 would again be invisible. Any guarantee therefore has a stated operating family. A fair disclosed control can give a neutral mathematical operating envelope while leaving the actual rule hidden. An unrestricted discovery arm should report transfer success and support against specified rivals separately.
+The two residuals directly recover the two corrections. On a full-rank bench the original five readings can supply the base law: both corrections are zero throughout the original lab. This gives a constructive seven-reading guarantee for this expanded family. An independent test recovers the rule from seven raw displays and fires the correct minimum batch on all 5,184 law/job combinations on a representative bench. The table isolates the range checks. The next census measures the full task with the base law hidden. A fourth-order correction that vanishes at readings 1 through 4 would again be invisible. Any guarantee therefore has a stated operating family. A fair disclosed control can give a neutral mathematical operating envelope while leaving the actual rule hidden. An unrestricted discovery arm should report transfer success and support against specified rivals separately.
+
+## The complete 72-law handoff
+
+The player may use the original five cartridges and the two range checks in any order. The hidden world independently selects one of 18 base laws, two extension bits, and one of 72 level-5 core jobs. The 604 benches admitted by the original full-rank test are crossed with all of them.
+
+| Population | S / W | Worst case 3 tests | Worst case 4 tests | Actually reach 4 | Selected optimal strategy trees |
+|---|---:|---:|---:|---:|---:|
+| All qualified benches | **604 / 3,131,136** | 599 | 5 | 120/43,488 (0.28%) | 7 |
+| Benches with worst-case depth 4 | 5 / 25,920 | 0 | 5 | 120/360 (33.3%) | 1 |
+
+**Three tests are unavoidable before handoff for certainty about every possible job.** Skip either range check and its extension bit can still change. Use only the two checks and both materials lie on the single-meter axes, where the interaction is invisible. Both checks and at least one mixed-material measurement are necessary in every world. A fixed plan achieves the optimal worst-case depth on every bench. This design gives consistent experimental depth with limited variety in optimal procedures. The five depth-four benches share one optimal strategy shape.
+
+| Strategy, all 604 benches | One-shot success |
+|---|---:|
+| Best guess given the core stock, no lab | 9.1% |
+| Know the true law, see only meter A / only meter B at the core | 29.3% / 37.6% |
+| Copy nearest lab strengths, including the two range-check materials | 4.6% |
+| Best one sealed experiment, then guess | 19.7% |
+| Best two adaptive sealed experiments, then guess | 51.0% |
+| Guaranteed lab strategy | 100% |
+
+The nearest-stock rule uses Manhattan distance and breaks ties by meter order. Keeping core stock fixed and changing the law changes the correct batch in 180,052/184,032 comparisons (97.8%). Keeping the law fixed and changing the job changes it in 180,085/184,032 (97.9%). All 72 jobs have rival laws with different correct submissions. The two range assays can be reused as intervention controls with fresh core stock.
+
+Under freely adjustable lab loads a player with the catalogue can reach 55.7% with one measurement and **100% with a fixed pair**. Three units of (3,3) against two of (1,3) identify the base law. Then two units of (4,1) against one of (1,4) encode both extension bits in the residual. No single two-material measurement resolves all 72 laws: it must include both range-check materials to observe both bits, and that pairing loses the interaction. This is a measured consequence of the available actions.
 
 ## Implementation decision
 
-Build the first pilot around a **calibration lab with labelled sealed loads** and a **single-shot core**. Keep the two-rule version for a short human playthrough. For Haiku medium, use a small matched panel drawn from the 244 deeper full-rank benches. Cross rival laws with the same core stock and the same law with fresh stock. Include at least one precommitted held-out law and a disclosed-law arithmetic control. For a claim about extrapolation across function families, include the two independent range checks and level-5 core jobs. Report receipts, physically correct batches, support for the submitted batch under every law compatible with the readings, and success on paired interventions. Blind guessing, model indifference to one meter, and finite-menu recognition then have distinguishable signatures. No model sessions were run for this qualification.
+Build the first pilot around a **calibration lab with labelled sealed loads** and a **single-shot core**. Keep the two-rule version for a short human playthrough. For Haiku medium, draw a small matched panel from the 604 range-checked benches, sampling multiple optimal strategy shapes. The 244 deeper benches of the intermediate 18-law study are available for a separate comparison with the range checks removed. Cross rival laws with the same core stock and the same law with fresh stock. Include at least one precommitted held-out law and a disclosed-law arithmetic control. Use both range checks and reserve level-5 stock for the core. Freeze the evaluation laws and jobs before live runs. Report receipts, physically correct batches, support for the submitted batch under every law compatible with the readings, and success on paired interventions. Blind guessing, model indifference to one meter, and finite-menu recognition then have distinguishable signatures. No model sessions were run for this qualification.
 
 Keep the response function, material meter schema, stock and available test loads, and common chamber readout separate. The qualification planner consumes observation partitions and held-out answers. A new trusted response function can use different mathematics without changing that planner. Adding a meter also requires new stock, a projection audit for that meter and new held-out jobs. A change to how batches combine requires a revised chamber and corresponding evidence at both stations. Keep mathematical assumptions, candidate laws, panel selection and seed labels in operator materials. Check the final served text and the irreversible handoff with a human before spending credits.
 
