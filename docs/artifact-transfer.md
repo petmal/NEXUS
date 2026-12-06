@@ -8,7 +8,7 @@ On eight fresh benches Haiku and Sonnet usually chose a decisive second experime
 
 For the three-model run, see [Adaptive workshop](#adaptive-workshop). The [cross-model screen](research/deep-blank-model-screen.md) compares seven models with the completed Luna confirmation on the same calibration workshops.
 
-The [abstract bond-law pilot](research/workshop-bond-pilot.md) keeps the press and seal and asks the player to route three new mixtures after testing expendable coupons. It includes a short playable job and a matched Haiku screen.
+The [abstract bond-law pilot](research/workshop-bond-pilot.md) keeps the press and seal and asks the player to route three new mixtures after testing expendable coupons. It includes a short playable job and the matched Haiku results. The [splitting and scanning qualification](research/workshop-splitting-qualification.md) tests whether a missing-fragment job requires the player to combine several measured properties.
 
 ## Executive summary
 
