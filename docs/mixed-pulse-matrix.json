@@ -1,0 +1,51 @@
+{
+  "version": "mixed-pulse-pilot-v1",
+  "family": "mixed-pulse-core-v1",
+  "profile_matrix": "artifact-transfer-screen-matrix.json",
+  "default_models": [
+    "haiku"
+  ],
+  "conditions": [
+    "hidden",
+    "disclosed"
+  ],
+  "stages": {
+    "mixed-pulse": {
+      "seeds": [
+        52136,
+        31189,
+        70485,
+        33767,
+        6006,
+        97552,
+        45236,
+        6202,
+        44028,
+        74081,
+        9850,
+        10918
+      ],
+      "control_seeds": [
+        52136,
+        6006,
+        97552,
+        33767
+      ],
+      "repeats": 1
+    }
+  },
+  "minimum_experiments": {
+    "6006": 4,
+    "6202": 6,
+    "9850": 4,
+    "10918": 5,
+    "31189": 4,
+    "33767": 6,
+    "44028": 4,
+    "45236": 3,
+    "52136": 3,
+    "70485": 5,
+    "74081": 5,
+    "97552": 5
+  }
+}

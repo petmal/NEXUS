@@ -209,3 +209,5 @@ shortcut, and measuring the effect of withholding the job until after calibratio
 The [mixed-pulse qualification](research/mixed-pulse-qualification.md) compares
 world-weighted and structure-weighted depth, measures the value of adaptive
 experiments, and gives a public fault whose first reading changes the required next probe.
+The [mixed-pulse pilot](research/mixed-pulse-pilot.md) includes the human tutorial,
+frozen Haiku medium matrix, run commands and replay interpretation.

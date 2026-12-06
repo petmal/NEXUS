@@ -61,7 +61,8 @@
     "tests/unit/test_td_prototypes.py",
     "tests/unit/test_transfer.py",
     "tests/unit/test_two_beam_qualification.py",
-    "tests/unit/test_mixed_pulse_qualification.py"
+    "tests/unit/test_mixed_pulse_qualification.py",
+    "tests/unit/test_mixed_pulse_pilot.py"
   ],
   "planning": [
     "tests/unit/test_coordination.py",

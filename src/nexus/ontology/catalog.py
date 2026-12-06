@@ -139,6 +139,15 @@ class OntologyRegistry:
 REGISTRY = OntologyRegistry.from_definitions(
     (
         OntologyDefinition(
+            "mixed-pulse-core-v1", "mixed-pulse-core-v1",
+            runtime_module="nexus.ontology.mixed_pulse.runtime",
+            schema_module="nexus.ontology.mixed_pulse.schema",
+            options_schema=("nexus.ontology.mixed_pulse.schema", "Options"),
+            generator=("nexus.ontology.mixed_pulse.runtime", "generate_episode"),
+            qualifier=("nexus.ontology.mixed_pulse.qualification", "qualify"),
+            standalone_contract=True,
+        ),
+        OntologyDefinition(
             "artifact-transfer-v1", "artifact-transfer-v1",
             runtime_module="nexus.ontology.artifact_transfer.runtime",
             schema_module="nexus.ontology.artifact_transfer.schema",

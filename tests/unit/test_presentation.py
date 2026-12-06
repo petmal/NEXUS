@@ -109,7 +109,7 @@ def story_episode(family):
     theory, discovery = (3, 5) if family == "coupled-repair-v1" else (0, 0)
     if family == "stateful-planning-v1":
         discovery = 5
-    if family in ("artifact-transfer-v1", "artifact-transfer-v2", "artifact-transfer-v3", "artifact-transfer-v4"):
+    if family in ("artifact-transfer-v1", "artifact-transfer-v2", "artifact-transfer-v3", "artifact-transfer-v4", "mixed-pulse-core-v1"):
         theory, discovery = 1, 1 if family == "artifact-transfer-v1" else 2
     return generate_episode(
         7, axis_version=1 if family == "legacy" else 2,

@@ -125,6 +125,17 @@ def read_attempt(directory):
     episode = load_private(directory / "private.json")
     spec = episode.public.investigation
     family = getattr(spec, "ontology", None)
+    if family == "mixed-pulse-core-v1":
+        from nexus.ontology.mixed_pulse.qualification import decisions as mixed_decisions
+
+        data = spec.data()
+        if data.options.tutorial:
+            raise ValueError("the pilot requires a full production installation")
+        return {
+            **verified, "family": family, "seed": episode.construction_seed,
+            "condition": "disclosed" if data.supplied is not None else "hidden",
+            **mixed_decisions(spec, load_trace(directory / "trace.jsonl")),
+        }
     if family not in (FAMILY, adaptive.FAMILY, composed_schema.FAMILY, probe_schema.FAMILY):
         raise ValueError("audit is for a different family")
     data = spec.data()
