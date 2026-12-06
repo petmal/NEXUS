@@ -51,10 +51,13 @@ Each percentage counts worlds where **both** trims are right. The capped strateg
 | Oracle may copy any measured number for each trim | 0% | 7.10% | 6.37% |
 | Assume additive with known main effects | 50.0% | 33.33% | 33.33% |
 | Best guess after all available axis readings | 50.0% | 33.33% | 27.78% |
+| Best sweep holding any one load or drive fixed, then guess | 100% | **60.49%** | **47.63%** |
 | Best physical success with at most one experiment | 100% | 17.59% | 16.12% |
 | Best with at most two | 100% | 61.73% | 54.56% |
 | Best with at most three | 100% | **95.06%** | **91.82%** |
 | Four fixed readings and public extrapolation | 100% | 100% | 100% |
+
+A shortcut close to the human tutorial strategy is to hold load at **3** and try both drives. This includes the mixed point (3,2), yet the player never varies load. For each of the 36 cards these two readings certify both trims on **25 of 81** catalogue installations. Choosing the most common compatible program wins on **49 of 81**. The pair of readings effectively measures only two combinations of coefficients, and their small private ranges make inference by guessing unusually effective. The winning settings are justified for all public laws only after covering two loads at each drive. Direct copying also sometimes works. Three constant installations account for 108 of the nearest-copy strategy's 117 wins on the full bench.
 
 The two targets improve the blind-guess baseline, from 4.25% for a single target to 2.02% for a pair on the 81-law full bench. At a three-test cap both scores are 95.06%. The two predictions share an installation, so multiplying two single-job pass rates would misstate the evidence.
 

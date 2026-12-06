@@ -148,9 +148,15 @@ class Catalogue:
         return result, mixed_stops
 
 
-def correct_with_guess(blocks, targets):
-    """After each transcript choose its most frequent joint program."""
-    return sum(max((group & t).bit_count() for t in targets) for group in blocks)
+def success_counts(blocks, targets):
+    """Return the modal program's wins and the wins guaranteed by its transcript."""
+    correct, guaranteed = 0, 0
+    for group in blocks:
+        modal = max((group & t).bit_count() for t in targets)
+        correct += modal
+        if modal == group.bit_count():
+            guaranteed += modal
+    return correct, guaranteed
 
 
 def add_certificate_depths(totals, catalogue, rack_subsets, targets):
@@ -179,10 +185,15 @@ def audit(laws, racks, jobs):
     certificates, shortcuts, capped = Counter(), Counter(), Counter()
     envelope_tests, envelope_mixed = Counter(), Counter()
     adaptive_advantage = 0
+    supported_sweep = 0
     mixed_required, mixed_realized = Counter(), Counter()
     for rack in racks:
         assert usable(rack)
         axes = tuple(i for i in rack if i in AXES)
+        # Hold either coordinate at any available value and measure the entire line.
+        lines = {
+            tuple(i for i in rack if LAB[i][axis] == LAB[j][axis]) for axis in (0, 1) for j in rack
+        }
         rack_subsets = tuple(subsets(rack))
         with_axes = sorted((len(set(s) - AXES), s) for s in rack_subsets if set(axes) <= set(s))
         # These four-test interpolation panels are valid for the entire public envelope.
@@ -227,14 +238,19 @@ def audit(laws, racks, jobs):
             fixed_depth = next(
                 len(s)
                 for s in rack_subsets
-                if correct_with_guess(catalogue.blocks[s], targets) == len(laws)
+                if success_counts(catalogue.blocks[s], targets)[0] == len(laws)
             )
             fixed[fixed_depth] += len(laws)
             adaptive_advantage += fixed_depth > depth
             add_certificate_depths(certificates, catalogue, with_axes, targets)
-            shortcuts["best_after_all_available_axes"] += correct_with_guess(
-                catalogue.blocks[axes], targets
+            axis_wins, _ = success_counts(catalogue.blocks[axes], targets)
+            shortcuts["best_after_all_available_axes"] += axis_wins
+            # In a tie for physical success, prefer the sweep with more supported wins.
+            line_wins, line_certain = max(
+                success_counts(catalogue.blocks[line], targets) for line in lines
             )
+            shortcuts["best_single_fixed_coordinate_sweep"] += line_wins
+            supported_sweep += line_certain
             for law, table, program in zip(laws, tables, programs, strict=True):
                 shortcuts["copy_nearest"] += tuple(table[nearest[p]] for p in job) == program
                 shortcuts["oracle_copy_any_measured_reading_per_job"] += all(
@@ -267,6 +283,7 @@ def audit(laws, racks, jobs):
         "public_envelope_worlds_by_required_tests": dict(sorted(envelope_tests.items())),
         "public_envelope_worlds_by_mixed_tests_needed": dict(sorted(envelope_mixed.items())),
         "best_correct_worlds_by_adaptive_cap": dict(sorted(capped.items())),
+        "supported_worlds_on_best_single_fixed_coordinate_sweep": supported_sweep,
         "shortcut_correct_worlds": dict(sorted(shortcuts.items())),
     }
 

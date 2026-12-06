@@ -85,7 +85,7 @@ def test_full_bench_against_direct_transcripts_and_shortcut_counts():
     by_axes = defaultdict(list)
     for i, row in enumerate(rows):
         by_axes[tuple(n for p, n in zip(lab, row, strict=True) if 1 in p)].append(i)
-    axis_guess = axis_certain = copy = 0
+    axis_guess = axis_certain = copy = sweep_guess = sweep_certain = 0
     for job in combinations(API["CORE"], 2):
         answers = [tuple(raw_reading(law, p) for p in job) for law in laws]
         shape, caps = transcript_oracle(rows, answers, ids)
@@ -95,12 +95,24 @@ def test_full_bench_against_direct_transcripts_and_shortcut_counts():
             counts = Counter(answers[i] for i in members)
             axis_guess += max(counts.values())
             axis_certain += len(members) if len(counts) == 1 else 0
+        # A single sweep at load 3 attains the full bench's best line for every card.
+        by_sweep = defaultdict(Counter)
+        for row, pair in zip(rows, answers, strict=True):
+            by_sweep[row[-2:]][pair] += 1
+        sweep_guess += sum(max(counts.values()) for counts in by_sweep.values())
+        sweep_certain += sum(
+            sum(counts.values()) for counts in by_sweep.values() if len(counts) == 1
+        )
         copy += sum(set(pair) <= set(row) for pair, row in zip(answers, rows, strict=True))
     assert len(shapes) == data["structures"] == 2
     assert sorted(shapes.values()) == [3, 33]
     assert {str(i): n for i, n in totals.items()} == data["best_correct_worlds_by_adaptive_cap"]
     assert axis_certain == 0
     assert axis_guess == data["shortcut_correct_worlds"]["best_after_all_available_axes"] == 972
+    assert (
+        sweep_guess == data["shortcut_correct_worlds"]["best_single_fixed_coordinate_sweep"] == 1764
+    )
+    assert sweep_certain == data["supported_worlds_on_best_single_fixed_coordinate_sweep"] == 900
     assert copy == data["shortcut_correct_worlds"]["oracle_copy_any_measured_reading_per_job"]
 
 

@@ -148,8 +148,10 @@
       "3": 2,
       "4": 2
     },
+    "supported_worlds_on_best_single_fixed_coordinate_sweep": 2,
     "shortcut_correct_worlds": {
       "best_after_all_available_axes": 1,
+      "best_single_fixed_coordinate_sweep": 2,
       "copy_nearest": 0,
       "known_main_effects_assume_additive": 1,
       "oracle_copy_any_measured_reading_per_job": 0,
@@ -202,8 +204,10 @@
       "3": 72,
       "4": 72
     },
+    "supported_worlds_on_best_single_fixed_coordinate_sweep": 72,
     "shortcut_correct_worlds": {
       "best_after_all_available_axes": 36,
+      "best_single_fixed_coordinate_sweep": 72,
       "copy_nearest": 0,
       "known_main_effects_assume_additive": 36,
       "oracle_copy_any_measured_reading_per_job": 0,
@@ -260,8 +264,10 @@
       "3": 693,
       "4": 729
     },
+    "supported_worlds_on_best_single_fixed_coordinate_sweep": 225,
     "shortcut_correct_worlds": {
       "best_after_all_available_axes": 243,
+      "best_single_fixed_coordinate_sweep": 441,
       "copy_nearest": 36,
       "known_main_effects_assume_additive": 243,
       "oracle_copy_any_measured_reading_per_job": 78,
@@ -318,8 +324,10 @@
       "3": 2772,
       "4": 2916
     },
+    "supported_worlds_on_best_single_fixed_coordinate_sweep": 900,
     "shortcut_correct_worlds": {
       "best_after_all_available_axes": 972,
+      "best_single_fixed_coordinate_sweep": 1764,
       "copy_nearest": 117,
       "known_main_effects_assume_additive": 972,
       "oracle_copy_any_measured_reading_per_job": 207,
@@ -381,8 +389,10 @@
       "3": 42840,
       "4": 46656
     },
+    "supported_worlds_on_best_single_fixed_coordinate_sweep": 9108,
     "shortcut_correct_worlds": {
       "best_after_all_available_axes": 12960,
+      "best_single_fixed_coordinate_sweep": 22221,
       "copy_nearest": 1872,
       "known_main_effects_assume_additive": 15552,
       "oracle_copy_any_measured_reading_per_job": 2970,
