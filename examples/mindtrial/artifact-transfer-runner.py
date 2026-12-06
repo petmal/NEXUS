@@ -160,6 +160,8 @@ def panel(recipe):
                             "stage": stage,
                             "repeat": repeat,
                             "seed": seed,
+                            **({"manual_version": matrix.get("manual_version", 1)}
+                               if matrix["version"] == BOND else {}),
                             **{key: value for key, value in arm.items() if value is not None},
                             **(
                                 {**workshops[seed], "manual_version": matrix["manual_version"]}
@@ -280,7 +282,11 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
             task["tool-selector"]["service-inputs"]["nexus"]["ontology-options"] = json.dumps(
                 {"probe_catalogue": row["probe_catalogue"]}
             )
-        elif matrix.get("version") in (COMPOSITION, BOND, *PROBE_VERSIONS.values()):
+        elif matrix.get("version") == BOND:
+            task["tool-selector"]["service-inputs"]["nexus"]["ontology-options"] = json.dumps(
+                {"manual_version": row.get("manual_version", 1)}
+            )
+        elif matrix.get("version") in (COMPOSITION, *PROBE_VERSIONS.values()):
             del task["tool-selector"]["service-inputs"]["nexus"]["ontology-options"]
         suite["tasks"].append(task)
     directory.mkdir(mode=0o700, parents=True, exist_ok=False)
@@ -376,9 +382,12 @@ def summarize(directory):
                     ))
                 ):
                     raise ValueError(f"four-die audit differs from the scheduled workshop for {name}")
-                if "manual_version" in planned[name]:
+                if ("manual_version" in planned[name]
+                        and audit.get("manual_version") != planned[name]["manual_version"]):
+                    raise ValueError(f"press manual differs from the scheduled version for {name}")
+                if "manual_version" in planned[name] and planned[name]["stage"] != "bond-laws":
                     prediction = audit.get("cam_profile", {})
-                    if audit.get("manual_version") != planned[name]["manual_version"] or any(
+                    if any(
                         prediction.get(k) != planned[name][k] for k in ("goal", "readings")
                     ):
                         raise ValueError(

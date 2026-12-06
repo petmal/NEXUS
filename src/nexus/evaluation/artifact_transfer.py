@@ -133,6 +133,7 @@ def read_attempt(directory):
     trace = load_trace(directory / "trace.jsonl")
     if family == bond_schema.FAMILY:
         return {**verified, "family": family, "seed": episode.construction_seed,
+                "manual_version": data.manual_version,
                 "condition": "disclosed" if data.disclosed else "sample-only",
                 "installed": episode.investigation_truth.data().model_dump(mode="json"),
                 **bonds.decisions(spec, trace)}

@@ -8,7 +8,7 @@ mode=${1:---preflight-only}
 if [[ $mode == --play-bond-laws || $mode == --play-adaptive-probes || $mode == --play-composition || $mode == --play-three || $mode == --play-six || $mode == --play-activity || $mode == --play-blanks ]]; then
   family=artifact-transfer-v2
   case "$mode" in
-    --play-bond-laws) seed=455; theory=3; options='{}'; family=workshop-bond-v1 ;;
+    --play-bond-laws) seed=455; theory=3; options='{"manual_version":2}'; family=workshop-bond-v1 ;;
     --play-adaptive-probes) seed=7; theory=3; options='{}'; family=artifact-transfer-v4 ;;
     --play-composition) seed=32; theory=3; options='{}'; family=artifact-transfer-v3 ;;
     --play-blanks) seed=2402; theory=3; options='{"seal_passes":3,"blank_passes":3,"manual_version":4}' ;;

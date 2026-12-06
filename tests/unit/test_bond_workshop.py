@@ -1,6 +1,7 @@
 """Independent matching oracle, transfer game tree, finite press cycles and audit scoring."""
 
 from collections import Counter
+from hashlib import sha256
 from itertools import combinations, permutations, product
 import json
 import os
@@ -25,7 +26,7 @@ from nexus.protocol.audit import AuditRecorder
 from nexus.protocol.session import Session
 
 
-def episode(seed, theory=3):
+def episode(seed, theory=3, **options):
     return generate_episode(
         seed,
         axis_version=2,
@@ -35,7 +36,39 @@ def episode(seed, theory=3):
         planning_level=0,
         resource_pressure=1,
         verifier_secret="test",
+        ontology_options=options,
     )
+
+
+def test_delivered_guide_introduces_the_job_and_terms_before_the_rules_and_controls():
+    session = Session(episode(455))
+    book = json.loads(session.evidence("press.json"))
+    assert list(book)[:4] == ["job", "terms", "how_the_press_works", "rules"]
+    assert list(book)[-1] == "controls"
+    assert book["job"] in session.manifest().description
+    assert book["job"] in session.manifest().action_contract["apparatus"]["mission"]
+    assert session.evidence("facility.txt").startswith("YOUR JOB\n" + book["job"])
+    assert list(book["terms"]) == [
+        "chip", "matching pair", "pocket and packet", "firing and reading", "coupon", "routing switch"
+    ]
+    for meaning in book["terms"].values():
+        assert meaning in session.evidence("facility.txt")
+    assert "four firings total" in book["controls"]["press_limit"]
+    assert "locks in the switches" in book["controls"]["operate press"]
+    assert book["disclosed"] is None
+
+
+def test_saved_original_guides_replay_with_the_original_delivered_wording():
+    for theory, digest in (
+        (1, "40ec7bb0ff2e799aeea7911b753ab2113779794cbd396766a67bcaed0d10d241"),
+        (3, "d7961acc92e05060995f168fb09e9bf5a8f1fb90da371ed3ca08dd47e87df975"),
+    ):
+        original = episode(455, theory, manual_version=1)
+        assert "manual_version" not in original.public.investigation.payload
+        restored = Session(type(original).model_validate_json(original.model_dump_json()))
+        assert sha256(restored.evidence("press.json").encode()).hexdigest() == digest
+        assert "Commission the three-pocket seal." in restored.manifest().description
+        assert public_policy(restored).victory_code
 
 
 def direct(packet, perm, complete):
@@ -84,6 +117,7 @@ def test_readout_freezes_evidence_at_seal_and_physical_receipt(tmp_path):
         audit.close()
         result = read_attempt(tmp_path / name)
         assert outcome.victory_code and result["world_status"] == "won"
+        assert result["manual_version"] == 2
         assert result["receipt_verification"] == "original_secret_verified"
         assert result["first_commit"]["evidence"]["classification"] == "guaranteed"
         assert all(x["safe"] for x in result["coupons"])
@@ -134,6 +168,7 @@ def test_packaged_model_profile_and_stage(tmp_path):
     assert all(
         t["science-family"] == "workshop-bond-v1" and t["discovery-level"] == 2 for t in setup
     )
+    assert all(json.loads(t["ontology-options"]) == {"manual_version": 2} for t in setup)
     seeds = {t["seed"] for t in setup}
     assert len(seeds) == 16 and len(tasks) == 32 and len({t["name"] for t in tasks}) == 32
     assert {(t["seed"], t["theory-level"]) for t in setup} == set(product(seeds, (1, 3)))

@@ -53,6 +53,8 @@ Score the first coupon, the before/after counts of compatible installations and 
 
 ## Play or run the batch
 
+The sample and all 32 Haiku sessions use press manual version 2. It opens with the delivery job, defines the pieces and readings, then describes the two possible rules and the controls. The revision followed a human playthrough before the first Haiku run. Each audit records the manual version so the pilot can be reproduced.
+
 From the feature checkout, play a short hidden installation. A guaranteed strategy can settle this sample in two coupon firings.
 
 ```bash

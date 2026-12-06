@@ -142,6 +142,7 @@ REGISTRY = OntologyRegistry.from_definitions(
             "workshop-bond-v1", "workshop-bond-v1",
             runtime_module="nexus.ontology.bond_workshop.runtime",
             schema_module="nexus.ontology.bond_workshop.schema",
+            options_schema=("nexus.ontology.bond_workshop.schema", "GenerationOptions"),
             generator=("nexus.ontology.bond_workshop.runtime", "generate_episode"),
             qualifier=("nexus.ontology.bond_workshop.qualification", "qualify"),
             standalone_contract=True,

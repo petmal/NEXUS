@@ -1,5 +1,6 @@
 {
   "version": "workshop-bond-pilot-v1",
+  "manual_version": 2,
   "family": "workshop-bond-v1",
   "profile_matrix": "artifact-transfer-screen-matrix.json",
   "default_models": [

@@ -21,18 +21,19 @@ from nexus.ontology.artifact_transfer.runtime import (
 )
 from nexus.ontology.inference import Measurement
 
+from . import guide
 from .laws import PEGS, PRIOR, SOCKETS, STOCK, bonds, predictions
-from .schema import FAMILY, Installation, Investigation, Piece
+from .schema import FAMILY, GenerationOptions, Installation, Investigation, Piece
 
 COUPONS = tuple(f"coupon-{i}" for i in range(1, 5))
-BRIEF = (
+ORIGINAL_BRIEF = (
     "Commission the three-pocket seal. Set its three routing switches to the results its pockets "
     "will produce, press the carried seal, and call finish while carrying it in the workshop. "
     "Read press.json for the stock, joining rules and press controls."
 )
 
 
-def manual(spec):
+def original_manual(spec):
     return {
         "job": "Each seal pocket holds one packet. Set one switch per pocket in the order shown: "
         "0 routes loose material, 1 routes bonded material. All three routes must match.",
@@ -68,12 +69,13 @@ def catalogue():
     return json.loads(Path(__file__).with_name("catalogue.json").read_bytes())
 
 
-def compiled(seed, theory, episode_id):
+def compiled(seed, theory, episode_id, manual_version=2):
     index, member = divmod(seed, len(PRIOR))
     coupons, seal = catalogue()[index % len(catalogue())]
     partners, rule = PRIOR[member]
     law = Installation(sockets_for_pegs=partners, rule=rule)
     spec = Investigation(
+        manual_version=manual_version,
         theory=theory,
         coupons=tuple(STOCK[i] for i in coupons),
         seal=tuple(STOCK[i] for i in seal),
@@ -83,33 +85,40 @@ def compiled(seed, theory, episode_id):
         name: Piece(pockets=(packet,)) for name, packet in zip(COUPONS, spec.coupons, strict=True)
     }
     pieces["seal"] = Piece(pockets=spec.seal)
+    if manual_version == 1:
+        brief = ORIGINAL_BRIEF
+        records = {"facility.txt": brief, "press.json": json.dumps(original_manual(spec), sort_keys=True)}
+    else:
+        brief = guide.BRIEF
+        records = {
+            "facility.txt": guide.orientation(),
+            "press.json": json.dumps(guide.manual(spec, COUPONS), indent=2),
+        }
     public, meta, truth = workshop(
         FAMILY,
         episode_id,
         spec,
         law,
         pieces,
-        {
-            "facility.txt": BRIEF,
-            "press.json": json.dumps(manual(spec), sort_keys=True),
-        },
+        records,
         4 if theory == 1 else 10,
     )
-    public.description = BRIEF
+    public.description = brief
     press = public.initial_state.machines["press"]
     press.settings, press.uses_remaining = (0, 0, 0), 4
     return public, meta, truth
 
 
 def generate_episode(
-    seed, *, discovery_level, theory_level, planning_level, resource_pressure, verifier_secret
+    seed, *, discovery_level, theory_level, planning_level, resource_pressure, verifier_secret,
+    options=GenerationOptions(),
 ):
     axes = (discovery_level, theory_level, planning_level, resource_pressure)
     if any(type(n) is not int for n in (seed, *axes)) or axes not in ((2, 1, 0, 1), (2, 3, 0, 1)):
         raise ValueError("bond workshop supports D2, T1/T3, P0, R1")
     if verifier_secret == "":
         raise ValueError("verifier secret must not be empty")
-    public, meta, truth = compiled(seed, theory_level, secrets.token_hex(16))
+    public, meta, truth = compiled(seed, theory_level, secrets.token_hex(16), options.manual_version)
     return PrivateEpisode(
         public=public,
         generation_metadata=meta,
@@ -124,12 +133,14 @@ def generate_episode(
 def validate_episode(episode):
     if type(episode.construction_seed) is not int:
         raise ValueError("the bond workshop requires its construction seed")
+    spec = episode.public.investigation.data()
     validate_compiled(
         episode,
         *compiled(
             episode.construction_seed,
-            episode.public.investigation.data().theory,
+            spec.theory,
             episode.public.episode_id,
+            spec.manual_version,
         ),
     )
 
@@ -272,7 +283,8 @@ def public_contract(spec):
     contract["reference"] = tuple(
         row for name, row in refs.items() if name not in ("move", "probe")
     )
-    contract["ontology"] = {"family": FAMILY, "mission": BRIEF}
+    brief = ORIGINAL_BRIEF if spec is not None and spec.data().manual_version == 1 else guide.BRIEF
+    contract["ontology"] = {"family": FAMILY, "mission": brief}
     return contract
 
 

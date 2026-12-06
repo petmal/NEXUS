@@ -56,12 +56,17 @@ def preflight(matrix):
     actual = {(r["seed"], r["condition"]): r["id"] for r in matrix["rows"]}
     if (
         matrix["version"] != recipe["version"]
+        or matrix.get("manual_version") != recipe["manual_version"]
         or matrix["family"] != FAMILY
         or matrix["models"] != {"haiku": profiles["haiku"]}
         or len(matrix["rows"]) != len(expected)
         or actual != expected
         or any(
-            r["stage"] != stage or r["repeat"] != 1 or r["family"] != FAMILY for r in matrix["rows"]
+            r["stage"] != stage
+            or r["repeat"] != 1
+            or r["family"] != FAMILY
+            or r.get("manual_version") != recipe["manual_version"]
+            for r in matrix["rows"]
         )
     ):
         raise ValueError("expected the frozen paired Haiku panel")
@@ -91,6 +96,7 @@ def preflight(matrix):
                     discovery_level=2,
                     planning_level=0,
                     resource_pressure=1,
+                    ontology_options={"manual_version": recipe["manual_version"]},
                 )
                 proof = qualify(episode)
                 if not proof.passed or episode.investigation_truth.data().law() != law:
@@ -144,7 +150,12 @@ def preflight(matrix):
         or selected_laws != dict.fromkeys(range(8), 2)
     ):
         raise ValueError("unbalanced frozen panel")
-    return {"jobs": len(expected), "reference_replays": 16 * len(benches), "benches": results}
+    return {
+        "manual_version": recipe["manual_version"],
+        "jobs": len(expected),
+        "reference_replays": 16 * len(benches),
+        "benches": results,
+    }
 
 
 if __name__ == "__main__":

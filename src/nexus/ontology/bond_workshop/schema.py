@@ -27,7 +27,12 @@ class Piece(Payload):
     routing: Routing | None = None
 
 
+class GenerationOptions(Payload):
+    manual_version: Literal[1, 2] = 2
+
+
 class Investigation(Payload):
+    manual_version: Literal[1, 2] = Field(default=1, exclude_if=lambda v: v == 1)
     experimental: Literal[True] = True
     theory: Literal[1, 3]
     discovery: Literal[2] = 2
