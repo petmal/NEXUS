@@ -202,3 +202,7 @@ source allows players to exploit regularities; varying seeds alone does not prov
 absence of memorization. The [latest analysis](research/fresh-world-results-2026-11-04.md)
 explains what the present sample supports. [Next experiments](future-experiments.md)
 prioritize breadth, dependencies, and resource curves while retaining T/D controls.
+
+The [two-beam qualification](research/two-beam-qualification.md) gives a worked
+example of comparing a supported repair with guessing, checking a simple control
+shortcut, and measuring the effect of withholding the job until after calibration.
