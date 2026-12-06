@@ -206,3 +206,6 @@ prioritize breadth, dependencies, and resource curves while retaining T/D contro
 The [two-beam qualification](research/two-beam-qualification.md) gives a worked
 example of comparing a supported repair with guessing, checking a simple control
 shortcut, and measuring the effect of withholding the job until after calibration.
+The [mixed-pulse qualification](research/mixed-pulse-qualification.md) compares
+world-weighted and structure-weighted depth, measures the value of adaptive
+experiments, and gives a public fault whose first reading changes the required next probe.

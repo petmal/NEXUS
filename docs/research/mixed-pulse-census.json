@@ -1,0 +1,896 @@
+{
+  "all-orders": {
+    "branch_witness": null,
+    "case": {
+      "family": "handed",
+      "goal": "capture",
+      "mount": "recoil",
+      "production_frames": 2,
+      "service_log": "gauges",
+      "slots": 4,
+      "windings": 3,
+      "wiring": "all"
+    },
+    "fixed_minimum": {
+      "0": 436,
+      "2": 482,
+      "3": 324,
+      "4": 1240,
+      "5": 3295,
+      "6": 23444,
+      "7": 41375,
+      "8": 11532,
+      "9": 816
+    },
+    "full_winding_sweeps": {},
+    "public_problems": 650,
+    "realized_tests": {
+      "0": 436,
+      "1": 86,
+      "2": 1466,
+      "3": 24377,
+      "4": 45348,
+      "5": 10867,
+      "6": 364
+    },
+    "scores": {
+      "best_three_correct": 56584,
+      "best_two_correct": 34597,
+      "both_programs_must_change": 79680,
+      "fixed_exceeds_adaptive": 80298,
+      "identical_programs_work": 11296,
+      "log_only_correct": 15863,
+      "untouched_programs_work": 0
+    },
+    "setups": 48,
+    "structures": 551,
+    "structures_by_depth": {
+      "0": 2,
+      "2": 4,
+      "3": 27,
+      "4": 257,
+      "5": 245,
+      "6": 16
+    },
+    "two_spacing_visits": {},
+    "worlds": 82944,
+    "worlds_by_required_depth": {
+      "0": 436,
+      "2": 482,
+      "3": 2869,
+      "4": 31600,
+      "5": 42171,
+      "6": 5386
+    }
+  },
+  "five-clock": {
+    "branch_witness": null,
+    "case": {
+      "family": "handed",
+      "goal": "capture",
+      "mount": "recoil",
+      "production_frames": 2,
+      "service_log": "gauges",
+      "slots": 5,
+      "windings": 3,
+      "wiring": "crossed"
+    },
+    "fixed_minimum": {
+      "10": 1943,
+      "4": 213,
+      "5": 82,
+      "6": 1824,
+      "7": 9032,
+      "8": 58752,
+      "9": 29404
+    },
+    "full_winding_sweeps": {},
+    "optimal_shapes_by_depth": {
+      "3": 8,
+      "4": 232,
+      "5": 446,
+      "6": 29
+    },
+    "public_problems": 750,
+    "realized_tests": {
+      "1": 71,
+      "2": 4089,
+      "3": 31711,
+      "4": 48521,
+      "5": 15548,
+      "6": 1310
+    },
+    "scores": {
+      "best_three_correct": 67744,
+      "best_two_correct": 38470,
+      "both_programs_must_change": 97110,
+      "fixed_exceeds_adaptive": 101250,
+      "identical_programs_work": 9666,
+      "log_only_correct": 11988,
+      "untouched_programs_work": 0
+    },
+    "setups": 30,
+    "structures": 715,
+    "structures_by_depth": {
+      "3": 8,
+      "4": 232,
+      "5": 446,
+      "6": 29
+    },
+    "two_spacing_visits": {},
+    "worlds": 101250,
+    "worlds_by_required_depth": {
+      "3": 325,
+      "4": 21791,
+      "5": 68683,
+      "6": 10451
+    }
+  },
+  "five-fixed-width": {
+    "branch_witness": null,
+    "case": {
+      "family": "wide",
+      "goal": "capture",
+      "mount": "recoil",
+      "production_frames": 2,
+      "service_log": "gauges",
+      "slots": 5,
+      "windings": 3,
+      "wiring": "crossed"
+    },
+    "fixed_minimum": {
+      "0": 4,
+      "2": 108,
+      "3": 1979,
+      "4": 8728,
+      "5": 15916,
+      "6": 3265
+    },
+    "full_winding_sweeps": {},
+    "public_problems": 750,
+    "realized_tests": {
+      "0": 4,
+      "1": 207,
+      "2": 9746,
+      "3": 17026,
+      "4": 2753,
+      "5": 240,
+      "6": 24
+    },
+    "scores": {
+      "best_three_correct": 28634,
+      "best_two_correct": 19007,
+      "both_programs_must_change": 28980,
+      "fixed_exceeds_adaptive": 25938,
+      "identical_programs_work": 2532,
+      "log_only_correct": 4922,
+      "untouched_programs_work": 0
+    },
+    "setups": 30,
+    "structures": 654,
+    "structures_by_depth": {
+      "0": 1,
+      "2": 23,
+      "3": 374,
+      "4": 237,
+      "5": 17,
+      "6": 2
+    },
+    "two_spacing_visits": {},
+    "worlds": 30000,
+    "worlds_by_required_depth": {
+      "0": 4,
+      "2": 367,
+      "3": 13689,
+      "4": 13761,
+      "5": 1769,
+      "6": 410
+    }
+  },
+  "five-service-card": {
+    "branch_witness": null,
+    "case": {
+      "family": "handed",
+      "goal": "capture",
+      "mount": "recoil",
+      "production_frames": 2,
+      "service_log": "service-card",
+      "slots": 5,
+      "windings": 3,
+      "wiring": "crossed"
+    },
+    "fixed_minimum": {
+      "0": 127,
+      "1": 879,
+      "2": 3985,
+      "3": 9700,
+      "4": 16810,
+      "5": 23782,
+      "6": 29997,
+      "7": 14700,
+      "8": 1270
+    },
+    "full_winding_sweeps": {},
+    "optimal_shapes_by_depth": {
+      "0": 1,
+      "1": 7,
+      "2": 432,
+      "3": 1240,
+      "4": 832,
+      "5": 195,
+      "6": 22
+    },
+    "public_problems": 3640,
+    "realized_tests": {
+      "0": 127,
+      "1": 4117,
+      "2": 22821,
+      "3": 43076,
+      "4": 24286,
+      "5": 5974,
+      "6": 849
+    },
+    "scores": {
+      "best_three_correct": 85358,
+      "best_two_correct": 57949,
+      "both_programs_must_change": 97110,
+      "fixed_exceeds_adaptive": 80555,
+      "identical_programs_work": 9666,
+      "log_only_correct": 15818,
+      "untouched_programs_work": 0
+    },
+    "setups": 30,
+    "structures": 2902,
+    "structures_by_depth": {
+      "0": 8,
+      "1": 39,
+      "2": 564,
+      "3": 1241,
+      "4": 833,
+      "5": 195,
+      "6": 22
+    },
+    "two_spacing_visits": {},
+    "worlds": 101250,
+    "worlds_by_required_depth": {
+      "0": 127,
+      "1": 879,
+      "2": 7409,
+      "3": 27467,
+      "4": 40779,
+      "5": 19835,
+      "6": 4754
+    }
+  },
+  "fixed-width": {
+    "branch_witness": null,
+    "case": {
+      "family": "wide",
+      "goal": "capture",
+      "mount": "recoil",
+      "production_frames": 2,
+      "service_log": "gauges",
+      "slots": 4,
+      "windings": 3,
+      "wiring": "crossed"
+    },
+    "fixed_minimum": {
+      "1": 1168,
+      "2": 464,
+      "3": 944,
+      "4": 6384,
+      "5": 2688,
+      "6": 640
+    },
+    "full_winding_sweeps": {},
+    "public_problems": 336,
+    "realized_tests": {
+      "1": 1832,
+      "2": 2998,
+      "3": 7066,
+      "4": 392
+    },
+    "scores": {
+      "best_three_correct": 12116,
+      "best_two_correct": 9054,
+      "both_programs_must_change": 11904,
+      "fixed_exceeds_adaptive": 9680,
+      "identical_programs_work": 1664,
+      "log_only_correct": 4368,
+      "untouched_programs_work": 0
+    },
+    "setups": 24,
+    "structures": 68,
+    "structures_by_depth": {
+      "1": 5,
+      "2": 8,
+      "3": 44,
+      "4": 11
+    },
+    "two_spacing_visits": {},
+    "worlds": 12288,
+    "worlds_by_required_depth": {
+      "1": 1168,
+      "2": 656,
+      "3": 8960,
+      "4": 1504
+    }
+  },
+  "four-clock": {
+    "branch_witness": {
+      "branches": [
+        {
+          "installations": 16,
+          "reading": [
+            2,
+            3
+          ],
+          "safe_second": [
+            [
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "installations": 17,
+          "reading": [
+            2,
+            1
+          ],
+          "safe_second": [
+            [
+              2,
+              3
+            ]
+          ]
+        }
+      ],
+      "depth": 3,
+      "first": [
+        1,
+        2
+      ],
+      "fixed_depth": 6,
+      "initial_trim": [
+        0,
+        1
+      ],
+      "root_size": 65,
+      "service_log": [
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          1
+        ]
+      ],
+      "trim_key": 0,
+      "trim_order": [
+        1,
+        2,
+        0
+      ]
+    },
+    "case": {
+      "family": "handed",
+      "goal": "capture",
+      "mount": "recoil",
+      "production_frames": 2,
+      "service_log": "gauges",
+      "slots": 4,
+      "windings": 3,
+      "wiring": "crossed"
+    },
+    "fixed_minimum": {
+      "5": 1694,
+      "6": 9679,
+      "7": 25455,
+      "8": 4644
+    },
+    "full_winding_sweeps": {
+      "2": 1274,
+      "3": 40198
+    },
+    "optimal_shapes_by_depth": {
+      "3": 15,
+      "4": 140,
+      "5": 130,
+      "6": 9
+    },
+    "public_problems": 336,
+    "realized_tests": {
+      "1": 23,
+      "2": 637,
+      "3": 13344,
+      "4": 22035,
+      "5": 5298,
+      "6": 135
+    },
+    "scores": {
+      "best_three_correct": 28868,
+      "best_two_correct": 17569,
+      "both_programs_must_change": 39840,
+      "fixed_exceeds_adaptive": 41472,
+      "identical_programs_work": 4720,
+      "log_only_correct": 8030,
+      "untouched_programs_work": 0
+    },
+    "setups": 24,
+    "structures": 296,
+    "structures_by_depth": {
+      "3": 16,
+      "4": 141,
+      "5": 130,
+      "6": 9
+    },
+    "two_spacing_visits": {
+      "2": 428,
+      "3": 38182,
+      "4": 2862
+    },
+    "worlds": 41472,
+    "worlds_by_required_depth": {
+      "3": 1253,
+      "4": 15223,
+      "5": 22282,
+      "6": 2714
+    }
+  },
+  "four-service-card": {
+    "branch_witness": null,
+    "case": {
+      "family": "handed",
+      "goal": "capture",
+      "mount": "recoil",
+      "production_frames": 2,
+      "service_log": "service-card",
+      "slots": 4,
+      "windings": 3,
+      "wiring": "crossed"
+    },
+    "fixed_minimum": {
+      "1": 113,
+      "2": 388,
+      "3": 3993,
+      "4": 11714,
+      "5": 19012,
+      "6": 6100,
+      "7": 152
+    },
+    "full_winding_sweeps": {},
+    "public_problems": 1317,
+    "realized_tests": {
+      "1": 462,
+      "2": 8206,
+      "3": 23586,
+      "4": 8531,
+      "5": 659,
+      "6": 28
+    },
+    "scores": {
+      "best_three_correct": 37242,
+      "best_two_correct": 24305,
+      "both_programs_must_change": 39840,
+      "fixed_exceeds_adaptive": 33333,
+      "identical_programs_work": 4720,
+      "log_only_correct": 9287,
+      "untouched_programs_work": 0
+    },
+    "setups": 24,
+    "structures": 1148,
+    "structures_by_depth": {
+      "1": 9,
+      "2": 77,
+      "3": 574,
+      "4": 425,
+      "5": 60,
+      "6": 3
+    },
+    "two_spacing_visits": {},
+    "worlds": 41472,
+    "worlds_by_required_depth": {
+      "1": 113,
+      "2": 1155,
+      "3": 15526,
+      "4": 19918,
+      "5": 4420,
+      "6": 340
+    }
+  },
+  "full-telemetry": {
+    "branch_witness": null,
+    "case": {
+      "family": "handed",
+      "goal": "capture",
+      "mount": "recoil",
+      "production_frames": 2,
+      "service_log": "separate",
+      "slots": 4,
+      "windings": 3,
+      "wiring": "crossed"
+    },
+    "fixed_minimum": {
+      "5": 1848,
+      "6": 14026,
+      "7": 25598
+    },
+    "full_winding_sweeps": {},
+    "public_problems": 384,
+    "realized_tests": {
+      "1": 23,
+      "2": 781,
+      "3": 16361,
+      "4": 22138,
+      "5": 2117,
+      "6": 52
+    },
+    "scores": {
+      "best_three_correct": 31130,
+      "best_two_correct": 19038,
+      "both_programs_must_change": 39840,
+      "fixed_exceeds_adaptive": 41472,
+      "identical_programs_work": 4720,
+      "log_only_correct": 8950,
+      "untouched_programs_work": 0
+    },
+    "setups": 24,
+    "structures": 306,
+    "structures_by_depth": {
+      "3": 16,
+      "4": 177,
+      "5": 108,
+      "6": 5
+    },
+    "two_spacing_visits": {},
+    "worlds": 41472,
+    "worlds_by_required_depth": {
+      "3": 1588,
+      "4": 20339,
+      "5": 18183,
+      "6": 1362
+    }
+  },
+  "hidden-invariant": {
+    "branch_witness": null,
+    "case": {
+      "family": "handed",
+      "goal": "capture",
+      "mount": "hidden",
+      "production_frames": 2,
+      "service_log": "gauges",
+      "slots": 4,
+      "windings": 3,
+      "wiring": "crossed"
+    },
+    "fixed_minimum": {
+      "5": 3463,
+      "6": 18648,
+      "7": 46559,
+      "8": 14274
+    },
+    "full_winding_sweeps": {},
+    "public_problems": 636,
+    "realized_tests": {
+      "1": 46,
+      "2": 1265,
+      "3": 26390,
+      "4": 43926,
+      "5": 11019,
+      "6": 298
+    },
+    "scores": {
+      "best_three_correct": 57500,
+      "best_two_correct": 35006,
+      "both_programs_must_change": 79680,
+      "fixed_exceeds_adaptive": 82944,
+      "gap_tables_and_log_correct": 80216,
+      "gap_tables_and_log_guaranteed": 77488,
+      "identical_programs_work": 9440,
+      "initial_log_allows_both_invariants": 11548,
+      "log_only_correct": 15409,
+      "untouched_programs_work": 0
+    },
+    "setups": 24,
+    "structures": 365,
+    "structures_by_depth": {
+      "3": 15,
+      "4": 165,
+      "5": 170,
+      "6": 15
+    },
+    "two_spacing_visits": {},
+    "worlds": 82944,
+    "worlds_by_required_depth": {
+      "3": 2301,
+      "4": 30278,
+      "5": 43905,
+      "6": 6460
+    }
+  },
+  "match-only": {
+    "branch_witness": null,
+    "case": {
+      "family": "handed",
+      "goal": "match",
+      "mount": "recoil",
+      "production_frames": 1,
+      "service_log": "gauges",
+      "slots": 4,
+      "windings": 3,
+      "wiring": "crossed"
+    },
+    "fixed_minimum": {
+      "4": 590,
+      "5": 2316,
+      "6": 12434,
+      "7": 24178,
+      "8": 1954
+    },
+    "full_winding_sweeps": {},
+    "public_problems": 336,
+    "realized_tests": {
+      "1": 716,
+      "2": 2603,
+      "3": 20314,
+      "4": 15452,
+      "5": 2369,
+      "6": 18
+    },
+    "scores": {
+      "best_three_correct": 35399,
+      "best_two_correct": 25888,
+      "fixed_exceeds_adaptive": 41472,
+      "log_only_correct": 18085
+    },
+    "setups": 24,
+    "structures": 308,
+    "structures_by_depth": {
+      "3": 36,
+      "4": 183,
+      "5": 87,
+      "6": 2
+    },
+    "two_spacing_visits": {},
+    "worlds": 41472,
+    "worlds_by_required_depth": {
+      "3": 2695,
+      "4": 21042,
+      "5": 17191,
+      "6": 544
+    }
+  },
+  "one-direction": {
+    "branch_witness": null,
+    "case": {
+      "family": "resonant",
+      "goal": "capture",
+      "mount": "recoil",
+      "production_frames": 2,
+      "service_log": "gauges",
+      "slots": 4,
+      "windings": 3,
+      "wiring": "crossed"
+    },
+    "fixed_minimum": {
+      "1": 6,
+      "2": 40,
+      "3": 436,
+      "4": 1682,
+      "5": 6568,
+      "6": 2720,
+      "7": 836
+    },
+    "full_winding_sweeps": {},
+    "public_problems": 336,
+    "realized_tests": {
+      "1": 141,
+      "2": 2544,
+      "3": 7503,
+      "4": 2088,
+      "5": 12
+    },
+    "scores": {
+      "best_three_correct": 11389,
+      "best_two_correct": 7421,
+      "both_programs_must_change": 11856,
+      "fixed_exceeds_adaptive": 11664,
+      "identical_programs_work": 1408,
+      "log_only_correct": 2859,
+      "untouched_programs_work": 0
+    },
+    "setups": 24,
+    "structures": 310,
+    "structures_by_depth": {
+      "1": 1,
+      "2": 10,
+      "3": 147,
+      "4": 148,
+      "5": 4
+    },
+    "two_spacing_visits": {},
+    "worlds": 12288,
+    "worlds_by_required_depth": {
+      "1": 6,
+      "2": 132,
+      "3": 4154,
+      "4": 7636,
+      "5": 360
+    }
+  },
+  "one-frame": {
+    "branch_witness": null,
+    "case": {
+      "family": "handed",
+      "goal": "capture",
+      "mount": "recoil",
+      "production_frames": 1,
+      "service_log": "gauges",
+      "slots": 4,
+      "windings": 3,
+      "wiring": "crossed"
+    },
+    "fixed_minimum": {
+      "0": 2608,
+      "3": 72,
+      "4": 393,
+      "5": 2650,
+      "6": 10220,
+      "7": 22057,
+      "8": 3472
+    },
+    "full_winding_sweeps": {},
+    "public_problems": 336,
+    "realized_tests": {
+      "0": 2608,
+      "1": 651,
+      "2": 1775,
+      "3": 15699,
+      "4": 17434,
+      "5": 3249,
+      "6": 56
+    },
+    "scores": {
+      "best_three_correct": 33138,
+      "best_two_correct": 22945,
+      "both_programs_must_change": 36240,
+      "fixed_exceeds_adaptive": 38792,
+      "identical_programs_work": 11008,
+      "log_only_correct": 14692,
+      "untouched_programs_work": 0
+    },
+    "setups": 24,
+    "structures": 325,
+    "structures_by_depth": {
+      "0": 22,
+      "3": 32,
+      "4": 163,
+      "5": 103,
+      "6": 5
+    },
+    "two_spacing_visits": {},
+    "worlds": 41472,
+    "worlds_by_required_depth": {
+      "0": 2608,
+      "3": 2227,
+      "4": 16963,
+      "5": 18236,
+      "6": 1438
+    }
+  },
+  "shared-response": {
+    "branch_witness": null,
+    "case": {
+      "family": "shared",
+      "goal": "capture",
+      "mount": "recoil",
+      "production_frames": 2,
+      "service_log": "gauges",
+      "slots": 4,
+      "windings": 3,
+      "wiring": "crossed"
+    },
+    "fixed_minimum": {
+      "0": 32,
+      "1": 144,
+      "2": 939,
+      "3": 2295,
+      "4": 1070,
+      "5": 128
+    },
+    "full_winding_sweeps": {},
+    "public_problems": 336,
+    "realized_tests": {
+      "0": 32,
+      "1": 698,
+      "2": 2891,
+      "3": 985,
+      "4": 2
+    },
+    "scores": {
+      "best_three_correct": 4607,
+      "best_two_correct": 4123,
+      "both_programs_must_change": 4416,
+      "fixed_exceeds_adaptive": 2012,
+      "identical_programs_work": 624,
+      "log_only_correct": 1486,
+      "untouched_programs_work": 0
+    },
+    "setups": 24,
+    "structures": 274,
+    "structures_by_depth": {
+      "0": 2,
+      "1": 15,
+      "2": 136,
+      "3": 120,
+      "4": 1
+    },
+    "two_spacing_visits": {},
+    "worlds": 4608,
+    "worlds_by_required_depth": {
+      "0": 32,
+      "1": 144,
+      "2": 1753,
+      "3": 2645,
+      "4": 34
+    }
+  },
+  "two-windings": {
+    "branch_witness": null,
+    "case": {
+      "family": "handed",
+      "goal": "capture",
+      "mount": "recoil",
+      "production_frames": 2,
+      "service_log": "gauges",
+      "slots": 4,
+      "windings": 2,
+      "wiring": "crossed"
+    },
+    "fixed_minimum": {
+      "0": 7,
+      "1": 33,
+      "2": 206,
+      "3": 304,
+      "4": 602
+    },
+    "full_winding_sweeps": {},
+    "public_problems": 112,
+    "realized_tests": {
+      "0": 7,
+      "1": 141,
+      "2": 786,
+      "3": 214,
+      "4": 4
+    },
+    "scores": {
+      "best_three_correct": 1150,
+      "best_two_correct": 1042,
+      "both_programs_must_change": 1088,
+      "fixed_exceeds_adaptive": 756,
+      "identical_programs_work": 144,
+      "log_only_correct": 396,
+      "untouched_programs_work": 0
+    },
+    "setups": 8,
+    "structures": 77,
+    "structures_by_depth": {
+      "0": 2,
+      "1": 4,
+      "2": 34,
+      "3": 36,
+      "4": 1
+    },
+    "two_spacing_visits": {},
+    "worlds": 1152,
+    "worlds_by_required_depth": {
+      "0": 7,
+      "1": 33,
+      "2": 436,
+      "3": 652,
+      "4": 24
+    }
+  }
+}
