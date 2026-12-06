@@ -35,6 +35,7 @@
     "tests/unit/test_workshop_probe_qualification.py",
     "tests/unit/test_workshop_splitting.py",
     "tests/unit/test_lab_core_qualification.py",
+    "tests/unit/test_ring_core_qualification.py",
     "tests/unit/test_four_die_workshop.py",
     "tests/unit/test_artifact_transfer.py",
     "tests/unit/test_causal_mechanisms.py",
