@@ -376,7 +376,7 @@ def summarize(directory):
                     or any(planned[name][k] != audit[k] for k in ("seed", "condition"))
                 ):
                     raise ValueError(f"incomplete or mismatched audit for {name}")
-                if planned[name]["stage"] == "ring-core":
+                if planned[name].get("stage") == "ring-core":
                     if audit["episode_id"] in pressure_episodes:
                         raise ValueError("ring-core sessions must be fresh")
                     pressure_episodes.add(audit["episode_id"])
