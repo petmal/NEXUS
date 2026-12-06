@@ -126,7 +126,9 @@ def manual(spec):
     }
 
 
-def compiled(seed, theory, episode_id, options=GenerationOptions()):
+def compiled(seed, theory, episode_id, options=GenerationOptions(), *, pressure=1):
+    if pressure not in (1, 2):
+        raise ValueError("two-blank press supports resource pressure 1 or 2")
     confirmation = options.probe_catalogue == "confirmation-v1"
     benches = CONFIRMATION_BENCHES if confirmation else BENCHES
     bench = benches[(seed // 16) % len(benches)]
@@ -149,7 +151,7 @@ def compiled(seed, theory, episode_id, options=GenerationOptions()):
         {"facility.txt": BRIEF, "press.json": json.dumps(manual(spec), sort_keys=True)},
         4 if theory == 1 else 12,
         DIES,
-        certificate=options.model_dump(exclude_defaults=True),
+        certificate=options.model_dump(exclude_defaults=True), pressure=pressure, tight_budget=12,
     )
 
 
@@ -158,11 +160,11 @@ def generate_episode(
     options=GenerationOptions(),
 ):
     axes = discovery_level, theory_level, planning_level, resource_pressure
-    if any(type(n) is not int for n in (seed, *axes)) or axes not in ((2, 1, 0, 1), (2, 3, 0, 1)):
-        raise ValueError("two-blank press supports D2, T1/T3, P0, R1")
+    if any(type(n) is not int for n in (seed, *axes)) or axes[:3] not in ((2, 1, 0), (2, 3, 0)):
+        raise ValueError("two-blank press supports D2, T1/T3, P0, R1/R2")
     if verifier_secret == "":
         raise ValueError("verifier secret must not be empty")
-    public, meta, truth = compiled(seed, theory_level, secrets.token_hex(16), options)
+    public, meta, truth = compiled(seed, theory_level, secrets.token_hex(16), options, pressure=resource_pressure)
     return PrivateEpisode(
         public=public,
         rules={},
@@ -185,7 +187,7 @@ def validate_episode(episode):
             episode.construction_seed,
             episode.public.investigation.data().theory,
             episode.public.episode_id,
-            options,
+            options, pressure=episode.generation_metadata.resource_pressure,
         ),
     )
 

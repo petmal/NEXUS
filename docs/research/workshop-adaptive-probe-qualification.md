@@ -106,6 +106,6 @@ To try a short hidden job through the player console, run:
 ./examples/mindtrial/artifact-transfer-run.sh --play-adaptive-probes
 ```
 
-The playable profile is `artifact-transfer-v4` with D2, T1 or T3, P0 and R1. It cycles through the four pilot benches, two seals and eight installations (64 physical jobs). T1 discloses both installed components, and T3 hides them. The pilot samples 8 of the 32 matched adaptive jobs for the T1 controls. At most 12 actions suffice under the reference policy for a hidden job and four for a disclosed job.
+The pilot uses `artifact-transfer-v4` with D2, T1 or T3, P0 and R1 (24 actions). R2 gives this workshop 12 actions for the [Haiku pressure comparison](workshop-adaptive-probe-pressure.md). It cycles through the four pilot benches, two seals and eight installations (64 physical jobs). T1 discloses both installed components, and T3 hides them. The pilot samples 8 of the 32 matched adaptive jobs for the T1 controls. At most 12 actions suffice under the reference policy for a hidden job and four for a disclosed job.
 
 [Completed pilot results](haiku-two-blank-pilot.md) · [Fresh-structure confirmation](workshop-adaptive-probe-confirmation.md)

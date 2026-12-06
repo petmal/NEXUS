@@ -21,6 +21,8 @@ CONFIRMATION_PANEL = PANEL.with_name("workshop-adaptive-probe-confirmation.json"
 CONFIRMATION_VERSION = "workshop-adaptive-probe-confirmation-v1"
 SCREEN_PANEL = PANEL.with_name("workshop-adaptive-probe-screen.json")
 SCREEN_VERSION = "workshop-adaptive-probe-screen-v1"
+PRESSURE_PANEL = PANEL.with_name("workshop-adaptive-probe-pressure.json")
+PRESSURE_VERSION = "workshop-adaptive-probe-pressure-v1"
 
 
 def predictions(menu, rows):
@@ -390,16 +392,40 @@ def runtime_panel(recipe, profile):
     return {**proof, "family": family, "default_models": ["haiku"], "models": {"haiku": profile}, "rows": rows}
 
 
+def pressure_panel(confirmation, recipe):
+    """Pair fresh sessions on the archived unsafe openers, counterbalancing which cap comes first."""
+    ids = recipe["parent_task_ids"]
+    source = {row["id"]: row for row in confirmation["rows"] if row["arm"] == "adaptive"}
+    if len(ids) != 46 or ids != sorted(set(ids)) or not set(ids) <= source.keys():
+        raise ValueError("expected 46 distinct adaptive confirmation tasks in canonical order")
+    rows = []
+    for wave in range(2):
+        for index, parent_id in enumerate(ids):
+            pressure = 1 + (index + wave) % 2
+            task_id = sha256(f"{PRESSURE_VERSION}/{parent_id}/{pressure}".encode()).hexdigest()[:12]
+            rows.append({
+                **source[parent_id], "id": "WP-" + task_id, "parent_id": parent_id,
+                "stage": "adaptive-probes-pressure", "resource_pressure": pressure,
+                "action_budget": 12 if pressure == 2 else 24,
+            })
+    return {
+        **confirmation, **recipe, "parent_version": confirmation["version"],
+        "world_actions": [12, 24], "rows": rows,
+    }
+
+
 def load_runtime_panel(path):
     recipe = json.loads(path.read_bytes())
     haiku = json.loads(PANEL.with_name("artifact-transfer-screen-matrix.json").read_bytes())["models"]["haiku"]
-    if recipe["version"] != SCREEN_VERSION:
+    if recipe["version"] not in (SCREEN_VERSION, PRESSURE_VERSION):
         return runtime_panel(recipe, haiku)
 
     parent = json.loads(path.with_name(recipe["parent_matrix"]).read_bytes())
     if parent["version"] != CONFIRMATION_VERSION:
-        raise ValueError("the screen requires the frozen confirmation")
+        raise ValueError("this comparison requires the frozen confirmation")
     confirmation = runtime_panel(parent, haiku)
+    if recipe["version"] == PRESSURE_VERSION:
+        return pressure_panel(confirmation, recipe)
     profiles = json.loads(path.with_name(recipe["profile_matrix"]).read_bytes())["optional_profiles"]
     sonnet = profiles["sonnet"]
     if sonnet != {**haiku, "model": "claude-sonnet-5-5"}:
