@@ -109,7 +109,7 @@ def story_episode(family):
     theory, discovery = (3, 5) if family == "coupled-repair-v1" else (0, 0)
     if family == "stateful-planning-v1":
         discovery = 5
-    if family in ("artifact-transfer-v1", "artifact-transfer-v2", "artifact-transfer-v3", "artifact-transfer-v4"):
+    if family in ("artifact-transfer-v1", "artifact-transfer-v2", "artifact-transfer-v3", "artifact-transfer-v4", "workshop-bond-v1"):
         theory, discovery = 1, 1 if family == "artifact-transfer-v1" else 2
     return generate_episode(
         7, axis_version=1 if family == "legacy" else 2,
@@ -130,10 +130,13 @@ def test_every_shipped_family_preserves_v1_text_and_shares_v2_player_records(fam
 
         # This golden record predates the separately versioned D5 scope correction.
         historical.evidence_files = files(historical.investigation.data(), version=1)
-    elif family == "artifact-transfer-v3":
-        from nexus.ontology.artifact_transfer.composed_workshop import compiled
+    elif family in ("artifact-transfer-v3", "workshop-bond-v1"):
+        # These golden records capture the original press manuals.
+        if family == "workshop-bond-v1":
+            from nexus.ontology.bond_workshop.runtime import compiled
+        else:
+            from nexus.ontology.artifact_transfer.composed_workshop import compiled
 
-        # This golden record captures the original two-row press manual.
         historical, _, _ = compiled(
             episode.construction_seed, historical.investigation.data().theory,
             historical.episode_id, manual_version=1,
