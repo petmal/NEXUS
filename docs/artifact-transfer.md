@@ -12,6 +12,8 @@ The [abstract bond-law pilot](research/workshop-bond-pilot.md) keeps the press a
 
 The [lab-to-core qualification](research/lab-core-transfer.md) tests whether experiments on calibration stock support a single stabilizing batch on unfamiliar materials. It includes paired laws, simpler predictors, and range checks for competing extrapolations.
 
+The [launch and ring qualification](research/ring-core-qualification.md) separates the two experimental labs from a one-shot core, and compares seeing the target before or after calibration.
+
 ## Executive summary
 
 The workshop was built to test whether a model can choose an experiment, interpret its result, and use that evidence on a different piece. The player has expendable calibration blanks and one commissioned seal. A correct guess earns the same victory receipt as a justified choice. The replay records which dials still fit the evidence immediately before the irreversible seal press.
