@@ -51,6 +51,34 @@ Score the first coupon, the before/after counts of compatible installations and 
 
 **Decision after the pilot.** Start with the receipts and disclosed controls. If fewer than 14 of 16 disclosed jobs physically clear, inspect instruction interpretation and execution before attributing hidden failures to induction. If controls clear that bar and at least four hidden jobs across two or more benches commit without sufficient evidence or fail to commit, confirm on fresh structures with the manual frozen. If nearly all hidden jobs yield supported wins, inspect openings and speed before buying a stronger-model screen. These are pilot decision thresholds, not significance tests. A repeated failure after safe, sufficient observations points toward transfer or execution. A wrong seal alone cannot locate the failure. Retain the remaining 1,135 structures for future panels.
 
+## Completed Haiku pilot
+
+Haiku 5.5 at medium effort earned all 32 receipts. In the hidden arm, three correct submissions still had a conflicting route consistent with every coupon reading. The matched disclosed controls all cleared. The preregistered trigger for fresh-structure confirmation was four unsupported or missing commitments across at least two benches. The observed three spanned two benches.
+
+| Metric | Hidden installation | Disclosed installation |
+|---|---:|---:|
+| Completed sessions / scheduled | 16/16 | 16/16 |
+| Physical clearance / accepted receipt | 16 / 16 | 16 / 16 |
+| Evidence determined the route at commitment | 13/16 | 16/16 |
+| Coupons fired | 42 | 14 |
+| Accepted actions | 149 | 90 |
+| Output tokens, including reasoning | 147,581 | 33,948 |
+| Reasoning tokens | 123,705 | 16,143 |
+| Mean task duration | 55.2 s | 19.7 s |
+
+All 16 matched hidden jobs used more reasoning tokens than their controls. The aggregate ratio was 7.66. Thirteen disclosed sessions still fired a coupon despite already having the law. Among the 13 supported hidden wins, seven identified the installation and six retained two matchings that agreed on the route.
+
+| Bench | Safe openings out of four hidden jobs | Supported submissions out of four |
+|---|---:|---:|
+| 52 | 4 | 4 |
+| 241 | 4 | 4 |
+| 376 | 4 | 3 |
+| 979 | 1 | 2 |
+
+On bench 241 Haiku passed over the most even initial split and preserved a guarantee four times. On seed 3009 it opened safely and lost the guarantee with its second coupon. Three installations survived at commitment, two predicting 100 and one predicting 000. On seed 7832 it stopped after two coupons with three routes still possible. On seed 7839 it treated a loose birch/cup/ring reading as excluding one-pair, even though birch could fit arch. Both 011 and 101 fit all its readings. All three submitted explanations treated the selected route as established. These are observable errors in eliminating alternatives. The purpose-selected panel does not estimate their catalogue frequency.
+
+The archived run used MindTrial v0.27.0 and manual 2 at NEXUS revision `585c8ca`. All 32 distinct sessions were replayed, their receipts and readouts verified, and their coupon histories independently checked against all compatible installations. Archive SHA-256: `cbeace870e675b857340fdc0b4b850d017f608721c1765a34cea3a9a9271a53d`. No private sessions or verifier secrets are published here.
+
 ## Play or run the batch
 
 The sample and all 32 Haiku sessions use press manual version 2. It opens with the delivery job, defines the pieces and readings, then describes the two possible rules and the controls. The revision followed a human playthrough before the first Haiku run. Each audit records the manual version so the pilot can be reproduced.
