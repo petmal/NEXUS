@@ -51,6 +51,17 @@ Qualification means the declared finite-world checks passed. It is separate
 from empirical calibration: a qualified world can still be easy for every model.
 Registration in the ontology catalog alone implies neither property.
 
+### What the lab can teach about an unfamiliar core
+
+| Design | What qualification established | Experiment decision |
+|---|---|---|
+| Two-beam transport | Two fixed exact readings identify any of the 36 installations. A slow-speed procedure repairs 3,900 of 4,116 faulty worlds on the universally repairable layouts. | Hold the paid trial. [Transport study](research/two-beam-qualification.md) |
+| Five-slot mixed pulses | The population has 715 decision structures across 101,250 worlds. A six-preparation adaptive strategy guarantees repair. | The qualification supported a separate pilot. [Mixed-pulse study](research/mixed-pulse-qualification.md) |
+| Single-ring load and drive | The fully equipped bench gives two decision structures across 2,916 worlds. Three experiments and an optimal guess win 95.06%. | Retain the example as a shortcut control. [Load and drive study](research/ring-load-drive-qualification.md) |
+| Speed-dependent storage | The two-speed population yields 133 structures. The lab rack can identify the installed curve and wiring, which determine the clock settings at core speeds 5 and 7. | Advance to a matched hidden/disclosed trial. [Storage and timing study](research/ring-memory-qualification.md) |
+
+The studies use different physical jobs and rules for treating two experimental trees as equivalent. Their structure counts describe variety within each design. The reports give each denominator and the results of its shortcut tests.
+
 ## Record separate outcomes
 
 | Dimension | Question |
