@@ -55,7 +55,14 @@ def test_scaled_transfer_map_matches_energy_ledger_and_original_hand_example():
     assert Q["literal_arrivals"]((1, 1), 10, (58, 152), False) == (310, 320)
     # At delay 1 the negative reaches ring 2 first.
     assert Q["literal_arrivals"]((1, 1), 1, (58, 152), True)[1] == 51 + F(152, F(4, 5) * F(29, 25))
-    assert Q["literal"]()["cases"]["5,7/58,152"]["shared_targets"] == 0
+    cases = Q["literal"]()["cases"]
+    assert cases["5,7/58,152"]["shared_targets"] == 0
+    assert [
+        cases[f"5,7/{x},{y}"]["one_tick_gate"]["shared_targets"] for x, y in Q["GEOMETRIES"]
+    ] == [159, 158, 144]
+    for live, delay in ((False, 19), (True, 35)):
+        times = Q["literal_arrivals"]((5, 7), delay, (58, 152), live)
+        assert tuple(t // 1 for t in times) == (62, 63)
 
 
 def test_public_reconstruction_and_gate_boundaries():
