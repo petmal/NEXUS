@@ -23,6 +23,8 @@ schema registration, transition semantics, public evidence, independent checks
 and how to earn a family-specific difficulty claim. This is a built-in extension
 mechanism, not a runtime loader for arbitrary third-party code.
 
+The [ring-memory qualification](research/ring-memory-qualification.md) measures whether low-speed lab evidence can determine a launch schedule on unseen high-speed core jobs.
+
 ## Define the question before the run
 
 Choose one primary contrast. To study resource pressure, keep laws, target,
