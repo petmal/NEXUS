@@ -131,12 +131,13 @@ def read_attempt(directory):
 
         data = spec.data()
         if data.options.tutorial:
-            raise ValueError("the ring pilot requires both production services")
+            raise ValueError("the ring pilot requires both injection schedules")
         analysis = ring_decisions(spec, load_trace(directory / "trace.jsonl"))
         if shot := analysis["first_commit"]:
             chosen = (t for clocks in shot["clocks"] for t in clocks)
             shot["launch_tick_errors"] = [t - correct for t, correct in zip(chosen, expected(episode), strict=True)]
         return {**verified, "family": family, "seed": episode.construction_seed,
+                **({"briefing_version": data.briefing_version} if data.briefing_version != 1 else {}),
                 "condition": "disclosed" if data.supplied is not None else "hidden", **analysis}
     if family not in (FAMILY, adaptive.FAMILY, composed_schema.FAMILY, probe_schema.FAMILY):
         raise ValueError("audit is for a different family")

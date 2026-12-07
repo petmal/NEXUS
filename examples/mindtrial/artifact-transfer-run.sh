@@ -13,7 +13,7 @@ if [[ $mode == --play-ring-memory || $mode == --play-adaptive-probes || $mode ==
       case ${2:-disclosed} in
         disclosed) theory=1 ;;
         hidden) theory=3 ;;
-        *) echo "Choose hidden or disclosed for the one-service sample." >&2; exit 2 ;;
+        *) echo "Choose hidden or disclosed for the one-schedule sample." >&2; exit 2 ;;
       esac ;;
     --play-adaptive-probes) seed=7; theory=3; options='{}'; family=artifact-transfer-v4 ;;
     --play-composition) seed=32; theory=3; options='{}'; family=artifact-transfer-v3 ;;
@@ -204,6 +204,7 @@ while IFS=$'\t' read -r model panel stage count; do
   matrix="$adaptive"
   prefix="$out/$model"
   seed="nexus-artifact-transfer-v2-$stage"
+  # Use the original harness seed for the matched briefing comparison.
   if [[ $panel == ring-memory ]]; then seed=nexus-ring-memory-pilot-v1; fi
   if [[ $panel == composition ]]; then seed=nexus-artifact-transfer-v3-composition; fi
   if [[ $panel == adaptive-probes ]]; then seed=nexus-workshop-adaptive-probes-v1; fi

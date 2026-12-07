@@ -4,7 +4,7 @@ from collections import Counter, defaultdict
 from hashlib import sha256
 import json
 
-VERSION = "ring-memory-pilot-v1"
+VERSION = "ring-memory-pilot-v2"
 STAGE = "ring-memory"
 ARMS = ("hidden", "disclosed")
 
@@ -22,6 +22,7 @@ def expand(matrix, recipe):
                     "family": matrix["family"],
                     "stage": STAGE,
                     "repeat": 1,
+                    "briefing_version": matrix["briefing_version"],
                     **job,
                     "condition": condition,
                     "block": block + 1,

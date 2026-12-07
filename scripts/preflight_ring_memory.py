@@ -16,7 +16,7 @@ from nexus.ontology.ring_memory.qualification import qualify
 from nexus.ontology.ring_memory.schema import FAMILY
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
-VERSION = "ring-memory-pilot-v1"
+VERSION = "ring-memory-pilot-v2"
 
 
 def check(condition, message):
@@ -51,6 +51,7 @@ def preflight(matrix):
     profile = json.loads((DOCS / recipe["profile_matrix"]).read_bytes())["models"]["haiku"]
     check(
         matrix["version"] == recipe["version"] == VERSION
+        and matrix["briefing_version"] == recipe["briefing_version"] == 2
         and matrix["family"] == FAMILY
         and matrix["models"] == {"haiku": profile}
         and profile["provider"] == "anthropic"
@@ -102,6 +103,7 @@ def preflight(matrix):
                 == {
                     **card,
                     "repeat": 1,
+                    "briefing_version": recipe["briefing_version"],
                     "family": FAMILY,
                     "stage": "ring-memory",
                     "block": block + 1,
@@ -120,6 +122,8 @@ def preflight(matrix):
                 resource_pressure=1,
                 verifier_secret="offline-qualification",
             )
+            check(episode.public.investigation.data().briefing_version == row["briefing_version"],
+                  "scheduled briefing differs from the player briefing")
             check(episode.investigation_truth.data() == truth, "installation differs within pair")
             manifest, files, observe, status = public_inputs(episode)
             public_job = json.loads(files.pop("job.json"))

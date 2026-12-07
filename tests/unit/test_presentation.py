@@ -141,6 +141,15 @@ def test_every_shipped_family_preserves_v1_text_and_shares_v2_player_records(fam
             historical.episode_id, manual_version=1,
         )
         historical.presentation_version = "sealed-facility-v1"
+    elif family == "ring-memory-core-v1":
+        from nexus.ontology.ring_memory.runtime import compiled
+
+        spec = historical.investigation.data()
+        historical, _, _ = compiled(
+            episode.construction_seed, spec.theory, spec.options, historical.episode_id,
+            briefing_version=1,
+        )
+        historical.presentation_version = "sealed-facility-v1"
     old_text = {
         "description": description(historical),
         "evidence": evidence_files(historical),

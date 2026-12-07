@@ -33,8 +33,9 @@ def public_policy(player):
         return Fraction(record["exit_speeds"][1])
 
     rack = tuple(card["lab_speeds"])
+    current_card = "injection_schedules" in card
     if certificate := card["calibration_record"]:
-        pair = certificate["shared_ports"][0]
+        pair = certificate["ring_pairs" if current_card else "shared_ports"][0]
         a, b = certificate["a"], certificate["b"]
     else:
         c, s = Fraction(12, 13), Fraction(5, 13)
@@ -54,7 +55,7 @@ def public_policy(player):
                 routes=(s["positive_route"], s["negative_route"]),
                 distances=s["distances_after_crossings"],
             )
-            for s in card["services"]
+            for s in card["injection_schedules" if current_card else "services"]
         ),
     )
     operate("transfer")

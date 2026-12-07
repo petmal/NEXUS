@@ -365,6 +365,8 @@ def summarize(directory):
                 ):
                     raise ValueError(f"incomplete or mismatched audit for {name}")
                 if planned[name].get("stage") == "ring-memory":
+                    if audit.get("briefing_version", 1) != planned[name].get("briefing_version", 1):
+                        raise ValueError(f"ring briefing differs from the scheduled version for {name}")
                     if audit["episode_id"] in ring_episodes:
                         raise ValueError("ring pilot sessions must be fresh")
                     ring_episodes.add(audit["episode_id"])

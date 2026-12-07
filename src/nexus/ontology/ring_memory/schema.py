@@ -1,5 +1,5 @@
 from typing import Literal
-from pydantic import StrictBool
+from pydantic import Field, StrictBool
 from nexus.ontology.artifact_transfer.schema import Payload
 
 FAMILY = "ring-memory-core-v1"
@@ -27,6 +27,7 @@ class Options(Payload):
 
 
 class Investigation(Payload):
+    briefing_version: Literal[1, 2] = Field(default=1, exclude_if=lambda v: v == 1)
     theory: Literal[1, 3]
     discovery: Literal[2] = 2
     experimental: Literal[True] = True

@@ -11,7 +11,7 @@ from nexus.arithmetic import calculate
 from nexus.evaluation.artifact_transfer import read_attempt
 from nexus.generator import generate_episode
 from nexus.models.actions import ConfigureAction, FinishAction, OperateAction
-from nexus.ontology.ring_memory import laws
+from nexus.ontology.ring_memory import laws, runtime
 from nexus.ontology.ring_memory.qualification import public_policy
 from nexus.protocol.audit import AuditRecorder
 from nexus.protocol.session import Session
@@ -43,6 +43,7 @@ def test_matched_panel_catalogue_and_calculator(tmp_path):
     for row in matrix["rows"]:
         baseline = catalogue[row["catalogue_index"]]
         assert baseline == {k: row[k] for k in baseline}
+    assert {row["briefing_version"] for row in matrix["rows"]} == {2}
     assert list(runner["schedule"](RECIPE, "ring-memory", ["all"])) == [
         ("haiku", "ring-memory", "ring-memory", 24)
     ]
@@ -88,6 +89,7 @@ def test_replayed_public_receipt_and_operator_attribution(theory, tmp_path):
     recorder.close()
     attempt = read_attempt(tmp_path / "attempt")
     assert result.victory_code and attempt["receipt_verification"] == "original_secret_verified"
+    assert attempt["briefing_version"] == 2
     assert attempt["first_commit"]["launch_tick_errors"] == [0] * 4
     assert (
         attempt["handoff"]["installations"] == 1
@@ -137,10 +139,60 @@ def test_cassette_reset_irreversible_handoff_and_overlapping_wrong_shot(tmp_path
 def test_short_sample_plays_both_ways(theory, actions):
     player = Session(episode(0, theory, tutorial=True))
     card = json.loads(player.evidence("job.json"))
-    assert len(card["services"]) == 1
+    assert len(card["injection_schedules"]) == 1
     assert (card["calibration_record"] is None) == (theory == 3)
     result = public_policy(player)
     assert result.victory_code and result.current_turn == actions
+
+
+@pytest.mark.parametrize("tutorial", [True, False])
+def test_player_briefing_matches_the_controls_and_only_the_calibration_differs(tutorial):
+    hidden, disclosed = (Session(episode(22, t, tutorial)) for t in (3, 1))
+    mission = hidden.manifest()
+    assert mission.description == disclosed.manifest().description
+    assert mission.action_contract == disclosed.manifest().action_contract
+    assert set(mission.evidence_files) == {"facility.txt", "job.json", "ring-law.txt"}
+    quick = hidden.evidence("facility.txt")
+    law = hidden.evidence("ring-law.txt")
+    assert (quick, law) == (disclosed.evidence("facility.txt"), disclosed.evidence("ring-law.txt"))
+    count = "one injection schedule" if tutorial else "two independent injection schedules"
+    assert count in quick
+    assert "wired in pairs" in quick and "both triples in order" in quick
+    assert "at zero current for each lab cassette and each core injection schedule" in law
+    assert "include the opening tick and exclude the closing tick" in law
+    h, d = (json.loads(s.evidence("job.json")) for s in (hidden, disclosed))
+    assert h.pop("calibration_record") is None
+    record = d.pop("calibration_record")
+    assert set(record) == {"ring_pairs", "a", "b"}
+    assert sorted("".join(record["ring_pairs"])) == list("ABCD")
+    assert h == d
+    assert h["markers"] == {
+        "positive": {"launch_speed": 5, "launch_ticks_inclusive": [0, 400], "detector_window": [400, 401]},
+        "negative": {"launch_speed": 7, "launch_ticks_inclusive": [401, 1200], "detector_window": [1200, 1201]},
+    }
+    shown = " ".join((mission.description, json.dumps(mission.action_contract), quick, law, json.dumps(d))).lower()
+    for retired in ("button", "ring port", "mindtrial", "service", "store"):
+        assert retired not in shown
+    # The numerical example in the guide must be a legal edit that leaves the core unfired.
+    assert hidden.act(0, OperateAction(machine="transfer", artifact="logbook")).ok
+    assert hidden.act(1, ConfigureAction(machine="core", settings=(1, 0, 1, 2, 0, 4, 0, 1))).ok
+    book = hidden.state.artifacts["logbook"].data()
+    assert book.phase == "core" and book.clocks[0] == (12, 401)
+
+
+def test_original_untagged_episode_still_validates_and_plays():
+    e = episode(0, 1, tutorial=True)
+    public, meta, truth = runtime.compiled(
+        0, 1, e.public.investigation.data().options, e.public.episode_id, briefing_version=1,
+    )
+    public.presentation_version = e.public.presentation_version
+    old = e.model_copy(update={"public": public, "generation_metadata": meta, "investigation_truth": truth})
+    assert "briefing_version" not in public.investigation.payload
+    runtime.validate_episode(old)
+    player = Session(old)
+    assert set(player.manifest().evidence_files) == {"facility.txt", "job.json"}
+    assert "services" in json.loads(player.evidence("job.json"))
+    assert public_policy(player).victory_code
 
 
 def test_paired_summary_keeps_provider_errors_and_unknown_usage_separate():

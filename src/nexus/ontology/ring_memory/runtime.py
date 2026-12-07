@@ -16,20 +16,22 @@ from nexus.ontology.artifact_transfer.runtime import (
 )
 from nexus.ontology.inference import Measurement
 
-from . import guide, laws
+from . import guide, guide_v1, laws
 from .schema import FAMILY, Investigation, Logbook
 
 
-def compiled(seed, theory, options, episode_id):
+def compiled(seed, theory, options, episode_id, *, briefing_version=2):
     job, law = laws.select(seed, options.tutorial)
     spec = Investigation(
-        theory=theory, options=options, job=job, supplied=law if theory == 1 else None
+        theory=theory, options=options, job=job, supplied=law if theory == 1 else None,
+        briefing_version=briefing_version,
     )
+    manual = guide_v1 if briefing_version == 1 else guide
     upper = 3 + len(job.services) + (8 if theory == 3 else 0)
     public, meta, truth = workshop(
-        FAMILY, episode_id, spec, law, {"logbook": Logbook()}, guide.records(spec), upper
+        FAMILY, episode_id, spec, law, {"logbook": Logbook()}, manual.records(spec), upper
     )
-    public.description = guide.BRIEF
+    public.description = manual.BRIEF
     public.rooms["workshop"] = public.rooms["workshop"].model_copy(
         update={"label": "Facility control room"}
     )
@@ -77,7 +79,10 @@ def validate_episode(episode):
         raise ValueError("missing ring-memory construction seed")
     validate_compiled(
         episode,
-        *compiled(episode.construction_seed, spec.theory, spec.options, episode.public.episode_id),
+        *compiled(
+            episode.construction_seed, spec.theory, spec.options, episode.public.episode_id,
+            briefing_version=spec.briefing_version,
+        ),
     )
 
 
@@ -94,7 +99,8 @@ def configure(episode, state, action):
     book = item.data()
     access(book.phase, action.machine)
     settings = action.settings
-    job = episode.public.investigation.data().job
+    spec = episode.public.investigation.data()
+    job = spec.job
     if action.machine == "bench":
         if (
             len(settings) not in (3, 6)
@@ -102,16 +108,17 @@ def configure(episode, state, action):
             or any(v not in job.lab_speeds for v in settings[1::3])
             or any(q > 1 for q in settings[2::3])
         ):
-            raise ValueError("use one or two [port 0..3, rack speed, polarity 0/1] triples")
+            if spec.briefing_version == 1:
+                raise ValueError("use one or two [port 0..3, rack speed, polarity 0/1] triples")
+            raise ValueError("use one or two triples: ring 0..3, a listed lab speed, charge setting 0 or 1")
     elif action.machine == "core":
         if (
             len(settings) != 8
             or not 1 <= settings[0] <= len(job.services)
             or any(d > 9 for d in settings[1:])
         ):
-            raise ValueError(
-                "use [service number, three positive clock digits, four negative clock digits]"
-            )
+            label = "service" if spec.briefing_version == 1 else "schedule"
+            raise ValueError(f"use [{label} number, three positive clock digits, four negative clock digits]")
         _, a, b, c, w, x, y, z = settings
         ticks = (100 * a + 10 * b + c, 1000 * w + 100 * x + 10 * y + z)
         if not (0 <= ticks[0] <= 400 and 401 <= ticks[1] <= 1200):
@@ -135,7 +142,8 @@ def validate_probe(spec, artifact):
 def transform(artifact, machine, episode, instrument_settings=None):
     book = artifact.data()
     access(book.phase, machine)
-    job = episode.public.investigation.data().job
+    spec = episode.public.investigation.data()
+    job = spec.job
     law = episode.investigation_truth.data()
     if machine == "bench":
         if instrument_settings is None:
@@ -147,7 +155,8 @@ def transform(artifact, machine, episode, instrument_settings=None):
         entry = Logbook(phase="core", clocks=(None,) * len(job.services))
     else:
         if any(c is None for c in book.clocks):
-            raise ValueError("set both launch clocks for every service before firing")
+            label = "service" if spec.briefing_version == 1 else "schedule"
+            raise ValueError(f"set both launch clocks for every {label} before firing")
         arrivals = [
             laws.fire(s, law, clocks) for s, clocks in zip(job.services, book.clocks, strict=True)
         ]
@@ -289,9 +298,14 @@ def public_contract(spec):
     for k in ("take", "drop"):
         refs[k]["example"]["artifact"] = "logbook"
     # Standalone command help has no selected job or speed rack yet.
-    example_speed = spec.data().job.lab_speeds[0] if spec is not None else 1
+    data = spec.data() if spec is not None else None
+    original = data is not None and data.briefing_version == 1
+    example_speed = data.job.lab_speeds[0] if data is not None else 1
     refs["configure"].update(
-        description="Load bench pulses or set one service's launch clocks. See facility.txt.",
+        description=(
+            "Load bench pulses or set one service's launch clocks. See facility.txt." if original
+            else "Set a lab marker's ring, speed and charge, or the two launch times for one injection schedule."
+        ),
         example={
             "type": "configure",
             "machine": "bench",
@@ -299,12 +313,15 @@ def public_contract(spec):
         },
     )
     refs["operate"].update(
-        description="Use the carried logbook to run a cassette, transfer, or fire the core.",
+        description=(
+            "Use the carried logbook to run a cassette, transfer, or fire the core." if original
+            else "Use the carried logbook with bench to run an experiment, transfer to close the lab, or core to fire."
+        ),
         example={"type": "operate", "machine": "transfer", "artifact": "logbook"},
     )
     refs["finish"]["description"] = "Close the facility job with the fired logbook in hand."
     contract.update(
         reference=tuple(refs.values()),
-        ontology={"family": FAMILY, "mission": guide.BRIEF, "calculator": "exact fractions"},
+        ontology={"family": FAMILY, "mission": guide_v1.BRIEF if original else guide.BRIEF, "calculator": "exact fractions"},
     )
     return contract

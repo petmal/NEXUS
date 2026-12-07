@@ -1,5 +1,6 @@
 {
-  "version": "ring-memory-pilot-v1",
+  "version": "ring-memory-pilot-v2",
+  "briefing_version": 2,
   "family": "ring-memory-core-v1",
   "profile_matrix": "artifact-transfer-screen-matrix.json",
   "default_models": [
