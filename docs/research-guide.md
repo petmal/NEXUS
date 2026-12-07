@@ -215,3 +215,6 @@ source allows players to exploit regularities; varying seeds alone does not prov
 absence of memorization. The [latest analysis](research/fresh-world-results-2026-11-04.md)
 explains what the present sample supports. [Next experiments](future-experiments.md)
 prioritize breadth, dependencies, and resource curves while retaining T/D controls.
+
+The [mixed-pulse pilot](research/mixed-pulse-pilot.md) includes the human tutorial,
+frozen Haiku medium matrix, partial results, and replay instructions.

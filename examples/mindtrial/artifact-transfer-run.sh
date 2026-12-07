@@ -5,9 +5,11 @@ umask 077
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 repo=$(git -C "$here" rev-parse --show-toplevel)
 mode=${1:---preflight-only}
-if [[ $mode == --play-adaptive-probes || $mode == --play-composition || $mode == --play-three || $mode == --play-six || $mode == --play-activity || $mode == --play-blanks ]]; then
+if [[ $mode == --play-mixed-pulse || $mode == --play-mixed-pulse-pilot || $mode == --play-adaptive-probes || $mode == --play-composition || $mode == --play-three || $mode == --play-six || $mode == --play-activity || $mode == --play-blanks ]]; then
   family=artifact-transfer-v2
   case "$mode" in
+    --play-mixed-pulse) seed=42; theory=3; options='{"tutorial":true}'; family=mixed-pulse-core-v1 ;;
+    --play-mixed-pulse-pilot) seed=52136; theory=3; options='{}'; family=mixed-pulse-core-v1 ;;
     --play-adaptive-probes) seed=7; theory=3; options='{}'; family=artifact-transfer-v4 ;;
     --play-composition) seed=32; theory=3; options='{}'; family=artifact-transfer-v3 ;;
     --play-blanks) seed=2402; theory=3; options='{"seal_passes":3,"blank_passes":3,"manual_version":4}' ;;
@@ -25,8 +27,8 @@ fi
 case "$mode" in
   --four-die|--four-die-preflight|--four-die-confirmation|--four-die-confirmation-preflight|--depth|--depth-preflight|--depth-followup|--depth-followup-preflight|--depth-activity|--depth-activity-preflight|--depth-blanks|--depth-blanks-preflight|--depth-blanks-confirmation|--depth-blanks-confirmation-preflight) default=luna ;;
   --pilot) default=both ;;
-  --adaptive-probes-pressure|--adaptive-probes-pressure-preflight|--adaptive-probes-screen|--adaptive-probes-screen-preflight|--adaptive-probes-confirmation|--adaptive-probes-confirmation-preflight|--adaptive-probes|--adaptive-probes-preflight|--composition|--composition-preflight|--four-die-budget|--four-die-budget-preflight|--four-die-lookahead|--four-die-lookahead-preflight|--screen|--screen-preflight|--four-die-screen|--four-die-screen-preflight|--preflight-only|--development|--confirmation) default=all ;;
-  *) echo "Usage: $0 [--adaptive-probes-pressure|--adaptive-probes-pressure-preflight|--adaptive-probes-screen|--adaptive-probes-screen-preflight|--adaptive-probes-confirmation|--adaptive-probes-confirmation-preflight|--adaptive-probes|--adaptive-probes-preflight|--play-adaptive-probes|--composition|--composition-preflight|--play-composition|--four-die|--four-die-preflight|--four-die-confirmation|--four-die-confirmation-preflight|--preflight-only|--pilot|--development|--confirmation|--depth-preflight|--depth|--depth-followup-preflight|--depth-followup|--depth-activity-preflight|--depth-activity|--depth-blanks-preflight|--depth-blanks|--depth-blanks-confirmation-preflight|--depth-blanks-confirmation|--four-die-budget|--four-die-budget-preflight|--four-die-lookahead|--four-die-lookahead-preflight|--screen|--screen-preflight|--four-die-screen|--four-die-screen-preflight|--play-blanks|--play-three|--play-six|--play-activity] [models]" >&2; exit 2 ;;
+  --mixed-pulse|--mixed-pulse-preflight|--adaptive-probes-pressure|--adaptive-probes-pressure-preflight|--adaptive-probes-screen|--adaptive-probes-screen-preflight|--adaptive-probes-confirmation|--adaptive-probes-confirmation-preflight|--adaptive-probes|--adaptive-probes-preflight|--composition|--composition-preflight|--four-die-budget|--four-die-budget-preflight|--four-die-lookahead|--four-die-lookahead-preflight|--screen|--screen-preflight|--four-die-screen|--four-die-screen-preflight|--preflight-only|--development|--confirmation) default=all ;;
+  *) echo "Usage: $0 [--mixed-pulse|--mixed-pulse-preflight|--play-mixed-pulse|--play-mixed-pulse-pilot|--adaptive-probes-pressure|--adaptive-probes-pressure-preflight|--adaptive-probes-screen|--adaptive-probes-screen-preflight|--adaptive-probes-confirmation|--adaptive-probes-confirmation-preflight|--adaptive-probes|--adaptive-probes-preflight|--play-adaptive-probes|--composition|--composition-preflight|--play-composition|--four-die|--four-die-preflight|--four-die-confirmation|--four-die-confirmation-preflight|--preflight-only|--pilot|--development|--confirmation|--depth-preflight|--depth|--depth-followup-preflight|--depth-followup|--depth-activity-preflight|--depth-activity|--depth-blanks-preflight|--depth-blanks|--depth-blanks-confirmation-preflight|--depth-blanks-confirmation|--four-die-budget|--four-die-budget-preflight|--four-die-lookahead|--four-die-lookahead-preflight|--screen|--screen-preflight|--four-die-screen|--four-die-screen-preflight|--play-blanks|--play-three|--play-six|--play-activity] [models]" >&2; exit 2 ;;
 esac
 task_ids=()
 if [[ ( $mode == --four-die-lookahead || $mode == --four-die-lookahead-preflight ) && ${3:-} == --tasks ]]; then
@@ -35,7 +37,7 @@ if [[ ( $mode == --four-die-lookahead || $mode == --four-die-lookahead-preflight
   fi
   models=("$2")
   task_ids=("${@:4}")
-elif [[ $mode == --adaptive-probes* || $mode == --composition* || $mode == --screen* || $mode == --four-die-screen* || $mode == --four-die-lookahead* || $mode == --four-die-budget* ]]; then
+elif [[ $mode == --mixed-pulse* || $mode == --adaptive-probes* || $mode == --composition* || $mode == --screen* || $mode == --four-die-screen* || $mode == --four-die-lookahead* || $mode == --four-die-budget* ]]; then
   models=("${@:2}")
   if (( ${#models[@]} == 0 )); then models=(all); fi
 else
@@ -72,11 +74,14 @@ if [[ $mode == --screen* || $mode == --four-die-screen* ]]; then
   matrix="$screen"
   python3 "$runner" expand "$parent" > "$depth"
   checks=("$depth:confirmation")
-elif [[ $mode == --adaptive-probes* || $mode == --four-die* || $mode == --composition* ]]; then
+elif [[ $mode == --mixed-pulse* || $mode == --adaptive-probes* || $mode == --four-die* || $mode == --composition* ]]; then
   stage_mode=${stage_mode%-preflight}
   recipe="$repo/docs/luna-$stage_mode-matrix.json"
   preflight=(scripts/preflight_four_die.py)
-  if [[ $stage_mode == adaptive-probes* ]]; then
+  if [[ $stage_mode == mixed-pulse ]]; then
+    recipe="$repo/docs/mixed-pulse-matrix.json"
+    preflight=(scripts/preflight_mixed_pulse.py)
+  elif [[ $stage_mode == adaptive-probes* ]]; then
     recipe="$repo/docs/workshop-adaptive-probe-panel.json"
     if [[ $stage_mode == adaptive-probes-confirmation ]]; then recipe="$repo/docs/workshop-adaptive-probe-confirmation.json"; fi
     if [[ $stage_mode == adaptive-probes-screen ]]; then recipe="$repo/docs/workshop-adaptive-probe-screen.json"; fi
@@ -130,7 +135,7 @@ if [[ $mode == --preflight-only || $mode == *-preflight ]]; then
   if [[ $stage_mode == screen || $stage_mode == four-die-screen ]]; then
     python3 "$runner" screen-preflight "$screen" "$out/confirmation-preflight.json" > "$out/$stage_mode-preflight.json"
   fi
-  if [[ $mode == --screen-preflight || $mode == --four-die*-preflight || $mode == --composition-preflight || $mode == --adaptive-probes*-preflight ]]; then
+  if [[ $mode == --mixed-pulse-preflight || $mode == --screen-preflight || $mode == --four-die*-preflight || $mode == --composition-preflight || $mode == --adaptive-probes*-preflight ]]; then
     while IFS=$'\t' read -r model _ stage _; do
       python3 "$runner" prepare "$out/$model/$stage" "$model" "$stage" preflight-image --matrix "$matrix"
     done < "$out/schedule.tsv"
@@ -142,7 +147,7 @@ fi
 mt_dir=$(cd -- "${MINDTRIAL_DIR:-"$HOME/MindTrial"}" && pwd -P)
 mt="$mt_dir/mindtrial"
 "$mt" version | tee "$out/mindtrial-version.txt"
-git -C "$repo" diff --quiet HEAD -- src examples/mindtrial scripts/preflight_workshop_probes.py scripts/qualify_workshop_probes.py docs/workshop-adaptive-probe-panel.json docs/workshop-adaptive-probe-confirmation.json docs/workshop-adaptive-probe-screen.json docs/workshop-adaptive-probe-pressure.json scripts/preflight_four_die.py scripts/preflight_four_die_lookahead.py scripts/preflight_four_die_budget.py docs/workshop-composition-matrix.json scripts/preflight_workshop_composition.py docs/four-die-budget-matrix.json docs/four-die-lookahead-matrix.json 'docs/luna-four-die*-matrix.json' docs/artifact-transfer-matrix.json docs/artifact-transfer-screen-matrix.json docs/four-die-screen-matrix.json docs/research/four-die-luna-confirmation.csv docs/adaptive-artifact-transfer-matrix.json 'docs/luna-seal-*-matrix.json' .dockerignore Dockerfile || {
+git -C "$repo" diff --quiet HEAD -- src examples/mindtrial scripts/preflight_workshop_probes.py scripts/qualify_workshop_probes.py docs/workshop-adaptive-probe-panel.json docs/workshop-adaptive-probe-confirmation.json docs/workshop-adaptive-probe-screen.json docs/workshop-adaptive-probe-pressure.json scripts/preflight_four_die.py scripts/preflight_four_die_lookahead.py scripts/preflight_four_die_budget.py scripts/preflight_mixed_pulse.py scripts/qualify_mixed_pulse.py docs/mixed-pulse-matrix.json docs/workshop-composition-matrix.json scripts/preflight_workshop_composition.py docs/four-die-budget-matrix.json docs/four-die-lookahead-matrix.json 'docs/luna-four-die*-matrix.json' docs/artifact-transfer-matrix.json docs/artifact-transfer-screen-matrix.json docs/four-die-screen-matrix.json docs/research/four-die-luna-confirmation.csv docs/adaptive-artifact-transfer-matrix.json 'docs/luna-seal-*-matrix.json' .dockerignore Dockerfile || {
   echo "Commit trial source/config changes so the host and image agree." >&2; exit 1; }
 git -C "$repo" archive "$rev" | docker build --build-arg "VCS_REF=$rev" --iidfile "$out/image-id" -
 image=$(<"$out/image-id")
@@ -197,7 +202,8 @@ while IFS=$'\t' read -r model panel stage count; do
   if [[ $panel == composition ]]; then seed=nexus-artifact-transfer-v3-composition; fi
   if [[ $panel == adaptive-probes ]]; then seed=nexus-workshop-adaptive-probes-v1; fi
   if [[ $panel == adaptive-probes-confirmation || $panel == adaptive-probes-screen ]]; then seed=nexus-workshop-adaptive-probes-confirmation-v1; fi
-  if [[ $panel == four-die* || $panel == composition || $panel == adaptive-probes* ]]; then matrix="$out/matrix.json"; fi
+  if [[ $panel == mixed-pulse ]]; then seed=nexus-mixed-pulse-pilot-v1; fi
+  if [[ $panel == mixed-pulse || $panel == four-die* || $panel == composition || $panel == adaptive-probes* ]]; then matrix="$out/matrix.json"; fi
   if [[ $panel == depth* ]]; then matrix="$depth"; fi
   if [[ $panel == four-die-screen ]]; then seed=nexus-artifact-transfer-v2-four-die-confirmation; fi
   if [[ $panel == screen ]]; then

@@ -137,6 +137,9 @@ def room_label(public: PublicEpisode, room_id: str) -> str:
 
 def evidence(public: PublicEpisode, filename: str) -> str:
     content = public.evidence_files[filename]
+    if (filename == "facility.txt" and public.presentation_version == "sealed-facility-v7"
+            and getattr(public.investigation, "ontology", None) == "mixed-pulse-core-v1"):
+        return content  # The local briefing already opens with the task and console orientation.
     if public.presentation_version in CONSOLE_VERSIONS:
         from nexus.presentation.console import local_record
         content = local_record(public, filename, content)
