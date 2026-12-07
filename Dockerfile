@@ -11,9 +11,9 @@ ENV PATH="/app/.venv/bin:$PATH"
 COPY pyproject.toml uv.lock README.md LICENSE ./
 COPY src ./src
 COPY docs/luna-four-die-matrix.json docs/luna-four-die-confirmation-matrix.json docs/four-die-lookahead-matrix.json ./docs/
-COPY docs/workshop-composition-matrix.json docs/artifact-transfer-screen-matrix.json docs/four-die-screen-matrix.json ./docs/
+COPY docs/ring-memory-pilot-matrix.json docs/workshop-composition-matrix.json docs/artifact-transfer-screen-matrix.json docs/four-die-screen-matrix.json ./docs/
 COPY docs/workshop-adaptive-probe-panel.json docs/workshop-adaptive-probe-confirmation.json docs/workshop-adaptive-probe-screen.json docs/workshop-adaptive-probe-pressure.json ./docs/
-COPY scripts/preflight_workshop_composition.py scripts/preflight_workshop_probes.py scripts/qualify_workshop_probes.py ./scripts/
+COPY scripts/preflight_ring_memory.py scripts/qualify_ring_memory.py scripts/preflight_workshop_composition.py scripts/preflight_workshop_probes.py scripts/qualify_workshop_probes.py ./scripts/
 COPY scripts/preflight_four_die.py scripts/preflight_four_die_lookahead.py scripts/preflight_four_die_budget.py scripts/preflight_planning.py ./scripts/
 COPY scripts/preflight_coordination.py ./scripts/
 COPY scripts/preflight_interference.py ./scripts/

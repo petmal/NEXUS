@@ -139,6 +139,15 @@ class OntologyRegistry:
 REGISTRY = OntologyRegistry.from_definitions(
     (
         OntologyDefinition(
+            "ring-memory-core-v1", "ring-memory-core-v1",
+            runtime_module="nexus.ontology.ring_memory.runtime",
+            schema_module="nexus.ontology.ring_memory.schema",
+            options_schema=("nexus.ontology.ring_memory.schema", "Options"),
+            generator=("nexus.ontology.ring_memory.runtime", "generate_episode"),
+            qualifier=("nexus.ontology.ring_memory.qualification", "qualify"),
+            standalone_contract=True,
+        ),
+        OntologyDefinition(
             "artifact-transfer-v1", "artifact-transfer-v1",
             runtime_module="nexus.ontology.artifact_transfer.runtime",
             schema_module="nexus.ontology.artifact_transfer.schema",

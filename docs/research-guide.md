@@ -23,7 +23,7 @@ schema registration, transition semantics, public evidence, independent checks
 and how to earn a family-specific difficulty claim. This is a built-in extension
 mechanism, not a runtime loader for arbitrary third-party code.
 
-The [ring-memory qualification](research/ring-memory-qualification.md) measures whether low-speed lab evidence can determine a launch schedule on unseen high-speed core jobs.
+The [ring-memory qualification](research/ring-memory-qualification.md) measures whether low-speed lab evidence can determine a launch schedule on unseen high-speed core jobs. The [Haiku pilot](research/ring-memory-pilot.md) pairs hidden and disclosed installations on twelve of those jobs.
 
 ## Define the question before the run
 

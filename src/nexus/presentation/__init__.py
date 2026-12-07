@@ -137,6 +137,9 @@ def room_label(public: PublicEpisode, room_id: str) -> str:
 
 def evidence(public: PublicEpisode, filename: str) -> str:
     content = public.evidence_files[filename]
+    if (filename == "facility.txt" and public.presentation_version == "sealed-facility-v7"
+            and getattr(public.investigation, "ontology", None) == "ring-memory-core-v1"):
+        return content  # The local orientation opens with the core job and introduces its equipment.
     if public.presentation_version in CONSOLE_VERSIONS:
         from nexus.presentation.console import local_record
         content = local_record(public, filename, content)

@@ -32,6 +32,11 @@ case "$1" in
       | docker run --rm -i --network none --entrypoint python nexus-ci scripts/preflight_four_die_budget.py \
       > "$NEXUS_CI_TEMP/four-die-budget-preflight.json"
     # Expand on the host and run the same unmounted image preflight as the live workshop launcher.
+    python3 examples/mindtrial/artifact-transfer-runner.py expand docs/ring-memory-pilot-matrix.json \
+      | docker run --rm -i --network none --entrypoint python nexus-ci scripts/preflight_ring_memory.py \
+      > "$NEXUS_CI_TEMP/ring-memory-preflight.json"
+    docker run --rm -i --network none nexus-ci calculate --request-file /dev/stdin \
+      <<< '{"expression":"x=3/7; 2*x"}' | python3 -c 'import json, sys; assert json.load(sys.stdin)["result"] == "6/7"'
     for recipe in docs/workshop-adaptive-probe-*.json; do
       name=${recipe##*/}
       python3 examples/mindtrial/artifact-transfer-runner.py expand "$recipe" \

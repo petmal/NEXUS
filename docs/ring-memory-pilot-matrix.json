@@ -1,0 +1,218 @@
+{
+  "version": "ring-memory-pilot-v1",
+  "family": "ring-memory-core-v1",
+  "profile_matrix": "artifact-transfer-screen-matrix.json",
+  "default_models": [
+    "haiku"
+  ],
+  "conditions": [
+    "hidden",
+    "disclosed"
+  ],
+  "jobs": [
+    {
+      "seed": 3483654,
+      "catalogue_index": 38,
+      "guaranteed_experiments": 3,
+      "lab_speeds": [
+        1,
+        2
+      ],
+      "length_multipliers": [
+        1,
+        5
+      ],
+      "routes": [
+        "ABAB",
+        "ABCD"
+      ]
+    },
+    {
+      "seed": 22,
+      "catalogue_index": 0,
+      "guaranteed_experiments": 3,
+      "lab_speeds": [
+        1,
+        2
+      ],
+      "length_multipliers": [
+        1,
+        5
+      ],
+      "routes": [
+        "ABAB",
+        "ABAB"
+      ]
+    },
+    {
+      "seed": 3483770,
+      "catalogue_index": 39,
+      "guaranteed_experiments": 3,
+      "lab_speeds": [
+        1,
+        3
+      ],
+      "length_multipliers": [
+        1,
+        5
+      ],
+      "routes": [
+        "ABAB",
+        "ABCD"
+      ]
+    },
+    {
+      "seed": 829,
+      "catalogue_index": 3,
+      "guaranteed_experiments": 3,
+      "lab_speeds": [
+        1,
+        3
+      ],
+      "length_multipliers": [
+        1,
+        6
+      ],
+      "routes": [
+        "ABAB",
+        "ABAB"
+      ]
+    },
+    {
+      "seed": 3483800,
+      "catalogue_index": 40,
+      "guaranteed_experiments": 3,
+      "lab_speeds": [
+        2,
+        3
+      ],
+      "length_multipliers": [
+        1,
+        5
+      ],
+      "routes": [
+        "ABAB",
+        "ABCD"
+      ]
+    },
+    {
+      "seed": 186,
+      "catalogue_index": 2,
+      "guaranteed_experiments": 3,
+      "lab_speeds": [
+        2,
+        3
+      ],
+      "length_multipliers": [
+        1,
+        5
+      ],
+      "routes": [
+        "ABAB",
+        "ABAB"
+      ]
+    },
+    {
+      "seed": 440006,
+      "catalogue_index": 73,
+      "guaranteed_experiments": 4,
+      "lab_speeds": [
+        1,
+        2
+      ],
+      "length_multipliers": [
+        1,
+        7
+      ],
+      "routes": [
+        "ABAC",
+        "ABAC"
+      ]
+    },
+    {
+      "seed": 3509757,
+      "catalogue_index": 119,
+      "guaranteed_experiments": 4,
+      "lab_speeds": [
+        1,
+        2
+      ],
+      "length_multipliers": [
+        3,
+        7
+      ],
+      "routes": [
+        "ABCD",
+        "ABCD"
+      ]
+    },
+    {
+      "seed": 1755538,
+      "catalogue_index": 107,
+      "guaranteed_experiments": 4,
+      "lab_speeds": [
+        1,
+        3
+      ],
+      "length_multipliers": [
+        1,
+        7
+      ],
+      "routes": [
+        "ABBC",
+        "ABBC"
+      ]
+    },
+    {
+      "seed": 438558,
+      "catalogue_index": 69,
+      "guaranteed_experiments": 4,
+      "lab_speeds": [
+        1,
+        3
+      ],
+      "length_multipliers": [
+        1,
+        5
+      ],
+      "routes": [
+        "ABAC",
+        "ABAC"
+      ]
+    },
+    {
+      "seed": 1742170,
+      "catalogue_index": 36,
+      "guaranteed_experiments": 4,
+      "lab_speeds": [
+        2,
+        3
+      ],
+      "length_multipliers": [
+        2,
+        5
+      ],
+      "routes": [
+        "ABAB",
+        "ABBC"
+      ]
+    },
+    {
+      "seed": 439409,
+      "catalogue_index": 72,
+      "guaranteed_experiments": 4,
+      "lab_speeds": [
+        2,
+        3
+      ],
+      "length_multipliers": [
+        1,
+        6
+      ],
+      "routes": [
+        "ABAC",
+        "ABAC"
+      ]
+    }
+  ]
+}

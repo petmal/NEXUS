@@ -38,3 +38,4 @@ docs/*
 !docs/workshop-adaptive-probe-confirmation.json
 !docs/workshop-adaptive-probe-screen.json
 !docs/workshop-adaptive-probe-pressure.json
+!docs/ring-memory-pilot-matrix.json
