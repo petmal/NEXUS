@@ -1,0 +1,246 @@
+{
+  "2d-active": {
+    "counts": {
+      "blind_correct": 7920,
+      "fixed_certain": 15840,
+      "fixed_correct": 15840,
+      "fixed_guaranteed_setups": 7920,
+      "greedy_correct": 15840,
+      "greedy_guaranteed_setups": 7920,
+      "last_counter_sufficient_worlds": 15840,
+      "myopic_rank_certain": 15840,
+      "myopic_rank_correct": 15840,
+      "myopic_rank_guaranteed_setups": 7920,
+      "oracle_copy_covered": 15840,
+      "oracle_copy_guaranteed_setups": 7920,
+      "oracle_nearest_correct": 15840,
+      "rank_matches_minimum_setups": 7920,
+      "setups": 7920,
+      "solvable_worlds": 15840,
+      "worlds": 15840
+    },
+    "structures": 1,
+    "setups_by_depth": {
+      "1": 7920
+    },
+    "structures_by_depth": {
+      "1": 1
+    },
+    "rank_policy_setups_by_depth": {
+      "1": 7920
+    },
+    "stopping_worlds_on_solvable_setups": {
+      "0": 0,
+      "1": 15840
+    },
+    "hard_structures": 0,
+    "hard_stopping_worlds": {},
+    "diagnostic_setups_by_depth": {},
+    "diagnostic_stopping_worlds": {},
+    "diagnostic_structures_by_depth": {},
+    "examples": {}
+  },
+  "2d-selective": {
+    "counts": {
+      "blind_correct": 31680,
+      "fixed_certain": 63360,
+      "fixed_correct": 63360,
+      "fixed_guaranteed_setups": 7920,
+      "greedy_correct": 63360,
+      "greedy_guaranteed_setups": 7920,
+      "last_counter_sufficient_worlds": 63360,
+      "myopic_rank_certain": 63360,
+      "myopic_rank_correct": 63360,
+      "myopic_rank_guaranteed_setups": 7920,
+      "oracle_copy_covered": 63360,
+      "oracle_copy_guaranteed_setups": 7920,
+      "oracle_nearest_correct": 63360,
+      "rank_matches_minimum_setups": 7920,
+      "setups": 7920,
+      "solvable_worlds": 63360,
+      "worlds": 63360
+    },
+    "structures": 8,
+    "setups_by_depth": {
+      "1": 6240,
+      "2": 1680
+    },
+    "structures_by_depth": {
+      "1": 5,
+      "2": 3
+    },
+    "rank_policy_setups_by_depth": {
+      "1": 6240,
+      "2": 1680
+    },
+    "stopping_worlds_on_solvable_setups": {
+      "0": 0,
+      "1": 56640,
+      "2": 6720
+    },
+    "hard_structures": 0,
+    "hard_stopping_worlds": {},
+    "diagnostic_setups_by_depth": {},
+    "diagnostic_stopping_worlds": {},
+    "diagnostic_structures_by_depth": {},
+    "examples": {}
+  },
+  "3d-active": {
+    "counts": {
+      "blind_correct": 23760,
+      "fixed_certain": 71280,
+      "fixed_correct": 71280,
+      "fixed_guaranteed_setups": 7920,
+      "greedy_correct": 71280,
+      "greedy_guaranteed_setups": 7920,
+      "last_counter_sufficient_worlds": 71280,
+      "myopic_rank_certain": 71280,
+      "myopic_rank_correct": 71280,
+      "myopic_rank_guaranteed_setups": 7920,
+      "oracle_copy_covered": 44064,
+      "oracle_copy_guaranteed_setups": 4896,
+      "oracle_nearest_correct": 51408,
+      "rank_matches_minimum_setups": 7920,
+      "setups": 7920,
+      "solvable_worlds": 71280,
+      "worlds": 71280
+    },
+    "structures": 34,
+    "setups_by_depth": {
+      "1": 4896,
+      "2": 3024
+    },
+    "structures_by_depth": {
+      "1": 20,
+      "2": 14
+    },
+    "rank_policy_setups_by_depth": {
+      "1": 4896,
+      "2": 3024
+    },
+    "stopping_worlds_on_solvable_setups": {
+      "0": 0,
+      "1": 49752,
+      "2": 21528
+    },
+    "hard_structures": 0,
+    "hard_stopping_worlds": {},
+    "diagnostic_setups_by_depth": {},
+    "diagnostic_stopping_worlds": {},
+    "diagnostic_structures_by_depth": {},
+    "examples": {}
+  },
+  "3d-selective": {
+    "counts": {
+      "blind_correct": 95040,
+      "diagnostic_blind_correct": 9648,
+      "diagnostic_fixed_correct": 23832,
+      "diagnostic_greedy_correct": 23856,
+      "diagnostic_myopic_rank_correct": 24096,
+      "diagnostic_nearest_correct": 8736,
+      "diagnostic_setups": 804,
+      "diagnostic_worlds": 28944,
+      "fixed_certain": 261768,
+      "fixed_correct": 270552,
+      "fixed_guaranteed_setups": 5424,
+      "greedy_correct": 275568,
+      "greedy_guaranteed_setups": 6324,
+      "hard_blind_correct": 14688,
+      "hard_fixed_correct": 36528,
+      "hard_greedy_correct": 38976,
+      "hard_greedy_guaranteed_setups": 420,
+      "hard_myopic_rank_correct": 37560,
+      "hard_nearest_correct": 11664,
+      "hard_setups": 1224,
+      "hard_worlds": 44064,
+      "last_counter_sufficient_worlds": 285120,
+      "myopic_rank_certain": 263712,
+      "myopic_rank_correct": 271776,
+      "myopic_rank_guaranteed_setups": 5664,
+      "oracle_copy_covered": 176256,
+      "oracle_copy_guaranteed_setups": 4896,
+      "oracle_nearest_correct": 205632,
+      "rank_matches_minimum_setups": 7920,
+      "setups": 7920,
+      "solvable_worlds": 285120,
+      "worlds": 285120
+    },
+    "structures": 198,
+    "setups_by_depth": {
+      "2": 5640,
+      "3": 2064,
+      "4": 216
+    },
+    "structures_by_depth": {
+      "2": 142,
+      "3": 48,
+      "4": 8
+    },
+    "rank_policy_setups_by_depth": {
+      "2": 5640,
+      "3": 2064,
+      "4": 216
+    },
+    "stopping_worlds_on_solvable_setups": {
+      "0": 0,
+      "1": 30144,
+      "2": 221928,
+      "3": 31512,
+      "4": 1536
+    },
+    "hard_structures": 30,
+    "hard_stopping_worlds": {
+      "0": 0,
+      "1": 2544,
+      "2": 23448,
+      "3": 16536,
+      "4": 1536
+    },
+    "diagnostic_setups_by_depth": {
+      "3": 720,
+      "4": 84
+    },
+    "diagnostic_stopping_worlds": {
+      "0": 0,
+      "1": 1968,
+      "2": 15504,
+      "3": 10884,
+      "4": 588
+    },
+    "diagnostic_structures_by_depth": {
+      "3": 15,
+      "4": 4
+    },
+    "examples": {
+      "hard": {
+        "target": [
+          0,
+          0
+        ],
+        "field": 0,
+        "cartridges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "depth": 3,
+        "worlds": 36,
+        "fixed_correct": 24,
+        "greedy_correct": 24
+      }
+    }
+  }
+}

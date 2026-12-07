@@ -1,0 +1,392 @@
+{
+  "two_rules": {
+    "laws": 2,
+    "jobs": 240,
+    "shortcut_counts": {
+      "best_always_one_catalogue_law": 286,
+      "blind_known_job": 286,
+      "jobs_with_law_witness": 194,
+      "law_job_worlds": 480,
+      "nearest_lab_stock_known_strength": 132,
+      "only_core_meter_1_known_law": 106,
+      "only_core_meter_2_known_law": 293,
+      "same_job_different_law_different_recipe_pairs": 194,
+      "same_job_law_pairs": 240,
+      "same_law_changed_job_different_recipe_pairs": 54146,
+      "same_law_job_pairs": 57360
+    },
+    "all": {
+      "benches": 792,
+      "worlds": 380160,
+      "structures": 1,
+      "solvable_selected_policy_shapes": 1,
+      "structures_by_depth": {
+        "1": 1
+      },
+      "benches_by_depth": {
+        "1": 792
+      },
+      "realized_stops_solvable_bench_law_pairs": {
+        "1": 1584
+      },
+      "fixed_plan_minimum": {
+        "1": 792
+      },
+      "best_one_probe_correct": 380160,
+      "best_two_probes_correct": 380160,
+      "all_tests_correct": 380160
+    },
+    "full_rank": {
+      "benches": 604,
+      "worlds": 289920,
+      "structures": 1,
+      "solvable_selected_policy_shapes": 1,
+      "structures_by_depth": {
+        "1": 1
+      },
+      "benches_by_depth": {
+        "1": 604
+      },
+      "realized_stops_solvable_bench_law_pairs": {
+        "1": 1208
+      },
+      "fixed_plan_minimum": {
+        "1": 604
+      },
+      "best_one_probe_correct": 289920,
+      "best_two_probes_correct": 289920,
+      "all_tests_correct": 289920
+    },
+    "full_rank_depth_at_least_three": {
+      "benches": 0,
+      "worlds": 0,
+      "structures": 0,
+      "solvable_selected_policy_shapes": 0,
+      "structures_by_depth": {},
+      "benches_by_depth": {},
+      "realized_stops_solvable_bench_law_pairs": {},
+      "fixed_plan_minimum": {}
+    },
+    "freely_adjustable_lab": {
+      "distinct_readings_at_exact_capacity": {
+        "1": 2
+      },
+      "last_capacity_witness": [
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          2
+        ],
+        1,
+        1
+      ],
+      "one_probe_correct": 480,
+      "law_job_worlds": 480,
+      "distinct_readings": 2,
+      "witness": [
+        [
+          3,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        9,
+        1
+      ]
+    },
+    "cubic_rival_changes_recipe": 418
+  },
+  "extended": {
+    "laws": 18,
+    "jobs": 240,
+    "shortcut_counts": {
+      "best_always_one_catalogue_law": 446,
+      "blind_known_job": 612,
+      "jobs_with_law_witness": 240,
+      "law_job_worlds": 4320,
+      "nearest_lab_stock_known_strength": 378,
+      "only_core_meter_1_known_law": 627,
+      "only_core_meter_2_known_law": 1214,
+      "same_job_different_law_different_recipe_pairs": 35458,
+      "same_job_law_pairs": 36720,
+      "same_law_changed_job_different_recipe_pairs": 502975,
+      "same_law_job_pairs": 516240
+    },
+    "all": {
+      "benches": 792,
+      "worlds": 3421440,
+      "structures": 792,
+      "solvable_selected_policy_shapes": 23,
+      "structures_by_depth": {
+        "2": 461,
+        "3": 316,
+        "4": 1,
+        "unresolved": 14
+      },
+      "benches_by_depth": {
+        "2": 461,
+        "3": 316,
+        "4": 1,
+        "unresolved": 14
+      },
+      "realized_stops_solvable_bench_law_pairs": {
+        "1": 2260,
+        "2": 10449,
+        "3": 1293,
+        "4": 2
+      },
+      "fixed_plan_minimum": {
+        "2": 400,
+        "3": 372,
+        "4": 6,
+        "unresolved": 14
+      },
+      "best_one_probe_correct": 1753728,
+      "best_two_probes_correct": 3256318,
+      "all_tests_correct": 3407408
+    },
+    "full_rank": {
+      "benches": 604,
+      "worlds": 2609280,
+      "structures": 604,
+      "solvable_selected_policy_shapes": 23,
+      "structures_by_depth": {
+        "2": 360,
+        "3": 243,
+        "4": 1
+      },
+      "benches_by_depth": {
+        "2": 360,
+        "3": 243,
+        "4": 1
+      },
+      "realized_stops_solvable_bench_law_pairs": {
+        "1": 1722,
+        "2": 8135,
+        "3": 1013,
+        "4": 2
+      },
+      "fixed_plan_minimum": {
+        "2": 314,
+        "3": 285,
+        "4": 5
+      },
+      "best_one_probe_correct": 1329724,
+      "best_two_probes_correct": 2491470,
+      "all_tests_correct": 2609280
+    },
+    "full_rank_depth_at_least_three": {
+      "benches": 244,
+      "worlds": 1054080,
+      "structures": 244,
+      "solvable_selected_policy_shapes": 20,
+      "structures_by_depth": {
+        "3": 243,
+        "4": 1
+      },
+      "benches_by_depth": {
+        "3": 243,
+        "4": 1
+      },
+      "realized_stops_solvable_bench_law_pairs": {
+        "1": 485,
+        "2": 2892,
+        "3": 1013,
+        "4": 2
+      },
+      "fixed_plan_minimum": {
+        "3": 239,
+        "4": 5
+      },
+      "best_one_probe_correct": 463632,
+      "best_two_probes_correct": 936270,
+      "all_tests_correct": 1054080
+    },
+    "freely_adjustable_lab": {
+      "distinct_readings_at_exact_capacity": {
+        "1": 10,
+        "2": 15,
+        "3": 18
+      },
+      "last_capacity_witness": [
+        [
+          3,
+          3
+        ],
+        [
+          1,
+          3
+        ],
+        3,
+        2
+      ],
+      "one_probe_correct": 4320,
+      "law_job_worlds": 4320,
+      "distinct_readings": 18,
+      "witness": [
+        [
+          3,
+          1
+        ],
+        [
+          3,
+          3
+        ],
+        12,
+        1
+      ]
+    },
+    "cubic_rival_changes_recipe": 3774,
+    "interaction_pairs": {
+      "pairs_times_jobs": 2160,
+      "different_recipe": 2014
+    }
+  },
+  "range_checks_given_base_law": {
+    "law_job_worlds": 5184,
+    "jobs": 72,
+    "original": 1632,
+    "x_check": 2886,
+    "y_check": 2808,
+    "both": 5184
+  },
+  "range_checks_unknown_law": {
+    "laws": 72,
+    "jobs": 72,
+    "all": {
+      "benches": 604,
+      "worlds": 3131136,
+      "structures": 604,
+      "solvable_selected_policy_shapes": 7,
+      "structures_by_depth": {
+        "3": 599,
+        "4": 5
+      },
+      "benches_by_depth": {
+        "3": 599,
+        "4": 5
+      },
+      "realized_stops_solvable_bench_law_pairs": {
+        "3": 43368,
+        "4": 120
+      },
+      "fixed_plan_minimum": {
+        "3": 599,
+        "4": 5
+      },
+      "best_one_probe_correct": 615418,
+      "best_two_probes_correct": 1595886,
+      "all_tests_correct": 3131136
+    },
+    "depth_at_least_four": {
+      "benches": 5,
+      "worlds": 25920,
+      "structures": 5,
+      "solvable_selected_policy_shapes": 1,
+      "structures_by_depth": {
+        "4": 5
+      },
+      "benches_by_depth": {
+        "4": 5
+      },
+      "realized_stops_solvable_bench_law_pairs": {
+        "3": 240,
+        "4": 120
+      },
+      "fixed_plan_minimum": {
+        "4": 5
+      },
+      "best_one_probe_correct": 4780,
+      "best_two_probes_correct": 9560,
+      "all_tests_correct": 25920
+    },
+    "free_batch_one_test": {
+      "distinct_readings_at_exact_capacity": {
+        "1": 12,
+        "2": 19,
+        "3": 25,
+        "4": 29,
+        "5": 33,
+        "6": 34,
+        "7": 36,
+        "8": 36,
+        "9": 36,
+        "10": 36,
+        "11": 36,
+        "12": 36
+      },
+      "last_capacity_witness": [
+        [
+          4,
+          1
+        ],
+        [
+          3,
+          3
+        ],
+        12,
+        11
+      ],
+      "one_probe_correct": 2886,
+      "law_job_worlds": 5184,
+      "distinct_readings": 36,
+      "witness": [
+        [
+          3,
+          3
+        ],
+        [
+          4,
+          1
+        ],
+        12,
+        1
+      ]
+    },
+    "free_batch_two_test_distinct_laws": 72,
+    "free_batch_two_test_plan": [
+      [
+        [
+          3,
+          3
+        ],
+        [
+          1,
+          3
+        ],
+        3,
+        2
+      ],
+      [
+        [
+          4,
+          1
+        ],
+        [
+          1,
+          4
+        ],
+        2,
+        1
+      ]
+    ],
+    "shortcut_counts": {
+      "best_always_one_catalogue_law": 334,
+      "blind_known_job": 470,
+      "jobs_with_law_witness": 72,
+      "law_job_worlds": 5184,
+      "nearest_lab_stock_known_strength": 238,
+      "only_core_meter_1_known_law": 1521,
+      "only_core_meter_2_known_law": 1948,
+      "same_job_different_law_different_recipe_pairs": 180052,
+      "same_job_law_pairs": 184032,
+      "same_law_changed_job_different_recipe_pairs": 180085,
+      "same_law_job_pairs": 184032
+    }
+  }
+}

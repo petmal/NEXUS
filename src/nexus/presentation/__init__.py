@@ -150,6 +150,13 @@ def evidence(public: PublicEpisode, filename: str) -> str:
         from nexus.presentation.laboratory_v6 import record
         content = record(public, filename, content)
     if public.presentation_version == "sealed-facility-v7":
+        # These facilities supply their own task-first orientation and local glossary.
+        if filename == "facility.txt" and getattr(public.investigation, "ontology", None) == "ring-core-v1":
+            return content
+        if (filename == "facility.txt"
+                and getattr(public.investigation, "ontology", None) == "workshop-bond-v1"
+                and public.investigation.data().manual_version == 2):
+            return content
         from nexus.presentation.survey_instructions import record
         content = record(public, filename, content)
     if not public.presentation_version:
