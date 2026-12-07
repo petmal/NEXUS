@@ -288,12 +288,14 @@ def public_contract(spec):
     refs = {r["type"]: r for r in contract["reference"] if r["type"] not in ("move", "probe")}
     for k in ("take", "drop"):
         refs[k]["example"]["artifact"] = "logbook"
+    # Standalone command help has no selected job or speed rack yet.
+    example_speed = spec.data().job.lab_speeds[0] if spec is not None else 1
     refs["configure"].update(
         description="Load bench pulses or set one service's launch clocks. See facility.txt.",
         example={
             "type": "configure",
             "machine": "bench",
-            "settings": [0, spec.data().job.lab_speeds[0], 1],
+            "settings": [0, example_speed, 1],
         },
     )
     refs["operate"].update(

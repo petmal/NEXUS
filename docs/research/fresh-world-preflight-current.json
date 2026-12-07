@@ -3498,7 +3498,7 @@
     }
   ],
   "scope": "Two purpose-selected fresh seeds per family, no live outcomes used for selection. Distinct behavior classes/repair observation and acceptance signatures/PR kernels checked against committed historical matrices; not a random population sample or a proof of nonisomorphism. Reading certificates are not cognitive depth measures.",
-  "source_sha256": "6199e232fe7a411fe5d75a979786ef8656fa06378ec2f4ca0434c69a7d2708dc",
+  "source_sha256": "3c2108ae6db6935566dc21beed92781542359640dbbd4f750b80cd90daf4b07e",
   "sources": {
     "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "arithmetic.py": "f63db556dc971b36f4c4da6a470b78eb1964418084d19aae1dc4bbc51770a2c8",
@@ -3756,7 +3756,7 @@
     "ontology/ring_memory/guide.py": "f078ee00aeb91c6ca9a704ef48835be9999f9664e24c713dc75a9d7c73b47801",
     "ontology/ring_memory/laws.py": "8e73dc61cef6ee6ef1cc5484b277b6bb7258c569e80dae6a70b2d96f60fc65ae",
     "ontology/ring_memory/qualification.py": "05a7a59dd47850f0c3b8ab6bb1a517dcd384715290ba5a5df919031c2afe8abc",
-    "ontology/ring_memory/runtime.py": "032d126d6fa319077e5edf36bfa0261935b74283c163d9474e8bf275fc90692f",
+    "ontology/ring_memory/runtime.py": "1a416d5eb2d89b830298e84e3c9f457b457b6d4996e72dc3a41c4cfb35fcd4d3",
     "ontology/ring_memory/schema.py": "831b966c4fbc467a21a2f9c8368ef9e21876db2d9f5166ddbd632d31b7a5659f",
     "ontology/staged/__init__.py": "6f4f161dd09bb9613a77782b4536769da6674d6523d52f72c10096229b9cc6fc",
     "ontology/staged/evidence.py": "1beaa167f19bfc42b99b04b80aa4fb8d8a0cd1739e874977048485e672a2c8b0",
@@ -3847,5 +3847,5 @@
   },
   "status": "passed",
   "version": "fresh-world-preflight-v1",
-  "seconds": 18.20225984299941
+  "seconds": 16.978066601000137
 }

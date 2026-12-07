@@ -8,7 +8,13 @@ mode=${1:---preflight-only}
 if [[ $mode == --play-ring-memory || $mode == --play-adaptive-probes || $mode == --play-composition || $mode == --play-three || $mode == --play-six || $mode == --play-activity || $mode == --play-blanks ]]; then
   family=artifact-transfer-v2
   case "$mode" in
-    --play-ring-memory) seed=0; theory=1; options='{"tutorial":true}'; family=ring-memory-core-v1 ;;
+    --play-ring-memory)
+      seed=0; options='{"tutorial":true}'; family=ring-memory-core-v1
+      case ${2:-disclosed} in
+        disclosed) theory=1 ;;
+        hidden) theory=3 ;;
+        *) echo "Choose hidden or disclosed for the one-service sample." >&2; exit 2 ;;
+      esac ;;
     --play-adaptive-probes) seed=7; theory=3; options='{}'; family=artifact-transfer-v4 ;;
     --play-composition) seed=32; theory=3; options='{}'; family=artifact-transfer-v3 ;;
     --play-blanks) seed=2402; theory=3; options='{"seal_passes":3,"blank_passes":3,"manual_version":4}' ;;

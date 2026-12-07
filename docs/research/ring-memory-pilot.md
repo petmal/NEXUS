@@ -37,7 +37,7 @@ The launcher prints the output directory, saves the expanded matrix and profile,
 ./examples/mindtrial/artifact-transfer-run.sh --play-ring-memory
 ```
 
-The sample has one service, a disclosed certificate and the same arithmetic desk. It takes four world actions if you go straight to the core. Read `evidence facility.txt` for the procedure and `evidence job.json` for the routes. Try `calc x=3/7; 2*x` at the play prompt. You can also try the bench before the one-way transfer. The sample is outside the scored matrix.
+The sample has one service, a disclosed certificate and the same arithmetic desk. It takes four world actions if you go straight to the core. Read `evidence facility.txt` for the procedure and `evidence job.json` for the routes. Try `calc x=3/7; 2*x` at the play prompt. You can also try the bench before the one-way transfer. To play the same short job with the wiring and coefficients hidden, start with `--play-ring-memory hidden`. The sample is outside the scored matrix.
 
 ## Reading the results
 

@@ -133,6 +133,16 @@ def test_cassette_reset_irreversible_handoff_and_overlapping_wrong_shot(tmp_path
     )
 
 
+@pytest.mark.parametrize(("theory", "actions"), [(1, 4), (3, 10)])
+def test_short_sample_plays_both_ways(theory, actions):
+    player = Session(episode(0, theory, tutorial=True))
+    card = json.loads(player.evidence("job.json"))
+    assert len(card["services"]) == 1
+    assert (card["calibration_record"] is None) == (theory == 3)
+    result = public_policy(player)
+    assert result.victory_code and result.current_turn == actions
+
+
 def test_paired_summary_keeps_provider_errors_and_unknown_usage_separate():
     panel = runpy.run_path(str(ROOT / "examples/mindtrial/ring_memory_panel.py"))
     rows = [
