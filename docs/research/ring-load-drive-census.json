@@ -1,0 +1,402 @@
+{
+  "version": "single-ring-load-drive-v1",
+  "lab": [
+    [
+      1,
+      1
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      2,
+      1
+    ],
+    [
+      2,
+      2
+    ],
+    [
+      3,
+      1
+    ],
+    [
+      3,
+      2
+    ]
+  ],
+  "core": [
+    [
+      4,
+      3
+    ],
+    [
+      4,
+      4
+    ],
+    [
+      4,
+      5
+    ],
+    [
+      5,
+      3
+    ],
+    [
+      5,
+      4
+    ],
+    [
+      5,
+      5
+    ],
+    [
+      6,
+      3
+    ],
+    [
+      6,
+      4
+    ],
+    [
+      6,
+      5
+    ]
+  ],
+  "min_trim": -64,
+  "max_trim": 64,
+  "example_laws": [
+    [
+      2,
+      1,
+      1,
+      0
+    ],
+    [
+      2,
+      1,
+      1,
+      1
+    ]
+  ],
+  "factorial_coefficients": [
+    [
+      1,
+      2,
+      3
+    ],
+    [
+      0,
+      1,
+      2
+    ],
+    [
+      0,
+      1,
+      2
+    ],
+    [
+      -1,
+      0,
+      1
+    ]
+  ],
+  "example_fixed_job": {
+    "laws": 2,
+    "racks": 1,
+    "job_cards": 1,
+    "public_setups": 1,
+    "worlds": 2,
+    "structures": 1,
+    "structures_by_required_tests": {
+      "1": 1
+    },
+    "structures_by_number_of_public_setups": {
+      "1": 1
+    },
+    "optimal_only_structures_ignoring_leaf_sizes": 1,
+    "worlds_by_required_tests": {
+      "1": 2
+    },
+    "worlds_by_fixed_guarantee": {
+      "1": 2
+    },
+    "setups_with_adaptive_worst_case_advantage": 0,
+    "worlds_by_realized_tests": {
+      "1": 2
+    },
+    "worlds_by_minimum_mixed_certificate_with_axes_free": {
+      "1": 2
+    },
+    "worlds_by_worst_case_mixed_tests_with_axes_free": {
+      "1": 2
+    },
+    "worlds_by_realized_mixed_tests_with_axes_free": {
+      "1": 2
+    },
+    "public_envelope_worlds_by_required_tests": {
+      "4": 2
+    },
+    "public_envelope_worlds_by_mixed_tests_needed": {
+      "1": 2
+    },
+    "best_correct_worlds_by_adaptive_cap": {
+      "0": 1,
+      "1": 2,
+      "2": 2,
+      "3": 2,
+      "4": 2
+    },
+    "supported_worlds_on_best_single_fixed_coordinate_sweep": 2,
+    "shortcut_correct_worlds": {
+      "best_after_all_available_axes": 1,
+      "best_single_fixed_coordinate_sweep": 2,
+      "copy_nearest": 0,
+      "known_main_effects_assume_additive": 1,
+      "oracle_copy_any_measured_reading_per_job": 0,
+      "oracle_same_trim_for_both": 2
+    }
+  },
+  "example_paired": {
+    "laws": 2,
+    "racks": 1,
+    "job_cards": 36,
+    "public_setups": 36,
+    "worlds": 72,
+    "structures": 1,
+    "structures_by_required_tests": {
+      "1": 1
+    },
+    "structures_by_number_of_public_setups": {
+      "36": 1
+    },
+    "optimal_only_structures_ignoring_leaf_sizes": 1,
+    "worlds_by_required_tests": {
+      "1": 72
+    },
+    "worlds_by_fixed_guarantee": {
+      "1": 72
+    },
+    "setups_with_adaptive_worst_case_advantage": 0,
+    "worlds_by_realized_tests": {
+      "1": 72
+    },
+    "worlds_by_minimum_mixed_certificate_with_axes_free": {
+      "1": 72
+    },
+    "worlds_by_worst_case_mixed_tests_with_axes_free": {
+      "1": 72
+    },
+    "worlds_by_realized_mixed_tests_with_axes_free": {
+      "1": 72
+    },
+    "public_envelope_worlds_by_required_tests": {
+      "4": 72
+    },
+    "public_envelope_worlds_by_mixed_tests_needed": {
+      "1": 72
+    },
+    "best_correct_worlds_by_adaptive_cap": {
+      "0": 36,
+      "1": 72,
+      "2": 72,
+      "3": 72,
+      "4": 72
+    },
+    "supported_worlds_on_best_single_fixed_coordinate_sweep": 72,
+    "shortcut_correct_worlds": {
+      "best_after_all_available_axes": 36,
+      "best_single_fixed_coordinate_sweep": 72,
+      "copy_nearest": 0,
+      "known_main_effects_assume_additive": 36,
+      "oracle_copy_any_measured_reading_per_job": 0,
+      "oracle_same_trim_for_both": 6
+    }
+  },
+  "factorial_one_job": {
+    "laws": 81,
+    "racks": 1,
+    "job_cards": 9,
+    "public_setups": 9,
+    "worlds": 729,
+    "structures": 2,
+    "structures_by_required_tests": {
+      "4": 2
+    },
+    "structures_by_number_of_public_setups": {
+      "3": 1,
+      "6": 1
+    },
+    "optimal_only_structures_ignoring_leaf_sizes": 2,
+    "worlds_by_required_tests": {
+      "4": 729
+    },
+    "worlds_by_fixed_guarantee": {
+      "4": 729
+    },
+    "setups_with_adaptive_worst_case_advantage": 0,
+    "worlds_by_realized_tests": {
+      "1": 6,
+      "2": 255,
+      "3": 396,
+      "4": 72
+    },
+    "worlds_by_minimum_mixed_certificate_with_axes_free": {
+      "1": 729
+    },
+    "worlds_by_worst_case_mixed_tests_with_axes_free": {
+      "1": 729
+    },
+    "worlds_by_realized_mixed_tests_with_axes_free": {
+      "1": 729
+    },
+    "public_envelope_worlds_by_required_tests": {
+      "4": 729
+    },
+    "public_envelope_worlds_by_mixed_tests_needed": {
+      "1": 729
+    },
+    "best_correct_worlds_by_adaptive_cap": {
+      "0": 31,
+      "1": 179,
+      "2": 479,
+      "3": 693,
+      "4": 729
+    },
+    "supported_worlds_on_best_single_fixed_coordinate_sweep": 225,
+    "shortcut_correct_worlds": {
+      "best_after_all_available_axes": 243,
+      "best_single_fixed_coordinate_sweep": 441,
+      "copy_nearest": 36,
+      "known_main_effects_assume_additive": 243,
+      "oracle_copy_any_measured_reading_per_job": 78,
+      "oracle_same_trim_for_both": 729
+    }
+  },
+  "factorial_paired": {
+    "laws": 81,
+    "racks": 1,
+    "job_cards": 36,
+    "public_setups": 36,
+    "worlds": 2916,
+    "structures": 2,
+    "structures_by_required_tests": {
+      "4": 2
+    },
+    "structures_by_number_of_public_setups": {
+      "3": 1,
+      "33": 1
+    },
+    "optimal_only_structures_ignoring_leaf_sizes": 2,
+    "worlds_by_required_tests": {
+      "4": 2916
+    },
+    "worlds_by_fixed_guarantee": {
+      "4": 2916
+    },
+    "setups_with_adaptive_worst_case_advantage": 0,
+    "worlds_by_realized_tests": {
+      "1": 6,
+      "2": 1038,
+      "3": 1584,
+      "4": 288
+    },
+    "worlds_by_minimum_mixed_certificate_with_axes_free": {
+      "1": 2916
+    },
+    "worlds_by_worst_case_mixed_tests_with_axes_free": {
+      "1": 2916
+    },
+    "worlds_by_realized_mixed_tests_with_axes_free": {
+      "1": 2916
+    },
+    "public_envelope_worlds_by_required_tests": {
+      "4": 2916
+    },
+    "public_envelope_worlds_by_mixed_tests_needed": {
+      "1": 2916
+    },
+    "best_correct_worlds_by_adaptive_cap": {
+      "0": 59,
+      "1": 513,
+      "2": 1800,
+      "3": 2772,
+      "4": 2916
+    },
+    "supported_worlds_on_best_single_fixed_coordinate_sweep": 900,
+    "shortcut_correct_worlds": {
+      "best_after_all_available_axes": 972,
+      "best_single_fixed_coordinate_sweep": 1764,
+      "copy_nearest": 117,
+      "known_main_effects_assume_additive": 972,
+      "oracle_copy_any_measured_reading_per_job": 207,
+      "oracle_same_trim_for_both": 357
+    }
+  },
+  "factorial_paired_varied_racks": {
+    "laws": 81,
+    "racks": 16,
+    "job_cards": 36,
+    "public_setups": 576,
+    "worlds": 46656,
+    "structures": 25,
+    "structures_by_required_tests": {
+      "4": 25
+    },
+    "structures_by_number_of_public_setups": {
+      "3": 9,
+      "33": 9,
+      "36": 7
+    },
+    "optimal_only_structures_ignoring_leaf_sizes": 25,
+    "worlds_by_required_tests": {
+      "4": 46656
+    },
+    "worlds_by_fixed_guarantee": {
+      "4": 46656
+    },
+    "setups_with_adaptive_worst_case_advantage": 0,
+    "worlds_by_realized_tests": {
+      "1": 744,
+      "2": 11736,
+      "3": 26688,
+      "4": 7488
+    },
+    "worlds_by_minimum_mixed_certificate_with_axes_free": {
+      "1": 41472,
+      "2": 5184
+    },
+    "worlds_by_worst_case_mixed_tests_with_axes_free": {
+      "1": 34992,
+      "2": 11664
+    },
+    "worlds_by_realized_mixed_tests_with_axes_free": {
+      "1": 41472,
+      "2": 5184
+    },
+    "public_envelope_worlds_by_required_tests": {
+      "4": 46656
+    },
+    "public_envelope_worlds_by_mixed_tests_needed": {
+      "1": 34992,
+      "2": 11664
+    },
+    "best_correct_worlds_by_adaptive_cap": {
+      "0": 944,
+      "1": 7520,
+      "2": 25456,
+      "3": 42840,
+      "4": 46656
+    },
+    "supported_worlds_on_best_single_fixed_coordinate_sweep": 9108,
+    "shortcut_correct_worlds": {
+      "best_after_all_available_axes": 12960,
+      "best_single_fixed_coordinate_sweep": 22221,
+      "copy_nearest": 1872,
+      "known_main_effects_assume_additive": 15552,
+      "oracle_copy_any_measured_reading_per_job": 2970,
+      "oracle_same_trim_for_both": 5712
+    }
+  }
+}

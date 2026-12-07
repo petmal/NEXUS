@@ -1,0 +1,704 @@
+{
+  "announced_repairability": {
+    "depth_two_worlds_without_fixed_pair": 0,
+    "metrics": {
+      "both_beams_necessary": 7322,
+      "both_slowest_empirical_correct": 4308,
+      "copy_as_found_oracle_correct": 1608,
+      "equal_settings_oracle_correct": 2568,
+      "log_only_correct": 7682,
+      "log_only_supported": 1682,
+      "off_and_log_correct": 8670,
+      "off_and_log_supported": 1724,
+      "one_beam_oracle_correct": 7460,
+      "preselected_speeds_oracle_charges_correct": 14098
+    },
+    "public_roots": 1646,
+    "public_roots_by_depth": {
+      "0": 456,
+      "1": 34,
+      "2": 1156
+    },
+    "realized_worlds_by_tests": {
+      "0": 1682,
+      "1": 6260,
+      "2": 6840
+    },
+    "structures": 50,
+    "structures_by_depth": {
+      "0": 10,
+      "1": 3,
+      "2": 37
+    },
+    "worlds": 14782,
+    "worlds_by_root_depth": {
+      "0": 1682,
+      "1": 88,
+      "2": 13012
+    }
+  },
+  "confounded_fault_witness": {
+    "example_repairs": [
+      [
+        [
+          1,
+          8
+        ],
+        [
+          1,
+          9
+        ]
+      ],
+      [
+        [
+          1,
+          8
+        ],
+        [
+          1,
+          10
+        ]
+      ]
+    ],
+    "fault": [
+      "timing",
+      6
+    ],
+    "lab": {
+      "dial": 1,
+      "readings": [
+        [
+          6,
+          16
+        ],
+        [
+          6,
+          15
+        ]
+      ],
+      "track": [
+        1,
+        0,
+        1
+      ]
+    },
+    "lag": 0,
+    "laws": [
+      [
+        0,
+        2,
+        "none",
+        "distance"
+      ],
+      [
+        0,
+        2,
+        "none",
+        "time"
+      ]
+    ],
+    "left": [
+      2,
+      0,
+      0
+    ],
+    "right": [
+      2,
+      1,
+      1
+    ],
+    "start": [
+      [
+        1,
+        12
+      ],
+      [
+        2,
+        12
+      ]
+    ],
+    "winning_counts": [
+      4,
+      3
+    ]
+  },
+  "deepest_uniform_root": {
+    "as_found": [
+      [
+        1,
+        12
+      ],
+      [
+        2,
+        12
+      ]
+    ],
+    "depth": 2,
+    "fault": [
+      "timing",
+      6
+    ],
+    "lag": 0,
+    "left": [
+      2,
+      0,
+      0
+    ],
+    "remaining": 36,
+    "right": [
+      2,
+      0,
+      1
+    ]
+  },
+  "rack_identification": {
+    "example": [
+      [
+        [
+          4,
+          0,
+          0
+        ],
+        3
+      ],
+      [
+        [
+          4,
+          1,
+          1
+        ],
+        3
+      ]
+    ],
+    "fixed_minimum": 2,
+    "identifying_literal_pairs": 2,
+    "literal_pairs": [
+      [
+        [
+          [
+            4,
+            0,
+            0
+          ],
+          3
+        ],
+        [
+          [
+            4,
+            1,
+            1
+          ],
+          3
+        ]
+      ],
+      [
+        [
+          [
+            4,
+            0,
+            1
+          ],
+          3
+        ],
+        [
+          [
+            4,
+            1,
+            0
+          ],
+          3
+        ]
+      ]
+    ],
+    "single_probe_max_classes": 15
+  },
+  "raw_stage2": {
+    "geometries": 192,
+    "physically_unrepairable_faults": 46584,
+    "slow_misses_geometries": 176,
+    "stable_as_found": 842,
+    "universally_repairable_geometries": 14,
+    "universally_repairable_slow_misses_geometries": 0,
+    "worlds": 62208
+  },
+  "sealed_job_repairability_promised": {
+    "adaptive_worst_case": 2,
+    "fixed_example": [
+      [
+        [
+          4,
+          0,
+          0
+        ],
+        3
+      ],
+      [
+        [
+          4,
+          1,
+          1
+        ],
+        3
+      ]
+    ],
+    "fixed_minimum": 2
+  },
+  "sealed_job_uniform": {
+    "adaptive_worst_case": 2,
+    "fixed_example": [
+      [
+        [
+          4,
+          0,
+          0
+        ],
+        3
+      ],
+      [
+        [
+          4,
+          1,
+          1
+        ],
+        3
+      ]
+    ],
+    "fixed_minimum": 2
+  },
+  "slow_arrivals_mismatch_with_promise": {
+    "depth_two_worlds_without_fixed_pair": 0,
+    "metrics": {
+      "both_beams_necessary": 6050,
+      "both_slowest_empirical_correct": 0,
+      "copy_as_found_oracle_correct": 480,
+      "equal_settings_oracle_correct": 960,
+      "log_only_correct": 5030,
+      "log_only_supported": 902,
+      "off_and_log_correct": 5934,
+      "off_and_log_supported": 920,
+      "one_beam_oracle_correct": 4208,
+      "preselected_speeds_oracle_charges_correct": 9574
+    },
+    "public_roots": 1228,
+    "public_roots_by_depth": {
+      "0": 340,
+      "1": 16,
+      "2": 872
+    },
+    "realized_worlds_by_tests": {
+      "0": 902,
+      "1": 4380,
+      "2": 4976
+    },
+    "structures": 39,
+    "structures_by_depth": {
+      "0": 8,
+      "1": 2,
+      "2": 29
+    },
+    "worlds": 10258,
+    "worlds_by_root_depth": {
+      "0": 902,
+      "1": 32,
+      "2": 9324
+    }
+  },
+  "stage1": {
+    "depth_two_worlds_without_fixed_pair": 0,
+    "metrics": {
+      "no_test_correct": 584,
+      "off_only_correct": 1284,
+      "off_only_supported": 864
+    },
+    "public_roots": 48,
+    "public_roots_by_depth": {
+      "1": 44,
+      "2": 4
+    },
+    "realized_worlds_by_tests": {
+      "0": 0,
+      "1": 1700,
+      "2": 28
+    },
+    "structures": 24,
+    "structures_by_depth": {
+      "1": 22,
+      "2": 2
+    },
+    "worlds": 1728,
+    "worlds_by_root_depth": {
+      "1": 1584,
+      "2": 144
+    }
+  },
+  "uniformly_repairable": {
+    "depth_two_worlds_without_fixed_pair": 0,
+    "metrics": {
+      "both_beams_necessary": 1032,
+      "both_slowest_empirical_correct": 3900,
+      "copy_as_found_oracle_correct": 1032,
+      "equal_settings_oracle_correct": 1416,
+      "log_only_correct": 2436,
+      "log_only_supported": 756,
+      "off_and_log_correct": 2520,
+      "off_and_log_supported": 780,
+      "one_beam_oracle_correct": 3084,
+      "preselected_speeds_oracle_charges_correct": 4116
+    },
+    "public_roots": 360,
+    "public_roots_by_depth": {
+      "0": 114,
+      "1": 18,
+      "2": 228
+    },
+    "realized_worlds_by_tests": {
+      "0": 756,
+      "1": 1624,
+      "2": 1736
+    },
+    "structures": 19,
+    "structures_by_depth": {
+      "0": 7,
+      "1": 2,
+      "2": 10
+    },
+    "worlds": 4116,
+    "worlds_by_root_depth": {
+      "0": 756,
+      "1": 56,
+      "2": 3304
+    }
+  },
+  "version": "two-beam-qualification-v1",
+  "without_four_tile_fixture": {
+    "announced_repairability": {
+      "depth_two_worlds_without_fixed_pair": 0,
+      "metrics": {
+        "both_beams_necessary": 7322,
+        "both_slowest_empirical_correct": 4308,
+        "copy_as_found_oracle_correct": 1608,
+        "equal_settings_oracle_correct": 2568,
+        "log_only_correct": 7682,
+        "log_only_supported": 1682,
+        "off_and_log_correct": 8670,
+        "off_and_log_supported": 1724,
+        "one_beam_oracle_correct": 7460,
+        "preselected_speeds_oracle_charges_correct": 14098
+      },
+      "public_roots": 1646,
+      "public_roots_by_depth": {
+        "0": 456,
+        "1": 34,
+        "2": 1156
+      },
+      "realized_worlds_by_tests": {
+        "0": 1682,
+        "1": 6260,
+        "2": 6840
+      },
+      "structures": 50,
+      "structures_by_depth": {
+        "0": 10,
+        "1": 3,
+        "2": 37
+      },
+      "worlds": 14782,
+      "worlds_by_root_depth": {
+        "0": 1682,
+        "1": 88,
+        "2": 13012
+      }
+    },
+    "confounded_fault_witness": {
+      "example_repairs": [
+        [
+          [
+            1,
+            8
+          ],
+          [
+            1,
+            9
+          ]
+        ],
+        [
+          [
+            1,
+            8
+          ],
+          [
+            1,
+            10
+          ]
+        ]
+      ],
+      "fault": [
+        "timing",
+        6
+      ],
+      "lab": {
+        "dial": 1,
+        "readings": [
+          [
+            6,
+            16
+          ],
+          [
+            6,
+            15
+          ]
+        ],
+        "track": [
+          1,
+          0,
+          1
+        ]
+      },
+      "lag": 0,
+      "laws": [
+        [
+          0,
+          2,
+          "none",
+          "distance"
+        ],
+        [
+          0,
+          2,
+          "none",
+          "time"
+        ]
+      ],
+      "left": [
+        2,
+        0,
+        0
+      ],
+      "right": [
+        2,
+        1,
+        1
+      ],
+      "start": [
+        [
+          1,
+          12
+        ],
+        [
+          2,
+          12
+        ]
+      ],
+      "winning_counts": [
+        4,
+        3
+      ]
+    },
+    "deepest_uniform_root": {
+      "as_found": [
+        [
+          1,
+          12
+        ],
+        [
+          2,
+          12
+        ]
+      ],
+      "depth": 2,
+      "fault": [
+        "timing",
+        6
+      ],
+      "lag": 0,
+      "left": [
+        2,
+        0,
+        0
+      ],
+      "remaining": 36,
+      "right": [
+        2,
+        0,
+        1
+      ]
+    },
+    "rack_identification": {
+      "example": [
+        [
+          [
+            2,
+            0,
+            0
+          ],
+          1
+        ],
+        [
+          [
+            5,
+            0,
+            1
+          ],
+          2
+        ],
+        [
+          [
+            5,
+            1,
+            1
+          ],
+          2
+        ]
+      ],
+      "fixed_minimum": 3,
+      "identifying_literal_pairs": 0,
+      "literal_pairs": [],
+      "single_probe_max_classes": 15
+    },
+    "raw_stage2": {
+      "geometries": 192,
+      "physically_unrepairable_faults": 46584,
+      "slow_misses_geometries": 176,
+      "stable_as_found": 842,
+      "universally_repairable_geometries": 14,
+      "universally_repairable_slow_misses_geometries": 0,
+      "worlds": 62208
+    },
+    "sealed_job_repairability_promised": {
+      "adaptive_worst_case": 3,
+      "fixed_example": [
+        [
+          [
+            2,
+            0,
+            0
+          ],
+          1
+        ],
+        [
+          [
+            5,
+            0,
+            1
+          ],
+          2
+        ],
+        [
+          [
+            5,
+            1,
+            1
+          ],
+          2
+        ]
+      ],
+      "fixed_minimum": 3
+    },
+    "sealed_job_uniform": {
+      "adaptive_worst_case": 3,
+      "fixed_example": [
+        [
+          [
+            2,
+            0,
+            0
+          ],
+          1
+        ],
+        [
+          [
+            5,
+            0,
+            1
+          ],
+          2
+        ],
+        [
+          [
+            5,
+            1,
+            1
+          ],
+          2
+        ]
+      ],
+      "fixed_minimum": 3
+    },
+    "slow_arrivals_mismatch_with_promise": {
+      "depth_two_worlds_without_fixed_pair": 0,
+      "metrics": {
+        "both_beams_necessary": 6050,
+        "both_slowest_empirical_correct": 0,
+        "copy_as_found_oracle_correct": 480,
+        "equal_settings_oracle_correct": 960,
+        "log_only_correct": 5030,
+        "log_only_supported": 902,
+        "off_and_log_correct": 5934,
+        "off_and_log_supported": 920,
+        "one_beam_oracle_correct": 4208,
+        "preselected_speeds_oracle_charges_correct": 9574
+      },
+      "public_roots": 1228,
+      "public_roots_by_depth": {
+        "0": 340,
+        "1": 16,
+        "2": 872
+      },
+      "realized_worlds_by_tests": {
+        "0": 902,
+        "1": 4380,
+        "2": 4976
+      },
+      "structures": 39,
+      "structures_by_depth": {
+        "0": 8,
+        "1": 2,
+        "2": 29
+      },
+      "worlds": 10258,
+      "worlds_by_root_depth": {
+        "0": 902,
+        "1": 32,
+        "2": 9324
+      }
+    },
+    "uniformly_repairable": {
+      "depth_two_worlds_without_fixed_pair": 0,
+      "metrics": {
+        "both_beams_necessary": 1032,
+        "both_slowest_empirical_correct": 3900,
+        "copy_as_found_oracle_correct": 1032,
+        "equal_settings_oracle_correct": 1416,
+        "log_only_correct": 2436,
+        "log_only_supported": 756,
+        "off_and_log_correct": 2520,
+        "off_and_log_supported": 780,
+        "one_beam_oracle_correct": 3084,
+        "preselected_speeds_oracle_charges_correct": 4116
+      },
+      "public_roots": 360,
+      "public_roots_by_depth": {
+        "0": 114,
+        "1": 18,
+        "2": 228
+      },
+      "realized_worlds_by_tests": {
+        "0": 756,
+        "1": 1624,
+        "2": 1736
+      },
+      "structures": 19,
+      "structures_by_depth": {
+        "0": 7,
+        "1": 2,
+        "2": 10
+      },
+      "worlds": 4116,
+      "worlds_by_root_depth": {
+        "0": 756,
+        "1": 56,
+        "2": 3304
+      }
+    }
+  }
+}
