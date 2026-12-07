@@ -1,0 +1,33 @@
+{
+  "version": "ring-core-pilot-v1",
+  "family": "ring-core-v1",
+  "profile_matrix": "artifact-transfer-screen-matrix.json",
+  "default_models": [
+    "haiku"
+  ],
+  "conditions": [
+    "first-hidden",
+    "later-disclosed",
+    "later-hidden",
+    "first-disclosed"
+  ],
+  "stages": {
+    "ring-core": {
+      "seeds": [
+        192,
+        2525,
+        4466,
+        12175,
+        6997,
+        9146,
+        15519,
+        17644
+      ],
+      "control_seeds": [
+        2525,
+        15519
+      ],
+      "repeats": 1
+    }
+  }
+}

@@ -38,3 +38,5 @@ docs/*
 !docs/workshop-adaptive-probe-confirmation.json
 !docs/workshop-adaptive-probe-screen.json
 !docs/workshop-adaptive-probe-pressure.json
+!docs/workshop-bond-matrix.json
+!docs/ring-core-matrix.json

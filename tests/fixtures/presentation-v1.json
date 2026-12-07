@@ -76,5 +76,11 @@
   },
   "artifact-transfer-v4": {
     "sha256": "f4158a497011f06f942a3ea194d35a228f01052b9e5685d07abd886af5bf2142"
+  },
+  "workshop-bond-v1": {
+    "sha256": "f9be643585c0e8770a63f4f52669c2d4ce21e52b4b005435dd2f1c8071739731"
+  },
+  "ring-core-v1": {
+    "sha256": "c6afbbb1abf9893d9519da78ce5d6ba51cafc5f379a5dc84e4a1f57308999317"
   }
 }

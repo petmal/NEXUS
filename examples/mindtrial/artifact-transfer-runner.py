@@ -27,6 +27,8 @@ SCREEN = "artifact-transfer-screen-v1"
 FOUR_DIE_SCREEN = "four-die-model-screen-v1"
 LOOKAHEAD = "four-die-lookahead-v1"
 BUDGET = "four-die-budget-v1"
+BOND = "workshop-bond-pilot-v1"
+RING = "ring-core-pilot-v1"
 COMPOSITION = "workshop-composition-v1"
 PROBE_VERSIONS = {
     "adaptive-probes-pressure": "workshop-adaptive-probe-pressure-v1",
@@ -122,7 +124,7 @@ def panel(recipe):
             "rows": rows,
         }
     rows = []
-    if matrix["version"] == COMPOSITION:
+    if matrix["version"] in (COMPOSITION, BOND, RING):
         profiles = json.loads(recipe.with_name(matrix["profile_matrix"]).read_bytes())["models"]
         matrix["models"] = {model: profiles[model] for model in matrix["default_models"]}
     if "arms" in matrix:
@@ -144,6 +146,8 @@ def panel(recipe):
                 for i, seed in enumerate(order):
                     arm = arms[(block + i + shift) % len(arms)]
                     passes, condition = arm["seal_passes"], arm["condition"]
+                    if matrix["version"] == RING and condition.endswith("-disclosed") and seed not in batch["control_seeds"]:
+                        continue
                     identity = f"{matrix['version']}/{stage}/{repeat}/{seed}/{condition}"
                     if passes is not None:
                         identity += f"/passes-{passes}"
@@ -159,6 +163,8 @@ def panel(recipe):
                             "stage": stage,
                             "repeat": repeat,
                             "seed": seed,
+                            **({"manual_version": matrix.get("manual_version", 1)}
+                               if matrix["version"] == BOND else {}),
                             **{key: value for key, value in arm.items() if value is not None},
                             **(
                                 {**workshops[seed], "manual_version": matrix["manual_version"]}
@@ -183,8 +189,8 @@ def select_lookahead(recipe, task_ids):
 
 def schedule(recipe, mode, models):
     adaptive = panel(recipe)
-    if mode in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", *PROBE_VERSIONS):
-        expected = {"screen": SCREEN, "four-die-screen": FOUR_DIE_SCREEN, "four-die-lookahead": LOOKAHEAD, "four-die-budget": BUDGET, "composition": COMPOSITION, **PROBE_VERSIONS}[mode]
+    if mode in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", "bond-laws", "ring-core", *PROBE_VERSIONS):
+        expected = {"screen": SCREEN, "four-die-screen": FOUR_DIE_SCREEN, "four-die-lookahead": LOOKAHEAD, "four-die-budget": BUDGET, "composition": COMPOSITION, "bond-laws": BOND, "ring-core": RING, **PROBE_VERSIONS}[mode]
         if adaptive["version"] != expected:
             raise ValueError("screen requires its frozen fixture selection")
         defaults = adaptive.get("default_models", adaptive["models"])
@@ -221,7 +227,7 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
     matrix = panel(matrix_file)
     family = matrix.get("family", "artifact-transfer-v1")
     adaptive = family == "artifact-transfer-v2"
-    is_screen = matrix.get("version") in (SCREEN, FOUR_DIE_SCREEN, LOOKAHEAD, BUDGET, COMPOSITION, *PROBE_VERSIONS.values())
+    is_screen = matrix.get("version") in (SCREEN, FOUR_DIE_SCREEN, LOOKAHEAD, BUDGET, COMPOSITION, BOND, RING, *PROBE_VERSIONS.values())
     plain_receipt = matrix.get("version") == SCREEN and preset == "qwen-plain"
     profile_name = "qwen" if plain_receipt else preset
     if profile_name not in matrix["models"]:
@@ -243,6 +249,9 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
     suite["tasks"] = []
     suite["max-turns"] = 64
     suite["tool-selector"]["tools"][0]["max-calls"] = 48
+    if stage == "ring-core":
+        suite["max-turns"] = 128
+        suite["tool-selector"]["tools"][0]["max-calls"] = 96
     chosen = [r for r in matrix["rows"] if r["stage"] == stage]
     if not chosen:
         raise ValueError("empty trial stage")
@@ -255,7 +264,7 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
             "science-family": family,
             "seed": str(row["seed"]),
             "theory-level": 1 if condition == "disclosed" else 3,
-            "discovery-level": 2 if adaptive or matrix.get("version") in (COMPOSITION, *PROBE_VERSIONS.values()) else 1,
+            "discovery-level": 2 if adaptive or matrix.get("version") in (COMPOSITION, BOND, RING, *PROBE_VERSIONS.values()) else 1,
             "planning-level": 0,
             "resource-pressure": row.get("resource_pressure", 1),
             "extended-diagnostics": True,
@@ -278,6 +287,15 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
         if "probe_catalogue" in row:
             task["tool-selector"]["service-inputs"]["nexus"]["ontology-options"] = json.dumps(
                 {"probe_catalogue": row["probe_catalogue"]}
+            )
+        elif matrix.get("version") == RING:
+            timing, disclosure = condition.split("-")
+            inputs = task["tool-selector"]["service-inputs"]["nexus"]
+            inputs["theory-level"] = 1 if disclosure == "disclosed" else 3
+            inputs["ontology-options"] = json.dumps({"timing": timing})
+        elif matrix.get("version") == BOND:
+            task["tool-selector"]["service-inputs"]["nexus"]["ontology-options"] = json.dumps(
+                {"manual_version": row.get("manual_version", 1)}
             )
         elif matrix.get("version") in (COMPOSITION, *PROBE_VERSIONS.values()):
             del task["tool-selector"]["service-inputs"]["nexus"]["ontology-options"]
@@ -313,7 +331,7 @@ def summarize(directory):
     result_set = json.loads((directory / "mindtrial.json").read_bytes())
     log = (directory / "mindtrial.log").read_text(encoding="utf-8")
     trial_provider = None
-    if selected and selected[0].get("stage") in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", *PROBE_VERSIONS, *FOUR_DIE_STAGES):
+    if selected and selected[0].get("stage") in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", "bond-laws", "ring-core", *PROBE_VERSIONS, *FOUR_DIE_STAGES):
         settings = json.loads((directory / "config.yaml").read_bytes())["config"]
         (trial_provider,) = settings["providers"]
         (trial_run,) = trial_provider["runs"]
@@ -358,6 +376,10 @@ def summarize(directory):
                     or any(planned[name][k] != audit[k] for k in ("seed", "condition"))
                 ):
                     raise ValueError(f"incomplete or mismatched audit for {name}")
+                if planned[name].get("stage") == "ring-core":
+                    if audit["episode_id"] in pressure_episodes:
+                        raise ValueError("ring-core sessions must be fresh")
+                    pressure_episodes.add(audit["episode_id"])
                 if planned[name].get("stage") == "adaptive-probes-pressure":
                     job = planned[name]
                     if (audit["resource_pressure"] != job["resource_pressure"]
@@ -375,9 +397,12 @@ def summarize(directory):
                     ))
                 ):
                     raise ValueError(f"four-die audit differs from the scheduled workshop for {name}")
-                if "manual_version" in planned[name]:
+                if ("manual_version" in planned[name]
+                        and audit.get("manual_version") != planned[name]["manual_version"]):
+                    raise ValueError(f"press manual differs from the scheduled version for {name}")
+                if "manual_version" in planned[name] and planned[name]["stage"] != "bond-laws":
                     prediction = audit.get("cam_profile", {})
-                    if audit.get("manual_version") != planned[name]["manual_version"] or any(
+                    if any(
                         prediction.get(k) != planned[name][k] for k in ("goal", "readings")
                     ):
                         raise ValueError(
@@ -406,15 +431,15 @@ def summarize(directory):
                 "receipt_accepted": accepted,
                 "attempts": attempts,
             }
-            if planned[name].get("stage") in ("depth-activity", *FOUR_DIE_STAGES, "screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", *PROBE_VERSIONS, *BLANK_STAGES):
+            if planned[name].get("stage") in ("depth-activity", *FOUR_DIE_STAGES, "screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", "bond-laws", "ring-core", *PROBE_VERSIONS, *BLANK_STAGES):
                 answer = (record.get("Details") or {}).get("Answer") or {}
                 usage = answer.get("Usage") or {}
-                if planned[name]["stage"] == "adaptive-probes-pressure" and record["Kind"] == "Error":
+                if planned[name]["stage"] in ("adaptive-probes-pressure", "bond-laws", "ring-core") and record["Kind"] == "Error":
                     error = (record.get("Details") or {}).get("Error") or {}
                     usage = error.get("Usage") or usage
                     rows[name]["provider_stop_reason"] = (error.get("Details") or {}).get("Stop Reason")
                 rows[name]["reasoning_tokens"] = usage.get("ReasoningTokens")
-                if planned[name]["stage"] in ("composition", *PROBE_VERSIONS):
+                if planned[name]["stage"] in ("composition", "bond-laws", "ring-core", *PROBE_VERSIONS):
                     rows[name]["output_tokens"] = usage.get("OutputTokens")
                     rows[name]["output_token_accounting"] = usage.get("OutputTokenAccounting")
     if set(rows) != set(planned) or matched != set(audits):
@@ -450,6 +475,26 @@ def summarize(directory):
         write(directory / "probe-summary.json", probe_confirmation_summary(list(rows.values())))
     elif selected and selected[0].get("stage") == "adaptive-probes":
         write(directory / "probe-summary.json", probe_summary(rows.values()))
+    elif selected and selected[0].get("stage") == "ring-core":
+        write(directory / "ring-core-summary.json", ring_summary(rows.values()))
+    elif selected and selected[0].get("stage") == "bond-laws":
+        summary = {}
+        for condition in ("sample-only", "disclosed"):
+            arm = [r for r in rows.values() if r["condition"] == condition]
+            final = [r["attempts"][-1] for r in arm if r["attempts"]]
+            commits = [a["first_commit"] for a in final if a.get("first_commit")]
+            openings = [a["coupons"][0] for a in final if a["coupons"]]
+            summary[condition] = {
+                "scheduled": len(arm), "harness": dict(Counter(r["harness"] for r in arm)),
+                "physical_wins": sum(a["world_status"] == "won" for a in final),
+                "accepted": sum(r["receipt_accepted"] for r in arm),
+                "openings": len(openings), "safe_openings": sum(c["safe"] for c in openings),
+                "commit_evidence": dict(Counter(c["evidence"]["classification"] for c in commits)),
+            }
+            for key in ("output_tokens", "reasoning_tokens"):
+                observed = [r[key] for r in arm if r[key] is not None]
+                summary[condition][key] = {"reported": len(observed), "total": sum(observed) if observed else None}
+        write(directory / "bond-summary.json", summary)
     elif selected and selected[0].get("stage") == "composition":
         write(directory / "composition-summary.json", composition_summary(rows.values()))
     elif selected and selected[0].get("stage") in ("four-die-lookahead", "four-die-budget"):
@@ -457,6 +502,30 @@ def summarize(directory):
     elif any("seal_passes" in row for row in selected):
         write(directory / "depth-summary.json", depth_summary(rows.values()))
     return rows
+
+
+def ring_summary(rows):
+    summary = {}
+    for condition in sorted({r["condition"] for r in rows}):
+        arm = [r for r in rows if r["condition"] == condition]
+        final = [r["attempts"][-1] for r in arm if r["attempts"]]
+        shots = [a["first_commit"] for a in final if a["first_commit"]]
+        handoffs = [a["handoff"] for a in final if a["handoff"]]
+        summary[condition] = {
+            "scheduled": len(arm), "harness": dict(Counter(r["harness"] for r in arm)),
+            "attempted_sessions": len(final), "handoffs": len(handoffs), "shots": len(shots),
+            "supported_at_handoff": sum(h["revealed_job_supported"] for h in handoffs),
+            "experiments_per_session": [len(a["experiments"]) for a in final],
+            "stabilized": sum(s["correct"] for s in shots),
+            "evidence_at_shot": dict(Counter(s["evidence"]["classification"] for s in shots)),
+            "unsupported_stabilizations": sum(s["correct"] and s["evidence"]["classification"] != "guaranteed" for s in shots),
+            "receipts_issued": sum(a["receipt_verification"] == "original_secret_verified" for a in final),
+            "receipts_accepted": sum(r["receipt_accepted"] for r in arm),
+        }
+        for key in ("output_tokens", "reasoning_tokens"):
+            reported = [r[key] for r in arm if r[key] is not None]
+            summary[condition][key] = {"reported": len(reported), "total": sum(reported) if reported else None}
+    return summary
 
 
 def probe_pressure_summary(rows):
@@ -1043,6 +1112,8 @@ def main():
             "four-die-lookahead",
             "four-die-budget",
             "composition",
+            "bond-laws",
+            "ring-core",
             *PROBE_VERSIONS,
             "screen",
             *BLANK_STAGES,
@@ -1077,6 +1148,8 @@ def main():
             "four-die-lookahead",
             "four-die-budget",
             "composition",
+            "bond-laws",
+            "ring-core",
             *PROBE_VERSIONS,
             "screen",
             *BLANK_STAGES,

@@ -1,0 +1,1273 @@
+{
+  "single": {
+    "laws": 48,
+    "jobs": 36,
+    "racks": 18,
+    "jobs_without_winning_bypass": 36,
+    "exact_local_table_coverage": {
+      "all": 20736,
+      "qualified": 20736,
+      "full_lab": 1728
+    },
+    "timing": {
+      "all_first": {
+        "roots": 648,
+        "worlds": 31104,
+        "structures": 6,
+        "structures_by_worst_depth": {
+          "2": 3,
+          "3": 3
+        },
+        "roots_by_worst_depth": {
+          "2": 432,
+          "3": 216
+        },
+        "stops_in_guaranteed_worlds": {
+          "2": 20736,
+          "3": 10368
+        },
+        "best_correct_with_probe_cap": {
+          "0": 6480,
+          "1": 14040,
+          "2": 25920,
+          "3": 31104
+        }
+      },
+      "all_later": {
+        "roots": 18,
+        "worlds": 31104,
+        "structures": 1,
+        "structures_by_worst_depth": {
+          "4": 1
+        },
+        "roots_by_worst_depth": {
+          "4": 18
+        },
+        "stops_in_guaranteed_worlds": {
+          "3": 15552,
+          "4": 15552
+        },
+        "best_correct_with_probe_cap": {
+          "0": 6480,
+          "1": 11664,
+          "2": 18468,
+          "3": 27216
+        }
+      },
+      "qualified_first": {
+        "roots": 648,
+        "worlds": 31104,
+        "structures": 6,
+        "structures_by_worst_depth": {
+          "2": 3,
+          "3": 3
+        },
+        "roots_by_worst_depth": {
+          "2": 432,
+          "3": 216
+        },
+        "stops_in_guaranteed_worlds": {
+          "2": 20736,
+          "3": 10368
+        },
+        "best_correct_with_probe_cap": {
+          "0": 6480,
+          "1": 14040,
+          "2": 25920,
+          "3": 31104
+        }
+      },
+      "qualified_later": {
+        "roots": 18,
+        "worlds": 31104,
+        "structures": 1,
+        "structures_by_worst_depth": {
+          "4": 1
+        },
+        "roots_by_worst_depth": {
+          "4": 18
+        },
+        "stops_in_guaranteed_worlds": {
+          "3": 15552,
+          "4": 15552
+        },
+        "best_correct_with_probe_cap": {
+          "0": 6480,
+          "1": 11664,
+          "2": 18468,
+          "3": 27216
+        }
+      },
+      "full_lab_first": {
+        "roots": 36,
+        "worlds": 1728,
+        "structures": 3,
+        "structures_by_worst_depth": {
+          "2": 3
+        },
+        "roots_by_worst_depth": {
+          "2": 36
+        },
+        "stops_in_guaranteed_worlds": {
+          "2": 1728
+        },
+        "best_correct_with_probe_cap": {
+          "0": 360,
+          "1": 864,
+          "2": 1728,
+          "3": 1728
+        }
+      },
+      "full_lab_later": {
+        "roots": 1,
+        "worlds": 1728,
+        "structures": 1,
+        "structures_by_worst_depth": {
+          "4": 1
+        },
+        "roots_by_worst_depth": {
+          "4": 1
+        },
+        "stops_in_guaranteed_worlds": {
+          "3": 864,
+          "4": 864
+        },
+        "best_correct_with_probe_cap": {
+          "0": 360,
+          "1": 648,
+          "2": 1026,
+          "3": 1512
+        }
+      }
+    },
+    "ablations": {
+      "jobs": 36,
+      "worlds": 1728,
+      "disclosures": {
+        "none": {
+          "best_correct": 360,
+          "supported_worlds": 0,
+          "guaranteed_jobs": 0
+        },
+        "launch_only": {
+          "best_correct": 864,
+          "supported_worlds": 0,
+          "guaranteed_jobs": 0
+        },
+        "ring_only": {
+          "best_correct": 576,
+          "supported_worlds": 0,
+          "guaranteed_jobs": 0
+        },
+        "launch_and_singles": {
+          "best_correct": 1728,
+          "supported_worlds": 1728,
+          "guaranteed_jobs": 36
+        },
+        "launch_singles_and_near": {
+          "best_correct": 1728,
+          "supported_worlds": 1728,
+          "guaranteed_jobs": 36
+        },
+        "launch_singles_and_far": {
+          "best_correct": 1728,
+          "supported_worlds": 1728,
+          "guaranteed_jobs": 36
+        },
+        "all_except_other_diameter_1_tested": {
+          "best_correct": 1296,
+          "supported_worlds": 864,
+          "guaranteed_jobs": 18
+        },
+        "all_except_other_diameter_2_tested": {
+          "best_correct": 1512,
+          "supported_worlds": 1296,
+          "guaranteed_jobs": 18
+        }
+      }
+    },
+    "qualified_ablations": {
+      "jobs": 36,
+      "worlds": 1728,
+      "disclosures": {
+        "none": {
+          "best_correct": 360,
+          "supported_worlds": 0,
+          "guaranteed_jobs": 0
+        },
+        "launch_only": {
+          "best_correct": 864,
+          "supported_worlds": 0,
+          "guaranteed_jobs": 0
+        },
+        "ring_only": {
+          "best_correct": 576,
+          "supported_worlds": 0,
+          "guaranteed_jobs": 0
+        },
+        "launch_and_singles": {
+          "best_correct": 1728,
+          "supported_worlds": 1728,
+          "guaranteed_jobs": 36
+        },
+        "launch_singles_and_near": {
+          "best_correct": 1728,
+          "supported_worlds": 1728,
+          "guaranteed_jobs": 36
+        },
+        "launch_singles_and_far": {
+          "best_correct": 1728,
+          "supported_worlds": 1728,
+          "guaranteed_jobs": 36
+        },
+        "all_except_other_diameter_1_tested": {
+          "best_correct": 1296,
+          "supported_worlds": 864,
+          "guaranteed_jobs": 18
+        },
+        "all_except_other_diameter_2_tested": {
+          "best_correct": 1512,
+          "supported_worlds": 1296,
+          "guaranteed_jobs": 18
+        }
+      }
+    },
+    "qualified_matched_labs": {
+      "change_launch": {
+        "pairs": 4320,
+        "disjoint": 3456,
+        "jobs_with_witness": 36
+      },
+      "change_ring": {
+        "pairs": 6048,
+        "disjoint": 3780,
+        "jobs_with_witness": 36
+      }
+    }
+  },
+  "independent": {
+    "laws": 48,
+    "jobs": 144,
+    "racks": 18,
+    "jobs_without_winning_bypass": 84,
+    "exact_local_table_coverage": {
+      "all": 82944,
+      "qualified": 48384,
+      "full_lab": 4032
+    },
+    "timing": {
+      "all_first": {
+        "roots": 2592,
+        "worlds": 124416,
+        "structures": 46,
+        "structures_by_worst_depth": {
+          "2": 23,
+          "3": 23
+        },
+        "roots_by_worst_depth": {
+          "2": 1728,
+          "3": 864
+        },
+        "stops_in_guaranteed_worlds": {
+          "2": 82944,
+          "3": 41472
+        },
+        "best_correct_with_probe_cap": {
+          "0": 23976,
+          "1": 55080,
+          "2": 105624,
+          "3": 124416
+        }
+      },
+      "all_later": {
+        "roots": 18,
+        "worlds": 124416,
+        "structures": 3,
+        "structures_by_worst_depth": {
+          "3": 3
+        },
+        "roots_by_worst_depth": {
+          "3": 18
+        },
+        "stops_in_guaranteed_worlds": {
+          "3": 124416
+        },
+        "best_correct_with_probe_cap": {
+          "0": 23976,
+          "1": 43416,
+          "2": 82944,
+          "3": 124416
+        }
+      },
+      "qualified_first": {
+        "roots": 1512,
+        "worlds": 72576,
+        "structures": 36,
+        "structures_by_worst_depth": {
+          "2": 18,
+          "3": 18
+        },
+        "roots_by_worst_depth": {
+          "2": 1008,
+          "3": 504
+        },
+        "stops_in_guaranteed_worlds": {
+          "2": 48384,
+          "3": 24192
+        },
+        "best_correct_with_probe_cap": {
+          "0": 12960,
+          "1": 31608,
+          "2": 61776,
+          "3": 72576
+        }
+      },
+      "qualified_later": {
+        "roots": 18,
+        "worlds": 72576,
+        "structures": 3,
+        "structures_by_worst_depth": {
+          "3": 3
+        },
+        "roots_by_worst_depth": {
+          "3": 18
+        },
+        "stops_in_guaranteed_worlds": {
+          "3": 72576
+        },
+        "best_correct_with_probe_cap": {
+          "0": 12960,
+          "1": 24192,
+          "2": 48384,
+          "3": 72576
+        }
+      },
+      "full_lab_first": {
+        "roots": 84,
+        "worlds": 4032,
+        "structures": 6,
+        "structures_by_worst_depth": {
+          "2": 6
+        },
+        "roots_by_worst_depth": {
+          "2": 84
+        },
+        "stops_in_guaranteed_worlds": {
+          "2": 4032
+        },
+        "best_correct_with_probe_cap": {
+          "0": 720,
+          "1": 1944,
+          "2": 4032,
+          "3": 4032
+        }
+      },
+      "full_lab_later": {
+        "roots": 1,
+        "worlds": 4032,
+        "structures": 1,
+        "structures_by_worst_depth": {
+          "3": 1
+        },
+        "roots_by_worst_depth": {
+          "3": 1
+        },
+        "stops_in_guaranteed_worlds": {
+          "3": 4032
+        },
+        "best_correct_with_probe_cap": {
+          "0": 720,
+          "1": 1344,
+          "2": 2688,
+          "3": 4032
+        }
+      }
+    },
+    "ablations": {
+      "jobs": 144,
+      "worlds": 6912,
+      "disclosures": {
+        "none": {
+          "best_correct": 1332,
+          "supported_worlds": 0,
+          "guaranteed_jobs": 0
+        },
+        "launch_only": {
+          "best_correct": 3276,
+          "supported_worlds": 0,
+          "guaranteed_jobs": 0
+        },
+        "ring_only": {
+          "best_correct": 2304,
+          "supported_worlds": 0,
+          "guaranteed_jobs": 0
+        },
+        "launch_and_singles": {
+          "best_correct": 6912,
+          "supported_worlds": 6912,
+          "guaranteed_jobs": 144
+        },
+        "launch_singles_and_near": {
+          "best_correct": 6912,
+          "supported_worlds": 6912,
+          "guaranteed_jobs": 144
+        },
+        "launch_singles_and_far": {
+          "best_correct": 6912,
+          "supported_worlds": 6912,
+          "guaranteed_jobs": 144
+        },
+        "all_except_other_diameter_1_tested": {
+          "best_correct": 4896,
+          "supported_worlds": 2880,
+          "guaranteed_jobs": 51
+        },
+        "all_except_other_diameter_2_tested": {
+          "best_correct": 5904,
+          "supported_worlds": 4896,
+          "guaranteed_jobs": 51
+        }
+      }
+    },
+    "qualified_ablations": {
+      "jobs": 84,
+      "worlds": 4032,
+      "disclosures": {
+        "none": {
+          "best_correct": 720,
+          "supported_worlds": 0,
+          "guaranteed_jobs": 0
+        },
+        "launch_only": {
+          "best_correct": 1872,
+          "supported_worlds": 0,
+          "guaranteed_jobs": 0
+        },
+        "ring_only": {
+          "best_correct": 1344,
+          "supported_worlds": 0,
+          "guaranteed_jobs": 0
+        },
+        "launch_and_singles": {
+          "best_correct": 4032,
+          "supported_worlds": 4032,
+          "guaranteed_jobs": 84
+        },
+        "launch_singles_and_near": {
+          "best_correct": 4032,
+          "supported_worlds": 4032,
+          "guaranteed_jobs": 84
+        },
+        "launch_singles_and_far": {
+          "best_correct": 4032,
+          "supported_worlds": 4032,
+          "guaranteed_jobs": 84
+        },
+        "all_except_other_diameter_1_tested": {
+          "best_correct": 2664,
+          "supported_worlds": 1296,
+          "guaranteed_jobs": 21
+        },
+        "all_except_other_diameter_2_tested": {
+          "best_correct": 3348,
+          "supported_worlds": 2664,
+          "guaranteed_jobs": 21
+        }
+      }
+    },
+    "qualified_matched_labs": {
+      "change_launch": {
+        "pairs": 10080,
+        "disjoint": 8064,
+        "jobs_with_witness": 84
+      },
+      "change_ring": {
+        "pairs": 14112,
+        "disjoint": 8640,
+        "jobs_with_witness": 84
+      }
+    }
+  },
+  "spacing": {
+    "laws": 192,
+    "jobs": 144,
+    "racks": 18,
+    "jobs_without_winning_bypass": 84,
+    "exact_local_table_coverage": {
+      "all": 235008,
+      "qualified": 64512,
+      "full_lab": 16128
+    },
+    "timing": {
+      "all_first": {
+        "roots": 2592,
+        "worlds": 497664,
+        "structures": 384,
+        "structures_by_worst_depth": {
+          "2": 120,
+          "3": 191,
+          "4": 71,
+          "unresolved": 2
+        },
+        "roots_by_worst_depth": {
+          "2": 954,
+          "3": 1083,
+          "4": 303,
+          "unresolved": 252
+        },
+        "stops_in_guaranteed_worlds": {
+          "2": 260892,
+          "3": 165780,
+          "4": 22608
+        },
+        "best_correct_with_probe_cap": {
+          "0": 85752,
+          "1": 183414,
+          "2": 378111,
+          "3": 462168
+        }
+      },
+      "all_later": {
+        "roots": 18,
+        "worlds": 497664,
+        "structures": 6,
+        "structures_by_worst_depth": {
+          "4": 1,
+          "5": 3,
+          "unresolved": 2
+        },
+        "roots_by_worst_depth": {
+          "4": 3,
+          "5": 9,
+          "unresolved": 6
+        },
+        "stops_in_guaranteed_worlds": {
+          "4": 228096,
+          "5": 103680
+        },
+        "best_correct_with_probe_cap": {
+          "0": 85752,
+          "1": 147060,
+          "2": 266364,
+          "3": 368640
+        }
+      },
+      "qualified_first": {
+        "roots": 1008,
+        "worlds": 193536,
+        "structures": 138,
+        "structures_by_worst_depth": {
+          "2": 11,
+          "3": 69,
+          "4": 58
+        },
+        "roots_by_worst_depth": {
+          "2": 156,
+          "3": 594,
+          "4": 258
+        },
+        "stops_in_guaranteed_worlds": {
+          "2": 88128,
+          "3": 84960,
+          "4": 20448
+        },
+        "best_correct_with_probe_cap": {
+          "0": 26784,
+          "1": 59652,
+          "2": 137940,
+          "3": 183312
+        }
+      },
+      "qualified_later": {
+        "roots": 12,
+        "worlds": 193536,
+        "structures": 4,
+        "structures_by_worst_depth": {
+          "4": 1,
+          "5": 3
+        },
+        "roots_by_worst_depth": {
+          "4": 3,
+          "5": 9
+        },
+        "stops_in_guaranteed_worlds": {
+          "4": 133056,
+          "5": 60480
+        },
+        "best_correct_with_probe_cap": {
+          "0": 26784,
+          "1": 46404,
+          "2": 87156,
+          "3": 128466
+        }
+      },
+      "full_lab_first": {
+        "roots": 84,
+        "worlds": 16128,
+        "structures": 20,
+        "structures_by_worst_depth": {
+          "2": 7,
+          "3": 13
+        },
+        "roots_by_worst_depth": {
+          "2": 39,
+          "3": 45
+        },
+        "stops_in_guaranteed_worlds": {
+          "2": 13968,
+          "3": 2160
+        },
+        "best_correct_with_probe_cap": {
+          "0": 2232,
+          "1": 5328,
+          "2": 15048,
+          "3": 16128
+        }
+      },
+      "full_lab_later": {
+        "roots": 1,
+        "worlds": 16128,
+        "structures": 1,
+        "structures_by_worst_depth": {
+          "4": 1
+        },
+        "roots_by_worst_depth": {
+          "4": 1
+        },
+        "stops_in_guaranteed_worlds": {
+          "4": 16128
+        },
+        "best_correct_with_probe_cap": {
+          "0": 2232,
+          "1": 3870,
+          "2": 7398,
+          "3": 11232
+        }
+      }
+    },
+    "ablations": {
+      "jobs": 144,
+      "worlds": 27648,
+      "disclosures": {
+        "none": {
+          "best_correct": 4764,
+          "supported_worlds": 0,
+          "guaranteed_jobs": 0
+        },
+        "launch_only": {
+          "best_correct": 9504,
+          "supported_worlds": 0,
+          "guaranteed_jobs": 0
+        },
+        "ring_only": {
+          "best_correct": 10176,
+          "supported_worlds": 0,
+          "guaranteed_jobs": 0
+        },
+        "launch_and_singles": {
+          "best_correct": 19584,
+          "supported_worlds": 11520,
+          "guaranteed_jobs": 60
+        },
+        "launch_singles_and_near": {
+          "best_correct": 23040,
+          "supported_worlds": 18432,
+          "guaranteed_jobs": 96
+        },
+        "launch_singles_and_far": {
+          "best_correct": 24192,
+          "supported_worlds": 20736,
+          "guaranteed_jobs": 108
+        },
+        "all_except_other_diameter_1_tested": {
+          "best_correct": 19584,
+          "supported_worlds": 11520,
+          "guaranteed_jobs": 51
+        },
+        "all_except_other_diameter_2_tested": {
+          "best_correct": 23616,
+          "supported_worlds": 19584,
+          "guaranteed_jobs": 51
+        }
+      }
+    },
+    "qualified_ablations": {
+      "jobs": 84,
+      "worlds": 16128,
+      "disclosures": {
+        "none": {
+          "best_correct": 2232,
+          "supported_worlds": 0,
+          "guaranteed_jobs": 0
+        },
+        "launch_only": {
+          "best_correct": 4896,
+          "supported_worlds": 0,
+          "guaranteed_jobs": 0
+        },
+        "ring_only": {
+          "best_correct": 5376,
+          "supported_worlds": 0,
+          "guaranteed_jobs": 0
+        },
+        "launch_and_singles": {
+          "best_correct": 8064,
+          "supported_worlds": 0,
+          "guaranteed_jobs": 0
+        },
+        "launch_singles_and_near": {
+          "best_correct": 11520,
+          "supported_worlds": 6912,
+          "guaranteed_jobs": 36
+        },
+        "launch_singles_and_far": {
+          "best_correct": 12672,
+          "supported_worlds": 9216,
+          "guaranteed_jobs": 48
+        },
+        "all_except_other_diameter_1_tested": {
+          "best_correct": 10656,
+          "supported_worlds": 5184,
+          "guaranteed_jobs": 21
+        },
+        "all_except_other_diameter_2_tested": {
+          "best_correct": 13392,
+          "supported_worlds": 10656,
+          "guaranteed_jobs": 21
+        }
+      }
+    },
+    "qualified_matched_labs": {
+      "change_launch": {
+        "pairs": 40320,
+        "disjoint": 32256,
+        "jobs_with_witness": 84
+      },
+      "change_ring": {
+        "pairs": 249984,
+        "disjoint": 183312,
+        "jobs_with_witness": 84
+      }
+    },
+    "flip_relevant_echo_only": {
+      "pairs": 13824,
+      "disjoint": 8064,
+      "example": {
+        "job": {
+          "grade": 0,
+          "runup": 2,
+          "gaps": [
+            2
+          ],
+          "sizes": [
+            1,
+            1
+          ]
+        },
+        "launch": [
+          0,
+          -1
+        ],
+        "rings": [
+          [
+            0,
+            -1,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            -1,
+            0,
+            1,
+            0
+          ]
+        ],
+        "winning_settings": [
+          [
+            [
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              2,
+              1
+            ],
+            [
+              1,
+              2,
+              0
+            ],
+            [
+              1,
+              3,
+              1
+            ]
+          ],
+          [
+            [
+              0,
+              1,
+              3
+            ],
+            [
+              0,
+              2,
+              0
+            ],
+            [
+              1,
+              2,
+              3
+            ],
+            [
+              1,
+              3,
+              0
+            ]
+          ]
+        ]
+      }
+    }
+  },
+  "three_rings": {
+    "laws": 192,
+    "jobs": 192,
+    "racks": 18,
+    "jobs_without_winning_bypass": 96,
+    "exact_local_table_coverage": {
+      "all": 202752,
+      "qualified": 36864,
+      "full_lab": 18432
+    },
+    "timing": {
+      "all_first": {
+        "roots": 3456,
+        "worlds": 663552,
+        "structures": 498,
+        "structures_by_worst_depth": {
+          "2": 68,
+          "3": 195,
+          "4": 180,
+          "5": 53,
+          "unresolved": 2
+        },
+        "roots_by_worst_depth": {
+          "2": 576,
+          "3": 1152,
+          "4": 816,
+          "5": 192,
+          "unresolved": 720
+        },
+        "stops_in_guaranteed_worlds": {
+          "2": 152064,
+          "3": 248544,
+          "4": 111096,
+          "5": 13608
+        },
+        "best_correct_with_probe_cap": {
+          "0": 76464,
+          "1": 195108,
+          "2": 392235,
+          "3": 535704
+        }
+      },
+      "all_later": {
+        "roots": 18,
+        "worlds": 663552,
+        "structures": 6,
+        "structures_by_worst_depth": {
+          "4": 1,
+          "5": 3,
+          "unresolved": 2
+        },
+        "roots_by_worst_depth": {
+          "4": 3,
+          "5": 9,
+          "unresolved": 6
+        },
+        "stops_in_guaranteed_worlds": {
+          "4": 304128,
+          "5": 138240
+        },
+        "best_correct_with_probe_cap": {
+          "0": 76464,
+          "1": 168966,
+          "2": 288306,
+          "3": 427680
+        }
+      },
+      "qualified_first": {
+        "roots": 1152,
+        "worlds": 221184,
+        "structures": 216,
+        "structures_by_worst_depth": {
+          "3": 55,
+          "4": 108,
+          "5": 53
+        },
+        "roots_by_worst_depth": {
+          "3": 384,
+          "4": 576,
+          "5": 192
+        },
+        "stops_in_guaranteed_worlds": {
+          "3": 120240,
+          "4": 87336,
+          "5": 13608
+        },
+        "best_correct_with_probe_cap": {
+          "0": 20016,
+          "1": 45762,
+          "2": 95394,
+          "3": 170232
+        }
+      },
+      "qualified_later": {
+        "roots": 12,
+        "worlds": 221184,
+        "structures": 4,
+        "structures_by_worst_depth": {
+          "4": 1,
+          "5": 3
+        },
+        "roots_by_worst_depth": {
+          "4": 3,
+          "5": 9
+        },
+        "stops_in_guaranteed_worlds": {
+          "4": 152064,
+          "5": 69120
+        },
+        "best_correct_with_probe_cap": {
+          "0": 20016,
+          "1": 38088,
+          "2": 70002,
+          "3": 130266
+        }
+      },
+      "full_lab_first": {
+        "roots": 96,
+        "worlds": 18432,
+        "structures": 31,
+        "structures_by_worst_depth": {
+          "3": 31
+        },
+        "roots_by_worst_depth": {
+          "3": 96
+        },
+        "stops_in_guaranteed_worlds": {
+          "3": 18432
+        },
+        "best_correct_with_probe_cap": {
+          "0": 1668,
+          "1": 4026,
+          "2": 8922,
+          "3": 18432
+        }
+      },
+      "full_lab_later": {
+        "roots": 1,
+        "worlds": 18432,
+        "structures": 1,
+        "structures_by_worst_depth": {
+          "4": 1
+        },
+        "roots_by_worst_depth": {
+          "4": 1
+        },
+        "stops_in_guaranteed_worlds": {
+          "4": 18432
+        },
+        "best_correct_with_probe_cap": {
+          "0": 1668,
+          "1": 3228,
+          "2": 6240,
+          "3": 12288
+        }
+      }
+    },
+    "ablations": {
+      "jobs": 192,
+      "worlds": 36864,
+      "disclosures": {
+        "none": {
+          "best_correct": 4248,
+          "supported_worlds": 0,
+          "guaranteed_jobs": 0
+        },
+        "launch_only": {
+          "best_correct": 7740,
+          "supported_worlds": 0,
+          "guaranteed_jobs": 0
+        },
+        "ring_only": {
+          "best_correct": 14592,
+          "supported_worlds": 0,
+          "guaranteed_jobs": 0
+        },
+        "launch_and_singles": {
+          "best_correct": 20736,
+          "supported_worlds": 9216,
+          "guaranteed_jobs": 48
+        },
+        "launch_singles_and_near": {
+          "best_correct": 25344,
+          "supported_worlds": 13824,
+          "guaranteed_jobs": 72
+        },
+        "launch_singles_and_far": {
+          "best_correct": 25344,
+          "supported_worlds": 13824,
+          "guaranteed_jobs": 72
+        },
+        "all_except_other_diameter_1_tested": {
+          "best_correct": 24192,
+          "supported_worlds": 11520,
+          "guaranteed_jobs": 48
+        },
+        "all_except_other_diameter_2_tested": {
+          "best_correct": 30528,
+          "supported_worlds": 24192,
+          "guaranteed_jobs": 48
+        }
+      }
+    },
+    "qualified_ablations": {
+      "jobs": 96,
+      "worlds": 18432,
+      "disclosures": {
+        "none": {
+          "best_correct": 1668,
+          "supported_worlds": 0,
+          "guaranteed_jobs": 0
+        },
+        "launch_only": {
+          "best_correct": 3132,
+          "supported_worlds": 0,
+          "guaranteed_jobs": 0
+        },
+        "ring_only": {
+          "best_correct": 6144,
+          "supported_worlds": 0,
+          "guaranteed_jobs": 0
+        },
+        "launch_and_singles": {
+          "best_correct": 6912,
+          "supported_worlds": 0,
+          "guaranteed_jobs": 0
+        },
+        "launch_singles_and_near": {
+          "best_correct": 9216,
+          "supported_worlds": 0,
+          "guaranteed_jobs": 0
+        },
+        "launch_singles_and_far": {
+          "best_correct": 9216,
+          "supported_worlds": 0,
+          "guaranteed_jobs": 0
+        },
+        "all_except_other_diameter_1_tested": {
+          "best_correct": 10944,
+          "supported_worlds": 3456,
+          "guaranteed_jobs": 12
+        },
+        "all_except_other_diameter_2_tested": {
+          "best_correct": 14688,
+          "supported_worlds": 10944,
+          "guaranteed_jobs": 12
+        }
+      }
+    },
+    "qualified_matched_labs": {
+      "change_launch": {
+        "pairs": 46080,
+        "disjoint": 36864,
+        "jobs_with_witness": 96
+      },
+      "change_ring": {
+        "pairs": 285696,
+        "disjoint": 248760,
+        "jobs_with_witness": 96
+      }
+    },
+    "flip_relevant_echo_only": {
+      "pairs": 18432,
+      "disjoint": 13824,
+      "example": {
+        "job": {
+          "grade": 0,
+          "runup": 6,
+          "gaps": [
+            1,
+            4
+          ],
+          "sizes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "launch": [
+          0,
+          -1
+        ],
+        "rings": [
+          [
+            0,
+            -1,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            -1,
+            0,
+            0,
+            1
+          ]
+        ],
+        "winning_settings": [
+          [
+            [
+              0,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              1,
+              2,
+              1
+            ],
+            [
+              1,
+              2,
+              1,
+              0
+            ],
+            [
+              1,
+              2,
+              2,
+              1
+            ],
+            [
+              2,
+              3,
+              1,
+              0
+            ],
+            [
+              2,
+              3,
+              2,
+              1
+            ]
+          ],
+          [
+            [
+              0,
+              1,
+              1,
+              3
+            ],
+            [
+              0,
+              1,
+              2,
+              0
+            ],
+            [
+              1,
+              2,
+              1,
+              3
+            ],
+            [
+              1,
+              2,
+              2,
+              0
+            ],
+            [
+              2,
+              3,
+              1,
+              3
+            ],
+            [
+              2,
+              3,
+              2,
+              0
+            ]
+          ]
+        ]
+      }
+    },
+    "full_lab_later_fixed": {
+      "launcher_tests": 2,
+      "ring_tests": 3,
+      "total_tests": 5
+    }
+  },
+  "portability": {
+    "full_lab_empirical_probe_counts": {
+      "3": 336,
+      "4": 864,
+      "5": 1536,
+      "6": 2496,
+      "7": 2976,
+      "8": 3264,
+      "9": 3072,
+      "10": 2112,
+      "11": 1296,
+      "12": 480
+    },
+    "unlisted_local_law": {
+      "held_out_jobs": 96,
+      "replay_wins": 96
+    },
+    "boundary_witness": {
+      "job": {
+        "grade": 0,
+        "runup": 6,
+        "gaps": [
+          2,
+          3
+        ],
+        "sizes": [
+          1,
+          2,
+          1
+        ]
+      },
+      "tested_gaps": [
+        1,
+        4
+      ],
+      "launch": [
+        0,
+        -1
+      ],
+      "ring": [
+        0,
+        1,
+        1,
+        1,
+        0
+      ],
+      "winners_by_cutoff_2_then_1": [
+        12,
+        12
+      ],
+      "common_winners": 0
+    }
+  }
+}
