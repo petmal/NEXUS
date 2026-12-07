@@ -677,12 +677,37 @@ def literal():
                         dials[t].add(d)
                 maps.append(dials)
             cold, live = maps
+            windows = []
+            for exact in maps:
+                ticks = defaultdict(set)
+                for times, delays in exact.items():
+                    ticks[tuple(t // 1 for t in times)].update(delays)
+                windows.append(ticks)
+            cold_ticks, live_ticks = windows
+            fair_ticks = cold_ticks.keys() & live_ticks.keys()
+            close = sorted(t for t in fair_ticks if 1 <= t[1] - t[0] <= 10)
+            example = close[0] if close else None
             shared = cold.keys() & live.keys()
             integral = sum(all(v.denominator == 1 for v in t) for t in shared)
             easy = sum(bool(cold[t] & live[t]) for t in shared)
             cases[f"{u},{w}/{geometry[0]},{geometry[1]}"] = {
                 "union_targets": len(cold.keys() | live.keys()),
                 "shared_targets": len(shared),
+                "one_tick_gate": {
+                    "union_targets": len(cold_ticks.keys() | live_ticks.keys()),
+                    "shared_targets": len(fair_ticks),
+                    "shared_with_blind_dial": sum(
+                        bool(cold_ticks[t] & live_ticks[t]) for t in fair_ticks
+                    ),
+                    "shared_targets_one_to_ten_ticks_apart": len(close),
+                    "closest_example": None
+                    if example is None
+                    else {
+                        "gate_ticks": list(example),
+                        "locked_delays": sorted(cold_ticks[example]),
+                        "active_delays": sorted(live_ticks[example]),
+                    },
+                },
                 "shared_integer_targets": integral,
                 "shared_with_blind_dial": easy,
                 "structures": int(easy > 0) + int(len(shared) > easy),

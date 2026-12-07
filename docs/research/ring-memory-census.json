@@ -1990,6 +1990,24 @@
   "literal": {
     "cases": {
       "1,1/11,17": {
+        "one_tick_gate": {
+          "closest_example": {
+            "active_delays": [
+              18
+            ],
+            "gate_ticks": [
+              40,
+              41
+            ],
+            "locked_delays": [
+              1
+            ]
+          },
+          "shared_targets": 143,
+          "shared_targets_one_to_ten_ticks_apart": 10,
+          "shared_with_blind_dial": 0,
+          "union_targets": 177
+        },
         "shared_integer_targets": 0,
         "shared_targets": 0,
         "shared_with_blind_dial": 0,
@@ -1998,6 +2016,24 @@
         "worlds": 0
       },
       "1,1/3,4": {
+        "one_tick_gate": {
+          "closest_example": {
+            "active_delays": [
+              6
+            ],
+            "gate_ticks": [
+              10,
+              11
+            ],
+            "locked_delays": [
+              1
+            ]
+          },
+          "shared_targets": 155,
+          "shared_targets_one_to_ten_ticks_apart": 10,
+          "shared_with_blind_dial": 0,
+          "union_targets": 165
+        },
         "shared_integer_targets": 0,
         "shared_targets": 0,
         "shared_with_blind_dial": 0,
@@ -2006,6 +2042,24 @@
         "worlds": 0
       },
       "1,1/58,152": {
+        "one_tick_gate": {
+          "closest_example": {
+            "active_delays": [
+              136
+            ],
+            "gate_ticks": [
+              310,
+              311
+            ],
+            "locked_delays": [
+              1
+            ]
+          },
+          "shared_targets": 25,
+          "shared_targets_one_to_ten_ticks_apart": 10,
+          "shared_with_blind_dial": 0,
+          "union_targets": 295
+        },
         "shared_integer_targets": 25,
         "shared_targets": 25,
         "shared_with_blind_dial": 0,
@@ -2014,6 +2068,24 @@
         "worlds": 50
       },
       "5,5/11,17": {
+        "one_tick_gate": {
+          "closest_example": {
+            "active_delays": [
+              5
+            ],
+            "gate_ticks": [
+              8,
+              9
+            ],
+            "locked_delays": [
+              1
+            ]
+          },
+          "shared_targets": 156,
+          "shared_targets_one_to_ten_ticks_apart": 10,
+          "shared_with_blind_dial": 0,
+          "union_targets": 164
+        },
         "shared_integer_targets": 0,
         "shared_targets": 0,
         "shared_with_blind_dial": 0,
@@ -2022,6 +2094,24 @@
         "worlds": 0
       },
       "5,5/3,4": {
+        "one_tick_gate": {
+          "closest_example": {
+            "active_delays": [
+              2
+            ],
+            "gate_ticks": [
+              2,
+              3
+            ],
+            "locked_delays": [
+              1
+            ]
+          },
+          "shared_targets": 159,
+          "shared_targets_one_to_ten_ticks_apart": 10,
+          "shared_with_blind_dial": 0,
+          "union_targets": 161
+        },
         "shared_integer_targets": 0,
         "shared_targets": 0,
         "shared_with_blind_dial": 0,
@@ -2030,6 +2120,24 @@
         "worlds": 0
       },
       "5,5/58,152": {
+        "one_tick_gate": {
+          "closest_example": {
+            "active_delays": [
+              28
+            ],
+            "gate_ticks": [
+              62,
+              63
+            ],
+            "locked_delays": [
+              1
+            ]
+          },
+          "shared_targets": 133,
+          "shared_targets_one_to_ten_ticks_apart": 10,
+          "shared_with_blind_dial": 0,
+          "union_targets": 187
+        },
         "shared_integer_targets": 133,
         "shared_targets": 133,
         "shared_with_blind_dial": 0,
@@ -2038,6 +2146,24 @@
         "worlds": 266
       },
       "5,7/11,17": {
+        "one_tick_gate": {
+          "closest_example": {
+            "active_delays": [
+              6
+            ],
+            "gate_ticks": [
+              8,
+              9
+            ],
+            "locked_delays": [
+              4
+            ]
+          },
+          "shared_targets": 158,
+          "shared_targets_one_to_ten_ticks_apart": 10,
+          "shared_with_blind_dial": 0,
+          "union_targets": 162
+        },
         "shared_integer_targets": 0,
         "shared_targets": 0,
         "shared_with_blind_dial": 0,
@@ -2046,6 +2172,24 @@
         "worlds": 0
       },
       "5,7/3,4": {
+        "one_tick_gate": {
+          "closest_example": {
+            "active_delays": [
+              3
+            ],
+            "gate_ticks": [
+              2,
+              3
+            ],
+            "locked_delays": [
+              2
+            ]
+          },
+          "shared_targets": 159,
+          "shared_targets_one_to_ten_ticks_apart": 10,
+          "shared_with_blind_dial": 0,
+          "union_targets": 161
+        },
         "shared_integer_targets": 0,
         "shared_targets": 0,
         "shared_with_blind_dial": 0,
@@ -2054,6 +2198,24 @@
         "worlds": 0
       },
       "5,7/58,152": {
+        "one_tick_gate": {
+          "closest_example": {
+            "active_delays": [
+              35
+            ],
+            "gate_ticks": [
+              62,
+              63
+            ],
+            "locked_delays": [
+              19
+            ]
+          },
+          "shared_targets": 144,
+          "shared_targets_one_to_ten_ticks_apart": 10,
+          "shared_with_blind_dial": 0,
+          "union_targets": 176
+        },
         "shared_integer_targets": 0,
         "shared_targets": 0,
         "shared_with_blind_dial": 0,
