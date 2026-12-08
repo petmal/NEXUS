@@ -1,0 +1,3784 @@
+{
+  "version": "three-lab-passages-v1",
+  "matched_speed_cohorts": {
+    "original": {
+      "first": {
+        "cards": 720,
+        "worlds": 11520,
+        "solved": 7974,
+        "raw_structures": 649,
+        "eligible_cards": 112,
+        "later_only_raw": 0,
+        "any_overtake_raw": 1,
+        "eligible_worlds": 1792,
+        "structures": 86,
+        "optimal_tree_shapes": 21,
+        "depth_by_card": {
+          "2": 2,
+          "3": 100,
+          "4": 10
+        },
+        "depth_by_structure": {
+          "2": 1,
+          "3": 78,
+          "4": 7
+        },
+        "leaf_depth_worlds": {
+          "2": 484,
+          "3": 1286,
+          "4": 22
+        },
+        "all_three_cards": 112,
+        "earliest_pass_worlds": {
+          "0": 1792
+        },
+        "blind": 441,
+        "fixed_gap": 606,
+        "without_ring": 1029,
+        "without_orbit": 1094,
+        "without_capture": 896,
+        "witness_ring": 1537,
+        "witness_orbit": 1396,
+        "witness_capture": 1792,
+        "all_witness_worlds": 1150,
+        "later_only": 0,
+        "early_only": 1792,
+        "both": 0,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 5333,
+        "frozen_overlap": 0,
+        "launch_overlap": 829,
+        "without_follow": 1781
+      },
+      "recurring": {
+        "cards": 720,
+        "worlds": 11520,
+        "solved": 10836,
+        "raw_structures": 681,
+        "eligible_cards": 496,
+        "later_only_raw": 2862,
+        "any_overtake_raw": 1,
+        "eligible_worlds": 7936,
+        "structures": 461,
+        "optimal_tree_shapes": 94,
+        "depth_by_card": {
+          "2": 2,
+          "3": 421,
+          "4": 73
+        },
+        "depth_by_structure": {
+          "2": 2,
+          "3": 386,
+          "4": 73
+        },
+        "leaf_depth_worlds": {
+          "1": 8,
+          "2": 1624,
+          "3": 6096,
+          "4": 208
+        },
+        "all_three_cards": 496,
+        "earliest_pass_worlds": {
+          "0": 6323,
+          "1": 924,
+          "2": 385,
+          "3": 164,
+          "4": 62,
+          "5": 43,
+          "6": 16,
+          "7": 3,
+          "8": 4,
+          "9": 9,
+          "10": 2,
+          "12": 1
+        },
+        "blind": 2042,
+        "fixed_gap": 2682,
+        "without_ring": 4379,
+        "without_orbit": 4564,
+        "without_capture": 4547,
+        "witness_ring": 7166,
+        "witness_orbit": 6744,
+        "witness_capture": 6778,
+        "all_witness_worlds": 5302,
+        "later_only": 1613,
+        "early_only": 629,
+        "both": 5694,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 36826,
+        "frozen_overlap": 2126,
+        "launch_overlap": 3946,
+        "without_follow": 7823
+      },
+      "recurring_on_first_eligible": {
+        "cards": 112,
+        "worlds": 1792,
+        "solved": 1792,
+        "raw_structures": 99,
+        "eligible_cards": 112,
+        "later_only_raw": 0,
+        "any_overtake_raw": 0,
+        "eligible_worlds": 1792,
+        "structures": 99,
+        "optimal_tree_shapes": 25,
+        "depth_by_card": {
+          "2": 2,
+          "3": 110
+        },
+        "depth_by_structure": {
+          "2": 2,
+          "3": 97
+        },
+        "leaf_depth_worlds": {
+          "2": 544,
+          "3": 1248
+        },
+        "all_three_cards": 112,
+        "earliest_pass_worlds": {
+          "0": 1792
+        },
+        "blind": 458,
+        "fixed_gap": 616,
+        "without_ring": 1032,
+        "without_orbit": 1094,
+        "without_capture": 994,
+        "witness_ring": 1532,
+        "witness_orbit": 1396,
+        "witness_capture": 1596,
+        "all_witness_worlds": 1052,
+        "later_only": 0,
+        "early_only": 395,
+        "both": 1397,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 10295,
+        "frozen_overlap": 331,
+        "launch_overlap": 877,
+        "without_follow": 1792
+      },
+      "physical_late_catalogue": {
+        "cards": 0,
+        "worlds": 0,
+        "solved": 0,
+        "raw_structures": 0,
+        "eligible_cards": 0,
+        "later_only_raw": 0,
+        "any_overtake_raw": 0
+      },
+      "capture_rival": {
+        "tested": 7936,
+        "co_solvable": 7933,
+        "below_range_impact": 432,
+        "disjoint_despite_identical_labs": 112
+      },
+      "continuous_clock": {
+        "0": {
+          "first": 11433,
+          "eligible_first": 7936,
+          "integer_later_only_now_first": 1613,
+          "unwinnable": 87
+        },
+        "1": {
+          "first": 11425,
+          "eligible_first": 7936,
+          "integer_later_only_now_first": 1613,
+          "unwinnable": 95
+        }
+      },
+      "law_controls": {
+        "literal": {
+          "first": {
+            "cards": 720,
+            "worlds": 2880,
+            "solved": 1513,
+            "raw_structures": 26,
+            "eligible_cards": 158,
+            "later_only_raw": 0,
+            "any_overtake_raw": 0,
+            "eligible_worlds": 632,
+            "structures": 8,
+            "optimal_tree_shapes": 4,
+            "depth_by_card": {
+              "0": 66,
+              "1": 88,
+              "2": 1,
+              "3": 3
+            },
+            "depth_by_structure": {
+              "0": 1,
+              "1": 4,
+              "2": 1,
+              "3": 2
+            },
+            "leaf_depth_worlds": {
+              "0": 264,
+              "1": 358,
+              "2": 4,
+              "3": 6
+            },
+            "all_three_cards": 0,
+            "earliest_pass_worlds": {
+              "0": 632
+            },
+            "blind": 471,
+            "fixed_gap": 529,
+            "without_ring": 628,
+            "without_orbit": 482,
+            "without_capture": 632,
+            "witness_ring": 8,
+            "witness_orbit": 300,
+            "witness_capture": 0,
+            "all_witness_worlds": 0,
+            "later_only": 0,
+            "early_only": 632,
+            "both": 0,
+            "any_overtake": 0,
+            "only_overtake": 0,
+            "wins": 1215,
+            "frozen_overlap": 0,
+            "launch_overlap": 167,
+            "without_follow": 628
+          },
+          "recurring": {
+            "cards": 720,
+            "worlds": 2880,
+            "solved": 2659,
+            "raw_structures": 42,
+            "eligible_cards": 616,
+            "later_only_raw": 1146,
+            "any_overtake_raw": 0,
+            "eligible_worlds": 2464,
+            "structures": 25,
+            "optimal_tree_shapes": 5,
+            "depth_by_card": {
+              "0": 100,
+              "1": 488,
+              "3": 28
+            },
+            "depth_by_structure": {
+              "0": 1,
+              "1": 13,
+              "3": 11
+            },
+            "leaf_depth_worlds": {
+              "0": 400,
+              "1": 2004,
+              "2": 2,
+              "3": 58
+            },
+            "all_three_cards": 0,
+            "earliest_pass_worlds": {
+              "0": 1404,
+              "1": 503,
+              "2": 273,
+              "3": 156,
+              "4": 64,
+              "5": 26,
+              "6": 13,
+              "7": 7,
+              "8": 6,
+              "9": 6,
+              "10": 4,
+              "11": 1,
+              "12": 1
+            },
+            "blind": 1521,
+            "fixed_gap": 1597,
+            "without_ring": 2434,
+            "without_orbit": 1539,
+            "without_capture": 2464,
+            "witness_ring": 60,
+            "witness_orbit": 1850,
+            "witness_capture": 0,
+            "all_witness_worlds": 0,
+            "later_only": 1060,
+            "early_only": 38,
+            "both": 1366,
+            "any_overtake": 0,
+            "only_overtake": 0,
+            "wins": 10112,
+            "frozen_overlap": 579,
+            "launch_overlap": 444,
+            "without_follow": 2434
+          }
+        },
+        "fixed_exchange": {
+          "first": {
+            "cards": 720,
+            "worlds": 5760,
+            "solved": 3643,
+            "raw_structures": 146,
+            "eligible_cards": 140,
+            "later_only_raw": 0,
+            "any_overtake_raw": 0,
+            "eligible_worlds": 1120,
+            "structures": 13,
+            "optimal_tree_shapes": 4,
+            "depth_by_card": {
+              "1": 1,
+              "2": 137,
+              "4": 2
+            },
+            "depth_by_structure": {
+              "1": 1,
+              "2": 10,
+              "4": 2
+            },
+            "leaf_depth_worlds": {
+              "1": 256,
+              "2": 860,
+              "4": 4
+            },
+            "all_three_cards": 2,
+            "earliest_pass_worlds": {
+              "0": 1120
+            },
+            "blind": 423,
+            "fixed_gap": 482,
+            "without_ring": 1118,
+            "without_orbit": 717,
+            "without_capture": 560,
+            "witness_ring": 4,
+            "witness_orbit": 806,
+            "witness_capture": 1120,
+            "all_witness_worlds": 2,
+            "later_only": 0,
+            "early_only": 1120,
+            "both": 0,
+            "any_overtake": 0,
+            "only_overtake": 0,
+            "wins": 2822,
+            "frozen_overlap": 0,
+            "launch_overlap": 673,
+            "without_follow": 1118
+          },
+          "recurring": {
+            "cards": 720,
+            "worlds": 5760,
+            "solved": 5352,
+            "raw_structures": 258,
+            "eligible_cards": 569,
+            "later_only_raw": 1709,
+            "any_overtake_raw": 0,
+            "eligible_worlds": 4552,
+            "structures": 180,
+            "optimal_tree_shapes": 12,
+            "depth_by_card": {
+              "1": 8,
+              "2": 527,
+              "4": 34
+            },
+            "depth_by_structure": {
+              "1": 6,
+              "2": 147,
+              "4": 27
+            },
+            "leaf_depth_worlds": {
+              "1": 732,
+              "2": 3740,
+              "3": 4,
+              "4": 76
+            },
+            "all_three_cards": 34,
+            "earliest_pass_worlds": {
+              "0": 3211,
+              "1": 660,
+              "2": 360,
+              "3": 169,
+              "4": 71,
+              "5": 40,
+              "6": 16,
+              "7": 9,
+              "8": 3,
+              "9": 7,
+              "10": 4,
+              "11": 1,
+              "12": 1
+            },
+            "blind": 1752,
+            "fixed_gap": 1921,
+            "without_ring": 4512,
+            "without_orbit": 2617,
+            "without_capture": 2597,
+            "witness_ring": 80,
+            "witness_orbit": 3870,
+            "witness_capture": 3910,
+            "all_witness_worlds": 63,
+            "later_only": 1341,
+            "early_only": 283,
+            "both": 2928,
+            "any_overtake": 0,
+            "only_overtake": 0,
+            "wins": 18829,
+            "frozen_overlap": 1115,
+            "launch_overlap": 2505,
+            "without_follow": 4512
+          }
+        },
+        "fixed_uptake": {
+          "first": {
+            "cards": 720,
+            "worlds": 5760,
+            "solved": 3482,
+            "raw_structures": 260,
+            "eligible_cards": 117,
+            "later_only_raw": 0,
+            "any_overtake_raw": 1,
+            "eligible_worlds": 936,
+            "structures": 29,
+            "optimal_tree_shapes": 12,
+            "depth_by_card": {
+              "1": 10,
+              "2": 97,
+              "3": 10
+            },
+            "depth_by_structure": {
+              "1": 1,
+              "2": 23,
+              "3": 5
+            },
+            "leaf_depth_worlds": {
+              "1": 256,
+              "2": 658,
+              "3": 22
+            },
+            "all_three_cards": 0,
+            "earliest_pass_worlds": {
+              "0": 936
+            },
+            "blind": 371,
+            "fixed_gap": 430,
+            "without_ring": 470,
+            "without_orbit": 664,
+            "without_capture": 936,
+            "witness_ring": 932,
+            "witness_orbit": 544,
+            "witness_capture": 0,
+            "all_witness_worlds": 0,
+            "later_only": 0,
+            "early_only": 936,
+            "both": 0,
+            "any_overtake": 0,
+            "only_overtake": 0,
+            "wins": 2185,
+            "frozen_overlap": 0,
+            "launch_overlap": 101,
+            "without_follow": 925
+          },
+          "recurring": {
+            "cards": 720,
+            "worlds": 5760,
+            "solved": 5376,
+            "raw_structures": 301,
+            "eligible_cards": 551,
+            "later_only_raw": 1894,
+            "any_overtake_raw": 1,
+            "eligible_worlds": 4408,
+            "structures": 191,
+            "optimal_tree_shapes": 21,
+            "depth_by_card": {
+              "1": 16,
+              "2": 459,
+              "3": 76
+            },
+            "depth_by_structure": {
+              "1": 6,
+              "2": 129,
+              "3": 56
+            },
+            "leaf_depth_worlds": {
+              "1": 580,
+              "2": 3626,
+              "3": 202
+            },
+            "all_three_cards": 0,
+            "earliest_pass_worlds": {
+              "0": 2974,
+              "1": 790,
+              "2": 340,
+              "3": 169,
+              "4": 63,
+              "5": 34,
+              "6": 15,
+              "7": 4,
+              "8": 7,
+              "9": 8,
+              "10": 3,
+              "12": 1
+            },
+            "blind": 1592,
+            "fixed_gap": 1908,
+            "without_ring": 2233,
+            "without_orbit": 2724,
+            "without_capture": 4408,
+            "witness_ring": 4338,
+            "witness_orbit": 3368,
+            "witness_capture": 0,
+            "all_witness_worlds": 0,
+            "later_only": 1434,
+            "early_only": 92,
+            "both": 2882,
+            "any_overtake": 0,
+            "only_overtake": 0,
+            "wins": 20034,
+            "frozen_overlap": 1094,
+            "launch_overlap": 783,
+            "without_follow": 4300
+          }
+        }
+      }
+    },
+    "slow": {
+      "first": {
+        "cards": 360,
+        "worlds": 5760,
+        "solved": 3082,
+        "raw_structures": 299,
+        "eligible_cards": 34,
+        "later_only_raw": 0,
+        "any_overtake_raw": 0,
+        "eligible_worlds": 544,
+        "structures": 34,
+        "optimal_tree_shapes": 19,
+        "depth_by_card": {
+          "3": 10,
+          "4": 24
+        },
+        "depth_by_structure": {
+          "3": 10,
+          "4": 24
+        },
+        "leaf_depth_worlds": {
+          "3": 434,
+          "4": 110
+        },
+        "all_three_cards": 34,
+        "earliest_pass_worlds": {
+          "0": 544
+        },
+        "blind": 120,
+        "fixed_gap": 158,
+        "without_ring": 251,
+        "without_orbit": 319,
+        "without_capture": 272,
+        "witness_ring": 544,
+        "witness_orbit": 450,
+        "witness_capture": 544,
+        "all_witness_worlds": 450,
+        "later_only": 0,
+        "early_only": 544,
+        "both": 0,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 1782,
+        "frozen_overlap": 0,
+        "launch_overlap": 210,
+        "without_follow": 476
+      },
+      "recurring": {
+        "cards": 360,
+        "worlds": 5760,
+        "solved": 5442,
+        "raw_structures": 359,
+        "eligible_cards": 238,
+        "later_only_raw": 2360,
+        "any_overtake_raw": 0,
+        "eligible_worlds": 3808,
+        "structures": 238,
+        "optimal_tree_shapes": 133,
+        "depth_by_card": {
+          "3": 51,
+          "4": 187
+        },
+        "depth_by_structure": {
+          "3": 51,
+          "4": 187
+        },
+        "leaf_depth_worlds": {
+          "2": 80,
+          "3": 2122,
+          "4": 1606
+        },
+        "all_three_cards": 238,
+        "earliest_pass_worlds": {
+          "0": 2472,
+          "1": 812,
+          "2": 294,
+          "3": 134,
+          "4": 40,
+          "5": 28,
+          "6": 12,
+          "7": 5,
+          "8": 2,
+          "9": 6,
+          "10": 2,
+          "11": 1
+        },
+        "blind": 823,
+        "fixed_gap": 1111,
+        "without_ring": 1558,
+        "without_orbit": 2111,
+        "without_capture": 2258,
+        "witness_ring": 3794,
+        "witness_orbit": 3394,
+        "witness_capture": 3100,
+        "all_witness_worlds": 2785,
+        "later_only": 1336,
+        "early_only": 132,
+        "both": 2340,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 20000,
+        "frozen_overlap": 1055,
+        "launch_overlap": 1794,
+        "without_follow": 2777
+      },
+      "recurring_on_first_eligible": {
+        "cards": 34,
+        "worlds": 544,
+        "solved": 544,
+        "raw_structures": 34,
+        "eligible_cards": 34,
+        "later_only_raw": 0,
+        "any_overtake_raw": 0,
+        "eligible_worlds": 544,
+        "structures": 34,
+        "optimal_tree_shapes": 19,
+        "depth_by_card": {
+          "3": 19,
+          "4": 15
+        },
+        "depth_by_structure": {
+          "3": 19,
+          "4": 15
+        },
+        "leaf_depth_worlds": {
+          "2": 24,
+          "3": 454,
+          "4": 66
+        },
+        "all_three_cards": 34,
+        "earliest_pass_worlds": {
+          "0": 544
+        },
+        "blind": 127,
+        "fixed_gap": 160,
+        "without_ring": 262,
+        "without_orbit": 319,
+        "without_capture": 304,
+        "witness_ring": 542,
+        "witness_orbit": 450,
+        "witness_capture": 480,
+        "all_witness_worlds": 402,
+        "later_only": 0,
+        "early_only": 92,
+        "both": 452,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 3478,
+        "frozen_overlap": 78,
+        "launch_overlap": 217,
+        "without_follow": 499
+      },
+      "physical_late_catalogue": {
+        "cards": 111,
+        "worlds": 1776,
+        "solved": 1776,
+        "raw_structures": 111,
+        "eligible_cards": 111,
+        "later_only_raw": 1043,
+        "any_overtake_raw": 0,
+        "eligible_worlds": 1776,
+        "structures": 111,
+        "optimal_tree_shapes": 75,
+        "depth_by_card": {
+          "3": 3,
+          "4": 108
+        },
+        "depth_by_structure": {
+          "3": 3,
+          "4": 108
+        },
+        "leaf_depth_worlds": {
+          "2": 4,
+          "3": 678,
+          "4": 1094
+        },
+        "all_three_cards": 111,
+        "earliest_pass_worlds": {
+          "0": 733,
+          "1": 623,
+          "2": 239,
+          "3": 99,
+          "4": 34,
+          "5": 23,
+          "6": 9,
+          "7": 5,
+          "8": 2,
+          "9": 6,
+          "10": 2,
+          "11": 1
+        },
+        "blind": 362,
+        "fixed_gap": 508,
+        "without_ring": 629,
+        "without_orbit": 969,
+        "without_capture": 1091,
+        "witness_ring": 1772,
+        "witness_orbit": 1614,
+        "witness_capture": 1370,
+        "all_witness_worlds": 1256,
+        "later_only": 1043,
+        "early_only": 7,
+        "both": 726,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 9079,
+        "frozen_overlap": 571,
+        "launch_overlap": 872,
+        "without_follow": 1041
+      },
+      "capture_rival": {
+        "tested": 3808,
+        "co_solvable": 3807,
+        "below_range_impact": 216,
+        "disjoint_despite_identical_labs": 53
+      },
+      "continuous_clock": {
+        "0": {
+          "first": 4481,
+          "eligible_first": 3146,
+          "integer_later_only_now_first": 674,
+          "later_only": 1231,
+          "eligible_later_only": 662,
+          "integer_later_only_now_later_only": 662,
+          "unwinnable": 48
+        },
+        "1": {
+          "first": 3826,
+          "eligible_first": 2786,
+          "integer_later_only_now_first": 314,
+          "later_only": 1886,
+          "eligible_later_only": 1022,
+          "integer_later_only_now_later_only": 1022,
+          "unwinnable": 48
+        }
+      },
+      "law_controls": {
+        "literal": {
+          "first": {
+            "cards": 360,
+            "worlds": 1440,
+            "solved": 378,
+            "raw_structures": 38,
+            "eligible_cards": 38,
+            "later_only_raw": 0,
+            "any_overtake_raw": 0,
+            "eligible_worlds": 152,
+            "structures": 12,
+            "optimal_tree_shapes": 5,
+            "depth_by_card": {
+              "1": 14,
+              "2": 4,
+              "3": 20
+            },
+            "depth_by_structure": {
+              "1": 3,
+              "2": 3,
+              "3": 6
+            },
+            "leaf_depth_worlds": {
+              "1": 82,
+              "2": 20,
+              "3": 50
+            },
+            "all_three_cards": 0,
+            "earliest_pass_worlds": {
+              "0": 152
+            },
+            "blind": 95,
+            "fixed_gap": 115,
+            "without_ring": 118,
+            "without_orbit": 112,
+            "without_capture": 152,
+            "witness_ring": 68,
+            "witness_orbit": 80,
+            "witness_capture": 0,
+            "all_witness_worlds": 0,
+            "later_only": 0,
+            "early_only": 152,
+            "both": 0,
+            "any_overtake": 0,
+            "only_overtake": 0,
+            "wins": 321,
+            "frozen_overlap": 0,
+            "launch_overlap": 15,
+            "without_follow": 118
+          },
+          "recurring": {
+            "cards": 360,
+            "worlds": 1440,
+            "solved": 1335,
+            "raw_structures": 49,
+            "eligible_cards": 301,
+            "later_only_raw": 957,
+            "any_overtake_raw": 0,
+            "eligible_worlds": 1204,
+            "structures": 31,
+            "optimal_tree_shapes": 6,
+            "depth_by_card": {
+              "0": 3,
+              "1": 74,
+              "2": 6,
+              "3": 218
+            },
+            "depth_by_structure": {
+              "0": 1,
+              "1": 7,
+              "2": 3,
+              "3": 20
+            },
+            "leaf_depth_worlds": {
+              "0": 12,
+              "1": 368,
+              "2": 90,
+              "3": 734
+            },
+            "all_three_cards": 0,
+            "earliest_pass_worlds": {
+              "0": 349,
+              "1": 400,
+              "2": 215,
+              "3": 122,
+              "4": 47,
+              "5": 38,
+              "6": 15,
+              "7": 2,
+              "8": 6,
+              "9": 5,
+              "10": 2,
+              "11": 1,
+              "13": 1,
+              "14": 1
+            },
+            "blind": 549,
+            "fixed_gap": 603,
+            "without_ring": 792,
+            "without_orbit": 700,
+            "without_capture": 1204,
+            "witness_ring": 824,
+            "witness_orbit": 1008,
+            "witness_capture": 0,
+            "all_witness_worlds": 0,
+            "later_only": 855,
+            "early_only": 6,
+            "both": 343,
+            "any_overtake": 0,
+            "only_overtake": 0,
+            "wins": 5280,
+            "frozen_overlap": 292,
+            "launch_overlap": 119,
+            "without_follow": 792
+          }
+        },
+        "fixed_exchange": {
+          "first": {
+            "cards": 360,
+            "worlds": 2880,
+            "solved": 1143,
+            "raw_structures": 129,
+            "eligible_cards": 38,
+            "later_only_raw": 0,
+            "any_overtake_raw": 0,
+            "eligible_worlds": 304,
+            "structures": 19,
+            "optimal_tree_shapes": 7,
+            "depth_by_card": {
+              "2": 14,
+              "3": 4,
+              "4": 20
+            },
+            "depth_by_structure": {
+              "2": 6,
+              "3": 3,
+              "4": 10
+            },
+            "leaf_depth_worlds": {
+              "2": 228,
+              "3": 20,
+              "4": 56
+            },
+            "all_three_cards": 24,
+            "earliest_pass_worlds": {
+              "0": 304
+            },
+            "blind": 95,
+            "fixed_gap": 120,
+            "without_ring": 267,
+            "without_orbit": 189,
+            "without_capture": 152,
+            "witness_ring": 74,
+            "witness_orbit": 230,
+            "witness_capture": 304,
+            "all_witness_worlds": 47,
+            "later_only": 0,
+            "early_only": 304,
+            "both": 0,
+            "any_overtake": 0,
+            "only_overtake": 0,
+            "wins": 856,
+            "frozen_overlap": 0,
+            "launch_overlap": 166,
+            "without_follow": 267
+          },
+          "recurring": {
+            "cards": 360,
+            "worlds": 2880,
+            "solved": 2682,
+            "raw_structures": 316,
+            "eligible_cards": 268,
+            "later_only_raw": 1539,
+            "any_overtake_raw": 0,
+            "eligible_worlds": 2144,
+            "structures": 237,
+            "optimal_tree_shapes": 32,
+            "depth_by_card": {
+              "2": 67,
+              "3": 6,
+              "4": 195
+            },
+            "depth_by_structure": {
+              "2": 49,
+              "3": 6,
+              "4": 182
+            },
+            "leaf_depth_worlds": {
+              "1": 56,
+              "2": 908,
+              "3": 256,
+              "4": 924
+            },
+            "all_three_cards": 200,
+            "earliest_pass_worlds": {
+              "0": 1004,
+              "1": 621,
+              "2": 257,
+              "3": 144,
+              "4": 45,
+              "5": 32,
+              "6": 14,
+              "7": 7,
+              "8": 7,
+              "9": 5,
+              "10": 3,
+              "11": 2,
+              "13": 2,
+              "14": 1
+            },
+            "blind": 692,
+            "fixed_gap": 773,
+            "without_ring": 1565,
+            "without_orbit": 1179,
+            "without_capture": 1268,
+            "witness_ring": 1158,
+            "witness_orbit": 1930,
+            "witness_capture": 1752,
+            "all_witness_worlds": 879,
+            "later_only": 1140,
+            "early_only": 38,
+            "both": 966,
+            "any_overtake": 0,
+            "only_overtake": 0,
+            "wins": 10005,
+            "frozen_overlap": 547,
+            "launch_overlap": 1075,
+            "without_follow": 1565
+          }
+        },
+        "fixed_uptake": {
+          "first": {
+            "cards": 360,
+            "worlds": 2880,
+            "solved": 1227,
+            "raw_structures": 151,
+            "eligible_cards": 34,
+            "later_only_raw": 0,
+            "any_overtake_raw": 0,
+            "eligible_worlds": 272,
+            "structures": 25,
+            "optimal_tree_shapes": 16,
+            "depth_by_card": {
+              "2": 10,
+              "3": 24
+            },
+            "depth_by_structure": {
+              "2": 8,
+              "3": 17
+            },
+            "leaf_depth_worlds": {
+              "2": 180,
+              "3": 92
+            },
+            "all_three_cards": 0,
+            "earliest_pass_worlds": {
+              "0": 272
+            },
+            "blind": 87,
+            "fixed_gap": 111,
+            "without_ring": 116,
+            "without_orbit": 183,
+            "without_capture": 272,
+            "witness_ring": 272,
+            "witness_orbit": 178,
+            "witness_capture": 0,
+            "all_witness_worlds": 0,
+            "later_only": 0,
+            "early_only": 272,
+            "both": 0,
+            "any_overtake": 0,
+            "only_overtake": 0,
+            "wins": 700,
+            "frozen_overlap": 0,
+            "launch_overlap": 12,
+            "without_follow": 213
+          },
+          "recurring": {
+            "cards": 360,
+            "worlds": 2880,
+            "solved": 2711,
+            "raw_structures": 276,
+            "eligible_cards": 275,
+            "later_only_raw": 1484,
+            "any_overtake_raw": 0,
+            "eligible_worlds": 2200,
+            "structures": 205,
+            "optimal_tree_shapes": 25,
+            "depth_by_card": {
+              "2": 57,
+              "3": 218
+            },
+            "depth_by_structure": {
+              "2": 38,
+              "3": 167
+            },
+            "leaf_depth_worlds": {
+              "1": 12,
+              "2": 912,
+              "3": 1276
+            },
+            "all_three_cards": 0,
+            "earliest_pass_worlds": {
+              "0": 1065,
+              "1": 579,
+              "2": 290,
+              "3": 137,
+              "4": 51,
+              "5": 42,
+              "6": 21,
+              "7": 1,
+              "8": 3,
+              "9": 7,
+              "10": 2,
+              "13": 1,
+              "14": 1
+            },
+            "blind": 613,
+            "fixed_gap": 800,
+            "without_ring": 860,
+            "without_orbit": 1310,
+            "without_capture": 2200,
+            "witness_ring": 2186,
+            "witness_orbit": 1780,
+            "witness_capture": 0,
+            "all_witness_worlds": 0,
+            "later_only": 1135,
+            "early_only": 17,
+            "both": 1048,
+            "any_overtake": 0,
+            "only_overtake": 0,
+            "wins": 10891,
+            "frozen_overlap": 555,
+            "launch_overlap": 301,
+            "without_follow": 1454
+          }
+        }
+      }
+    },
+    "held_out_fast": {
+      "first": {
+        "cards": 360,
+        "worlds": 5760,
+        "solved": 3971,
+        "raw_structures": 330,
+        "eligible_cards": 57,
+        "later_only_raw": 0,
+        "any_overtake_raw": 0,
+        "eligible_worlds": 912,
+        "structures": 51,
+        "optimal_tree_shapes": 16,
+        "depth_by_card": {
+          "2": 2,
+          "3": 54,
+          "4": 1
+        },
+        "depth_by_structure": {
+          "2": 1,
+          "3": 49,
+          "4": 1
+        },
+        "leaf_depth_worlds": {
+          "2": 304,
+          "3": 606,
+          "4": 2
+        },
+        "all_three_cards": 57,
+        "earliest_pass_worlds": {
+          "0": 912
+        },
+        "blind": 231,
+        "fixed_gap": 315,
+        "without_ring": 536,
+        "without_orbit": 569,
+        "without_capture": 456,
+        "witness_ring": 758,
+        "witness_orbit": 686,
+        "witness_capture": 912,
+        "all_witness_worlds": 541,
+        "later_only": 0,
+        "early_only": 912,
+        "both": 0,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 2698,
+        "frozen_overlap": 0,
+        "launch_overlap": 430,
+        "without_follow": 911
+      },
+      "recurring": {
+        "cards": 360,
+        "worlds": 5760,
+        "solved": 5416,
+        "raw_structures": 341,
+        "eligible_cards": 250,
+        "later_only_raw": 1445,
+        "any_overtake_raw": 0,
+        "eligible_worlds": 4000,
+        "structures": 233,
+        "optimal_tree_shapes": 52,
+        "depth_by_card": {
+          "2": 2,
+          "3": 234,
+          "4": 14
+        },
+        "depth_by_structure": {
+          "2": 2,
+          "3": 217,
+          "4": 14
+        },
+        "leaf_depth_worlds": {
+          "2": 988,
+          "3": 2984,
+          "4": 28
+        },
+        "all_three_cards": 250,
+        "earliest_pass_worlds": {
+          "0": 3173,
+          "1": 458,
+          "2": 192,
+          "3": 93,
+          "4": 34,
+          "5": 28,
+          "6": 11,
+          "7": 1,
+          "8": 2,
+          "9": 6,
+          "10": 1,
+          "12": 1
+        },
+        "blind": 1050,
+        "fixed_gap": 1378,
+        "without_ring": 2256,
+        "without_orbit": 2295,
+        "without_capture": 2289,
+        "witness_ring": 3521,
+        "witness_orbit": 3410,
+        "witness_capture": 3422,
+        "all_witness_worlds": 2609,
+        "later_only": 827,
+        "early_only": 330,
+        "both": 2843,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 18255,
+        "frozen_overlap": 1160,
+        "launch_overlap": 1952,
+        "without_follow": 3986
+      },
+      "recurring_on_first_eligible": {
+        "cards": 57,
+        "worlds": 912,
+        "solved": 912,
+        "raw_structures": 55,
+        "eligible_cards": 57,
+        "later_only_raw": 0,
+        "any_overtake_raw": 0,
+        "eligible_worlds": 912,
+        "structures": 55,
+        "optimal_tree_shapes": 22,
+        "depth_by_card": {
+          "2": 2,
+          "3": 55
+        },
+        "depth_by_structure": {
+          "2": 2,
+          "3": 53
+        },
+        "leaf_depth_worlds": {
+          "2": 328,
+          "3": 584
+        },
+        "all_three_cards": 57,
+        "earliest_pass_worlds": {
+          "0": 912
+        },
+        "blind": 238,
+        "fixed_gap": 318,
+        "without_ring": 539,
+        "without_orbit": 569,
+        "without_capture": 513,
+        "witness_ring": 753,
+        "witness_orbit": 686,
+        "witness_capture": 798,
+        "all_witness_worlds": 489,
+        "later_only": 0,
+        "early_only": 215,
+        "both": 697,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 5266,
+        "frozen_overlap": 188,
+        "launch_overlap": 452,
+        "without_follow": 912
+      },
+      "physical_late_catalogue": {
+        "cards": 0,
+        "worlds": 0,
+        "solved": 0,
+        "raw_structures": 0,
+        "eligible_cards": 0,
+        "later_only_raw": 0,
+        "any_overtake_raw": 0
+      },
+      "capture_rival": {
+        "tested": 4000,
+        "co_solvable": 3999,
+        "below_range_impact": 224,
+        "disjoint_despite_identical_labs": 63
+      },
+      "continuous_clock": {
+        "0": {
+          "first": 5714,
+          "eligible_first": 4000,
+          "integer_later_only_now_first": 827,
+          "unwinnable": 46
+        },
+        "1": {
+          "first": 5712,
+          "eligible_first": 4000,
+          "integer_later_only_now_first": 827,
+          "unwinnable": 48
+        }
+      },
+      "law_controls": {
+        "literal": {
+          "first": {
+            "cards": 360,
+            "worlds": 1440,
+            "solved": 741,
+            "raw_structures": 21,
+            "eligible_cards": 82,
+            "later_only_raw": 0,
+            "any_overtake_raw": 0,
+            "eligible_worlds": 328,
+            "structures": 5,
+            "optimal_tree_shapes": 2,
+            "depth_by_card": {
+              "0": 40,
+              "1": 42
+            },
+            "depth_by_structure": {
+              "0": 1,
+              "1": 4
+            },
+            "leaf_depth_worlds": {
+              "0": 160,
+              "1": 168
+            },
+            "all_three_cards": 0,
+            "earliest_pass_worlds": {
+              "0": 328
+            },
+            "blind": 249,
+            "fixed_gap": 278,
+            "without_ring": 328,
+            "without_orbit": 251,
+            "without_capture": 328,
+            "witness_ring": 0,
+            "witness_orbit": 154,
+            "witness_capture": 0,
+            "all_witness_worlds": 0,
+            "later_only": 0,
+            "early_only": 328,
+            "both": 0,
+            "any_overtake": 0,
+            "only_overtake": 0,
+            "wins": 623,
+            "frozen_overlap": 0,
+            "launch_overlap": 84,
+            "without_follow": 328
+          },
+          "recurring": {
+            "cards": 360,
+            "worlds": 1440,
+            "solved": 1333,
+            "raw_structures": 21,
+            "eligible_cards": 311,
+            "later_only_raw": 592,
+            "any_overtake_raw": 0,
+            "eligible_worlds": 1244,
+            "structures": 10,
+            "optimal_tree_shapes": 3,
+            "depth_by_card": {
+              "0": 59,
+              "1": 249,
+              "3": 3
+            },
+            "depth_by_structure": {
+              "0": 1,
+              "1": 7,
+              "3": 2
+            },
+            "leaf_depth_worlds": {
+              "0": 236,
+              "1": 1002,
+              "3": 6
+            },
+            "all_three_cards": 0,
+            "earliest_pass_worlds": {
+              "0": 690,
+              "1": 255,
+              "2": 137,
+              "3": 88,
+              "4": 36,
+              "5": 16,
+              "6": 9,
+              "7": 2,
+              "8": 4,
+              "9": 4,
+              "10": 1,
+              "11": 1,
+              "12": 1
+            },
+            "blind": 767,
+            "fixed_gap": 802,
+            "without_ring": 1241,
+            "without_orbit": 769,
+            "without_capture": 1244,
+            "witness_ring": 6,
+            "witness_orbit": 950,
+            "witness_capture": 0,
+            "all_witness_worlds": 0,
+            "later_only": 554,
+            "early_only": 21,
+            "both": 669,
+            "any_overtake": 0,
+            "only_overtake": 0,
+            "wins": 4982,
+            "frozen_overlap": 329,
+            "launch_overlap": 207,
+            "without_follow": 1241
+          }
+        },
+        "fixed_exchange": {
+          "first": {
+            "cards": 360,
+            "worlds": 2880,
+            "solved": 1796,
+            "raw_structures": 77,
+            "eligible_cards": 76,
+            "later_only_raw": 0,
+            "any_overtake_raw": 0,
+            "eligible_worlds": 608,
+            "structures": 8,
+            "optimal_tree_shapes": 3,
+            "depth_by_card": {
+              "1": 1,
+              "2": 75
+            },
+            "depth_by_structure": {
+              "1": 1,
+              "2": 7
+            },
+            "leaf_depth_worlds": {
+              "1": 156,
+              "2": 452
+            },
+            "all_three_cards": 0,
+            "earliest_pass_worlds": {
+              "0": 608
+            },
+            "blind": 234,
+            "fixed_gap": 267,
+            "without_ring": 608,
+            "without_orbit": 390,
+            "without_capture": 304,
+            "witness_ring": 0,
+            "witness_orbit": 436,
+            "witness_capture": 608,
+            "all_witness_worlds": 0,
+            "later_only": 0,
+            "early_only": 608,
+            "both": 0,
+            "any_overtake": 0,
+            "only_overtake": 0,
+            "wins": 1467,
+            "frozen_overlap": 0,
+            "launch_overlap": 365,
+            "without_follow": 608
+          },
+          "recurring": {
+            "cards": 360,
+            "worlds": 2880,
+            "solved": 2669,
+            "raw_structures": 122,
+            "eligible_cards": 283,
+            "later_only_raw": 873,
+            "any_overtake_raw": 0,
+            "eligible_worlds": 2264,
+            "structures": 83,
+            "optimal_tree_shapes": 7,
+            "depth_by_card": {
+              "1": 5,
+              "2": 270,
+              "4": 8
+            },
+            "depth_by_structure": {
+              "1": 4,
+              "2": 73,
+              "4": 6
+            },
+            "leaf_depth_worlds": {
+              "1": 396,
+              "2": 1852,
+              "4": 16
+            },
+            "all_three_cards": 8,
+            "earliest_pass_worlds": {
+              "0": 1589,
+              "1": 320,
+              "2": 181,
+              "3": 88,
+              "4": 39,
+              "5": 23,
+              "6": 11,
+              "7": 3,
+              "8": 2,
+              "9": 5,
+              "10": 1,
+              "11": 1,
+              "12": 1
+            },
+            "blind": 866,
+            "fixed_gap": 953,
+            "without_ring": 2256,
+            "without_orbit": 1290,
+            "without_capture": 1282,
+            "witness_ring": 16,
+            "witness_orbit": 1948,
+            "witness_capture": 1964,
+            "all_witness_worlds": 15,
+            "later_only": 675,
+            "early_only": 148,
+            "both": 1441,
+            "any_overtake": 0,
+            "only_overtake": 0,
+            "wins": 9157,
+            "frozen_overlap": 602,
+            "launch_overlap": 1208,
+            "without_follow": 2256
+          }
+        },
+        "fixed_uptake": {
+          "first": {
+            "cards": 360,
+            "worlds": 2880,
+            "solved": 1723,
+            "raw_structures": 140,
+            "eligible_cards": 58,
+            "later_only_raw": 0,
+            "any_overtake_raw": 0,
+            "eligible_worlds": 464,
+            "structures": 20,
+            "optimal_tree_shapes": 8,
+            "depth_by_card": {
+              "1": 9,
+              "2": 48,
+              "3": 1
+            },
+            "depth_by_structure": {
+              "1": 1,
+              "2": 18,
+              "3": 1
+            },
+            "leaf_depth_worlds": {
+              "1": 164,
+              "2": 298,
+              "3": 2
+            },
+            "all_three_cards": 0,
+            "earliest_pass_worlds": {
+              "0": 464
+            },
+            "blind": 193,
+            "fixed_gap": 223,
+            "without_ring": 234,
+            "without_orbit": 340,
+            "without_capture": 464,
+            "witness_ring": 460,
+            "witness_orbit": 248,
+            "witness_capture": 0,
+            "all_witness_worlds": 0,
+            "later_only": 0,
+            "early_only": 464,
+            "both": 0,
+            "any_overtake": 0,
+            "only_overtake": 0,
+            "wins": 1096,
+            "frozen_overlap": 0,
+            "launch_overlap": 56,
+            "without_follow": 463
+          },
+          "recurring": {
+            "cards": 360,
+            "worlds": 2880,
+            "solved": 2691,
+            "raw_structures": 139,
+            "eligible_cards": 279,
+            "later_only_raw": 968,
+            "any_overtake_raw": 0,
+            "eligible_worlds": 2232,
+            "structures": 87,
+            "optimal_tree_shapes": 13,
+            "depth_by_card": {
+              "1": 13,
+              "2": 251,
+              "3": 15
+            },
+            "depth_by_structure": {
+              "1": 4,
+              "2": 72,
+              "3": 11
+            },
+            "leaf_depth_worlds": {
+              "1": 360,
+              "2": 1840,
+              "3": 32
+            },
+            "all_three_cards": 0,
+            "earliest_pass_worlds": {
+              "0": 1482,
+              "1": 399,
+              "2": 172,
+              "3": 98,
+              "4": 34,
+              "5": 22,
+              "6": 12,
+              "7": 2,
+              "8": 4,
+              "9": 5,
+              "10": 1,
+              "12": 1
+            },
+            "blind": 824,
+            "fixed_gap": 982,
+            "without_ring": 1135,
+            "without_orbit": 1371,
+            "without_capture": 2232,
+            "witness_ring": 2197,
+            "witness_orbit": 1722,
+            "witness_capture": 0,
+            "all_witness_worlds": 0,
+            "later_only": 750,
+            "early_only": 50,
+            "both": 1432,
+            "any_overtake": 0,
+            "only_overtake": 0,
+            "wins": 9961,
+            "frozen_overlap": 602,
+            "launch_overlap": 376,
+            "without_follow": 2216
+          }
+        }
+      }
+    },
+    "combined": {
+      "first": {
+        "cards": 1080,
+        "worlds": 17280,
+        "solved": 11056,
+        "raw_structures": 937,
+        "eligible_cards": 146,
+        "later_only_raw": 0,
+        "any_overtake_raw": 1,
+        "eligible_worlds": 2336,
+        "structures": 120,
+        "optimal_tree_shapes": 34,
+        "depth_by_card": {
+          "2": 2,
+          "3": 110,
+          "4": 34
+        },
+        "depth_by_structure": {
+          "2": 1,
+          "3": 88,
+          "4": 31
+        },
+        "leaf_depth_worlds": {
+          "2": 484,
+          "3": 1720,
+          "4": 132
+        },
+        "all_three_cards": 146,
+        "earliest_pass_worlds": {
+          "0": 2336
+        },
+        "blind": 561,
+        "fixed_gap": 764,
+        "without_ring": 1280,
+        "without_orbit": 1413,
+        "without_capture": 1168,
+        "witness_ring": 2081,
+        "witness_orbit": 1846,
+        "witness_capture": 2336,
+        "all_witness_worlds": 1600,
+        "later_only": 0,
+        "early_only": 2336,
+        "both": 0,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 7115,
+        "frozen_overlap": 0,
+        "launch_overlap": 1039,
+        "without_follow": 2257
+      },
+      "recurring": {
+        "cards": 1080,
+        "worlds": 17280,
+        "solved": 16278,
+        "raw_structures": 1036,
+        "eligible_cards": 734,
+        "later_only_raw": 5222,
+        "any_overtake_raw": 1,
+        "eligible_worlds": 11744,
+        "structures": 696,
+        "optimal_tree_shapes": 211,
+        "depth_by_card": {
+          "2": 2,
+          "3": 472,
+          "4": 260
+        },
+        "depth_by_structure": {
+          "2": 2,
+          "3": 434,
+          "4": 260
+        },
+        "leaf_depth_worlds": {
+          "1": 8,
+          "2": 1704,
+          "3": 8218,
+          "4": 1814
+        },
+        "all_three_cards": 734,
+        "earliest_pass_worlds": {
+          "0": 8795,
+          "1": 1736,
+          "2": 679,
+          "3": 298,
+          "4": 102,
+          "5": 71,
+          "6": 28,
+          "7": 8,
+          "8": 6,
+          "9": 15,
+          "10": 4,
+          "11": 1,
+          "12": 1
+        },
+        "blind": 2865,
+        "fixed_gap": 3793,
+        "without_ring": 5937,
+        "without_orbit": 6675,
+        "without_capture": 6805,
+        "witness_ring": 10960,
+        "witness_orbit": 10138,
+        "witness_capture": 9878,
+        "all_witness_worlds": 8087,
+        "later_only": 2949,
+        "early_only": 761,
+        "both": 8034,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 56826,
+        "frozen_overlap": 3181,
+        "launch_overlap": 5740,
+        "without_follow": 10600
+      },
+      "recurring_on_first_eligible": {
+        "cards": 146,
+        "worlds": 2336,
+        "solved": 2336,
+        "raw_structures": 133,
+        "eligible_cards": 146,
+        "later_only_raw": 0,
+        "any_overtake_raw": 0,
+        "eligible_worlds": 2336,
+        "structures": 133,
+        "optimal_tree_shapes": 41,
+        "depth_by_card": {
+          "2": 2,
+          "3": 129,
+          "4": 15
+        },
+        "depth_by_structure": {
+          "2": 2,
+          "3": 116,
+          "4": 15
+        },
+        "leaf_depth_worlds": {
+          "2": 568,
+          "3": 1702,
+          "4": 66
+        },
+        "all_three_cards": 146,
+        "earliest_pass_worlds": {
+          "0": 2336
+        },
+        "blind": 585,
+        "fixed_gap": 776,
+        "without_ring": 1294,
+        "without_orbit": 1413,
+        "without_capture": 1298,
+        "witness_ring": 2074,
+        "witness_orbit": 1846,
+        "witness_capture": 2076,
+        "all_witness_worlds": 1454,
+        "later_only": 0,
+        "early_only": 487,
+        "both": 1849,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 13773,
+        "frozen_overlap": 409,
+        "launch_overlap": 1094,
+        "without_follow": 2291
+      },
+      "physical_late_catalogue": {
+        "cards": 111,
+        "worlds": 1776,
+        "solved": 1776,
+        "raw_structures": 111,
+        "eligible_cards": 111,
+        "later_only_raw": 1043,
+        "any_overtake_raw": 0,
+        "eligible_worlds": 1776,
+        "structures": 111,
+        "optimal_tree_shapes": 75,
+        "depth_by_card": {
+          "3": 3,
+          "4": 108
+        },
+        "depth_by_structure": {
+          "3": 3,
+          "4": 108
+        },
+        "leaf_depth_worlds": {
+          "2": 4,
+          "3": 678,
+          "4": 1094
+        },
+        "all_three_cards": 111,
+        "earliest_pass_worlds": {
+          "0": 733,
+          "1": 623,
+          "2": 239,
+          "3": 99,
+          "4": 34,
+          "5": 23,
+          "6": 9,
+          "7": 5,
+          "8": 2,
+          "9": 6,
+          "10": 2,
+          "11": 1
+        },
+        "blind": 362,
+        "fixed_gap": 508,
+        "without_ring": 629,
+        "without_orbit": 969,
+        "without_capture": 1091,
+        "witness_ring": 1772,
+        "witness_orbit": 1614,
+        "witness_capture": 1370,
+        "all_witness_worlds": 1256,
+        "later_only": 1043,
+        "early_only": 7,
+        "both": 726,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 9079,
+        "frozen_overlap": 571,
+        "launch_overlap": 872,
+        "without_follow": 1041
+      },
+      "capture_rival": {
+        "tested": 11744,
+        "co_solvable": 11740,
+        "below_range_impact": 648,
+        "disjoint_despite_identical_labs": 165
+      },
+      "continuous_clock": {
+        "0": {
+          "first": 15914,
+          "eligible_first": 11082,
+          "integer_later_only_now_first": 2287,
+          "later_only": 1231,
+          "eligible_later_only": 662,
+          "integer_later_only_now_later_only": 662,
+          "unwinnable": 135
+        },
+        "1": {
+          "first": 15251,
+          "eligible_first": 10722,
+          "integer_later_only_now_first": 1927,
+          "later_only": 1886,
+          "eligible_later_only": 1022,
+          "integer_later_only_now_later_only": 1022,
+          "unwinnable": 143
+        }
+      },
+      "law_controls": {
+        "literal": {
+          "first": {
+            "cards": 1080,
+            "worlds": 4320,
+            "solved": 1891,
+            "raw_structures": 42,
+            "eligible_cards": 196,
+            "later_only_raw": 0,
+            "any_overtake_raw": 0,
+            "eligible_worlds": 784,
+            "structures": 14,
+            "optimal_tree_shapes": 6,
+            "depth_by_card": {
+              "0": 66,
+              "1": 102,
+              "2": 5,
+              "3": 23
+            },
+            "depth_by_structure": {
+              "0": 1,
+              "1": 4,
+              "2": 3,
+              "3": 6
+            },
+            "leaf_depth_worlds": {
+              "0": 264,
+              "1": 440,
+              "2": 24,
+              "3": 56
+            },
+            "all_three_cards": 0,
+            "earliest_pass_worlds": {
+              "0": 784
+            },
+            "blind": 566,
+            "fixed_gap": 644,
+            "without_ring": 746,
+            "without_orbit": 594,
+            "without_capture": 784,
+            "witness_ring": 76,
+            "witness_orbit": 380,
+            "witness_capture": 0,
+            "all_witness_worlds": 0,
+            "later_only": 0,
+            "early_only": 784,
+            "both": 0,
+            "any_overtake": 0,
+            "only_overtake": 0,
+            "wins": 1536,
+            "frozen_overlap": 0,
+            "launch_overlap": 182,
+            "without_follow": 746
+          },
+          "recurring": {
+            "cards": 1080,
+            "worlds": 4320,
+            "solved": 3994,
+            "raw_structures": 72,
+            "eligible_cards": 917,
+            "later_only_raw": 2103,
+            "any_overtake_raw": 0,
+            "eligible_worlds": 3668,
+            "structures": 42,
+            "optimal_tree_shapes": 6,
+            "depth_by_card": {
+              "0": 103,
+              "1": 562,
+              "2": 6,
+              "3": 246
+            },
+            "depth_by_structure": {
+              "0": 1,
+              "1": 13,
+              "2": 3,
+              "3": 25
+            },
+            "leaf_depth_worlds": {
+              "0": 412,
+              "1": 2372,
+              "2": 92,
+              "3": 792
+            },
+            "all_three_cards": 0,
+            "earliest_pass_worlds": {
+              "0": 1753,
+              "1": 903,
+              "2": 488,
+              "3": 278,
+              "4": 111,
+              "5": 64,
+              "6": 28,
+              "7": 9,
+              "8": 12,
+              "9": 11,
+              "10": 6,
+              "11": 2,
+              "12": 1,
+              "13": 1,
+              "14": 1
+            },
+            "blind": 2070,
+            "fixed_gap": 2200,
+            "without_ring": 3226,
+            "without_orbit": 2239,
+            "without_capture": 3668,
+            "witness_ring": 884,
+            "witness_orbit": 2858,
+            "witness_capture": 0,
+            "all_witness_worlds": 0,
+            "later_only": 1915,
+            "early_only": 44,
+            "both": 1709,
+            "any_overtake": 0,
+            "only_overtake": 0,
+            "wins": 15392,
+            "frozen_overlap": 871,
+            "launch_overlap": 563,
+            "without_follow": 3226
+          }
+        },
+        "fixed_exchange": {
+          "first": {
+            "cards": 1080,
+            "worlds": 8640,
+            "solved": 4786,
+            "raw_structures": 234,
+            "eligible_cards": 178,
+            "later_only_raw": 0,
+            "any_overtake_raw": 0,
+            "eligible_worlds": 1424,
+            "structures": 26,
+            "optimal_tree_shapes": 9,
+            "depth_by_card": {
+              "1": 1,
+              "2": 151,
+              "3": 4,
+              "4": 22
+            },
+            "depth_by_structure": {
+              "1": 1,
+              "2": 11,
+              "3": 3,
+              "4": 11
+            },
+            "leaf_depth_worlds": {
+              "1": 256,
+              "2": 1088,
+              "3": 20,
+              "4": 60
+            },
+            "all_three_cards": 26,
+            "earliest_pass_worlds": {
+              "0": 1424
+            },
+            "blind": 518,
+            "fixed_gap": 602,
+            "without_ring": 1385,
+            "without_orbit": 906,
+            "without_capture": 712,
+            "witness_ring": 78,
+            "witness_orbit": 1036,
+            "witness_capture": 1424,
+            "all_witness_worlds": 49,
+            "later_only": 0,
+            "early_only": 1424,
+            "both": 0,
+            "any_overtake": 0,
+            "only_overtake": 0,
+            "wins": 3678,
+            "frozen_overlap": 0,
+            "launch_overlap": 839,
+            "without_follow": 1385
+          },
+          "recurring": {
+            "cards": 1080,
+            "worlds": 8640,
+            "solved": 8034,
+            "raw_structures": 555,
+            "eligible_cards": 837,
+            "later_only_raw": 3248,
+            "any_overtake_raw": 0,
+            "eligible_worlds": 6696,
+            "structures": 400,
+            "optimal_tree_shapes": 37,
+            "depth_by_card": {
+              "1": 8,
+              "2": 594,
+              "3": 6,
+              "4": 229
+            },
+            "depth_by_structure": {
+              "1": 6,
+              "2": 183,
+              "3": 6,
+              "4": 205
+            },
+            "leaf_depth_worlds": {
+              "1": 788,
+              "2": 4648,
+              "3": 260,
+              "4": 1000
+            },
+            "all_three_cards": 234,
+            "earliest_pass_worlds": {
+              "0": 4215,
+              "1": 1281,
+              "2": 617,
+              "3": 313,
+              "4": 116,
+              "5": 72,
+              "6": 30,
+              "7": 16,
+              "8": 10,
+              "9": 12,
+              "10": 7,
+              "11": 3,
+              "12": 1,
+              "13": 2,
+              "14": 1
+            },
+            "blind": 2444,
+            "fixed_gap": 2694,
+            "without_ring": 6077,
+            "without_orbit": 3796,
+            "without_capture": 3865,
+            "witness_ring": 1238,
+            "witness_orbit": 5800,
+            "witness_capture": 5662,
+            "all_witness_worlds": 942,
+            "later_only": 2481,
+            "early_only": 321,
+            "both": 3894,
+            "any_overtake": 0,
+            "only_overtake": 0,
+            "wins": 28834,
+            "frozen_overlap": 1662,
+            "launch_overlap": 3580,
+            "without_follow": 6077
+          }
+        },
+        "fixed_uptake": {
+          "first": {
+            "cards": 1080,
+            "worlds": 8640,
+            "solved": 4709,
+            "raw_structures": 363,
+            "eligible_cards": 151,
+            "later_only_raw": 0,
+            "any_overtake_raw": 1,
+            "eligible_worlds": 1208,
+            "structures": 46,
+            "optimal_tree_shapes": 22,
+            "depth_by_card": {
+              "1": 10,
+              "2": 107,
+              "3": 34
+            },
+            "depth_by_structure": {
+              "1": 1,
+              "2": 25,
+              "3": 20
+            },
+            "leaf_depth_worlds": {
+              "1": 256,
+              "2": 838,
+              "3": 114
+            },
+            "all_three_cards": 0,
+            "earliest_pass_worlds": {
+              "0": 1208
+            },
+            "blind": 458,
+            "fixed_gap": 541,
+            "without_ring": 586,
+            "without_orbit": 847,
+            "without_capture": 1208,
+            "witness_ring": 1204,
+            "witness_orbit": 722,
+            "witness_capture": 0,
+            "all_witness_worlds": 0,
+            "later_only": 0,
+            "early_only": 1208,
+            "both": 0,
+            "any_overtake": 0,
+            "only_overtake": 0,
+            "wins": 2885,
+            "frozen_overlap": 0,
+            "launch_overlap": 113,
+            "without_follow": 1138
+          },
+          "recurring": {
+            "cards": 1080,
+            "worlds": 8640,
+            "solved": 8087,
+            "raw_structures": 550,
+            "eligible_cards": 826,
+            "later_only_raw": 3378,
+            "any_overtake_raw": 1,
+            "eligible_worlds": 6608,
+            "structures": 373,
+            "optimal_tree_shapes": 31,
+            "depth_by_card": {
+              "1": 16,
+              "2": 516,
+              "3": 294
+            },
+            "depth_by_structure": {
+              "1": 6,
+              "2": 152,
+              "3": 215
+            },
+            "leaf_depth_worlds": {
+              "1": 592,
+              "2": 4538,
+              "3": 1478
+            },
+            "all_three_cards": 0,
+            "earliest_pass_worlds": {
+              "0": 4039,
+              "1": 1369,
+              "2": 630,
+              "3": 306,
+              "4": 114,
+              "5": 76,
+              "6": 36,
+              "7": 5,
+              "8": 10,
+              "9": 15,
+              "10": 5,
+              "12": 1,
+              "13": 1,
+              "14": 1
+            },
+            "blind": 2205,
+            "fixed_gap": 2708,
+            "without_ring": 3093,
+            "without_orbit": 4034,
+            "without_capture": 6608,
+            "witness_ring": 6524,
+            "witness_orbit": 5148,
+            "witness_capture": 0,
+            "all_witness_worlds": 0,
+            "later_only": 2569,
+            "early_only": 109,
+            "both": 3930,
+            "any_overtake": 0,
+            "only_overtake": 0,
+            "wins": 30925,
+            "frozen_overlap": 1649,
+            "launch_overlap": 1084,
+            "without_follow": 5754
+          }
+        }
+      }
+    }
+  },
+  "installations": 16,
+  "scenarios": {
+    "aperture=1/2,lifetime=16": {
+      "first": {
+        "cards": 720,
+        "worlds": 11520,
+        "solved": 1613,
+        "raw_structures": 287,
+        "eligible_cards": 0,
+        "later_only_raw": 0,
+        "any_overtake_raw": 0
+      },
+      "recurring": {
+        "cards": 720,
+        "worlds": 11520,
+        "solved": 2241,
+        "raw_structures": 406,
+        "eligible_cards": 0,
+        "later_only_raw": 628,
+        "any_overtake_raw": 0
+      },
+      "recurring_on_first_eligible": {
+        "cards": 0,
+        "worlds": 0,
+        "solved": 0,
+        "raw_structures": 0,
+        "eligible_cards": 0,
+        "later_only_raw": 0,
+        "any_overtake_raw": 0
+      }
+    },
+    "aperture=1,lifetime=8": {
+      "first": {
+        "cards": 720,
+        "worlds": 11520,
+        "solved": 2725,
+        "raw_structures": 402,
+        "eligible_cards": 0,
+        "later_only_raw": 0,
+        "any_overtake_raw": 0
+      },
+      "recurring": {
+        "cards": 720,
+        "worlds": 11520,
+        "solved": 2931,
+        "raw_structures": 431,
+        "eligible_cards": 0,
+        "later_only_raw": 206,
+        "any_overtake_raw": 0
+      },
+      "recurring_on_first_eligible": {
+        "cards": 0,
+        "worlds": 0,
+        "solved": 0,
+        "raw_structures": 0,
+        "eligible_cards": 0,
+        "later_only_raw": 0,
+        "any_overtake_raw": 0
+      }
+    },
+    "aperture=1,lifetime=16": {
+      "first": {
+        "cards": 720,
+        "worlds": 11520,
+        "solved": 4932,
+        "raw_structures": 570,
+        "eligible_cards": 2,
+        "later_only_raw": 0,
+        "any_overtake_raw": 0,
+        "eligible_worlds": 32,
+        "structures": 2,
+        "optimal_tree_shapes": 2,
+        "depth_by_card": {
+          "3": 2
+        },
+        "depth_by_structure": {
+          "3": 2
+        },
+        "leaf_depth_worlds": {
+          "2": 4,
+          "3": 28
+        },
+        "all_three_cards": 2,
+        "earliest_pass_worlds": {
+          "0": 32
+        },
+        "blind": 8,
+        "fixed_gap": 8,
+        "without_ring": 16,
+        "without_orbit": 19,
+        "without_capture": 16,
+        "witness_ring": 32,
+        "witness_orbit": 26,
+        "witness_capture": 32,
+        "all_witness_worlds": 26,
+        "later_only": 0,
+        "early_only": 32,
+        "both": 0,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 60,
+        "frozen_overlap": 0,
+        "launch_overlap": 9,
+        "without_follow": 32
+      },
+      "recurring": {
+        "cards": 720,
+        "worlds": 11520,
+        "solved": 6606,
+        "raw_structures": 660,
+        "eligible_cards": 13,
+        "later_only_raw": 1674,
+        "any_overtake_raw": 0,
+        "eligible_worlds": 208,
+        "structures": 11,
+        "optimal_tree_shapes": 4,
+        "depth_by_card": {
+          "3": 12,
+          "4": 1
+        },
+        "depth_by_structure": {
+          "3": 10,
+          "4": 1
+        },
+        "leaf_depth_worlds": {
+          "2": 8,
+          "3": 198,
+          "4": 2
+        },
+        "all_three_cards": 13,
+        "earliest_pass_worlds": {
+          "0": 162,
+          "1": 36,
+          "2": 8,
+          "3": 2
+        },
+        "blind": 48,
+        "fixed_gap": 59,
+        "without_ring": 108,
+        "without_orbit": 107,
+        "without_capture": 104,
+        "witness_ring": 202,
+        "witness_orbit": 202,
+        "witness_capture": 208,
+        "all_witness_worlds": 196,
+        "later_only": 46,
+        "early_only": 101,
+        "both": 61,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 381,
+        "frozen_overlap": 26,
+        "launch_overlap": 75,
+        "without_follow": 207
+      },
+      "recurring_on_first_eligible": {
+        "cards": 2,
+        "worlds": 32,
+        "solved": 32,
+        "raw_structures": 2,
+        "eligible_cards": 2,
+        "later_only_raw": 0,
+        "any_overtake_raw": 0,
+        "eligible_worlds": 32,
+        "structures": 2,
+        "optimal_tree_shapes": 2,
+        "depth_by_card": {
+          "3": 2
+        },
+        "depth_by_structure": {
+          "3": 2
+        },
+        "leaf_depth_worlds": {
+          "2": 4,
+          "3": 28
+        },
+        "all_three_cards": 2,
+        "earliest_pass_worlds": {
+          "0": 32
+        },
+        "blind": 8,
+        "fixed_gap": 8,
+        "without_ring": 16,
+        "without_orbit": 19,
+        "without_capture": 16,
+        "witness_ring": 32,
+        "witness_orbit": 26,
+        "witness_capture": 32,
+        "all_witness_worlds": 26,
+        "later_only": 0,
+        "early_only": 26,
+        "both": 6,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 71,
+        "frozen_overlap": 0,
+        "launch_overlap": 9,
+        "without_follow": 32
+      }
+    },
+    "aperture=1,lifetime=32": {
+      "first": {
+        "cards": 720,
+        "worlds": 11520,
+        "solved": 5036,
+        "raw_structures": 564,
+        "eligible_cards": 8,
+        "later_only_raw": 0,
+        "any_overtake_raw": 0,
+        "eligible_worlds": 128,
+        "structures": 6,
+        "optimal_tree_shapes": 3,
+        "depth_by_card": {
+          "3": 5,
+          "4": 3
+        },
+        "depth_by_structure": {
+          "3": 3,
+          "4": 3
+        },
+        "leaf_depth_worlds": {
+          "2": 4,
+          "3": 118,
+          "4": 6
+        },
+        "all_three_cards": 8,
+        "earliest_pass_worlds": {
+          "0": 128
+        },
+        "blind": 27,
+        "fixed_gap": 32,
+        "without_ring": 64,
+        "without_orbit": 67,
+        "without_capture": 64,
+        "witness_ring": 128,
+        "witness_orbit": 122,
+        "witness_capture": 128,
+        "all_witness_worlds": 122,
+        "later_only": 0,
+        "early_only": 128,
+        "both": 0,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 240,
+        "frozen_overlap": 0,
+        "launch_overlap": 21,
+        "without_follow": 125
+      },
+      "recurring": {
+        "cards": 720,
+        "worlds": 11520,
+        "solved": 9005,
+        "raw_structures": 617,
+        "eligible_cards": 176,
+        "later_only_raw": 3969,
+        "any_overtake_raw": 0,
+        "eligible_worlds": 2816,
+        "structures": 125,
+        "optimal_tree_shapes": 27,
+        "depth_by_card": {
+          "3": 121,
+          "4": 55
+        },
+        "depth_by_structure": {
+          "3": 77,
+          "4": 48
+        },
+        "leaf_depth_worlds": {
+          "2": 136,
+          "3": 2480,
+          "4": 200
+        },
+        "all_three_cards": 176,
+        "earliest_pass_worlds": {
+          "0": 1888,
+          "1": 534,
+          "2": 205,
+          "3": 104,
+          "4": 46,
+          "5": 19,
+          "6": 16,
+          "7": 4
+        },
+        "blind": 560,
+        "fixed_gap": 716,
+        "without_ring": 1424,
+        "without_orbit": 1451,
+        "without_capture": 1450,
+        "witness_ring": 2760,
+        "witness_orbit": 2730,
+        "witness_capture": 2732,
+        "all_witness_worlds": 2594,
+        "later_only": 928,
+        "early_only": 537,
+        "both": 1351,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 7281,
+        "frozen_overlap": 275,
+        "launch_overlap": 878,
+        "without_follow": 2714
+      },
+      "recurring_on_first_eligible": {
+        "cards": 8,
+        "worlds": 128,
+        "solved": 128,
+        "raw_structures": 6,
+        "eligible_cards": 8,
+        "later_only_raw": 0,
+        "any_overtake_raw": 0,
+        "eligible_worlds": 128,
+        "structures": 6,
+        "optimal_tree_shapes": 3,
+        "depth_by_card": {
+          "3": 5,
+          "4": 3
+        },
+        "depth_by_structure": {
+          "3": 3,
+          "4": 3
+        },
+        "leaf_depth_worlds": {
+          "2": 4,
+          "3": 118,
+          "4": 6
+        },
+        "all_three_cards": 8,
+        "earliest_pass_worlds": {
+          "0": 128
+        },
+        "blind": 27,
+        "fixed_gap": 32,
+        "without_ring": 64,
+        "without_orbit": 67,
+        "without_capture": 64,
+        "witness_ring": 128,
+        "witness_orbit": 122,
+        "witness_capture": 128,
+        "all_witness_worlds": 122,
+        "later_only": 0,
+        "early_only": 78,
+        "both": 50,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 353,
+        "frozen_overlap": 1,
+        "launch_overlap": 21,
+        "without_follow": 125
+      }
+    },
+    "aperture=1,lifetime=64": {
+      "first": {
+        "cards": 720,
+        "worlds": 11520,
+        "solved": 5036,
+        "raw_structures": 564,
+        "eligible_cards": 8,
+        "later_only_raw": 0,
+        "any_overtake_raw": 0,
+        "eligible_worlds": 128,
+        "structures": 6,
+        "optimal_tree_shapes": 3,
+        "depth_by_card": {
+          "3": 5,
+          "4": 3
+        },
+        "depth_by_structure": {
+          "3": 3,
+          "4": 3
+        },
+        "leaf_depth_worlds": {
+          "2": 4,
+          "3": 118,
+          "4": 6
+        },
+        "all_three_cards": 8,
+        "earliest_pass_worlds": {
+          "0": 128
+        },
+        "blind": 27,
+        "fixed_gap": 32,
+        "without_ring": 64,
+        "without_orbit": 67,
+        "without_capture": 64,
+        "witness_ring": 128,
+        "witness_orbit": 122,
+        "witness_capture": 128,
+        "all_witness_worlds": 122,
+        "later_only": 0,
+        "early_only": 128,
+        "both": 0,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 240,
+        "frozen_overlap": 0,
+        "launch_overlap": 21,
+        "without_follow": 125
+      },
+      "recurring": {
+        "cards": 720,
+        "worlds": 11520,
+        "solved": 9948,
+        "raw_structures": 653,
+        "eligible_cards": 361,
+        "later_only_raw": 4912,
+        "any_overtake_raw": 0,
+        "eligible_worlds": 5776,
+        "structures": 328,
+        "optimal_tree_shapes": 93,
+        "depth_by_card": {
+          "3": 278,
+          "4": 83
+        },
+        "depth_by_structure": {
+          "3": 245,
+          "4": 83
+        },
+        "leaf_depth_worlds": {
+          "1": 8,
+          "2": 832,
+          "3": 4596,
+          "4": 340
+        },
+        "all_three_cards": 361,
+        "earliest_pass_worlds": {
+          "0": 3381,
+          "1": 1032,
+          "2": 537,
+          "3": 320,
+          "4": 193,
+          "5": 119,
+          "6": 78,
+          "7": 44,
+          "8": 18,
+          "9": 17,
+          "10": 11,
+          "11": 9,
+          "12": 4,
+          "13": 4,
+          "14": 7,
+          "15": 1,
+          "18": 1
+        },
+        "blind": 1351,
+        "fixed_gap": 1612,
+        "without_ring": 2944,
+        "without_orbit": 3228,
+        "without_capture": 3267,
+        "witness_ring": 5616,
+        "witness_orbit": 5096,
+        "witness_capture": 5018,
+        "all_witness_worlds": 4349,
+        "later_only": 2395,
+        "early_only": 41,
+        "both": 3340,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 27106,
+        "frozen_overlap": 1027,
+        "launch_overlap": 1818,
+        "without_follow": 5569
+      },
+      "recurring_on_first_eligible": {
+        "cards": 8,
+        "worlds": 128,
+        "solved": 128,
+        "raw_structures": 7,
+        "eligible_cards": 8,
+        "later_only_raw": 0,
+        "any_overtake_raw": 0,
+        "eligible_worlds": 128,
+        "structures": 7,
+        "optimal_tree_shapes": 4,
+        "depth_by_card": {
+          "3": 8
+        },
+        "depth_by_structure": {
+          "3": 7
+        },
+        "leaf_depth_worlds": {
+          "2": 20,
+          "3": 108
+        },
+        "all_three_cards": 8,
+        "earliest_pass_worlds": {
+          "0": 128
+        },
+        "blind": 30,
+        "fixed_gap": 33,
+        "without_ring": 66,
+        "without_orbit": 67,
+        "without_capture": 72,
+        "witness_ring": 124,
+        "witness_orbit": 122,
+        "witness_capture": 112,
+        "all_witness_worlds": 104,
+        "later_only": 0,
+        "early_only": 0,
+        "both": 128,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 738,
+        "frozen_overlap": 25,
+        "launch_overlap": 28,
+        "without_follow": 128
+      }
+    },
+    "aperture=3/2,lifetime=16": {
+      "first": {
+        "cards": 720,
+        "worlds": 11520,
+        "solved": 7893,
+        "raw_structures": 656,
+        "eligible_cards": 94,
+        "later_only_raw": 0,
+        "any_overtake_raw": 1,
+        "eligible_worlds": 1504,
+        "structures": 75,
+        "optimal_tree_shapes": 21,
+        "depth_by_card": {
+          "2": 2,
+          "3": 83,
+          "4": 9
+        },
+        "depth_by_structure": {
+          "2": 1,
+          "3": 67,
+          "4": 7
+        },
+        "leaf_depth_worlds": {
+          "2": 452,
+          "3": 1032,
+          "4": 20
+        },
+        "all_three_cards": 94,
+        "earliest_pass_worlds": {
+          "0": 1504
+        },
+        "blind": 371,
+        "fixed_gap": 513,
+        "without_ring": 882,
+        "without_orbit": 926,
+        "without_capture": 752,
+        "witness_ring": 1255,
+        "witness_orbit": 1156,
+        "witness_capture": 1504,
+        "all_witness_worlds": 916,
+        "later_only": 0,
+        "early_only": 1504,
+        "both": 0,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 4131,
+        "frozen_overlap": 0,
+        "launch_overlap": 735,
+        "without_follow": 1494
+      },
+      "recurring": {
+        "cards": 720,
+        "worlds": 11520,
+        "solved": 9764,
+        "raw_structures": 663,
+        "eligible_cards": 236,
+        "later_only_raw": 1871,
+        "any_overtake_raw": 1,
+        "eligible_worlds": 3776,
+        "structures": 195,
+        "optimal_tree_shapes": 50,
+        "depth_by_card": {
+          "2": 2,
+          "3": 189,
+          "4": 45
+        },
+        "depth_by_structure": {
+          "2": 1,
+          "3": 151,
+          "4": 43
+        },
+        "leaf_depth_worlds": {
+          "2": 808,
+          "3": 2836,
+          "4": 132
+        },
+        "all_three_cards": 236,
+        "earliest_pass_worlds": {
+          "0": 3314,
+          "1": 363,
+          "2": 78,
+          "3": 19,
+          "4": 2
+        },
+        "blind": 946,
+        "fixed_gap": 1273,
+        "without_ring": 2146,
+        "without_orbit": 2224,
+        "without_capture": 1950,
+        "witness_ring": 3281,
+        "witness_orbit": 3104,
+        "witness_capture": 3652,
+        "all_witness_worlds": 2567,
+        "later_only": 462,
+        "early_only": 2054,
+        "both": 1260,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 10580,
+        "frozen_overlap": 496,
+        "launch_overlap": 1920,
+        "without_follow": 3708
+      },
+      "recurring_on_first_eligible": {
+        "cards": 94,
+        "worlds": 1504,
+        "solved": 1504,
+        "raw_structures": 75,
+        "eligible_cards": 94,
+        "later_only_raw": 0,
+        "any_overtake_raw": 0,
+        "eligible_worlds": 1504,
+        "structures": 75,
+        "optimal_tree_shapes": 22,
+        "depth_by_card": {
+          "2": 2,
+          "3": 84,
+          "4": 8
+        },
+        "depth_by_structure": {
+          "2": 1,
+          "3": 68,
+          "4": 6
+        },
+        "leaf_depth_worlds": {
+          "2": 456,
+          "3": 1030,
+          "4": 18
+        },
+        "all_three_cards": 94,
+        "earliest_pass_worlds": {
+          "0": 1504
+        },
+        "blind": 372,
+        "fixed_gap": 517,
+        "without_ring": 882,
+        "without_orbit": 926,
+        "without_capture": 758,
+        "witness_ring": 1255,
+        "witness_orbit": 1156,
+        "witness_capture": 1492,
+        "all_witness_worlds": 910,
+        "later_only": 0,
+        "early_only": 1207,
+        "both": 297,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 4718,
+        "frozen_overlap": 92,
+        "launch_overlap": 739,
+        "without_follow": 1495
+      }
+    },
+    "aperture=3/2,lifetime=32": {
+      "first": {
+        "cards": 720,
+        "worlds": 11520,
+        "solved": 7974,
+        "raw_structures": 649,
+        "eligible_cards": 112,
+        "later_only_raw": 0,
+        "any_overtake_raw": 1,
+        "eligible_worlds": 1792,
+        "structures": 86,
+        "optimal_tree_shapes": 21,
+        "depth_by_card": {
+          "2": 2,
+          "3": 100,
+          "4": 10
+        },
+        "depth_by_structure": {
+          "2": 1,
+          "3": 78,
+          "4": 7
+        },
+        "leaf_depth_worlds": {
+          "2": 484,
+          "3": 1286,
+          "4": 22
+        },
+        "all_three_cards": 112,
+        "earliest_pass_worlds": {
+          "0": 1792
+        },
+        "blind": 441,
+        "fixed_gap": 606,
+        "without_ring": 1029,
+        "without_orbit": 1094,
+        "without_capture": 896,
+        "witness_ring": 1537,
+        "witness_orbit": 1396,
+        "witness_capture": 1792,
+        "all_witness_worlds": 1150,
+        "later_only": 0,
+        "early_only": 1792,
+        "both": 0,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 5333,
+        "frozen_overlap": 0,
+        "launch_overlap": 829,
+        "without_follow": 1781
+      },
+      "recurring": {
+        "cards": 720,
+        "worlds": 11520,
+        "solved": 10836,
+        "raw_structures": 681,
+        "eligible_cards": 496,
+        "later_only_raw": 2862,
+        "any_overtake_raw": 1,
+        "eligible_worlds": 7936,
+        "structures": 461,
+        "optimal_tree_shapes": 94,
+        "depth_by_card": {
+          "2": 2,
+          "3": 421,
+          "4": 73
+        },
+        "depth_by_structure": {
+          "2": 2,
+          "3": 386,
+          "4": 73
+        },
+        "leaf_depth_worlds": {
+          "1": 8,
+          "2": 1624,
+          "3": 6096,
+          "4": 208
+        },
+        "all_three_cards": 496,
+        "earliest_pass_worlds": {
+          "0": 6323,
+          "1": 924,
+          "2": 385,
+          "3": 164,
+          "4": 62,
+          "5": 43,
+          "6": 16,
+          "7": 3,
+          "8": 4,
+          "9": 9,
+          "10": 2,
+          "12": 1
+        },
+        "blind": 2042,
+        "fixed_gap": 2682,
+        "without_ring": 4379,
+        "without_orbit": 4564,
+        "without_capture": 4547,
+        "witness_ring": 7166,
+        "witness_orbit": 6744,
+        "witness_capture": 6778,
+        "all_witness_worlds": 5302,
+        "later_only": 1613,
+        "early_only": 629,
+        "both": 5694,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 36826,
+        "frozen_overlap": 2126,
+        "launch_overlap": 3946,
+        "without_follow": 7823
+      },
+      "recurring_on_first_eligible": {
+        "cards": 112,
+        "worlds": 1792,
+        "solved": 1792,
+        "raw_structures": 99,
+        "eligible_cards": 112,
+        "later_only_raw": 0,
+        "any_overtake_raw": 0,
+        "eligible_worlds": 1792,
+        "structures": 99,
+        "optimal_tree_shapes": 25,
+        "depth_by_card": {
+          "2": 2,
+          "3": 110
+        },
+        "depth_by_structure": {
+          "2": 2,
+          "3": 97
+        },
+        "leaf_depth_worlds": {
+          "2": 544,
+          "3": 1248
+        },
+        "all_three_cards": 112,
+        "earliest_pass_worlds": {
+          "0": 1792
+        },
+        "blind": 458,
+        "fixed_gap": 616,
+        "without_ring": 1032,
+        "without_orbit": 1094,
+        "without_capture": 994,
+        "witness_ring": 1532,
+        "witness_orbit": 1396,
+        "witness_capture": 1596,
+        "all_witness_worlds": 1052,
+        "later_only": 0,
+        "early_only": 395,
+        "both": 1397,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 10295,
+        "frozen_overlap": 331,
+        "launch_overlap": 877,
+        "without_follow": 1792
+      }
+    },
+    "aperture=3/2,lifetime=64": {
+      "first": {
+        "cards": 720,
+        "worlds": 11520,
+        "solved": 7974,
+        "raw_structures": 649,
+        "eligible_cards": 112,
+        "later_only_raw": 0,
+        "any_overtake_raw": 1,
+        "eligible_worlds": 1792,
+        "structures": 86,
+        "optimal_tree_shapes": 21,
+        "depth_by_card": {
+          "2": 2,
+          "3": 100,
+          "4": 10
+        },
+        "depth_by_structure": {
+          "2": 1,
+          "3": 78,
+          "4": 7
+        },
+        "leaf_depth_worlds": {
+          "2": 484,
+          "3": 1286,
+          "4": 22
+        },
+        "all_three_cards": 112,
+        "earliest_pass_worlds": {
+          "0": 1792
+        },
+        "blind": 441,
+        "fixed_gap": 606,
+        "without_ring": 1029,
+        "without_orbit": 1094,
+        "without_capture": 896,
+        "witness_ring": 1537,
+        "witness_orbit": 1396,
+        "witness_capture": 1792,
+        "all_witness_worlds": 1150,
+        "later_only": 0,
+        "early_only": 1792,
+        "both": 0,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 5333,
+        "frozen_overlap": 0,
+        "launch_overlap": 829,
+        "without_follow": 1781
+      },
+      "recurring": {
+        "cards": 720,
+        "worlds": 11520,
+        "solved": 11087,
+        "raw_structures": 714,
+        "eligible_cards": 608,
+        "later_only_raw": 3113,
+        "any_overtake_raw": 1,
+        "eligible_worlds": 9728,
+        "structures": 604,
+        "optimal_tree_shapes": 172,
+        "depth_by_card": {
+          "2": 34,
+          "3": 529,
+          "4": 45
+        },
+        "depth_by_structure": {
+          "2": 34,
+          "3": 525,
+          "4": 45
+        },
+        "leaf_depth_worlds": {
+          "1": 48,
+          "2": 3568,
+          "3": 5980,
+          "4": 132
+        },
+        "all_three_cards": 576,
+        "earliest_pass_worlds": {
+          "0": 7303,
+          "1": 1197,
+          "2": 565,
+          "3": 279,
+          "4": 131,
+          "5": 78,
+          "6": 45,
+          "7": 25,
+          "8": 23,
+          "9": 21,
+          "10": 14,
+          "11": 13,
+          "12": 7,
+          "13": 5,
+          "14": 7,
+          "15": 4,
+          "16": 1,
+          "17": 2,
+          "19": 2,
+          "20": 2,
+          "21": 1,
+          "22": 1,
+          "23": 2
+        },
+        "blind": 2779,
+        "fixed_gap": 3541,
+        "without_ring": 5608,
+        "without_orbit": 6472,
+        "without_capture": 6478,
+        "witness_ring": 8364,
+        "witness_orbit": 6512,
+        "witness_capture": 6500,
+        "all_witness_worlds": 4276,
+        "later_only": 2425,
+        "early_only": 11,
+        "both": 7292,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 87931,
+        "frozen_overlap": 4014,
+        "launch_overlap": 5492,
+        "without_follow": 9619
+      },
+      "recurring_on_first_eligible": {
+        "cards": 112,
+        "worlds": 1792,
+        "solved": 1792,
+        "raw_structures": 112,
+        "eligible_cards": 112,
+        "later_only_raw": 0,
+        "any_overtake_raw": 0,
+        "eligible_worlds": 1792,
+        "structures": 112,
+        "optimal_tree_shapes": 49,
+        "depth_by_card": {
+          "2": 11,
+          "3": 101
+        },
+        "depth_by_structure": {
+          "2": 11,
+          "3": 101
+        },
+        "leaf_depth_worlds": {
+          "1": 8,
+          "2": 776,
+          "3": 1008
+        },
+        "all_three_cards": 104,
+        "earliest_pass_worlds": {
+          "0": 1792
+        },
+        "blind": 509,
+        "fixed_gap": 644,
+        "without_ring": 1088,
+        "without_orbit": 1144,
+        "without_capture": 1188,
+        "witness_ring": 1427,
+        "witness_orbit": 1296,
+        "witness_capture": 1208,
+        "all_witness_worlds": 785,
+        "later_only": 0,
+        "early_only": 0,
+        "both": 1792,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 22003,
+        "frozen_overlap": 634,
+        "launch_overlap": 1005,
+        "without_follow": 1792
+      }
+    },
+    "aperture=2,lifetime=16": {
+      "first": {
+        "cards": 720,
+        "worlds": 11520,
+        "solved": 9645,
+        "raw_structures": 667,
+        "eligible_cards": 310,
+        "later_only_raw": 0,
+        "any_overtake_raw": 1,
+        "eligible_worlds": 4960,
+        "structures": 276,
+        "optimal_tree_shapes": 57,
+        "depth_by_card": {
+          "2": 60,
+          "3": 224,
+          "4": 26
+        },
+        "depth_by_structure": {
+          "2": 46,
+          "3": 204,
+          "4": 26
+        },
+        "leaf_depth_worlds": {
+          "2": 2240,
+          "3": 2666,
+          "4": 54
+        },
+        "all_three_cards": 257,
+        "earliest_pass_worlds": {
+          "0": 4960
+        },
+        "blind": 1526,
+        "fixed_gap": 2000,
+        "without_ring": 3025,
+        "without_orbit": 3642,
+        "without_capture": 2523,
+        "witness_ring": 3937,
+        "witness_orbit": 2636,
+        "witness_capture": 4874,
+        "all_witness_worlds": 2076,
+        "later_only": 0,
+        "early_only": 4960,
+        "both": 0,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 17566,
+        "frozen_overlap": 0,
+        "launch_overlap": 2971,
+        "without_follow": 4930
+      },
+      "recurring": {
+        "cards": 720,
+        "worlds": 11520,
+        "solved": 10995,
+        "raw_structures": 687,
+        "eligible_cards": 518,
+        "later_only_raw": 1350,
+        "any_overtake_raw": 1,
+        "eligible_worlds": 8288,
+        "structures": 486,
+        "optimal_tree_shapes": 115,
+        "depth_by_card": {
+          "2": 60,
+          "3": 400,
+          "4": 58
+        },
+        "depth_by_structure": {
+          "2": 48,
+          "3": 380,
+          "4": 58
+        },
+        "leaf_depth_worlds": {
+          "2": 3040,
+          "3": 5088,
+          "4": 160
+        },
+        "all_three_cards": 465,
+        "earliest_pass_worlds": {
+          "0": 7641,
+          "1": 467,
+          "2": 132,
+          "3": 38,
+          "4": 6,
+          "5": 1,
+          "6": 2,
+          "7": 1
+        },
+        "blind": 2518,
+        "fixed_gap": 3296,
+        "without_ring": 4948,
+        "without_orbit": 5672,
+        "without_capture": 4498,
+        "witness_ring": 6780,
+        "witness_orbit": 5232,
+        "witness_capture": 7580,
+        "all_witness_worlds": 4023,
+        "later_only": 647,
+        "early_only": 3846,
+        "both": 3795,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 32525,
+        "frozen_overlap": 1657,
+        "launch_overlap": 5047,
+        "without_follow": 8203
+      },
+      "recurring_on_first_eligible": {
+        "cards": 310,
+        "worlds": 4960,
+        "solved": 4960,
+        "raw_structures": 282,
+        "eligible_cards": 310,
+        "later_only_raw": 0,
+        "any_overtake_raw": 0,
+        "eligible_worlds": 4960,
+        "structures": 282,
+        "optimal_tree_shapes": 68,
+        "depth_by_card": {
+          "2": 60,
+          "3": 238,
+          "4": 12
+        },
+        "depth_by_structure": {
+          "2": 48,
+          "3": 222,
+          "4": 12
+        },
+        "leaf_depth_worlds": {
+          "2": 2264,
+          "3": 2670,
+          "4": 26
+        },
+        "all_three_cards": 257,
+        "earliest_pass_worlds": {
+          "0": 4960
+        },
+        "blind": 1538,
+        "fixed_gap": 2015,
+        "without_ring": 3033,
+        "without_orbit": 3642,
+        "without_capture": 2590,
+        "witness_ring": 3914,
+        "witness_orbit": 2636,
+        "witness_capture": 4740,
+        "all_witness_worlds": 2039,
+        "later_only": 0,
+        "early_only": 3189,
+        "both": 1771,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 22088,
+        "frozen_overlap": 593,
+        "launch_overlap": 3004,
+        "without_follow": 4947
+      }
+    },
+    "aperture=2,lifetime=32": {
+      "first": {
+        "cards": 720,
+        "worlds": 11520,
+        "solved": 9711,
+        "raw_structures": 664,
+        "eligible_cards": 328,
+        "later_only_raw": 0,
+        "any_overtake_raw": 1,
+        "eligible_worlds": 5248,
+        "structures": 291,
+        "optimal_tree_shapes": 58,
+        "depth_by_card": {
+          "2": 62,
+          "3": 240,
+          "4": 26
+        },
+        "depth_by_structure": {
+          "2": 47,
+          "3": 218,
+          "4": 26
+        },
+        "leaf_depth_worlds": {
+          "2": 2348,
+          "3": 2846,
+          "4": 54
+        },
+        "all_three_cards": 275,
+        "earliest_pass_worlds": {
+          "0": 5248
+        },
+        "blind": 1604,
+        "fixed_gap": 2110,
+        "without_ring": 3177,
+        "without_orbit": 3854,
+        "without_capture": 2667,
+        "witness_ring": 4209,
+        "witness_orbit": 2788,
+        "witness_capture": 5162,
+        "all_witness_worlds": 2216,
+        "later_only": 0,
+        "early_only": 5248,
+        "both": 0,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 19654,
+        "frozen_overlap": 0,
+        "launch_overlap": 3089,
+        "without_follow": 5218
+      },
+      "recurring": {
+        "cards": 720,
+        "worlds": 11520,
+        "solved": 11350,
+        "raw_structures": 706,
+        "eligible_cards": 651,
+        "later_only_raw": 1639,
+        "any_overtake_raw": 1,
+        "eligible_worlds": 10416,
+        "structures": 638,
+        "optimal_tree_shapes": 178,
+        "depth_by_card": {
+          "2": 82,
+          "3": 535,
+          "4": 34
+        },
+        "depth_by_structure": {
+          "2": 77,
+          "3": 527,
+          "4": 34
+        },
+        "leaf_depth_worlds": {
+          "1": 64,
+          "2": 4456,
+          "3": 5804,
+          "4": 92
+        },
+        "all_three_cards": 586,
+        "earliest_pass_worlds": {
+          "0": 9149,
+          "1": 725,
+          "2": 320,
+          "3": 102,
+          "4": 49,
+          "5": 23,
+          "6": 20,
+          "7": 13,
+          "8": 6,
+          "9": 4,
+          "10": 2,
+          "11": 1,
+          "12": 1,
+          "14": 1
+        },
+        "blind": 3284,
+        "fixed_gap": 4279,
+        "without_ring": 6233,
+        "without_orbit": 7351,
+        "without_capture": 6686,
+        "witness_ring": 8517,
+        "witness_orbit": 6130,
+        "witness_capture": 7460,
+        "all_witness_worlds": 4069,
+        "later_only": 1267,
+        "early_only": 562,
+        "both": 8587,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 76199,
+        "frozen_overlap": 4482,
+        "launch_overlap": 6780,
+        "without_follow": 10350
+      },
+      "recurring_on_first_eligible": {
+        "cards": 328,
+        "worlds": 5248,
+        "solved": 5248,
+        "raw_structures": 319,
+        "eligible_cards": 328,
+        "later_only_raw": 0,
+        "any_overtake_raw": 0,
+        "eligible_worlds": 5248,
+        "structures": 319,
+        "optimal_tree_shapes": 94,
+        "depth_by_card": {
+          "2": 67,
+          "3": 258,
+          "4": 3
+        },
+        "depth_by_structure": {
+          "2": 62,
+          "3": 254,
+          "4": 3
+        },
+        "leaf_depth_worlds": {
+          "2": 2580,
+          "3": 2662,
+          "4": 6
+        },
+        "all_three_cards": 273,
+        "earliest_pass_worlds": {
+          "0": 5248
+        },
+        "blind": 1663,
+        "fixed_gap": 2203,
+        "without_ring": 3259,
+        "without_orbit": 3871,
+        "without_capture": 3160,
+        "witness_ring": 4056,
+        "witness_orbit": 2754,
+        "witness_capture": 4176,
+        "all_witness_worlds": 1907,
+        "later_only": 0,
+        "early_only": 542,
+        "both": 4706,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 46078,
+        "frozen_overlap": 2012,
+        "launch_overlap": 3412,
+        "without_follow": 5245
+      }
+    },
+    "aperture=2,lifetime=64": {
+      "first": {
+        "cards": 720,
+        "worlds": 11520,
+        "solved": 9711,
+        "raw_structures": 664,
+        "eligible_cards": 328,
+        "later_only_raw": 0,
+        "any_overtake_raw": 1,
+        "eligible_worlds": 5248,
+        "structures": 291,
+        "optimal_tree_shapes": 58,
+        "depth_by_card": {
+          "2": 62,
+          "3": 240,
+          "4": 26
+        },
+        "depth_by_structure": {
+          "2": 47,
+          "3": 218,
+          "4": 26
+        },
+        "leaf_depth_worlds": {
+          "2": 2348,
+          "3": 2846,
+          "4": 54
+        },
+        "all_three_cards": 275,
+        "earliest_pass_worlds": {
+          "0": 5248
+        },
+        "blind": 1604,
+        "fixed_gap": 2110,
+        "without_ring": 3177,
+        "without_orbit": 3854,
+        "without_capture": 2667,
+        "witness_ring": 4209,
+        "witness_orbit": 2788,
+        "witness_capture": 5162,
+        "all_witness_worlds": 2216,
+        "later_only": 0,
+        "early_only": 5248,
+        "both": 0,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 19654,
+        "frozen_overlap": 0,
+        "launch_overlap": 3089,
+        "without_follow": 5218
+      },
+      "recurring": {
+        "cards": 720,
+        "worlds": 11520,
+        "solved": 11420,
+        "raw_structures": 719,
+        "eligible_cards": 692,
+        "later_only_raw": 1709,
+        "any_overtake_raw": 1,
+        "eligible_worlds": 11072,
+        "structures": 691,
+        "optimal_tree_shapes": 249,
+        "depth_by_card": {
+          "1": 1,
+          "2": 215,
+          "3": 464,
+          "4": 12
+        },
+        "depth_by_structure": {
+          "1": 1,
+          "2": 215,
+          "3": 463,
+          "4": 12
+        },
+        "leaf_depth_worlds": {
+          "1": 432,
+          "2": 6724,
+          "3": 3888,
+          "4": 28
+        },
+        "all_three_cards": 477,
+        "earliest_pass_worlds": {
+          "0": 9511,
+          "1": 823,
+          "2": 390,
+          "3": 131,
+          "4": 68,
+          "5": 35,
+          "6": 24,
+          "7": 19,
+          "8": 21,
+          "9": 11,
+          "10": 7,
+          "11": 6,
+          "12": 5,
+          "13": 1,
+          "14": 5,
+          "15": 4,
+          "17": 2,
+          "18": 1,
+          "19": 1,
+          "20": 1,
+          "21": 1,
+          "23": 1,
+          "24": 2,
+          "26": 1,
+          "27": 1
+        },
+        "blind": 3851,
+        "fixed_gap": 4878,
+        "without_ring": 7223,
+        "without_orbit": 9044,
+        "without_capture": 8611,
+        "witness_ring": 7902,
+        "witness_orbit": 4056,
+        "witness_capture": 4922,
+        "all_witness_worlds": 1989,
+        "later_only": 1561,
+        "early_only": 4,
+        "both": 9507,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 164422,
+        "frozen_overlap": 6887,
+        "launch_overlap": 8428,
+        "without_follow": 11020
+      },
+      "recurring_on_first_eligible": {
+        "cards": 328,
+        "worlds": 5248,
+        "solved": 5248,
+        "raw_structures": 327,
+        "eligible_cards": 328,
+        "later_only_raw": 0,
+        "any_overtake_raw": 0,
+        "eligible_worlds": 5248,
+        "structures": 327,
+        "optimal_tree_shapes": 125,
+        "depth_by_card": {
+          "1": 1,
+          "2": 122,
+          "3": 205
+        },
+        "depth_by_structure": {
+          "1": 1,
+          "2": 122,
+          "3": 204
+        },
+        "leaf_depth_worlds": {
+          "1": 200,
+          "2": 3244,
+          "3": 1804
+        },
+        "all_three_cards": 222,
+        "earliest_pass_worlds": {
+          "0": 5248
+        },
+        "blind": 1831,
+        "fixed_gap": 2319,
+        "without_ring": 3608,
+        "without_orbit": 4223,
+        "without_capture": 3891,
+        "witness_ring": 3390,
+        "witness_orbit": 2050,
+        "witness_capture": 2714,
+        "all_witness_worlds": 1078,
+        "later_only": 0,
+        "early_only": 0,
+        "both": 5248,
+        "any_overtake": 0,
+        "only_overtake": 0,
+        "wins": 97049,
+        "frozen_overlap": 3092,
+        "launch_overlap": 4031,
+        "without_follow": 5246
+      }
+    }
+  },
+  "crossing_order": {
+    "8": {
+      "trials": 1920,
+      "negative_first_at_a_coil": 224,
+      "diverted": 0
+    },
+    "16": {
+      "trials": 3840,
+      "negative_first_at_a_coil": 224,
+      "diverted": 0
+    },
+    "32": {
+      "trials": 7680,
+      "negative_first_at_a_coil": 224,
+      "diverted": 0
+    },
+    "64": {
+      "trials": 15360,
+      "negative_first_at_a_coil": 224,
+      "diverted": 0
+    }
+  },
+  "examples": {
+    "later_only": {
+      "job": {
+        "mount": [
+          1
+        ],
+        "length": 1,
+        "positive": 2,
+        "negative": 1,
+        "diameter": 2,
+        "spin": 1,
+        "count": 2
+      },
+      "law": [
+        0,
+        1,
+        1,
+        0
+      ],
+      "clocks": [
+        22,
+        27
+      ],
+      "later_revolutions": 1
+    },
+    "physical_later_only": {
+      "job": {
+        "mount": [
+          1
+        ],
+        "length": 1,
+        "positive": 2,
+        "negative": 1,
+        "diameter": 2,
+        "spin": 2,
+        "count": 3
+      },
+      "law": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "clocks": [
+        6,
+        12
+      ],
+      "later_revolutions": 3
+    }
+  }
+}
