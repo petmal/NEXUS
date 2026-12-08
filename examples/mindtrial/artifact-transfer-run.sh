@@ -137,6 +137,11 @@ if (( ${#task_ids[@]} )); then
   python3 "$runner" select-lookahead "$matrix" "${task_ids[@]}" > "$out/matrix.json"
   matrix="$out/matrix.json"
   recipe="$matrix"
+elif [[ $stage_mode == coupled-cassette && ${models[*]} == opus ]]; then
+  # Certify the original pilot in both preflights, then bill only the three selected jobs.
+  recipe="$repo/docs/coupled-cassette-opus-screen.json"
+  python3 "$runner" expand "$recipe" > "$out/matrix.json"
+  matrix="$out/matrix.json"
 else
   cp -- "$matrix" "$out/matrix.json"
 fi
@@ -163,7 +168,7 @@ fi
 mt_dir=$(cd -- "${MINDTRIAL_DIR:-"$HOME/MindTrial"}" && pwd -P)
 mt="$mt_dir/mindtrial"
 "$mt" version | tee "$out/mindtrial-version.txt"
-git -C "$repo" diff --quiet HEAD -- src examples/mindtrial scripts/preflight_coupled_cassette.py docs/coupled-cassette-pilot-matrix.json scripts/preflight_ring_memory.py scripts/qualify_ring_memory.py docs/ring-memory-pilot-matrix.json scripts/preflight_workshop_probes.py scripts/qualify_workshop_probes.py docs/workshop-adaptive-probe-panel.json docs/workshop-adaptive-probe-confirmation.json docs/workshop-adaptive-probe-screen.json docs/workshop-adaptive-probe-pressure.json scripts/preflight_four_die.py scripts/preflight_four_die_lookahead.py scripts/preflight_four_die_budget.py docs/workshop-composition-matrix.json scripts/preflight_workshop_composition.py docs/four-die-budget-matrix.json docs/four-die-lookahead-matrix.json 'docs/luna-four-die*-matrix.json' docs/artifact-transfer-matrix.json docs/artifact-transfer-screen-matrix.json docs/four-die-screen-matrix.json docs/research/four-die-luna-confirmation.csv docs/adaptive-artifact-transfer-matrix.json 'docs/luna-seal-*-matrix.json' .dockerignore Dockerfile || {
+git -C "$repo" diff --quiet HEAD -- src examples/mindtrial scripts/preflight_coupled_cassette.py docs/coupled-cassette-pilot-matrix.json docs/coupled-cassette-opus-screen.json scripts/preflight_ring_memory.py scripts/qualify_ring_memory.py docs/ring-memory-pilot-matrix.json scripts/preflight_workshop_probes.py scripts/qualify_workshop_probes.py docs/workshop-adaptive-probe-panel.json docs/workshop-adaptive-probe-confirmation.json docs/workshop-adaptive-probe-screen.json docs/workshop-adaptive-probe-pressure.json scripts/preflight_four_die.py scripts/preflight_four_die_lookahead.py scripts/preflight_four_die_budget.py docs/workshop-composition-matrix.json scripts/preflight_workshop_composition.py docs/four-die-budget-matrix.json docs/four-die-lookahead-matrix.json 'docs/luna-four-die*-matrix.json' docs/artifact-transfer-matrix.json docs/artifact-transfer-screen-matrix.json docs/four-die-screen-matrix.json docs/research/four-die-luna-confirmation.csv docs/adaptive-artifact-transfer-matrix.json 'docs/luna-seal-*-matrix.json' .dockerignore Dockerfile || {
   echo "Commit trial source/config changes so the host and image agree." >&2; exit 1; }
 git -C "$repo" archive "$rev" | docker build --build-arg "VCS_REF=$rev" --iidfile "$out/image-id" -
 image=$(<"$out/image-id")

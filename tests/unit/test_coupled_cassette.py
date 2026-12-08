@@ -210,3 +210,41 @@ def test_summary_distinguishes_physical_wins_from_missing_receipts_and_provider_
     assert hard["paired_accepted_receipts"] == {"incomplete": 1}
     assert hard["output_tokens"] == {"reported_rows": 1, "total": 12}
     assert hard["reasoning_tokens"] == {"reported_rows": 0, "total": None}
+
+
+def test_opus_screen_replays_three_haiku_hard_jobs_with_the_same_settings(tmp_path):
+    runner = runpy.run_path(str(ROOT / "examples/mindtrial/artifact-transfer-runner.py"))
+    screen = RECIPE.with_name("coupled-cassette-opus-screen.json")
+    stage = "coupled-cassette"
+    assert list(runner["schedule"](screen, stage, ["opus"])) == [("opus", stage, stage, 3)]
+    assert list(runner["schedule"](RECIPE, stage, ["all"])) == [("haiku", stage, stage, 24)]
+
+    suites, profiles = {}, {}
+    for model, recipe in (("haiku", RECIPE), ("opus", screen)):
+        batch = tmp_path / model
+        runner["prepare"](batch, model, stage, "test-image", recipe)
+        suites[model] = json.loads((batch / "tasks.yaml").read_bytes())["task-config"]
+        config = json.loads((batch / "config.yaml").read_bytes())["config"]
+        (provider,) = config["providers"]
+        (run,) = provider["runs"]
+        profiles[model] = (provider["name"], run["model-parameters"], config["tools"])
+        assert run["model"] == f"claude-{model}-5-5"
+
+    assert profiles["opus"] == profiles["haiku"]
+    originals = {task["name"]: task for task in suites["haiku"].pop("tasks")}
+    selected = suites["opus"].pop("tasks")
+    assert suites["opus"] == suites["haiku"]
+    assert [t["tool-selector"]["service-inputs"]["nexus"]["seed"] for t in selected] == [
+        "986", "59", "437"
+    ]
+    for task in selected:
+        assert task == originals[task["name"]]
+        assert task["tool-selector"]["service-inputs"]["nexus"]["theory-level"] == 3
+
+    rows = runner["panel"](screen)["rows"]
+    for row in rows:
+        row.update(harness="Error", attempts=[], receipt_accepted=False)
+    stats = runner["CASSETTE"]["summary"](rows)["arms"]
+    assert set(stats) == {"hard"}
+    assert stats["hard"]["scheduled"] == 3 and stats["hard"]["completed"] == 0
+    assert "paired_accepted_receipts" not in stats["hard"]

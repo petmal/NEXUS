@@ -5,6 +5,7 @@ from hashlib import sha256
 import json
 
 VERSION = "coupled-cassette-pilot-v1"
+OPUS_SCREEN = "coupled-cassette-opus-screen-v1"
 STAGE = "coupled-cassette"
 CONDITIONS = ("easy", "medium", "hard")
 SERVICE_HELP = """Play one persistent NEXUS session. Begin with the manifest, observe the facility, and read its listed records. The facility record explains the job and the controls record defines each instrument setting. Every call takes one outer request object.
@@ -47,10 +48,30 @@ def expand(matrix, recipe):
     return {**matrix, "models": {"haiku": profiles["haiku"]}, "rows": rows}
 
 
+def select_opus_screen(parent, selection):
+    """Replay the selected Hard jobs with only the Anthropic model ID changed."""
+    by_id = {r["id"]: r for r in parent["rows"]}
+    ids = selection["task_ids"]
+    if parent["version"] != VERSION or len(ids) != 3 or len(set(ids)) != 3:
+        raise ValueError("the Opus screen requires three distinct cassette pilot jobs")
+    rows = [by_id[task_id] for task_id in ids]
+    if any(r["condition"] != "hard" or r["theory"] != 3 for r in rows):
+        raise ValueError("the Opus screen requires original Hard jobs")
+    profile = {**parent["models"]["haiku"], "model": selection["model"]}
+    return {
+        "version": VERSION,
+        "family": parent["family"],
+        "models": {"opus": profile},
+        "default_models": ["opus"],
+        "rows": [{**r, "screen": OPUS_SCREEN} for r in rows],
+    }
+
+
 def summary(rows):
     rows = list(rows)
+    targeted = bool(rows) and all(r.get("screen") == OPUS_SCREEN for r in rows)
     arms = {}
-    for condition in CONDITIONS:
+    for condition in (("hard",) if targeted else CONDITIONS):
         selected = [r for r in rows if r["condition"] == condition]
         completed = [r for r in selected if r["harness"] in ("Passed", "Failed") and r["attempts"]]
         attempts = [r["attempts"][-1] for r in completed]
@@ -96,5 +117,7 @@ def summary(rows):
         for key in ("output_tokens", "reasoning_tokens", "calculator_calls"):
             values = [r[key] for r in selected if r.get(key) is not None]
             stats[key] = {"reported_rows": len(values), "total": sum(values) if values else None}
+        if targeted:
+            del stats["paired_accepted_receipts"]  # Each setup contributes only one force.
         arms[condition] = stats
-    return {"version": VERSION, "arms": arms}
+    return {"version": OPUS_SCREEN if targeted else VERSION, "arms": arms}

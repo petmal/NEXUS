@@ -49,6 +49,8 @@ def panel(recipe):
     matrix = json.loads(recipe.read_bytes())
     if "rows" in matrix:
         return matrix
+    if matrix["version"] == CASSETTE["OPUS_SCREEN"]:
+        return CASSETTE["select_opus_screen"](panel(recipe.with_name(matrix["parent_matrix"])), matrix)
     for pilot in (RING, CASSETTE):
         if matrix["version"] == pilot["VERSION"]:
             return pilot["expand"](matrix, recipe)

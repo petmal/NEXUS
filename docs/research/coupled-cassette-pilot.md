@@ -56,3 +56,23 @@ Under `haiku/coupled-cassette/`, `coupled-cassette-summary.json` reports each di
 4. Compare the selected lab experiments, mixed-packet probes, calculator calls, output tokens and reported reasoning tokens across matched jobs. Each usage total carries its count of reporting tasks. A missing provider measurement is retained as missing. Incomplete force pairs are reported separately.
 
 There are four force pairs per disclosure level. A single win can come from a schedule compatible with either the observed evidence or an untested assumption. Both paired wins, the timing of informative measurements and the evidence at firing give more insight into transfer than an aggregate pass rate alone.
+
+## Three Hard jobs on Opus
+
+This screen asks whether Opus 5.5 can overcome three observed Haiku failures. Each selected Haiku session finished with a scored failure. Opus gets one fresh session per job at medium reasoning effort. The original task IDs, player instructions, physical installations, calculator, action budget and harness limits carry over. Only the provider model ID changes.
+
+| Seed | Negative launch speed | Haiku outcome | What to compare on Opus |
+|---:|---:|---|---|
+| 986 | 3, in range | Finished without firing. The measurements still allowed all 63 ring installations. | Does it design a ring experiment that narrows the installations enough to choose a schedule? |
+| 59 | 3, in range | Caught the positive marker. The negative marker arrived 0.095 tick after its window closed. Changing the cassette alone would have won. | Does it measure the positive marker's exit speed or otherwise predict the second pickup accurately? |
+| 437 | 5, above the lab range | A four-ring measurement isolated the installation within the generator family. Haiku stopped in the lab with eight actions left. | Can it turn those measurements, or a different set, into a winning core program? |
+
+The [screen matrix](../coupled-cassette-opus-screen.json) fixes the three original task IDs. From the screen branch, run:
+
+```bash
+./examples/mindtrial/artifact-transfer-run.sh --coupled-cassette-preflight opus && \
+source "$HOME/MindTrial/.secrets" && \
+MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --coupled-cassette opus
+```
+
+Preflight still verifies the full parent panel offline. The live model receives only the three selected tasks. Compare the original Haiku and new Opus `readout.json` by task ID. Check the measurements, programs compatible with the evidence, first firing, individual captures and receipt. Record provider errors separately. Similar failures at the same stage would justify a larger matched screen on fresh worlds. These deliberately selected cases give no population failure-rate estimate.
