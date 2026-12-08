@@ -33,6 +33,7 @@
     "tests/unit/test_probe_workshop.py",
     "tests/unit/test_workshop_probe_qualification.py",
     "tests/unit/test_ring_memory_pilot.py",
+    "tests/unit/test_coupled_cassette.py",
     "tests/unit/test_ring_memory_qualification.py",
     "tests/unit/test_four_die_workshop.py",
     "tests/unit/test_artifact_transfer.py",

@@ -139,6 +139,15 @@ class OntologyRegistry:
 REGISTRY = OntologyRegistry.from_definitions(
     (
         OntologyDefinition(
+            "coupled-cassette-core-v1", "coupled-cassette-core-v1",
+            runtime_module="nexus.ontology.coupled_cassette.runtime",
+            schema_module="nexus.ontology.coupled_cassette.schema",
+            options_schema=("nexus.ontology.coupled_cassette.schema", "Options"),
+            generator=("nexus.ontology.coupled_cassette.runtime", "generate_episode"),
+            qualifier=("nexus.ontology.coupled_cassette.qualification", "qualify"),
+            standalone_contract=True,
+        ),
+        OntologyDefinition(
             "ring-memory-core-v1", "ring-memory-core-v1",
             runtime_module="nexus.ontology.ring_memory.runtime",
             schema_module="nexus.ontology.ring_memory.schema",

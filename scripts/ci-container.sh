@@ -35,6 +35,9 @@ case "$1" in
     python3 examples/mindtrial/artifact-transfer-runner.py expand docs/ring-memory-pilot-matrix.json \
       | docker run --rm -i --network none --entrypoint python nexus-ci scripts/preflight_ring_memory.py \
       > "$NEXUS_CI_TEMP/ring-memory-preflight.json"
+    python3 examples/mindtrial/artifact-transfer-runner.py expand docs/coupled-cassette-pilot-matrix.json \
+      | docker run --rm -i --network none --entrypoint python nexus-ci scripts/preflight_coupled_cassette.py \
+      > "$NEXUS_CI_TEMP/coupled-cassette-preflight.json"
     docker run --rm -i --network none nexus-ci calculate --request-file /dev/stdin \
       <<< '{"expression":"x=3/7; 2*x"}' | python3 -c 'import json, sys; assert json.load(sys.stdin)["result"] == "6/7"'
     for recipe in docs/workshop-adaptive-probe-*.json; do

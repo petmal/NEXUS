@@ -16,6 +16,8 @@ import sys
 HERE = Path(__file__).resolve().parent
 MATRIX = HERE.parents[1] / "docs/artifact-transfer-matrix.json"
 RING = runpy.run_path(str(HERE / "ring_memory_panel.py"))
+CASSETTE = runpy.run_path(str(HERE / "coupled_cassette_panel.py"))
+CALCULATOR_STAGES = ("ring-memory", "coupled-cassette")
 AUDITS = runpy.run_path(str(HERE / "audit_mounts.py"))
 classify_provider_error = runpy.run_path(str(HERE / "summarize-pilot-results.py"))[
     "classify_provider_error"
@@ -47,8 +49,9 @@ def panel(recipe):
     matrix = json.loads(recipe.read_bytes())
     if "rows" in matrix:
         return matrix
-    if matrix["version"] == RING["VERSION"]:
-        return RING["expand"](matrix, recipe)
+    for pilot in (RING, CASSETTE):
+        if matrix["version"] == pilot["VERSION"]:
+            return pilot["expand"](matrix, recipe)
     if matrix["version"] in PROBE_VERSIONS.values():
         qualifier = runpy.run_path(str(HERE.parents[1] / "scripts/qualify_workshop_probes.py"))
         return qualifier["load_runtime_panel"](recipe)
@@ -186,8 +189,8 @@ def select_lookahead(recipe, task_ids):
 
 def schedule(recipe, mode, models):
     adaptive = panel(recipe)
-    if mode in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", "ring-memory", *PROBE_VERSIONS):
-        expected = {"screen": SCREEN, "four-die-screen": FOUR_DIE_SCREEN, "four-die-lookahead": LOOKAHEAD, "four-die-budget": BUDGET, "composition": COMPOSITION, "ring-memory": RING["VERSION"], **PROBE_VERSIONS}[mode]
+    if mode in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", *CALCULATOR_STAGES, *PROBE_VERSIONS):
+        expected = {"screen": SCREEN, "four-die-screen": FOUR_DIE_SCREEN, "four-die-lookahead": LOOKAHEAD, "four-die-budget": BUDGET, "composition": COMPOSITION, "ring-memory": RING["VERSION"], "coupled-cassette": CASSETTE["VERSION"], **PROBE_VERSIONS}[mode]
         if adaptive["version"] != expected:
             raise ValueError("screen requires its frozen fixture selection")
         defaults = adaptive.get("default_models", adaptive["models"])
@@ -224,7 +227,7 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
     matrix = panel(matrix_file)
     family = matrix.get("family", "artifact-transfer-v1")
     adaptive = family == "artifact-transfer-v2"
-    is_screen = matrix.get("version") in (SCREEN, FOUR_DIE_SCREEN, LOOKAHEAD, BUDGET, COMPOSITION, RING["VERSION"], *PROBE_VERSIONS.values())
+    is_screen = matrix.get("version") in (SCREEN, FOUR_DIE_SCREEN, LOOKAHEAD, BUDGET, COMPOSITION, RING["VERSION"], CASSETTE["VERSION"], *PROBE_VERSIONS.values())
     plain_receipt = matrix.get("version") == SCREEN and preset == "qwen-plain"
     profile_name = "qwen" if plain_receipt else preset
     if profile_name not in matrix["models"]:
@@ -246,8 +249,10 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
     suite["tasks"] = []
     suite["max-turns"] = 64
     suite["tool-selector"]["tools"][0]["max-calls"] = 48
-    if stage == "ring-memory":
+    if stage in CALCULATOR_STAGES:
         RING["add_calculator"](config["config"], suite, template, image)
+        if stage == "coupled-cassette":
+            config["config"]["tools"][0]["description"] = CASSETTE["SERVICE_HELP"]
     chosen = [r for r in matrix["rows"] if r["stage"] == stage]
     if not chosen:
         raise ValueError("empty trial stage")
@@ -259,8 +264,8 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
             "axis-version": 2,
             "science-family": family,
             "seed": str(row["seed"]),
-            "theory-level": 1 if condition == "disclosed" else 3,
-            "discovery-level": 2 if adaptive or matrix.get("version") in (COMPOSITION, RING["VERSION"], *PROBE_VERSIONS.values()) else 1,
+            "theory-level": row.get("theory", 1 if condition == "disclosed" else 3),
+            "discovery-level": 2 if adaptive or matrix.get("version") in (COMPOSITION, RING["VERSION"], CASSETTE["VERSION"], *PROBE_VERSIONS.values()) else 1,
             "planning-level": 0,
             "resource-pressure": row.get("resource_pressure", 1),
             "extended-diagnostics": True,
@@ -284,7 +289,7 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
             task["tool-selector"]["service-inputs"]["nexus"]["ontology-options"] = json.dumps(
                 {"probe_catalogue": row["probe_catalogue"]}
             )
-        elif matrix.get("version") in (COMPOSITION, RING["VERSION"], *PROBE_VERSIONS.values()):
+        elif matrix.get("version") in (COMPOSITION, RING["VERSION"], CASSETTE["VERSION"], *PROBE_VERSIONS.values()):
             del task["tool-selector"]["service-inputs"]["nexus"]["ontology-options"]
         suite["tasks"].append(task)
     directory.mkdir(mode=0o700, parents=True, exist_ok=False)
@@ -318,14 +323,14 @@ def summarize(directory):
     result_set = json.loads((directory / "mindtrial.json").read_bytes())
     log = (directory / "mindtrial.log").read_text(encoding="utf-8")
     trial_provider = None
-    if selected and selected[0].get("stage") in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", "ring-memory", *PROBE_VERSIONS, *FOUR_DIE_STAGES):
+    if selected and selected[0].get("stage") in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", *CALCULATOR_STAGES, *PROBE_VERSIONS, *FOUR_DIE_STAGES):
         settings = json.loads((directory / "config.yaml").read_bytes())["config"]
         (trial_provider,) = settings["providers"]
         (trial_run,) = trial_provider["runs"]
     rows = {}
     matched = set()
     pressure_episodes = set()
-    ring_episodes = set()
+    calculator_episodes = set()
     for records in result_set["Results"].values():
         for record in records:
             if trial_provider and (record["Kind"] in ("Passed", "Failed") or record.get("RunConfig")):
@@ -364,12 +369,14 @@ def summarize(directory):
                     or any(planned[name][k] != audit[k] for k in ("seed", "condition"))
                 ):
                     raise ValueError(f"incomplete or mismatched audit for {name}")
-                if planned[name].get("stage") == "ring-memory":
+                if planned[name].get("stage") in CALCULATOR_STAGES:
+                    if planned[name]["stage"] == "coupled-cassette" and audit.get("force") != planned[name]["force"]:
+                        raise ValueError(f"cassette force differs from the scheduled installation for {name}")
                     if audit.get("briefing_version", 1) != planned[name].get("briefing_version", 1):
-                        raise ValueError(f"ring briefing differs from the scheduled version for {name}")
-                    if audit["episode_id"] in ring_episodes:
-                        raise ValueError("ring pilot sessions must be fresh")
-                    ring_episodes.add(audit["episode_id"])
+                        raise ValueError(f"briefing differs from the scheduled version for {name}")
+                    if audit["episode_id"] in calculator_episodes:
+                        raise ValueError(f"pilot session was reused for {name}")
+                    calculator_episodes.add(audit["episode_id"])
                 if planned[name].get("stage") == "adaptive-probes-pressure":
                     job = planned[name]
                     if (audit["resource_pressure"] != job["resource_pressure"]
@@ -418,14 +425,14 @@ def summarize(directory):
                 "receipt_accepted": accepted,
                 "attempts": attempts,
             }
-            if planned[name].get("stage") in ("depth-activity", *FOUR_DIE_STAGES, "screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", "ring-memory", *PROBE_VERSIONS, *BLANK_STAGES):
+            if planned[name].get("stage") in ("depth-activity", *FOUR_DIE_STAGES, "screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", *CALCULATOR_STAGES, *PROBE_VERSIONS, *BLANK_STAGES):
                 answer = (record.get("Details") or {}).get("Answer") or {}
                 usage = answer.get("Usage") or {}
-                if planned[name]["stage"] in ("adaptive-probes-pressure", "ring-memory") and record["Kind"] == "Error":
+                if planned[name]["stage"] in ("adaptive-probes-pressure", *CALCULATOR_STAGES) and record["Kind"] == "Error":
                     error = (record.get("Details") or {}).get("Error") or {}
                     usage = error.get("Usage") or usage
                     rows[name]["provider_stop_reason"] = (error.get("Details") or {}).get("Stop Reason")
-                if planned[name]["stage"] == "ring-memory":
+                if planned[name]["stage"] in CALCULATOR_STAGES:
                     tool_usage = answer.get("ToolUsage")
                     if record["Kind"] == "Error":
                         tool_usage = error.get("ToolUsage", tool_usage)
@@ -434,7 +441,7 @@ def summarize(directory):
                         if isinstance(tool_usage, dict) else None
                     )
                 rows[name]["reasoning_tokens"] = usage.get("ReasoningTokens")
-                if planned[name]["stage"] in ("composition", "ring-memory", *PROBE_VERSIONS):
+                if planned[name]["stage"] in ("composition", *CALCULATOR_STAGES, *PROBE_VERSIONS):
                     rows[name]["output_tokens"] = usage.get("OutputTokens")
                     rows[name]["output_token_accounting"] = usage.get("OutputTokenAccounting")
     if set(rows) != set(planned) or matched != set(audits):
@@ -470,8 +477,10 @@ def summarize(directory):
         write(directory / "probe-summary.json", probe_confirmation_summary(list(rows.values())))
     elif selected and selected[0].get("stage") == "adaptive-probes":
         write(directory / "probe-summary.json", probe_summary(rows.values()))
-    elif selected and selected[0].get("stage") == "ring-memory":
-        write(directory / "ring-memory-summary.json", RING["summary"](rows.values()))
+    elif selected and selected[0].get("stage") in CALCULATOR_STAGES:
+        stage = selected[0]["stage"]
+        pilot = CASSETTE if stage == "coupled-cassette" else RING
+        write(directory / f"{stage}-summary.json", pilot["summary"](rows.values()))
     elif selected and selected[0].get("stage") == "composition":
         write(directory / "composition-summary.json", composition_summary(rows.values()))
     elif selected and selected[0].get("stage") in ("four-die-lookahead", "four-die-budget"):
@@ -1065,7 +1074,7 @@ def main():
             "four-die-lookahead",
             "four-die-budget",
             "composition",
-            "ring-memory",
+            *CALCULATOR_STAGES,
             *PROBE_VERSIONS,
             "screen",
             *BLANK_STAGES,
@@ -1100,7 +1109,7 @@ def main():
             "four-die-lookahead",
             "four-die-budget",
             "composition",
-            "ring-memory",
+            *CALCULATOR_STAGES,
             *PROBE_VERSIONS,
             "screen",
             *BLANK_STAGES,

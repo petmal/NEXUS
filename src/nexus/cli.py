@@ -340,7 +340,8 @@ def _play(episode, *, debug_private=False, audit_dir=None):
         console.print("Read the mission and evidence, make a plan, then use finish to claim success.")
         console.print("Evidence files: " + ", ".join(manifest.evidence_files), markup=False)
         actions = tuple(item["type"] for item in manifest.action_contract["reference"])
-        devices = manifest.action_contract.get("apparatus", {}).get("devices", {})
+        apparatus = manifest.action_contract.get("apparatus", manifest.action_contract.get("ontology", {}))
+        devices = apparatus.get("devices", {})
         read = reader(console, actions, manifest.evidence_files, devices=devices)
         history = []
         console.print("Free commands: look, mission, evidence <filename>, log, help, quit. "
@@ -375,7 +376,7 @@ def _play(episode, *, debug_private=False, audit_dir=None):
                     _print_play_reference(contract=manifest.action_contract)
             elif command in {"look", "status", ""}:
                 continue
-            elif command == "calc" and getattr(episode.public.investigation, "ontology", None) == "ring-memory-core-v1":
+            elif command == "calc" and apparatus.get("calculator") == "exact fractions":
                 from nexus.arithmetic import calculate
                 try:
                     console.print_json(data=calculate(parts[1] if len(parts) > 1 else ""))

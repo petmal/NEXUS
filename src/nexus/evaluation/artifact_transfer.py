@@ -125,6 +125,18 @@ def read_attempt(directory):
     episode = load_private(directory / "private.json")
     spec = episode.public.investigation
     family = getattr(spec, "ontology", None)
+    if family == "coupled-cassette-core-v1":
+        from nexus.ontology.coupled_cassette.qualification import decisions as cassette_decisions
+        from nexus.ontology.coupled_cassette.schema import CONDITIONS
+
+        data = spec.data()
+        if data.options.tutorial:
+            raise ValueError("the tutorial is outside the coupled cassette pilot")
+        law = episode.investigation_truth.data()
+        return {**verified, "family": family, "seed": episode.construction_seed,
+                "condition": CONDITIONS[data.theory - 1], "force": law.interaction,
+                "briefing_version": data.briefing_version,
+                **cassette_decisions(spec, load_trace(directory / "trace.jsonl"))}
     if family == "ring-memory-core-v1":
         from nexus.ontology.ring_memory.qualification import decisions as ring_decisions
         from nexus.ontology.ring_memory.runtime import expected

@@ -25,6 +25,8 @@ mechanism, not a runtime loader for arbitrary third-party code.
 
 The [ring-memory qualification](research/ring-memory-qualification.md) measures whether low-speed lab evidence can determine a launch schedule on unseen high-speed core jobs. The [Haiku pilot](research/ring-memory-pilot.md) pairs hidden and disclosed installations on twelve of those jobs.
 
+The [coupled cassette pilot](research/coupled-cassette-pilot.md) asks whether the same player can combine ring and orbit experiments when the first capture changes the timing required for the second. The matched comparison varies disclosure across three levels.
+
 ## Define the question before the run
 
 Choose one primary contrast. To study resource pressure, keep laws, target,

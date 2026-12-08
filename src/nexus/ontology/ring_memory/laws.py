@@ -36,12 +36,16 @@ def select(seed, tutorial=False):
     return Job(lab_speeds=RACKS[rack], services=services), INSTALLATIONS[member]
 
 
+def exchange(v, q, current, a, b):
+    """Return exit speed and retained current from the same pre-crossing state."""
+    outgoing = (12 * v - 5 * q * current) / 13
+    induced = (5 * q * v + 12 * current) / 13
+    return outgoing, 8 * induced / (8 + a + b * v)
+
+
 def crossing(law, stores, port, v, q):
     bank = law.stores[port]
-    old = stores[bank]
-    outgoing = (12 * v - 5 * q * old) / 13
-    induced = (5 * q * v + 12 * old) / 13
-    stores[bank] = 8 * induced / (8 + law.a + law.b * v)
+    outgoing, stores[bank] = exchange(v, q, stores[bank], law.a, law.b)
     return outgoing
 
 
