@@ -109,7 +109,7 @@ def story_episode(family):
     theory, discovery = (3, 5) if family == "coupled-repair-v1" else (0, 0)
     if family == "stateful-planning-v1":
         discovery = 5
-    if family == "ring-memory-core-v1":
+    if family in ("ring-memory-core-v1", "coupled-cassette-core-v1"):
         theory, discovery = 1, 2
     if family in ("artifact-transfer-v1", "artifact-transfer-v2", "artifact-transfer-v3", "artifact-transfer-v4"):
         theory, discovery = 1, 1 if family == "artifact-transfer-v1" else 2
