@@ -24,6 +24,8 @@ The supported profile is D2, P0, R1 at each of the three T levels. Each physical
 
 The offline search found 12 distinct three-cassette decision structures meeting the selection criteria among 3,520 public setups. Across those twelve, 516 of 756 matched ring installations had disjoint winning schedules for the two forces. The pilot deliberately selects four such pairs and reserves the other eight structures for confirmation. The [frozen matrix](../coupled-cassette-pilot-matrix.json) identifies the selected seeds and records independent checksums of their complete winning sets. The preflight recomputes the decision structure under all 126 possible installations on each selected setup and replays each of the 24 scheduled conditions to a verified receipt. The Hard reference policy knows the finite family used by the generator. Its success establishes feasibility under that assumption.
 
+The primary comparison is disclosure and success under both interaction laws. The speed split has a further limitation. Holding the force fixed and comparing the entered controls (four slots, cassette number and start tick), three of the four speed comparisons have identical winning control sets. In the fourth, all 100 winning settings at speed 5 also work at speed 3, which admits 116. The numbered cassettes represent different physical gaps on the matched jobs. A win at speed 5 alone therefore gives limited evidence of quantitative extrapolation.
+
 ## Running the pilot
 
 Run these commands from the NEXUS checkout on the pilot branch.
