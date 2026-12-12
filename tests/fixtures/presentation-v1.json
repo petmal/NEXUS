@@ -82,5 +82,8 @@
   },
   "ring-core-v1": {
     "sha256": "c6afbbb1abf9893d9519da78ce5d6ba51cafc5f379a5dc84e4a1f57308999317"
+  },
+  "three-lab-passage-v1": {
+    "sha256": "c7970230590187ca62b7f98785f95535324b040ae33c83d4848659a56aaac272"
   }
 }

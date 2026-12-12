@@ -125,14 +125,21 @@ def read_attempt(directory):
 
     from nexus.ontology.ring_core import qualification as core, schema as core_schema
 
+    from nexus.ontology.three_lab import qualification as passages, schema as passage_schema
+
     verified = verify_bundle(directory)
     episode = load_private(directory / "private.json")
     spec = episode.public.investigation
     family = getattr(spec, "ontology", None)
-    if family not in (FAMILY, adaptive.FAMILY, composed_schema.FAMILY, probe_schema.FAMILY, bond_schema.FAMILY, core_schema.FAMILY):
+    if family not in (FAMILY, adaptive.FAMILY, composed_schema.FAMILY, probe_schema.FAMILY, bond_schema.FAMILY, core_schema.FAMILY, passage_schema.FAMILY):
         raise ValueError("audit is for a different family")
     data = spec.data()
     trace = load_trace(directory / "trace.jsonl")
+    if family == passage_schema.FAMILY:
+        return {**verified, "family": family, "seed": episode.construction_seed,
+                "condition": "disclosed" if data.disclosed else "hidden",
+                "briefing_version": data.briefing_version, "installed": episode.investigation_truth.data().values(),
+                **passages.decisions(spec, trace)}
     if family == core_schema.FAMILY:
         return {**verified, "family": family, "seed": episode.construction_seed,
                 "condition": f"{data.options.timing}-{'disclosed' if data.disclosed else 'hidden'}",

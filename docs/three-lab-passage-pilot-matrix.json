@@ -1,0 +1,35 @@
+{
+  "version": "three-lab-passage-pilot-v1",
+  "family": "three-lab-passage-v1",
+  "briefing_version": 1,
+  "profile_matrix": "artifact-transfer-screen-matrix.json",
+  "default_models": [
+    "haiku"
+  ],
+  "jobs": [
+    {
+      "catalogue_index": 32,
+      "structure": "e85443c671aaa6d8db65ee96",
+      "first_reachable_seed": 513,
+      "physical_later_seed": 526
+    },
+    {
+      "catalogue_index": 53,
+      "structure": "a60f762eeb759ef17bca600d",
+      "first_reachable_seed": 857,
+      "physical_later_seed": 854
+    },
+    {
+      "catalogue_index": 88,
+      "structure": "2c9f8e9c643dbd5c9fa4079a",
+      "first_reachable_seed": 1423,
+      "physical_later_seed": 1408
+    },
+    {
+      "catalogue_index": 105,
+      "structure": "a943320eb5fbe07d77625610",
+      "first_reachable_seed": 1690,
+      "physical_later_seed": 1685
+    }
+  ]
+}

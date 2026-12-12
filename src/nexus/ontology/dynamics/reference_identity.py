@@ -1,3 +1,3 @@
 """Pinned digest of the offline checked, data-only public reference policy."""
 
-SHA256 = "5492f579419db4d2d939fc3fb917def8218602eb9fe92db7920e601fecea9ca5"
+SHA256 = "579e9cbe655d96d2a7b6f52c52a26bda29ca843ea25e83d6a9bef0f29d385860"

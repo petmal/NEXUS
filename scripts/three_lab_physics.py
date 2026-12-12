@@ -1,115 +1,18 @@
-"""Exact, offline proposal for a fixed independent-coil track and instantaneous capture."""
+"""Independent schedule enumeration and continuous-clock qualification for the pilot physics."""
 
-from dataclasses import dataclass
 from fractions import Fraction as F
 from functools import cache
-from itertools import product
 from math import ceil
+from pathlib import Path
+import sys
 
-# Ring exchange is a signed rotation. b=0 retains the whole induced current.
-COILS = ((F(12, 13), F(5, 13)), (F(4, 5), F(3, 5)))
-LAWS = tuple(product(range(2), repeat=4))  # exchange, retention, orbit, capture
-MOUNTS = ((1,), (1, 3), (2, 4), (1, 2, 4), (1, 2, 3, 4))
-
-
-@dataclass(frozen=True)
-class Job:
-    mount: tuple
-    length: int
-    positive: int
-    negative: int
-    diameter: int
-    spin: int
-    count: int
-
-    @property
-    def circumference(self):
-        return 8 * self.diameter
-
-    @property
-    def period(self):
-        return steady_period(1, self.count, self.diameter, self.spin, 0)
-
-
-def jobs(negative_speeds=(3, 5)):
-    return (
-        Job(*args)
-        for args in product(MOUNTS, (1, 2, 3), (2, 3), negative_speeds, (2, 3, 4), (1, 2), (2, 3))
-    )
-
-
-def exchange(kind, retention, v, q, current):
-    c, s = COILS[kind]
-    return c * v - s * q * current, (s * q * v + c * current) * 8 / (8 + retention * v)
-
-
-@cache
-def steady_period(p, n, diameter, spin, orbit):
-    return F(12 * diameter**2, spin * (p * n + orbit * (p - 1) * (n - 1)))
-
-
-def pickup_increment(v, uptake):
-    return F(v) if uptake == 0 else F(v) / (1 + v)
-
-
-def ring_reading(kind, retention, slots, length, speed, q, extra=0, preparation=None):
-    """Time one fresh marker or one follower. Coils in slots keep their own currents."""
-    currents = [F(0)] * 4
-    shots = [preparation, (speed, q, extra)] if preparation else [(speed, q, extra)]
-    for launch, sign, drift in shots:
-        v, elapsed, previous = F(launch), F(0), 0
-        for slot in slots:
-            elapsed += (slot - previous) * length / v
-            v, currents[slot - 1] = exchange(kind, retention, v, sign, currents[slot - 1])
-            if v <= 0:
-                return None
-            previous = slot
-        elapsed += ((5 - previous) * length + drift) / v
-    return elapsed
-
-
-@dataclass(frozen=True)
-class Flight:
-    positive_time: F
-    negative_time: F  # relative to its own emission
-    impact: F
-    overtook: bool  # negative crossed a coil strictly before positive
-
-
-@cache
-def flight(slots, length, positive, negative, kind, retention, gap):
-    """Merge two time-ordered streams of crossings. Coils act at points; ties go to +."""
-    speed = [F(positive), F(negative)]
-    when = [slots[0] * length / speed[0], gap + slots[0] * length / speed[1]]
-    index, currents, events = [0, 0], [F(0)] * len(slots), [[], []]
-    while index != [len(slots), len(slots)]:
-        i = min((m for m in (0, 1) if index[m] < len(slots)), key=lambda m: (when[m], m))
-        k = index[i]
-        events[i].append(when[i])
-        speed[i], currents[k] = exchange(kind, retention, speed[i], 1 - 2 * i, currents[k])
-        if speed[i] <= 0:
-            return None
-        index[i] += 1
-        dest = slots[k + 1] if k + 1 < len(slots) else 5
-        when[i] += (dest - slots[k]) * length / speed[i]
-    return Flight(
-        when[0], when[1] - gap, speed[0], any(b < a for a, b in zip(*events, strict=True))
-    )
-
-
-@cache
-def transfer_speed(diameter, spin, count, orbit, uptake, impact):
-    balanced = 8 * diameter / steady_period(2, count, diameter, spin, orbit)
-    return balanced + pickup_increment(impact, uptake)
-
-
-def passage(offset, wait, speed, circumference, aperture):
-    """Zero-based negative passage, or None outside its half-open physical inlet."""
-    if wait <= 0:
-        return None
-    distance = speed * wait - (F(circumference, 2) - offset)
-    lap, remainder = divmod(distance, circumference)
-    return lap if lap >= 0 and remainder < aperture else None
+# The offline qualification also runs with a stock Python and an uninstalled checkout.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from nexus.ontology.three_lab.physics import (  # noqa: E402
+    LAWS as LAWS, MOUNTS as MOUNTS, Job as Job, exchange, flight as flight, jobs as jobs,
+    passage as passage, pickup_increment as pickup_increment, ring_reading as ring_reading,
+    steady_period as steady_period, transfer_speed,
+)
 
 
 def schedules(job, shot, gap, orbit, uptake, aperture):

@@ -40,3 +40,4 @@ docs/*
 !docs/workshop-adaptive-probe-pressure.json
 !docs/workshop-bond-matrix.json
 !docs/ring-core-matrix.json
+!docs/three-lab-passage-pilot-matrix.json

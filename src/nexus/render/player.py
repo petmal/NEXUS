@@ -11,11 +11,18 @@ def render_player(observation: Observation, *, console: Console | None = None, f
     console.rule(f"NEXUS · turn {observation.turn} · {observation.terminal_status.value}")
     remaining = observation.actions_remaining
     console.print(f"{observation.room}: {observation.room_label}", markup=False)
-    console.print(
-        f"Exits: {', '.join(observation.exits) or 'none'} | Phase: {observation.phase} | "
-        f"Actions left: {'unlimited' if remaining is None else remaining}",
-        markup=False,
-    )
+    three_lab_phase = None
+    if family == "three-lab-passage-v1":
+        book = next(item for item in (*observation.carried_artifacts, *observation.visible_artifacts) if item.id == "logbook")
+        three_lab_phase = book.payload["phase"]
+    if three_lab_phase is not None:
+        console.print(f"Actions left: {remaining}", markup=False)
+    else:
+        console.print(
+            f"Exits: {', '.join(observation.exits) or 'none'} | Phase: {observation.phase} | "
+            f"Actions left: {'unlimited' if remaining is None else remaining}",
+            markup=False,
+        )
     for title, items in (
         ("Here", observation.visible_artifacts),
         ("Carrying", observation.carried_artifacts),
@@ -35,7 +42,11 @@ def render_player(observation: Observation, *, console: Console | None = None, f
             values.pop("id", None)
             from nexus.render.laboratory import item_details
 
-            summary = item_details(family, item, stock=title == "Stocks here", roles=roles)
+            if three_lab_phase is not None:
+                from nexus.render.three_lab import item_details as three_lab_item
+                summary = three_lab_item(item, three_lab_phase)
+            else:
+                summary = item_details(family, item, stock=title == "Stocks here", roles=roles)
             if summary is not None:
                 details = summary
             elif label := values.pop("reading_label", None):
