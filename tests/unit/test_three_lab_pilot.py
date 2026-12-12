@@ -338,3 +338,50 @@ def test_opus_smoke_has_one_session_per_cell_and_zero_retries(tmp_path):
     assert len({task["prompt"] for task in suite["tasks"]}) == 1
     assert "firing-clock" not in json.dumps([cfg["tools"], suite["tasks"][0]["prompt"]])
     assert len({task["name"] for task in suite["tasks"]}) == 5
+
+
+def test_tier_screen_reuses_opus_tasks_and_caps_the_complete_batch(tmp_path):
+    host = runpy.run_path(str(ROOT / "examples/mindtrial/artifact-transfer-runner.py"))
+    recipe = ROOT / "docs/three-lab-screen-matrix.json"
+    stage = "three-lab-screen"
+    presets = ["haiku", "sonnet", "astra"]
+    assert list(host["schedule"](recipe, stage, ["all"])) == [(p, stage, stage, 2) for p in presets]
+    assert list(host["schedule"](recipe, stage, ["sonnet"])) == [("sonnet", stage, stage, 2)]
+    for invalid in (["opus"], ["haiku", "haiku"]):
+        with pytest.raises(ValueError):
+            list(host["schedule"](recipe, stage, invalid))
+
+    base = tmp_path / "opus"
+    host["prepare"](base, "opus", "three-lab-opus-smoke", "same-image",
+                    ROOT / "docs/three-lab-opus-smoke-matrix.json")
+    tasks = json.loads((base / "tasks.yaml").read_bytes())["task-config"]
+    matched = [tasks["tasks"][0], tasks["tasks"][-1]]
+    tools = json.loads((base / "config.yaml").read_bytes())["config"]["tools"]
+    for preset, model in zip(presets, ("claude-haiku-5-5", "claude-sonnet-5-5", "gpt-6-astra"), strict=True):
+        dest = tmp_path / preset
+        host["prepare"](dest, preset, stage, "same-image", recipe)
+        generated = json.loads((dest / "tasks.yaml").read_bytes())["task-config"]
+        config = json.loads((dest / "config.yaml").read_bytes())["config"]
+        (provider,) = config["providers"]
+        (run,) = provider["runs"]
+        params = run["model-parameters"]
+        assert generated["tasks"] == matched and generated["max-turns"] == tasks["max-turns"]
+        assert config["tools"] == tools and run["model"] == model
+        assert params.get("effort", params.get("reasoning-effort")) == "medium"
+        assert provider["retry-policy"]["max-retry-attempts"] == 0
+
+
+def test_screen_records_observed_choices_before_provider_stop_and_missing_batches(tmp_path):
+    panel = runpy.run_path(str(ROOT / "examples/mindtrial/three_lab_panel.py"))
+    host = runpy.run_path(str(ROOT / "examples/mindtrial/artifact-transfer-runner.py"))
+    matrix = host["panel"](ROOT / "docs/three-lab-screen-matrix.json")
+    (tmp_path / "matrix.json").write_text(json.dumps(matrix))
+    (tmp_path / "revision.txt").write_text("local-fixture\n")
+    (tmp_path / "schedule.tsv").write_text("haiku\tthree-lab-screen\tthree-lab-screen\t2\n")
+    baseline = ROOT / "docs/research/three-lab-opus-smoke-results.json"
+    compare = panel["screen_comparison"](tmp_path, baseline)
+    assert compare["scheduled_new_tasks"] == 2 and compare["reported_new_tasks"] == 0
+    assert compare["models"]["haiku"]["cells"] is None
+    sealed = compare["models"]["opus"]["cells"]["T3/D2"]
+    assert sealed["actions_used"] == 9 and sealed["ring_follower_tested"] is True
+    assert sealed["distinct_capture_marker_speeds"] == 1 and sealed["mixed_orbit_tested"] is False

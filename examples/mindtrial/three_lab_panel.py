@@ -1,12 +1,14 @@
 """Freeze paired independent sessions and summarize observed three-lab outcomes."""
 
 from collections import Counter
+from fractions import Fraction
 from hashlib import sha256
 import json
 
 STAGE = "three-lab"
 VERSION = "three-lab-passage-pilot-v1"
 SMOKE_VERSION = "three-lab-opus-smoke-v1"
+SCREEN_STAGE = "three-lab-screen"
 SMOKE_CELLS = ((1, 1), (2, 1), (2, 2), (3, 1), (3, 2))
 CONDITIONS = ("hidden", "disclosed")
 
@@ -37,6 +39,25 @@ def expand_smoke(matrix, recipe):
     return {**matrix, "models": {"opus": profile}, "rows": rows}
 
 
+def expand_screen(matrix, recipe):
+    parent_path = recipe.with_name(matrix["parent_matrix"])
+    parent = expand_smoke(json.loads(parent_path.read_bytes()), parent_path)
+    roster = json.loads(recipe.with_name(matrix["profile_matrix"]).read_bytes())
+    primary = json.loads(recipe.with_name(roster["profile_matrix"]).read_bytes())["models"]
+    profiles = {**primary, **roster["optional_profiles"]}
+    originals = {(r["theory_level"], r["discovery_level"]): r for r in parent["rows"]}
+    rows = [
+        {**originals[c["theory_level"], c["discovery_level"]], "stage": SCREEN_STAGE}
+        for c in matrix["cells"]
+    ]
+    return {
+        **matrix,
+        **{key: parent[key] for key in ("family", "seed", "briefing_version")},
+        "models": {name: profiles[name] for name in matrix["default_models"]},
+        "rows": rows,
+    }
+
+
 def smoke_summary(rows):
     cells = {}
     for row in rows:
@@ -64,6 +85,82 @@ def smoke_summary(rows):
             },
         }
     return {"version": SMOKE_VERSION, "tasks": len(cells), "cells": cells}
+
+
+def comparison_cells(rows):
+    """Add observed investigation choices to the original receipt and handoff measures."""
+    rows = list(rows)
+    cells = smoke_summary(rows)["cells"]
+    if len(rows) != len(cells):
+        raise ValueError("a model screen requires one observation per cell")
+    for row in rows:
+        cell = cells[f"T{row['theory_level']}/D{row['discovery_level']}"]
+        attempt = row["attempts"][-1] if row["attempts"] else None
+        readings = attempt["experiments"] if attempt else []
+        cell.update(
+            task_id=row["id"],
+            trace_id=row["trace_id"],
+            provider_stop_reason=row.get("provider_stop_reason"),
+            output_token_accounting=row.get("output_token_accounting"),
+            actions_used=attempt["accepted_actions"] if attempt else None,
+            mixed_orbit_tested=any(
+                r["instrument"] == "orbit-lab" and min(r["settings"][:2]) > 1 for r in readings
+            ) if attempt else None,
+            ring_follower_tested=any(
+                r["preparation"] for r in readings if r["instrument"] == "ring-lab"
+            ) if attempt else None,
+            distinct_capture_marker_speeds=len({
+                Fraction(*r["settings"][:2]) for r in readings if r["instrument"] == "capture-lab"
+            }) if attempt else None,
+        )
+    return cells
+
+
+def screen_comparison(directory, baseline_path):
+    """Join selected current sessions to the two matching, already-observed Opus cells."""
+    matrix = json.loads((directory / "matrix.json").read_bytes())
+    expected = {f"T{r['theory_level']}/D{r['discovery_level']}": r["id"] for r in matrix["rows"]}
+    baseline = json.loads(baseline_path.read_bytes())
+    if any(baseline[k] != matrix[k] for k in ("seed", "briefing_version", "family")) or any(
+        baseline["cells"][key]["task_id"] != task for key, task in expected.items()
+    ):
+        raise ValueError("historical Opus observations do not match this screen")
+    reference = {key: baseline["cells"][key] for key in expected}
+    results = {"opus": {
+        "source": "historical",
+        **{k: baseline[k] for k in ("provider", "model", "model_parameters", "revision", "archive_sha256")},
+        "cells": reference,
+    }}
+    revision = (directory / "revision.txt").read_text().strip()
+    schedule = (directory / "schedule.tsv").read_text().splitlines()
+    reported = 0
+    for batch in schedule:
+        preset, _, stage, _ = batch.split("\t")
+        path = directory / preset / stage / "readout.json"
+        cells = None
+        if path.exists():
+            cells = comparison_cells(json.loads(path.read_bytes()).values())
+            if {key: value["task_id"] for key, value in cells.items()} != expected:
+                raise ValueError(f"unexpected task inventory for {preset}")
+            reported += len(cells)
+        profile = matrix["models"][preset]
+        results[preset] = {
+            "source": "current",
+            "provider": profile["provider"],
+            "model": profile["model"],
+            "model_parameters": profile["model-parameters"],
+            "revision": revision,
+            "cells": cells,
+        }
+    return {
+        "version": matrix["version"],
+        "seed": matrix["seed"],
+        "briefing_version": matrix["briefing_version"],
+        "scheduled_new_tasks": len(schedule) * len(expected),
+        "reported_new_tasks": reported,
+        "reused_opus_tasks": len(reference),
+        "models": results,
+    }
 
 
 def expand(matrix, recipe):

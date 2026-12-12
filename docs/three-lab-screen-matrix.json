@@ -1,0 +1,10 @@
+{
+  "version": "three-lab-model-screen-v1",
+  "parent_matrix": "three-lab-opus-smoke-matrix.json",
+  "profile_matrix": "four-die-screen-matrix.json",
+  "default_models": ["haiku", "sonnet", "astra"],
+  "cells": [
+    {"theory_level": 1, "discovery_level": 1},
+    {"theory_level": 3, "discovery_level": 2}
+  ]
+}
