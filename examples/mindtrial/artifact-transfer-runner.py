@@ -36,7 +36,7 @@ PASSAGE_SCREENS = {
 }
 PASSAGE_STAGES = {
     "three-lab": "three-lab-passage-pilot-v1",
-    "three-lab-multicharge": "three-lab-multicharge-v1",
+    "three-lab-multicharge": "three-lab-multicharge-v2",
     "three-lab-opus-smoke": "three-lab-opus-smoke-v1",
     "three-lab-astra": "three-lab-astra-replication-v1",
     **{stage: version for version, stage in PASSAGE_SCREENS.items()},

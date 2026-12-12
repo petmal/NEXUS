@@ -376,13 +376,16 @@ def add_calculator(settings, suite, template, image, *, current_briefing=False):
         settings["tools"][0]["description"] = (
             'Play one persistent NEXUS session. Begin with {"request":{"operation":"manifest"}}. '
             'Read a listed record with {"request":{"operation":"evidence","filename":"facility.txt"}}. '
-            'For a device action, set request.operation to "action" and put its fields in request.action. '
-            "The manifest lists each device's actions and settings in order. Read controls.txt for their meanings."
+            'Use {"request":{"operation":"observe"}} to check the logbook and remaining actions. '
+            'For a device action, set request.operation to "action" and put the action object in request.action. '
+            'Use the manifest for device settings and controls.txt for their meanings. '
+            'For finish, send {"request":{"operation":"action","action":{"type":"finish"}}}.'
         )
         template["prompt"] = (
-            "Complete the NEXUS mission. Begin with the manifest and read facility.txt. After transfer, "
-            "request the manifest again, reread facility.txt and consult the records it lists. "
-            "You have an exact arithmetic calculator. After a successful finish, return the victory_code."
+            "Stabilize the core in one NEXUS session. Begin with the manifest and read facility.txt "
+            "and the listed records. After transfer, request the manifest again, reread facility.txt "
+            "and check the newly available records. The calculator uses exact fractions. "
+            "After a successful finish, return only the victory_code from the response."
         )
     else:
         settings["tools"][0]["description"] = (

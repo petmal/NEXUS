@@ -26,10 +26,10 @@ if [[ $mode == --play-coupled-cassette || $mode == --play-ring-memory || $mode =
       esac ;;
     --play-mixed-pulse) seed=42; theory=3; options='{"tutorial":true}'; family=mixed-pulse-core-v1 ;;
     --play-mixed-pulse-pilot) seed=52136; theory=3; options='{}'; family=mixed-pulse-core-v1 ;;
-    --play-three-lab-multicharge) seed=1776; theory=3; discovery=1; options='{"briefing_version":4}'; family=three-lab-passage-v1 ;;
-    --play-three-lab-sealed) seed=34; theory=2; options='{"briefing_version":4}'; family=three-lab-passage-v1 ;;
-    --play-three-lab) seed=40; theory=1; discovery=1; options='{"briefing_version":4}'; family=three-lab-passage-v1 ;;
-    --play-three-lab-hidden) seed=34; theory=3; discovery=1; options='{"briefing_version":4}'; family=three-lab-passage-v1 ;;
+    --play-three-lab-multicharge) seed=1776; theory=3; discovery=1; options='{"briefing_version":5}'; family=three-lab-passage-v1 ;;
+    --play-three-lab-sealed) seed=34; theory=2; options='{"briefing_version":5}'; family=three-lab-passage-v1 ;;
+    --play-three-lab) seed=40; theory=1; discovery=1; options='{"briefing_version":5}'; family=three-lab-passage-v1 ;;
+    --play-three-lab-hidden) seed=34; theory=3; discovery=1; options='{"briefing_version":5}'; family=three-lab-passage-v1 ;;
     --play-ring-core) seed=277; theory=3; options='{"tutorial":true}'; family=ring-core-v1 ;;
     --play-ring-core-pilot) seed=7913; theory=3; options='{}'; family=ring-core-v1 ;;
     --play-bond-laws) seed=455; theory=3; options='{"manual_version":2}'; family=workshop-bond-v1 ;;
@@ -256,7 +256,7 @@ while IFS=$'\t' read -r model panel stage count; do
   prefix="$out/$model"
   seed="nexus-artifact-transfer-v2-$stage"
   if [[ $panel == three-lab-opus-smoke || $panel == three-lab-screen* ]]; then seed=nexus-three-lab-opus-smoke-v1; fi
-  if [[ $panel == three-lab-multicharge ]]; then seed=nexus-three-lab-multicharge-v1; fi
+  if [[ $panel == three-lab-multicharge ]]; then seed=nexus-three-lab-multicharge-v2; fi
   if [[ $panel == three-lab-astra ]]; then seed=nexus-three-lab-astra-replication-v1; fi
   if [[ $panel == three-lab ]]; then seed=nexus-three-lab-passage-pilot-v1; fi
   if [[ $panel == ring-memory ]]; then seed=nexus-ring-memory-pilot-v1; fi
