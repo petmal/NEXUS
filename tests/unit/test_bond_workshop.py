@@ -187,6 +187,8 @@ def test_packaged_model_profile_and_stage(tmp_path):
      [1, 1], "three-lab-screen-comparison"),
     ("three-lab-screen-followup", "three-lab-screen-followup", "preflight_three_lab", "nexus-three-lab-opus-smoke-v1",
      [1, 1], "three-lab-screen-followup-comparison"),
+    ("three-lab-astra", "three-lab-astra", "preflight_three_lab", "nexus-three-lab-astra-replication-v1",
+     [3, 3], "three-lab-astra-comparison"),
 ])
 def test_live_launcher_uses_the_qualified_matrix_without_provider_calls(
     tmp_path, stage, recipe, validator, seed, counts, summary_file
@@ -252,8 +254,9 @@ else:
     assert "--evaluation-seed=SEED" in sys.argv
     path = Path(next(x.split("=",1)[1] for x in sys.argv if x.startswith("-tasks=")))
     tasks = json.loads(path.read_text())["task-config"]["tasks"]
-    assert len(tasks) == COUNT
-    rows = [{"Kind":"Error", "Task":t["name"], "TraceID":t["name"], "Details":{}} for t in tasks]
+    preset = path.parent.parent.name
+    assert len(tasks) == (3 if preset == "astra-xhigh" else COUNT)
+    rows = [{"Kind":"Error", "Task":t["name"], "TraceID":preset+t["name"], "Details":{}} for t in tasks]
     (path.parent/"mindtrial.json").write_text(json.dumps({"Results":{"anthropic":rows}}))
     (path.parent/"mindtrial.log").write_text("")
 """.replace("SEED", seed).replace("COUNT", str(sum(counts))))
@@ -273,6 +276,15 @@ else:
             "OUTPUT_ROOT": str(out),
         },
     )
+    if stage == "three-lab-astra":
+        summary = json.loads(next(out.glob(f"*/{summary_file}.json")).read_bytes())
+        assert (summary["scheduled"], summary["reported"]) == (9, 9)
+        assert set(summary["jobs"]) == {"303", "1026", "1521"}
+        for cells in summary["jobs"].values():
+            assert set(cells) == {"T3/D1/medium", "T3/D2/medium", "T3/D2/xhigh"}
+            assert cells["T3/D2/medium"]["task_id"] == cells["T3/D2/xhigh"]["task_id"]
+            assert all(c["harness"] == "Error" and c["orbit_readings"] is None for c in cells.values())
+        return
     if stage.startswith("three-lab-screen"):
         summary = json.loads(next(out.glob(f"*/{summary_file}.json")).read_bytes())
         assert (summary["scheduled_new_tasks"], summary["reported_new_tasks"], summary["reused_opus_tasks"]) == (6, 6, 2)

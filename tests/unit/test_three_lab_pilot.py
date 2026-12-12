@@ -395,6 +395,40 @@ def test_screen_records_observed_choices_before_provider_stop_and_missing_batche
     assert sealed["distinct_capture_marker_speeds"] == 1 and sealed["mixed_orbit_tested"] is False
 
 
+def test_astra_replication_changes_only_effort_on_the_three_sealed_tasks(tmp_path):
+    host = runpy.run_path(str(ROOT / "examples/mindtrial/artifact-transfer-runner.py"))
+    stage = "three-lab-astra"
+    recipe = ROOT / "docs" / f"{stage}-matrix.json"
+    assert list(host["schedule"](recipe, stage, ["all"])) == [
+        ("astra", stage, stage, 6), ("astra-xhigh", stage, stage, 3),
+    ]
+    tasks, tools = {}, {}
+    for preset, effort in [("astra", "medium"), ("astra-xhigh", "xhigh")]:
+        dest = tmp_path / preset
+        host["prepare"](dest, preset, stage, "test-image", recipe)
+        cfg = json.loads((dest / "config.yaml").read_bytes())["config"]
+        (provider,) = cfg["providers"]
+        (run,) = provider["runs"]
+        assert (provider["name"], run["model"]) == ("openai", "gpt-6-astra")
+        assert run["name"].endswith(f"three-lab replication ({effort})")
+        assert run["model-parameters"] == {"reasoning-effort": effort, "reasoning-summary": "auto"}
+        assert provider["retry-policy"]["max-retry-attempts"] == 0
+        tasks[preset] = json.loads((dest / "tasks.yaml").read_bytes())["task-config"]
+        tools[preset] = cfg["tools"]
+    sealed = []
+    covered = set()
+    for task in tasks["astra"]["tasks"]:
+        inputs = task["tool-selector"]["service-inputs"]["nexus"]
+        assert inputs["theory-level"] == 3 and inputs["resource-pressure"] == 1
+        assert json.loads(inputs["ontology-options"]) == {"briefing_version": 2}
+        covered.add((inputs["seed"], inputs["discovery-level"]))
+        if inputs["discovery-level"] == 2:
+            sealed.append(task)
+    assert covered == {(s, d) for s in ("303", "1026", "1521") for d in (1, 2)}
+    assert {**tasks["astra"], "tasks": sealed} == tasks["astra-xhigh"]
+    assert tools["astra"] == tools["astra-xhigh"]
+
+
 def test_followup_pairs_only_selected_models_and_rejects_mismatched_history(tmp_path):
     host = runpy.run_path(str(ROOT / "examples/mindtrial/artifact-transfer-runner.py"))
     stage = "three-lab-screen-followup"

@@ -1,0 +1,16 @@
+{
+  "version": "three-lab-astra-replication-v1",
+  "family": "three-lab-passage-v1",
+  "briefing_version": 2,
+  "theory_level": 3,
+  "profile_matrix": "artifact-transfer-screen-matrix.json",
+  "jobs": [
+    {"seed": 303, "structure": "7cf71a91063d62efff40d596"},
+    {"seed": 1026, "structure": "b08abcfc83d2d51f5d42872b"},
+    {"seed": 1521, "structure": "01611bf638c240f70fc9fd13"}
+  ],
+  "arms": {
+    "astra": {"reasoning_effort": "medium", "discovery_levels": [1, 2]},
+    "astra-xhigh": {"reasoning_effort": "xhigh", "discovery_levels": [2]}
+  }
+}

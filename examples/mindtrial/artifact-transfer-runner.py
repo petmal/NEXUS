@@ -37,6 +37,7 @@ PASSAGE_SCREENS = {
 PASSAGE_STAGES = {
     "three-lab": "three-lab-passage-pilot-v1",
     "three-lab-opus-smoke": "three-lab-opus-smoke-v1",
+    "three-lab-astra": "three-lab-astra-replication-v1",
     **{stage: version for version, stage in PASSAGE_SCREENS.items()},
 }
 COMPOSITION = "workshop-composition-v1"
@@ -65,6 +66,8 @@ def panel(recipe):
         return matrix
     if matrix["version"] in PASSAGE_SCREENS:
         return passages()["expand_screen"](matrix, recipe, PASSAGE_SCREENS[matrix["version"]])
+    if matrix["version"] == PASSAGE_STAGES["three-lab-astra"]:
+        return passages()["expand_astra"](matrix, recipe)
     if matrix["version"] == PASSAGE_STAGES["three-lab-opus-smoke"]:
         return passages()["expand_smoke"](matrix, recipe)
     if matrix["version"] == PASSAGE_STAGES["three-lab"]:
@@ -208,6 +211,14 @@ def select_lookahead(recipe, task_ids):
     return {**matrix, "rows": rows}
 
 
+def stage_rows(matrix, stage, preset):
+    rows = [r for r in matrix["rows"] if r["stage"] == stage]
+    if stage == "three-lab-astra":
+        levels = matrix["arms"][preset]["discovery_levels"]
+        return [r for r in rows if r["discovery_level"] in levels]
+    return rows
+
+
 def schedule(recipe, mode, models):
     adaptive = panel(recipe)
     if mode in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", "bond-laws", "ring-core", *PASSAGE_STAGES, *PROBE_VERSIONS):
@@ -222,7 +233,7 @@ def schedule(recipe, mode, models):
         if len(selected) != len(set(selected)) or any(m not in available for m in selected):
             raise ValueError(f"choose distinct screen models from {', '.join(available)}")
         for model in selected:
-            yield model, mode, mode, len(adaptive["rows"])
+            yield model, mode, mode, len(stage_rows(adaptive, mode, model))
         return
     if mode in (*FOUR_DIE_STAGES, "depth", "depth-followup", "depth-activity", *BLANK_STAGES):
         if list(models) != ["luna"] or adaptive["models"] != ["luna"]:
@@ -260,6 +271,8 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
         provider = config["config"]["providers"][0]
         provider["name"] = profile.pop("provider")
         label = "workshop screen"
+        if stage == "three-lab-astra":
+            label = f"three-lab replication ({profile['model-parameters']['reasoning-effort']})"
         if plain_receipt:
             profile["disable-structured-output"] = True
             label = "workshop plain receipt follow-up"
@@ -275,7 +288,7 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
         suite["tool-selector"]["tools"][0]["max-calls"] = 96
     if stage in PASSAGE_STAGES:
         passages()["add_calculator"](config["config"], suite, template, image)
-    chosen = [r for r in matrix["rows"] if r["stage"] == stage]
+    chosen = stage_rows(matrix, stage, preset)
     if not chosen:
         raise ValueError("empty trial stage")
     for row in chosen:
@@ -1176,6 +1189,7 @@ def main():
     compare = sub.add_parser("compare-three-lab-screen")
     compare.add_argument("directory", type=Path)
     compare.add_argument("baseline", type=Path)
+    sub.add_parser("compare-three-lab-astra").add_argument("directory", type=Path)
     prep = sub.add_parser("prepare")
     prep.add_argument("directory", type=Path)
     prep.add_argument("model")
@@ -1217,6 +1231,9 @@ def main():
         report = passages()["screen_comparison"](args.directory, args.baseline)
         stage = PASSAGE_SCREENS[report["version"]]
         write(args.directory / f"{stage}-comparison.json", report)
+    elif args.action == "compare-three-lab-astra":
+        write(args.directory / "three-lab-astra-comparison.json",
+              passages()["astra_comparison"](args.directory))
     elif args.action == "expand":
         print(json.dumps(panel(args.recipe), indent=2))
     elif args.action == "select-lookahead":
