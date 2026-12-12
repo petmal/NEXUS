@@ -195,6 +195,8 @@ def test_packaged_model_profile_and_stage(tmp_path):
      "nexus-three-lab-multicharge-v2", [1, 1, 1], "three-lab-multicharge-followup-summary"),
     ("three-lab-multicharge-effort", "three-lab-multicharge-effort", "preflight_three_lab",
      "nexus-three-lab-multicharge-v2", [1, 1], "three-lab-multicharge-effort-comparison"),
+    ("three-lab-multicharge-retest", "three-lab-multicharge-retest", "preflight_three_lab",
+     "nexus-three-lab-multicharge-v2", [1, 1], "three-lab-multicharge-retest-comparison"),
     ("three-lab-opus-smoke", "three-lab-opus-smoke", "preflight_three_lab", "nexus-three-lab-opus-smoke-v1",
      [1, 1, 1, 1, 1], "three-lab-opus-smoke-summary"),
     ("three-lab-screen", "three-lab-screen", "preflight_three_lab", "nexus-three-lab-opus-smoke-v1",
@@ -220,7 +222,8 @@ def test_live_launcher_uses_the_qualified_matrix_without_provider_calls(
         *(("examples/mindtrial/coupled_cassette_panel.py",) if stage == "coupled-cassette" else ()),
         *(("docs/coupled-cassette-opus-screen.json",) if opus_screen else ()),
         *(("examples/mindtrial/three_lab_panel.py",) if stage.startswith("three-lab") else ()),
-        *(("docs/research/three-lab-multicharge-results.json",) if stage == "three-lab-multicharge-effort" else ()),
+        *(("docs/research/three-lab-multicharge-results.json", "docs/research/three-lab-multicharge-effort-results.json")
+          if stage in ("three-lab-multicharge-effort", "three-lab-multicharge-retest") else ()),
         *(("docs/three-lab-opus-smoke-matrix.json", "docs/four-die-screen-matrix.json",
            "docs/research/three-lab-opus-smoke-results.json") if stage.startswith("three-lab-screen") else ()),
         *(("docs/research/three-lab-screen-results.json",) if stage == "three-lab-screen-followup" else ()),
@@ -297,6 +300,19 @@ else:
             "OUTPUT_ROOT": str(out),
         },
     )
+    if stage == "three-lab-multicharge-retest":
+        summary = json.loads(next(out.glob(f"*/{summary_file}.json")).read_bytes())
+        assert (summary["scheduled_new_tasks"], summary["reported_new_tasks"]) == (8, 8)
+        assert summary["briefing_version"] == 6
+        assert set(summary["jobs"]) == set(summary["briefing_5_jobs"]) == {"1797", "1819"}
+        for seed, current in summary["jobs"].items():
+            past = summary["briefing_5_jobs"][seed]
+            assert set(current) == set(past) == {"haiku-medium", "haiku-xhigh", "opus-medium", "opus-xhigh"}
+            for preset, row in current.items():
+                assert row["task_id"] != past[preset]["task_id"]
+                assert row["harness"] == "Error" and row["fired"] is None
+                assert row["laws_before_reveal"] is None and past[preset]["laws_before_reveal"] > 0
+        return
     if stage == "three-lab-multicharge-effort":
         summary = json.loads(next(out.glob(f"*/{summary_file}.json")).read_bytes())
         assert (summary["scheduled_new_tasks"], summary["reported_new_tasks"]) == (6, 6)

@@ -439,7 +439,7 @@ def test_only_measurements_in_player_logbook_and_live_outcome_only_after_firing(
     # A sealed player gets the original directions with no new experiment hints.
     old = Session(smoke_episode(3, 2, 1797, briefing_version=5))
     current = Session(game)
-    assert current.manifest().action_contract == old.manifest().action_contract
+    assert current.manifest().action_contract["reference"] == old.manifest().action_contract["reference"]
     for name in old.manifest().evidence_files:
         assert current.evidence(name) == old.evidence(name)
     assert set(old.observe().carried_artifacts[0].payload) == {
@@ -531,6 +531,51 @@ def test_sealed_briefing_and_last_possible_transfer():
     assert player.act(23, finish).victory_code
 
 
+@pytest.mark.parametrize("discovery", [1, 2])
+def test_briefing_six_schema_matches_actions_and_terminal_completions(discovery):
+    from nexus.models.actions import ProbeAction
+    from nexus.render.commands import candidates
+
+    game = smoke_episode(3, discovery, 1819)
+    session = Session(game)
+    transfer, configure, fire, finish = runtime.physical_plan(game)
+    for phase, actions, devices in (
+        ("labs", [transfer], ["capture-lab", "orbit-lab", "ring-lab", "transfer"]),
+        ("core", [configure, fire], ["firing-clock"]),
+        ("fired", [finish], []),
+    ):
+        contract = session.manifest().action_contract
+        schema = contract["schema"]
+        verbs = {item["type"] for item in contract["reference"]}
+        assert set(schema["discriminator"]["mapping"]) == verbs
+        assert "probe" not in verbs and "move" not in verbs
+        assert len(schema["oneOf"]) == len(schema["$defs"]) == len(verbs)
+        validator = Draft202012Validator(schema)
+        for item in contract["reference"]:
+            validator.validate(item["example"])
+        view = session.observe()
+        assert candidates("operate ", verbs, (), view, schema=schema) == devices
+        assert candidates("configure ", verbs, (), view, schema=schema) == [
+            name for name in devices if name != "transfer"
+        ]
+        assert not candidates("operate transfer ", verbs, (), view, schema=schema) or phase == "labs"
+        assert validator.is_valid(fire.model_dump(mode="json")) == (phase == "core")
+        assert validator.is_valid(transfer.model_dump(mode="json")) == (phase == "labs")
+        if phase == "labs":
+            capture = contract["apparatus"]["devices"]["capture-lab"]
+            values = Draft202012Validator(capture["settings"]["schema"])
+            assert not values.is_valid([3, 2, 1, 1, 1])
+            for pair in ([1, 2], [1, 1], [2, 2], [2, 1], [3, 1]):
+                values.validate([*pair, 1, 1, 1])
+        else:
+            probe = ProbeAction(machine="firing-clock", artifact="logbook")
+            response = session.act(session.state.turn, probe, player_only=True)
+            assert not response.ok and "facility.txt" in response.message and "lab " not in response.message
+        for action in actions:
+            validator.validate(action.model_dump(mode="json"))
+            assert session.act(session.state.turn, action, player_only=True).ok
+
+
 def test_terminal_switches_help_when_the_work_order_opens(tmp_path):
     from typer.testing import CliRunner
     from nexus.cli import app
@@ -550,6 +595,7 @@ def test_terminal_switches_help_when_the_work_order_opens(tmp_path):
     output = " ".join(result.stdout.split())
     assert "at least three actions after transfer" in output
     assert "Device help: help firing-clock" in output and "YOUR CORE TASK" in output
+    assert "…" not in output
     assert "No readings yet." in output and "Arrival ticks:" in output
     assert "priming_shot" not in output and "starting_period_ticks" not in output
     assert "probe MACHINE" not in output and "Victory receipt: NX-" in output
@@ -763,6 +809,55 @@ def test_multicharge_effort_reuses_exact_sealed_tasks_and_tools(tmp_path):
         assert run["model-parameters"] == {
             **original["providers"][0]["runs"][0]["model-parameters"], "effort": effort,
         }
+
+
+def test_multicharge_retest_only_exposes_the_sealed_tools_and_keeps_history_separate(tmp_path):
+    host = runpy.run_path(str(ROOT / "examples/mindtrial/artifact-transfer-runner.py"))
+    stage = "three-lab-multicharge-retest"
+    recipe = ROOT / "docs" / f"{stage}-matrix.json"
+    matrix = host["panel"](recipe)
+    presets = ["haiku-medium", "haiku-xhigh", "opus-medium", "opus-xhigh"]
+    assert list(host["schedule"](recipe, stage, ["all"])) == [(p, stage, stage, 2) for p in presets]
+    historical = tmp_path / "recorded"
+    old = "three-lab-multicharge-effort"
+    host["prepare"](historical, "opus-medium", old, "image", recipe.with_name(f"{old}-matrix.json"))
+    old_suite = json.loads((historical / "tasks.yaml").read_bytes())["task-config"]
+    original = json.loads((historical / "config.yaml").read_bytes())["config"]["tools"]
+    for preset in presets:
+        dest = tmp_path / preset
+        host["prepare"](dest, preset, stage, "image", recipe)
+        config = json.loads((dest / "config.yaml").read_bytes())["config"]
+        assert config["tools"][1] == original[1]
+        request = config["tools"][0]["parameters"]["properties"]["request"]
+        fields = request["properties"]["action"]["properties"]
+        assert "target" not in fields and "probe" not in str(fields)
+        suite = json.loads((dest / "tasks.yaml").read_bytes())["task-config"]
+        for task, previous in zip(suite["tasks"], old_suite["tasks"], strict=True):
+            assert task["prompt"] == previous["prompt"] and task["name"] != previous["name"]
+            settings = task["tool-selector"]["service-inputs"]["nexus"]
+            prior = previous["tool-selector"]["service-inputs"]["nexus"]
+            assert settings == {**prior, "ontology-options": json.dumps({"briefing_version": 6})}
+            player = Session(smoke_episode(3, 2, int(settings["seed"])))
+            assert set(fields["type"]["enum"]) == {r["type"] for r in player.manifest().action_contract["reference"]}
+    (tmp_path / "matrix.json").write_text(json.dumps(matrix))
+    (tmp_path / "revision.txt").write_text("fixture")
+    (tmp_path / "schedule.tsv").write_text(f"haiku-medium\t{stage}\t{stage}\t2\n")
+    baseline = ROOT / "docs/research/three-lab-multicharge-results.json"
+    report = host["passages"]()["effort_comparison"](tmp_path, baseline)
+    assert (report["scheduled_new_tasks"], report["reported_new_tasks"]) == (2, 0)
+    assert report["jobs"]["1797"] == {"haiku-medium": None}
+    archived = report["briefing_5_jobs"]["1797"]
+    assert archived["haiku-medium"]["launch_ticks"] == [42, 59]
+    assert archived["haiku-medium"]["laws_before_reveal"] == 4
+    assert archived["opus-medium"]["harness"] == "Error"
+    assert report["briefing_5_haiku_medium_source"] == "followup"
+    wrong = tmp_path / "three-lab-multicharge-effort-results.json"
+    history = json.loads(baseline.with_name(wrong.name).read_bytes())
+    history["jobs"]["1819"]["haiku-xhigh"]["task_id"] = "another job"
+    wrong.write_text(json.dumps(history))
+    (tmp_path / baseline.name).write_bytes(baseline.read_bytes())
+    with pytest.raises(ValueError, match="historical effort task"):
+        host["passages"]()["effort_comparison"](tmp_path, tmp_path / baseline.name)
 
 
 def test_multicharge_effort_split_run_checks_history_and_preserves_missing_data(tmp_path):

@@ -12,10 +12,13 @@ SMOKE_CELLS = ((1, 1), (2, 1), (2, 2), (3, 1), (3, 2))
 CONDITIONS = ("hidden", "disclosed")
 
 
+def task_id(version, seed, theory, discovery):
+    return "TP-" + sha256(f"{version}/{seed}/{theory}/{discovery}".encode()).hexdigest()[:12]
+
+
 def task_row(matrix, stage, seed, theory, discovery):
-    token = sha256(f"{matrix['version']}/{seed}/{theory}/{discovery}".encode()).hexdigest()[:12]
     return {
-        "id": f"TP-{token}",
+        "id": task_id(matrix["version"], seed, theory, discovery),
         "stage": stage,
         "family": matrix["family"],
         "seed": seed,
@@ -263,33 +266,73 @@ def effort_cell(row):
     return cell
 
 
+def retest_history(baseline_path, matrix, controls):
+    """Keep recorded sessions separate from fresh arms, including two provider stops."""
+    effort = json.loads(baseline_path.with_name("three-lab-multicharge-effort-results.json").read_bytes())
+    if (effort["version"] != "three-lab-multicharge-effort-results-v1"
+            or (effort["briefing_version"], effort["action_budget"]) != (5, 24)
+            or (effort["family"], effort["theory_level"], effort["discovery_level"]) != (matrix["family"], 3, 2)
+            or effort["baseline_batch"] != "followup" or set(effort["jobs"]) != set(controls)
+            or effort["profiles"] != {k: v for k, v in matrix["models"].items() if k != "haiku-medium"}):
+        raise ValueError("wrong briefing 5 effort comparison")
+    for seed, cells in controls.items():
+        original = cells["haiku-medium"]
+        # The frozen briefing 5 catalogue had 127 layouts per law before transfer.
+        original["laws_before_reveal"], remainder = divmod(original["handoff"]["worlds_before_reveal"], 127)
+        if remainder or set(effort["jobs"][seed]) != set(effort["profiles"]):
+            raise ValueError("wrong historical layout or arm count")
+        for preset, row in effort["jobs"][seed].items():
+            if row["task_id"] != original["task_id"]:
+                raise ValueError("wrong historical effort task")
+            cells[preset] = {
+                **row, "ring_follower_tested": row["followers"] > 0,
+                "laws_before_reveal": row["law_counts_after_readings"][-1],
+            }
+    return {
+        "briefing_version": 6, "briefing_5_jobs": controls,
+        "briefing_5_haiku_medium_source": "followup", "effort_revision": effort["revision"],
+    }
+
+
 def effort_comparison(directory, baseline_path):
     """Pair each selected failure once. Keep the older repeat outside the comparison."""
     matrix = json.loads((directory / "matrix.json").read_bytes())
     prior = json.loads(baseline_path.read_bytes())
+    retest = matrix["version"] == "three-lab-multicharge-retest-v1"
+    stage_name = "three-lab-multicharge-retest" if retest else "three-lab-multicharge-effort"
     haiku = matrix["models"]["haiku-xhigh"]
     medium = {**haiku, "model-parameters": {**haiku["model-parameters"], "effort": "medium"}}
     if (prior["version"] != "three-lab-multicharge-results-v1"
             or prior["profile"] != medium or prior["action_budget"] != 24
-            or any(prior[k] != matrix[k] for k in ("family", "briefing_version"))):
+            or prior["family"] != matrix["family"] or prior["briefing_version"] != 5
+            or matrix["briefing_version"] != (6 if retest else 5)):
         raise ValueError("wrong historical Haiku medium profile or briefing")
     batches = prior["batches"]
     expected = {str(row["seed"]): row for row in matrix["rows"]}
 
     def failure(batch, seed):
         cell = batches[batch]["jobs"][seed]["T3/D2"]
-        if (cell["task_id"] != expected[seed]["id"] or cell["harness"] != "Failed"
+        old_id = task_id("three-lab-multicharge-v2", seed, 3, 2)
+        planned_id = task_id(matrix["version"], seed, 3, 2) if retest else old_id
+        if (cell["task_id"] != old_id or expected[seed]["id"] != planned_id
+                or cell["harness"] != "Failed"
                 or cell["provider_error"] or cell["accepted_receipt"]):
             raise ValueError(f"unmatched historical failure for {batch} {seed}")
         return cell
 
     jobs = {seed: {"haiku-medium": failure("followup", seed)} for seed in expected}
-    pilot = failure("pilot", "1797")
+    if retest:
+        if matrix["models"].get("haiku-medium") != medium:
+            raise ValueError("wrong Haiku medium retest profile")
+        history = retest_history(baseline_path, matrix, jobs)
+        jobs = {seed: {} for seed in expected}
+    else:
+        history = {"haiku_medium_source": "followup", "earlier_1797_pilot": failure("pilot", "1797")}
     scheduled = reported = 0
     seen_presets, seen_traces, seen_episodes = set(), set(), set()
     for line in (directory / "schedule.tsv").read_text().splitlines():
         preset, panel, stage, count = line.split("\t")
-        if (panel != stage or stage != "three-lab-multicharge-effort" or int(count) != len(jobs)
+        if (panel != stage or stage != stage_name or int(count) != len(jobs)
                 or preset not in matrix["models"] or preset in seen_presets):
             raise ValueError("wrong multi-charge effort schedule")
         seen_presets.add(preset)
@@ -320,14 +363,18 @@ def effort_comparison(directory, baseline_path):
                 if attempt["episode_id"] in seen_episodes:
                     raise ValueError("effort arms must use fresh episodes")
                 seen_episodes.add(attempt["episode_id"])
-            jobs[seed][preset] = effort_cell(obs)
+            cell = jobs[seed][preset] = effort_cell(obs)
+            if retest:
+                # Briefing 6 reveals a setup but no measurement that narrows the laws.
+                handoff = cell["handoff"]
+                cell["laws_before_reveal"] = handoff["compatible_laws"] if handoff else None
             reported += 1
     return {
         "version": matrix["version"], "revision": (directory / "revision.txt").read_text().strip(),
         "scheduled_new_tasks": scheduled, "reported_new_tasks": reported,
         "historical_revisions": {k: v["revision"] for k, v in batches.items()},
         "profiles": {"haiku-medium": medium, **matrix["models"]},
-        "haiku_medium_source": "followup", "earlier_1797_pilot": pilot, "jobs": jobs,
+        **history, "jobs": jobs,
     }
 
 
@@ -491,9 +538,17 @@ def summary(rows):
     return {"version": VERSION, "arms": arms, "paired_accepted_receipts": dict(paired)}
 
 
-def add_calculator(settings, suite, template, image, *, current_briefing=False):
+def add_calculator(settings, suite, template, image, *, briefing):
     """Give both conditions precisely the same stateless arithmetic and task wording."""
-    if current_briefing:
+    if briefing >= 6:
+        # The tool spans the whole session. Each manifest narrows this list to the present phase.
+        request = settings["tools"][0]["parameters"]["properties"]["request"]
+        fields = request["properties"]["action"]["properties"]
+        del fields["target"]
+        fields["type"]["enum"] = ["observe", "take", "drop", "operate", "configure", "wait", "finish"]
+        fields["artifact"]["description"] = "Use logbook for take, drop or operate."
+        fields["machine"]["description"] = "Use a machine available for this action in the latest manifest."
+    if briefing >= 4:
         settings["tools"][0]["description"] = (
             'Play one persistent NEXUS session. Begin with {"request":{"operation":"manifest"}}. '
             'Read a listed record with {"request":{"operation":"evidence","filename":"facility.txt"}}. '

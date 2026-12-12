@@ -7,6 +7,7 @@ from pathlib import Path
 import typer
 from rich.console import Console
 from rich.table import Table
+from rich.text import Text
 
 from nexus.ontology.catalog import BUILTINS
 
@@ -77,12 +78,12 @@ def _print_action_reference(*, scientific: bool = False, resonant: bool = False,
     table = Table(title="NEXUS actions")
     table.add_column("action")
     table.add_column("meaning")
-    table.add_column("example")
+    table.add_column("example", overflow="fold")
     for item in (contract or action_contract(scientific=scientific, resonant=resonant))["reference"]:
         table.add_row(
             str(item["type"]),
             str(item["description"]),
-            json.dumps(item["example"], separators=(",", ":")),
+            Text(json.dumps(item["example"]), overflow="fold"),
         )
     console.print(table)
     if not contract or any(item["type"] == "move" for item in contract["reference"]):
@@ -345,7 +346,7 @@ def _play(episode, *, debug_private=False, audit_dir=None):
         actions = tuple(item["type"] for item in manifest.action_contract["reference"])
         apparatus = manifest.action_contract.get("apparatus", manifest.action_contract.get("ontology", {}))
         devices = apparatus.get("devices", {})
-        read = reader(console, actions, manifest.evidence_files, devices=devices)
+        read = reader(console, actions, manifest.evidence_files, devices=devices, schema=manifest.action_contract.get("schema"))
         history = []
         console.print("Free commands: look, mission, evidence <filename>, log, help, quit. "
                       "Enter actions as commands or JSON. Use Tab for names and Up for history.")
@@ -429,7 +430,7 @@ def _play(episode, *, debug_private=False, audit_dir=None):
                     actions = tuple(item["type"] for item in manifest.action_contract["reference"])
                     apparatus = manifest.action_contract.get("apparatus", manifest.action_contract.get("ontology", {}))
                     devices = apparatus.get("devices", {})
-                    read = reader(console, actions, manifest.evidence_files, devices=devices)
+                    read = reader(console, actions, manifest.evidence_files, devices=devices, schema=manifest.action_contract.get("schema"))
                 history.append(log_entry(action, response))
                 console.print(response.message, markup=False)
                 if response.events:
