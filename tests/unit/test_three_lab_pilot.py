@@ -340,13 +340,17 @@ def test_opus_smoke_has_one_session_per_cell_and_zero_retries(tmp_path):
     assert len({task["name"] for task in suite["tasks"]}) == 5
 
 
-def test_tier_screen_reuses_opus_tasks_and_caps_the_complete_batch(tmp_path):
+@pytest.mark.parametrize("stage,cells", [
+    ("three-lab-screen", [(1, 1), (3, 2)]),
+    ("three-lab-screen-followup", [(3, 1), (2, 2)]),
+])
+def test_tier_screen_reuses_opus_tasks_and_caps_the_complete_batch(tmp_path, stage, cells):
     host = runpy.run_path(str(ROOT / "examples/mindtrial/artifact-transfer-runner.py"))
-    recipe = ROOT / "docs/three-lab-screen-matrix.json"
-    stage = "three-lab-screen"
+    recipe = ROOT / "docs" / f"{stage}-matrix.json"
     presets = ["haiku", "sonnet", "astra"]
     assert list(host["schedule"](recipe, stage, ["all"])) == [(p, stage, stage, 2) for p in presets]
-    assert list(host["schedule"](recipe, stage, ["sonnet"])) == [("sonnet", stage, stage, 2)]
+    for selected in (["astra"], ["haiku", "sonnet"]):
+        assert list(host["schedule"](recipe, stage, selected)) == [(p, stage, stage, 2) for p in selected]
     for invalid in (["opus"], ["haiku", "haiku"]):
         with pytest.raises(ValueError):
             list(host["schedule"](recipe, stage, invalid))
@@ -355,7 +359,11 @@ def test_tier_screen_reuses_opus_tasks_and_caps_the_complete_batch(tmp_path):
     host["prepare"](base, "opus", "three-lab-opus-smoke", "same-image",
                     ROOT / "docs/three-lab-opus-smoke-matrix.json")
     tasks = json.loads((base / "tasks.yaml").read_bytes())["task-config"]
-    matched = [tasks["tasks"][0], tasks["tasks"][-1]]
+    by_cell = {}
+    for task in tasks["tasks"]:
+        inputs = task["tool-selector"]["service-inputs"]["nexus"]
+        by_cell[inputs["theory-level"], inputs["discovery-level"]] = task
+    matched = [by_cell[c] for c in cells]
     tools = json.loads((base / "config.yaml").read_bytes())["config"]["tools"]
     for preset, model in zip(presets, ("claude-haiku-5-5", "claude-sonnet-5-5", "gpt-6-astra"), strict=True):
         dest = tmp_path / preset
@@ -385,3 +393,29 @@ def test_screen_records_observed_choices_before_provider_stop_and_missing_batche
     sealed = compare["models"]["opus"]["cells"]["T3/D2"]
     assert sealed["actions_used"] == 9 and sealed["ring_follower_tested"] is True
     assert sealed["distinct_capture_marker_speeds"] == 1 and sealed["mixed_orbit_tested"] is False
+
+
+def test_followup_pairs_only_selected_models_and_rejects_mismatched_history(tmp_path):
+    host = runpy.run_path(str(ROOT / "examples/mindtrial/artifact-transfer-runner.py"))
+    stage = "three-lab-screen-followup"
+    matrix = host["panel"](ROOT / "docs" / f"{stage}-matrix.json")
+    (tmp_path / "matrix.json").write_text(json.dumps(matrix))
+    (tmp_path / "revision.txt").write_text("local-fixture\n")
+    (tmp_path / "schedule.tsv").write_text(f"astra\t{stage}\t{stage}\t2\n")
+    baseline = tmp_path / "three-lab-opus-smoke-results.json"
+    baseline.write_bytes((ROOT / "docs/research" / baseline.name).read_bytes())
+    previous = tmp_path / "three-lab-screen-results.json"
+    previous.write_bytes((ROOT / "docs/research" / previous.name).read_bytes())
+    compare = host["passages"]()["screen_comparison"]
+    result = compare(tmp_path, baseline)
+    assert (result["scheduled_new_tasks"], result["reported_new_tasks"]) == (2, 0)
+    assert result["models"]["astra"]["cells"] is None
+    assert set(result["models"]["opus"]["cells"]) == {"T3/D1", "T2/D2"}
+    history = result["previous_screen"]["models"]
+    assert set(history) == {"opus", "astra"}
+    assert history["astra"]["cells"]["T3/D2"]["negative_capture"] is False
+    prior = json.loads(previous.read_bytes())
+    prior["models"]["astra"]["model_parameters"]["reasoning-effort"] = "high"
+    previous.write_text(json.dumps(prior))
+    with pytest.raises(ValueError, match="profile for astra"):
+        compare(tmp_path, baseline)

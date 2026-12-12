@@ -185,6 +185,8 @@ def test_packaged_model_profile_and_stage(tmp_path):
      [1, 1, 1, 1, 1], "three-lab-opus-smoke-summary"),
     ("three-lab-screen", "three-lab-screen", "preflight_three_lab", "nexus-three-lab-opus-smoke-v1",
      [1, 1], "three-lab-screen-comparison"),
+    ("three-lab-screen-followup", "three-lab-screen-followup", "preflight_three_lab", "nexus-three-lab-opus-smoke-v1",
+     [1, 1], "three-lab-screen-followup-comparison"),
 ])
 def test_live_launcher_uses_the_qualified_matrix_without_provider_calls(
     tmp_path, stage, recipe, validator, seed, counts, summary_file
@@ -197,7 +199,8 @@ def test_live_launcher_uses_the_qualified_matrix_without_provider_calls(
         "examples/mindtrial/artifact-transfer-runner.py",
         *(("examples/mindtrial/three_lab_panel.py",) if stage.startswith("three-lab") else ()),
         *(("docs/three-lab-opus-smoke-matrix.json", "docs/four-die-screen-matrix.json",
-           "docs/research/three-lab-opus-smoke-results.json") if stage == "three-lab-screen" else ()),
+           "docs/research/three-lab-opus-smoke-results.json") if stage.startswith("three-lab-screen") else ()),
+        *(("docs/research/three-lab-screen-results.json",) if stage == "three-lab-screen-followup" else ()),
         "examples/mindtrial/summarize-pilot-results.py",
         "examples/mindtrial/audit_mounts.py",
         "examples/mindtrial/nexus-fresh-world-luna-config.yaml",
@@ -270,13 +273,21 @@ else:
             "OUTPUT_ROOT": str(out),
         },
     )
-    if stage == "three-lab-screen":
+    if stage.startswith("three-lab-screen"):
         summary = json.loads(next(out.glob(f"*/{summary_file}.json")).read_bytes())
         assert (summary["scheduled_new_tasks"], summary["reported_new_tasks"], summary["reused_opus_tasks"]) == (6, 6, 2)
         models = summary["models"]
         assert set(models) == {"haiku", "sonnet", "astra", "opus"}
         assert models["opus"]["source"] == "historical"
-        refusal = models["opus"]["cells"]["T3/D2"]
+        endpoints = models
+        if stage == "three-lab-screen-followup":
+            endpoints = summary["previous_screen"]["models"]
+            assert set(endpoints) == set(models)
+            for name, old in endpoints.items():
+                assert old["source"] == "historical" and old["cells"]["T1/D1"]["accepted_receipt"]
+                assert set(models[name]["cells"]) == {"T3/D1", "T2/D2"}
+            assert all(c["accepted_receipt"] for c in models["opus"]["cells"].values())
+        refusal = endpoints["opus"]["cells"]["T3/D2"]
         assert refusal["provider_stop_reason"] == ["refusal"]
         assert refusal["world_status"] == "active" and refusal["handoff"]["common_schedules"] == 0
         for preset in ("haiku", "sonnet", "astra"):

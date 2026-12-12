@@ -31,6 +31,10 @@ from nexus.ontology.three_lab.qualification import CALIBRATION_READINGS
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 RECIPE = "three-lab-passage-pilot-matrix.json"
+SCREEN_CELLS = {
+    "three-lab-screen": [(1, 1), (3, 2)],
+    "three-lab-screen-followup": [(3, 1), (2, 2)],
+}
 
 
 def check(condition, message):
@@ -245,8 +249,8 @@ def smoke_preflight(matrix):
     }
 
 
-def screen_preflight(matrix):
-    recipe = json.loads((DOCS / "three-lab-screen-matrix.json").read_bytes())
+def screen_preflight(matrix, stage="three-lab-screen"):
+    recipe = json.loads((DOCS / f"{stage}-matrix.json").read_bytes())
     parent = json.loads((DOCS / recipe["parent_matrix"]).read_bytes())
     roster = json.loads((DOCS / recipe["profile_matrix"]).read_bytes())
     primary = json.loads((DOCS / roster["profile_matrix"]).read_bytes())["models"]
@@ -258,9 +262,9 @@ def screen_preflight(matrix):
     check(names == ["haiku", "sonnet", "astra"], "wrong model inventory")
     check(matrix["models"] == {k: profiles[k] for k in names}, "wrong screening profile")
     rows = matrix["rows"]
-    check([(r["theory_level"], r["discovery_level"]) for r in rows] == [(1, 1), (3, 2)],
-          "screen must match the disclosed control and sealed discovery cells")
-    receipts = verify_smoke_jobs(rows, parent, "three-lab-screen")
+    check([(r["theory_level"], r["discovery_level"]) for r in rows] == SCREEN_CELLS[stage],
+          "screen rows differ from the frozen disclosure cells")
+    receipts = verify_smoke_jobs(rows, parent, stage)
     return {
         "version": recipe["version"],
         "new_tasks_full_screen": len(rows) * len(names),
@@ -376,15 +380,19 @@ if __name__ == "__main__":
     parser.add_argument(
         "--opus-smoke", action="store_true", help="verify the five matched Opus cells"
     )
-    parser.add_argument("--screen", action="store_true", help="verify the matched multi-model screen")
+    parser.add_argument(
+        "--screen", nargs="?", const="three-lab-screen", choices=SCREEN_CELLS,
+        help="verify the selected multi-model screen",
+    )
     args = parser.parse_args()
     if args.catalogue:
         result = check_full_catalogue()
     else:
-        validate = preflight
+        matrix = json.load(sys.stdin)
         if args.opus_smoke:
-            validate = smoke_preflight
+            result = smoke_preflight(matrix)
         elif args.screen:
-            validate = screen_preflight
-        result = validate(json.load(sys.stdin))
+            result = screen_preflight(matrix, args.screen)
+        else:
+            result = preflight(matrix)
     print(json.dumps(result, indent=2))

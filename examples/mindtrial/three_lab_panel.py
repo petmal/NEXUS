@@ -8,7 +8,6 @@ import json
 STAGE = "three-lab"
 VERSION = "three-lab-passage-pilot-v1"
 SMOKE_VERSION = "three-lab-opus-smoke-v1"
-SCREEN_STAGE = "three-lab-screen"
 SMOKE_CELLS = ((1, 1), (2, 1), (2, 2), (3, 1), (3, 2))
 CONDITIONS = ("hidden", "disclosed")
 
@@ -39,7 +38,7 @@ def expand_smoke(matrix, recipe):
     return {**matrix, "models": {"opus": profile}, "rows": rows}
 
 
-def expand_screen(matrix, recipe):
+def expand_screen(matrix, recipe, stage="three-lab-screen"):
     parent_path = recipe.with_name(matrix["parent_matrix"])
     parent = expand_smoke(json.loads(parent_path.read_bytes()), parent_path)
     roster = json.loads(recipe.with_name(matrix["profile_matrix"]).read_bytes())
@@ -47,7 +46,7 @@ def expand_screen(matrix, recipe):
     profiles = {**primary, **roster["optional_profiles"]}
     originals = {(r["theory_level"], r["discovery_level"]): r for r in parent["rows"]}
     rows = [
-        {**originals[c["theory_level"], c["discovery_level"]], "stage": SCREEN_STAGE}
+        {**originals[c["theory_level"], c["discovery_level"]], "stage": stage}
         for c in matrix["cells"]
     ]
     return {
@@ -117,7 +116,7 @@ def comparison_cells(rows):
 
 
 def screen_comparison(directory, baseline_path):
-    """Join selected current sessions to the two matching, already-observed Opus cells."""
+    """Join the scheduled cells to Opus and, for the follow-up, to the prior screen."""
     matrix = json.loads((directory / "matrix.json").read_bytes())
     expected = {f"T{r['theory_level']}/D{r['discovery_level']}": r["id"] for r in matrix["rows"]}
     baseline = json.loads(baseline_path.read_bytes())
@@ -152,7 +151,7 @@ def screen_comparison(directory, baseline_path):
             "revision": revision,
             "cells": cells,
         }
-    return {
+    report = {
         "version": matrix["version"],
         "seed": matrix["seed"],
         "briefing_version": matrix["briefing_version"],
@@ -161,6 +160,24 @@ def screen_comparison(directory, baseline_path):
         "reused_opus_tasks": len(reference),
         "models": results,
     }
+    if matrix["version"] == "three-lab-model-screen-followup-v1":
+        prior = json.loads(baseline_path.with_name("three-lab-screen-results.json").read_bytes())
+        if prior["version"] != "three-lab-model-screen-v1" or any(
+            prior[k] != matrix[k] for k in ("seed", "briefing_version")
+        ):
+            raise ValueError("previous screen used a different panel or installation")
+        endpoint_ids = {key: baseline["cells"][key]["task_id"] for key in ("T1/D1", "T3/D2")}
+        historical = {}
+        for name, current in results.items():
+            old = prior["models"][name]
+            observed_ids = {k: cell["task_id"] for k, cell in (old["cells"] or {}).items()}
+            if observed_ids != endpoint_ids or any(
+                old[k] != current[k] for k in ("provider", "model", "model_parameters")
+            ):
+                raise ValueError(f"previous screen does not match the tasks or profile for {name}")
+            historical[name] = {**old, "source": "historical"}
+        report["previous_screen"] = {"version": prior["version"], "models": historical}
+    return report
 
 
 def expand(matrix, recipe):
