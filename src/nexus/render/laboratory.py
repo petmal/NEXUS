@@ -117,7 +117,9 @@ def render_device(name, device, console):
         constraints = schema.get("prefixItems", [schema.get("items")])
         for parameter, constraint in zip(settings["order"], constraints, strict=True):
             meaning = settings["parameters"][parameter]
-            table.add_row(Text(parameter), f"{constraint['minimum']}..{constraint['maximum']}", Text(meaning))
+            bounds = (f"{constraint['minimum']}..{constraint['maximum']}" if "maximum" in constraint
+                      else f"{constraint['minimum']} or greater")
+            table.add_row(Text(parameter), bounds, Text(meaning))
         console.print(table)
     for action in ("configure", "probe", "operate"):
         if (description := device["actions"].get(action)) is None:

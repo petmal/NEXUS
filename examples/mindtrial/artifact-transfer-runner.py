@@ -29,6 +29,7 @@ LOOKAHEAD = "four-die-lookahead-v1"
 BUDGET = "four-die-budget-v1"
 BOND = "workshop-bond-pilot-v1"
 RING = "ring-core-pilot-v1"
+PASSAGES = runpy.run_path(str(HERE / "three_lab_panel.py"))
 COMPOSITION = "workshop-composition-v1"
 PROBE_VERSIONS = {
     "adaptive-probes-pressure": "workshop-adaptive-probe-pressure-v1",
@@ -48,6 +49,8 @@ def panel(recipe):
     matrix = json.loads(recipe.read_bytes())
     if "rows" in matrix:
         return matrix
+    if matrix["version"] == PASSAGES["VERSION"]:
+        return PASSAGES["expand"](matrix, recipe)
     if matrix["version"] in PROBE_VERSIONS.values():
         qualifier = runpy.run_path(str(HERE.parents[1] / "scripts/qualify_workshop_probes.py"))
         return qualifier["load_runtime_panel"](recipe)
@@ -189,8 +192,8 @@ def select_lookahead(recipe, task_ids):
 
 def schedule(recipe, mode, models):
     adaptive = panel(recipe)
-    if mode in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", "bond-laws", "ring-core", *PROBE_VERSIONS):
-        expected = {"screen": SCREEN, "four-die-screen": FOUR_DIE_SCREEN, "four-die-lookahead": LOOKAHEAD, "four-die-budget": BUDGET, "composition": COMPOSITION, "bond-laws": BOND, "ring-core": RING, **PROBE_VERSIONS}[mode]
+    if mode in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", "bond-laws", "ring-core", "three-lab", *PROBE_VERSIONS):
+        expected = {"screen": SCREEN, "four-die-screen": FOUR_DIE_SCREEN, "four-die-lookahead": LOOKAHEAD, "four-die-budget": BUDGET, "composition": COMPOSITION, "bond-laws": BOND, "ring-core": RING, "three-lab": PASSAGES["VERSION"], **PROBE_VERSIONS}[mode]
         if adaptive["version"] != expected:
             raise ValueError("screen requires its frozen fixture selection")
         defaults = adaptive.get("default_models", adaptive["models"])
@@ -227,7 +230,7 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
     matrix = panel(matrix_file)
     family = matrix.get("family", "artifact-transfer-v1")
     adaptive = family == "artifact-transfer-v2"
-    is_screen = matrix.get("version") in (SCREEN, FOUR_DIE_SCREEN, LOOKAHEAD, BUDGET, COMPOSITION, BOND, RING, *PROBE_VERSIONS.values())
+    is_screen = matrix.get("version") in (SCREEN, FOUR_DIE_SCREEN, LOOKAHEAD, BUDGET, COMPOSITION, BOND, RING, PASSAGES["VERSION"], *PROBE_VERSIONS.values())
     plain_receipt = matrix.get("version") == SCREEN and preset == "qwen-plain"
     profile_name = "qwen" if plain_receipt else preset
     if profile_name not in matrix["models"]:
@@ -252,6 +255,8 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
     if stage == "ring-core":
         suite["max-turns"] = 128
         suite["tool-selector"]["tools"][0]["max-calls"] = 96
+    if stage == "three-lab":
+        PASSAGES["add_calculator"](config["config"], suite, template, image)
     chosen = [r for r in matrix["rows"] if r["stage"] == stage]
     if not chosen:
         raise ValueError("empty trial stage")
@@ -264,7 +269,7 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
             "science-family": family,
             "seed": str(row["seed"]),
             "theory-level": 1 if condition == "disclosed" else 3,
-            "discovery-level": 2 if adaptive or matrix.get("version") in (COMPOSITION, BOND, RING, *PROBE_VERSIONS.values()) else 1,
+            "discovery-level": 2 if adaptive or matrix.get("version") in (COMPOSITION, BOND, RING, PASSAGES["VERSION"], *PROBE_VERSIONS.values()) else 1,
             "planning-level": 0,
             "resource-pressure": row.get("resource_pressure", 1),
             "extended-diagnostics": True,
@@ -297,7 +302,7 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
             task["tool-selector"]["service-inputs"]["nexus"]["ontology-options"] = json.dumps(
                 {"manual_version": row.get("manual_version", 1)}
             )
-        elif matrix.get("version") in (COMPOSITION, *PROBE_VERSIONS.values()):
+        elif matrix.get("version") in (COMPOSITION, PASSAGES["VERSION"], *PROBE_VERSIONS.values()):
             del task["tool-selector"]["service-inputs"]["nexus"]["ontology-options"]
         suite["tasks"].append(task)
     directory.mkdir(mode=0o700, parents=True, exist_ok=False)
@@ -331,7 +336,7 @@ def summarize(directory):
     result_set = json.loads((directory / "mindtrial.json").read_bytes())
     log = (directory / "mindtrial.log").read_text(encoding="utf-8")
     trial_provider = None
-    if selected and selected[0].get("stage") in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", "bond-laws", "ring-core", *PROBE_VERSIONS, *FOUR_DIE_STAGES):
+    if selected and selected[0].get("stage") in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", "bond-laws", "ring-core", "three-lab", *PROBE_VERSIONS, *FOUR_DIE_STAGES):
         settings = json.loads((directory / "config.yaml").read_bytes())["config"]
         (trial_provider,) = settings["providers"]
         (trial_run,) = trial_provider["runs"]
@@ -376,9 +381,12 @@ def summarize(directory):
                     or any(planned[name][k] != audit[k] for k in ("seed", "condition"))
                 ):
                     raise ValueError(f"incomplete or mismatched audit for {name}")
-                if planned[name].get("stage") == "ring-core":
+                if planned[name].get("stage") == "three-lab":
+                    if audit.get("briefing_version") != planned[name]["briefing_version"]:
+                        raise ValueError("unexpected three-lab briefing")
+                if planned[name].get("stage") in ("ring-core", "three-lab"):
                     if audit["episode_id"] in pressure_episodes:
-                        raise ValueError("ring-core sessions must be fresh")
+                        raise ValueError("core pilot sessions must be fresh")
                     pressure_episodes.add(audit["episode_id"])
                 if planned[name].get("stage") == "adaptive-probes-pressure":
                     job = planned[name]
@@ -431,15 +439,21 @@ def summarize(directory):
                 "receipt_accepted": accepted,
                 "attempts": attempts,
             }
-            if planned[name].get("stage") in ("depth-activity", *FOUR_DIE_STAGES, "screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", "bond-laws", "ring-core", *PROBE_VERSIONS, *BLANK_STAGES):
+            if planned[name].get("stage") in ("depth-activity", *FOUR_DIE_STAGES, "screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", "bond-laws", "ring-core", "three-lab", *PROBE_VERSIONS, *BLANK_STAGES):
                 answer = (record.get("Details") or {}).get("Answer") or {}
                 usage = answer.get("Usage") or {}
-                if planned[name]["stage"] in ("adaptive-probes-pressure", "bond-laws", "ring-core") and record["Kind"] == "Error":
+                if planned[name]["stage"] in ("adaptive-probes-pressure", "bond-laws", "ring-core", "three-lab") and record["Kind"] == "Error":
                     error = (record.get("Details") or {}).get("Error") or {}
                     usage = error.get("Usage") or usage
                     rows[name]["provider_stop_reason"] = (error.get("Details") or {}).get("Stop Reason")
+                if planned[name]["stage"] == "three-lab":
+                    tools_used = answer.get("ToolUsage")
+                    if record["Kind"] == "Error":
+                        tools_used = error.get("ToolUsage", tools_used)
+                    rows[name]["calculator_calls"] = ((tools_used.get("calculator") or {}).get("CallCount", 0)
+                                                      if isinstance(tools_used, dict) else None)
                 rows[name]["reasoning_tokens"] = usage.get("ReasoningTokens")
-                if planned[name]["stage"] in ("composition", "bond-laws", "ring-core", *PROBE_VERSIONS):
+                if planned[name]["stage"] in ("composition", "bond-laws", "ring-core", "three-lab", *PROBE_VERSIONS):
                     rows[name]["output_tokens"] = usage.get("OutputTokens")
                     rows[name]["output_token_accounting"] = usage.get("OutputTokenAccounting")
     if set(rows) != set(planned) or matched != set(audits):
@@ -475,6 +489,8 @@ def summarize(directory):
         write(directory / "probe-summary.json", probe_confirmation_summary(list(rows.values())))
     elif selected and selected[0].get("stage") == "adaptive-probes":
         write(directory / "probe-summary.json", probe_summary(rows.values()))
+    elif selected and selected[0].get("stage") == "three-lab":
+        write(directory / "three-lab-summary.json", PASSAGES["summary"](rows.values()))
     elif selected and selected[0].get("stage") == "ring-core":
         write(directory / "ring-core-summary.json", ring_summary(rows.values()))
     elif selected and selected[0].get("stage") == "bond-laws":
@@ -1114,6 +1130,7 @@ def main():
             "composition",
             "bond-laws",
             "ring-core",
+            "three-lab",
             *PROBE_VERSIONS,
             "screen",
             *BLANK_STAGES,
@@ -1150,6 +1167,7 @@ def main():
             "composition",
             "bond-laws",
             "ring-core",
+            "three-lab",
             *PROBE_VERSIONS,
             "screen",
             *BLANK_STAGES,

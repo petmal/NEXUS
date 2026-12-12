@@ -1,0 +1,52 @@
+# Three labs and a live core firing
+
+Two charged markers travel down a fixed track to meet two orbiting packets. The player chooses the positive and negative emission ticks. A positive capture immediately changes the packets' speed. The negative marker can meet its packet on the first or any subsequent passage. The source can hold the second marker for up to 32 ticks after the first emission. The inlet has a fixed length of 1.5 distance units. The world draws from the 111 public jobs selected in the [passage qualification](three-lab-passage-qualification.md).
+
+## Play a short job
+
+From the repository root, run the following command for a single-coil job with the installed equations on file. Four actions suffice once you have the times. You can use the three labs first if you want to try the equipment.
+
+```sh
+./examples/mindtrial/artifact-transfer-run.sh --play-three-lab
+```
+
+For a one-coil job with hidden laws, use the following command. The two samples share public geometry and have different installations. Their public job is held out of the scored panel.
+
+```sh
+./examples/mindtrial/artifact-transfer-run.sh --play-three-lab-hidden
+```
+
+Start with `evidence facility.txt`. The job card gives the track and orbit. The timing sheet explains where to start the clock and which edge of the moving inlet counts. Use `help ring-lab`, `help orbit-lab`, `help capture-lab` or `help firing-clock` for the ordered parameters of one device. An exact calculator is available with `calc`. Experiment readings stay in the logbook after transfer. The terminal identifies when the labs close and when the firing clock becomes available.
+
+## Haiku medium pilot
+
+The 16 fresh sessions cross eight physical installations with two disclosure conditions. In T1 the calibration sheet gives the installed equations and constants. In T3 the player receives the instrument descriptions, geometric timing rules and measurements. The fixed job, action budget, arithmetic aid, prompt, inference settings and submission procedure match within each pair. The two conditions alternate which is presented first for each pickup group.
+
+| Fixed core coils | Public job index | Seed with a reachable first pickup | Seed requiring a later pickup | Earliest winning passage on whole ticks for the latter |
+|---|---:|---:|---:|---:|
+| Slot 1 | 32 | 513 | 526 | 2 |
+| Slots 2, 4 | 53 | 857 | 854 | 4 |
+| Slots 1, 2, 4 | 88 | 1,423 | 1,408 | 3 |
+| Slots 1, 2, 3, 4 | 105 | 1,690 | 1,685 | 2 |
+
+Each public job requires a strategy capable of taking four readings for a guarantee in the qualified 16-installation family. On each row the two selected installations have disjoint sets of successful clock pairs. For a later-required seed, the first pickup remains impossible even with continuously adjustable firings. The numbered earliest passage in the table uses the actual whole-tick controls.
+
+The model is `claude-haiku-5-5` at medium effort with summarized thinking enabled, 24 world actions, 96 console calls, and 96 calculator calls per session. The live command uses a committed checkout and the usual local MindTrial configuration.
+
+```sh
+./examples/mindtrial/artifact-transfer-run.sh --three-lab-preflight && \
+  source "$HOME/MindTrial/.secrets" && \
+  MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --three-lab
+```
+
+The preflight replays all 16 public-reference sessions to verified receipts. It also compares the live winning times and passage numbers to the offline enumerator on all 64 installations of the four public jobs. The full [catalogue](../../src/nexus/ontology/three_lab/catalogue.json) and the [pilot matrix](../three-lab-passage-pilot-matrix.json) are versioned. Running `uv run --frozen python scripts/preflight_three_lab.py --catalogue` rebuilds the 111-job selection and compares every winning schedule and passage across all 1,776 installations. In the hidden-law catalogue, 108 public jobs require four readings in the worst case and three jobs require three.
+
+## Reading the results
+
+The output directory contains the expanded matrix, provider configuration, task definitions and logs. Under `haiku/three-lab`, `three-lab-summary.json` reports receipt acceptance for each matched pair, pickups by passage, experiments, evidence at firing, and available reasoning tokens, output tokens and calculator-call counts. `readout.json` retains the per-attempt measurements, compatible installations after each experiment, whether any schedule was justified at handoff, chosen emission times, each arrival and each capture. Missing usage stays missing. An incomplete provider session can still have observable world events.
+
+A player may use measurements directly. For example, on a one-coil track, timing a marker over a known distance after the coil can reveal its exit speed. The ring, orbit and capture measurements can then be combined to find a schedule. A success establishes transfer to the core job. The experiment record helps distinguish that strategy from inferring a more general equation.
+
+## Terminal play check
+
+Both sample jobs were played from the player-facing terminal, using its evidence files, controls and arithmetic worksheet. The disclosed sample reached the third negative passage in four actions. The hidden sample used five readings across the three benches and reached the fifth passage in fourteen actions. Both runs ended with a victory receipt. The play check also covered the half-speed capture setting, retaining readings at transfer, and entering a firing time above 16 directly. Job-specific winning times are left out of the player guide.

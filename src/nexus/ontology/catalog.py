@@ -139,6 +139,14 @@ class OntologyRegistry:
 REGISTRY = OntologyRegistry.from_definitions(
     (
         OntologyDefinition(
+            "three-lab-passage-v1", "three-lab-passage-v1",
+            runtime_module="nexus.ontology.three_lab.runtime",
+            schema_module="nexus.ontology.three_lab.schema",
+            generator=("nexus.ontology.three_lab.runtime", "generate_episode"),
+            qualifier=("nexus.ontology.three_lab.qualification", "qualify"),
+            standalone_contract=True,
+        ),
+        OntologyDefinition(
             "ring-core-v1", "ring-core-v1",
             runtime_module="nexus.ontology.ring_core.runtime",
             schema_module="nexus.ontology.ring_core.schema",

@@ -35,6 +35,21 @@ def _ontology_options(raw: str | None) -> dict | None:
     return value
 
 
+@app.command("calculate")
+def calculate_command(request_file: Path = typer.Option(..., "--request-file", exists=True)) -> None:
+    """Evaluate an exact arithmetic worksheet supplied as {"expression": "..."}."""
+    from nexus.arithmetic import calculate
+    try:
+        with request_file.open(encoding="utf-8") as source:
+            request = json.load(source)
+        if not isinstance(request, dict) or set(request) != {"expression"}:
+            raise ValueError("expected one expression field")
+        result = calculate(request["expression"])
+    except (ValueError, ArithmeticError) as exc:
+        result = {"error": str(exc)}
+    _write_json(result)
+
+
 @app.command("ontologies")
 def ontologies_command(as_json: bool = typer.Option(False, "--json")) -> None:
     """List trusted adapters without constructing worlds or inference tables."""
@@ -86,7 +101,10 @@ def _print_play_reference(*, scientific: bool = False, resonant: bool = False, c
     devices = contract.get("apparatus", {}).get("devices", {})
     if devices:
         console.print("Device help: " + ", ".join("help " + name for name in devices), markup=False)
-    assistance = contract.get("apparatus", contract.get("ontology", {})).get("assistance")
+    apparatus = contract.get("apparatus", contract.get("ontology", {}))
+    if apparatus.get("calculator"):
+        console.print("calc EXPRESSION evaluates exact fractions without spending a turn.", markup=False)
+    assistance = apparatus.get("assistance")
     if assistance and assistance["operation"] == "check":
         console.print("Optional construction check (free): "
                       + json.dumps(assistance["request"], separators=(",", ":")), markup=False)
@@ -322,7 +340,8 @@ def _play(episode, *, debug_private=False, audit_dir=None):
         console.print("Read the mission and evidence, make a plan, then use finish to claim success.")
         console.print("Evidence files: " + ", ".join(manifest.evidence_files), markup=False)
         actions = tuple(item["type"] for item in manifest.action_contract["reference"])
-        devices = manifest.action_contract.get("apparatus", {}).get("devices", {})
+        apparatus = manifest.action_contract.get("apparatus", manifest.action_contract.get("ontology", {}))
+        devices = apparatus.get("devices", {})
         read = reader(console, actions, manifest.evidence_files, devices=devices)
         history = []
         console.print("Free commands: look, mission, evidence <filename>, log, help, quit. "
@@ -359,6 +378,12 @@ def _play(episode, *, debug_private=False, audit_dir=None):
                 continue
             elif command == "log":
                 console.print("\n".join(history) or "No actions yet.", markup=False, highlight=False)
+            elif command == "calc" and apparatus.get("calculator") == "exact fractions":
+                from nexus.arithmetic import calculate
+                try:
+                    console.print_json(data=calculate(parts[1] if len(parts) > 1 else ""))
+                except (ValueError, ArithmeticError) as exc:
+                    console.print(str(exc), markup=False)
             elif command == "mission":
                 console.print(manifest.description, markup=False)
                 if not manifest.action_contract.get("apparatus", {}).get("devices"):
@@ -398,7 +423,14 @@ def _play(episode, *, debug_private=False, audit_dir=None):
                 history.append(log_entry(action, response))
                 console.print(response.message, markup=False)
                 if response.events:
-                    console.print_json(data=list(response.events))
+                    summary = None
+                    if laboratory == "three-lab-passage-v1":
+                        from nexus.render.three_lab import operation_text
+                        summary = operation_text(response.events)
+                    if summary is None:
+                        console.print_json(data=list(response.events))
+                    else:
+                        console.print(summary, markup=False, highlight=False)
                 if recorder is not None:
                     recorder.checkpoint_safely()
                 if response.victory_code:

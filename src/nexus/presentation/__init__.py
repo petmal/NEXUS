@@ -117,6 +117,8 @@ def attach(
 
 
 def description(public: PublicEpisode) -> str:
+    if public.presentation_version == CURRENT and getattr(public.investigation, "ontology", None) == "three-lab-passage-v1":
+        return public.description
     if public.presentation_version in DEVICE_VERSIONS:
         from nexus.presentation.laboratory_v5 import brief
         if task := brief(public):
@@ -131,6 +133,8 @@ def description(public: PublicEpisode) -> str:
 
 
 def room_label(public: PublicEpisode, room_id: str) -> str:
+    if public.presentation_version == CURRENT and getattr(public.investigation, "ontology", None) == "three-lab-passage-v1":
+        return public.rooms[room_id].label
     # No role inference: it could reveal an unobserved machine or mission dependency.
     return f"Sector {room_id}" if public.presentation_version else public.rooms[room_id].label
 
@@ -151,7 +155,7 @@ def evidence(public: PublicEpisode, filename: str) -> str:
         content = record(public, filename, content)
     if public.presentation_version == "sealed-facility-v7":
         # These facilities supply their own task-first orientation and local glossary.
-        if filename == "facility.txt" and getattr(public.investigation, "ontology", None) == "ring-core-v1":
+        if filename == "facility.txt" and getattr(public.investigation, "ontology", None) in ("ring-core-v1", "three-lab-passage-v1"):
             return content
         if (filename == "facility.txt"
                 and getattr(public.investigation, "ontology", None) == "workshop-bond-v1"

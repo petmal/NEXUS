@@ -3,7 +3,7 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
 
 class ActionBase(BaseModel):
@@ -49,10 +49,25 @@ class FinishAction(ActionBase):
     type: Literal["finish"] = "finish"
 
 
+# Absolute emission times can exceed the small integer settings used by other machines.
+FIRING_CLOCK = "firing-clock"
+
+
 class ConfigureAction(ActionBase):
+    model_config = ConfigDict(json_schema_extra={
+        "if": {"properties": {"machine": {"const": FIRING_CLOCK}}},
+        "else": {"properties": {"settings": {"items": {"maximum": 16}}}},
+    })
     type: Literal["configure"] = "configure"
     machine: str
-    settings: tuple[Annotated[int, Field(strict=True, ge=0, le=16)], ...] = Field(min_length=1, max_length=9)
+    settings: tuple[Annotated[int, Field(strict=True, ge=0)], ...] = Field(min_length=1, max_length=9)
+
+
+    @model_validator(mode="after")
+    def check_device_range(self):
+        if self.machine != FIRING_CLOCK and any(value > 16 for value in self.settings):
+            raise ValueError("this machine accepts settings from 0 through 16")
+        return self
 
 
 Action = Annotated[
@@ -124,7 +139,7 @@ ACTION_REFERENCE: tuple[dict[str, object], ...] = (
 )
 
 
-def action_contract(*, scientific: bool = False, resonant: bool = False) -> dict[str, object]:
+def action_contract(*, scientific: bool = False, resonant: bool = False, firing_clock: bool = False) -> dict[str, object]:
     """Player-safe description of the stable interaction contract."""
     # Examples contain nested mutable dictionaries and are handed to Python players.
     reference = deepcopy(ACTION_REFERENCE)
@@ -142,7 +157,12 @@ def action_contract(*, scientific: bool = False, resonant: bool = False) -> dict
                 item["description"] = "Apply the named apparatus to a carried specimen; writes a reading or advances preparation as documented. Uses are unlimited when null."
             elif item["type"] == "probe":
                 item["description"] = "Preview the named apparatus on a carried specimen, without changing it or consuming a machine use. Advances the action turn. See manual for apparatus ranges."
-        return {"schema": ACTION_ADAPTER.json_schema(), "reference": reference}
+        schema = ACTION_ADAPTER.json_schema()
+        if not firing_clock:
+            settings = schema["$defs"]["ConfigureAction"]
+            del settings["if"], settings["else"]
+            settings["properties"]["settings"]["items"]["maximum"] = 16
+        return {"schema": schema, "reference": reference}
     # Keep legacy player contracts byte-compatible, including their action union.
     legacy = Annotated[ObserveAction | MoveAction | TakeAction | DropAction | OperateAction
                        | ProbeAction | WaitAction | FinishAction, Field(discriminator="type")]

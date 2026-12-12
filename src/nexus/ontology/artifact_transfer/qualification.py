@@ -80,14 +80,14 @@ def qualify(episode):
     )
 
 
-def certify(episode, policy, audit):
+def certify(episode, policy, audit, *, decision_check="supported_first_press"):
     episode = PrivateEpisode.model_validate_json(episode.model_dump_json())
     session = Session(episode)
     result = policy(session)
     decisions = audit(episode.public.investigation, session.trace)
     commit = decisions["first_commit"]
     checks = {
-        "supported_first_press": commit is not None
+        decision_check: commit is not None
         and commit["correct"]
         and commit["evidence"]["classification"] == "guaranteed",
         "receipt": result.victory_code == victory_receipt(episode),
