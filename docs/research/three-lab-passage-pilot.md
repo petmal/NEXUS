@@ -100,6 +100,29 @@ The [follow-up matrix](../three-lab-multicharge-followup-matrix.json) schedules 
 
 The file `haiku/three-lab-multicharge-followup/three-lab-multicharge-followup-summary.json` groups results by seed and disclosure. It records follower trials, orbit readings with both counts above one, and capture trials that varied the packet count at fixed marker speed, packet speed and distance. Missing attempts have null readings. Check each capture, receipt acceptance and token use separately. The repeat is another observation of the same installation.
 
+### Matched effort screen
+
+The [seven Haiku medium sessions](three-lab-multicharge-results.md) produced three losses on two distinct jobs. The [effort matrix](../three-lab-multicharge-effort-matrix.json) repeats each failed **T3/D2** task once per new profile. Each session starts from an empty logbook with hidden equations and a sealed work order. The original task IDs, prompt, briefing 5, 24 actions, exact calculator and evaluation seed are unchanged. All profiles use summarized thinking, a 65,536-token response limit, 10 requests per minute and zero provider retries.
+
+| Profile | 1797 | 1819 | New sessions |
+|---|---|---|---:|
+| Haiku 5.5 medium | Follow-up failure | Follow-up failure | 0 |
+| Haiku 5.5 xhigh | Fresh | Fresh | 2 |
+| Opus 5.5 medium | Fresh | Fresh | 2 |
+| Opus 5.5 xhigh | Fresh | Fresh | 2 |
+
+From the repository root, run the offline checks and then all six sessions.
+
+```sh
+./examples/mindtrial/artifact-transfer-run.sh --three-lab-multicharge-effort-preflight && \
+  source "$HOME/MindTrial/.secrets" && \
+  MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --three-lab-multicharge-effort
+```
+
+To run a single profile, append the same preset to both runner invocations. The choices are `haiku-xhigh`, `opus-medium` and `opus-xhigh`. Each invocation writes to a fresh output directory. The top-level `three-lab-multicharge-effort-comparison.json` pairs scheduled profiles with [historical Haiku medium observations](three-lab-multicharge-results.json). The earlier 1797 pilot stays separate. An absent batch has a null cell. A provider error keeps its harness outcome and any observed actions.
+
+Compare follower use, orbit trials with both counts above one, controlled capture trials, compatible laws and shared winning schedules at transfer. Then check firing, each pickup, receipt acceptance and token cost. Comparing efforts within a model tests sensitivity to effort. Comparing models at each effort tests whether the pattern recurs on Opus. Selection on historical failures and one new session per cell limit this to a diagnostic screen. A recovery could also reflect ordinary run variation.
+
 ## Original Haiku medium pilot
 
 The 16 fresh sessions cross eight physical installations with two disclosure conditions. In T1 the calibration sheet gives the installed equations and constants. In T3 the player receives the instrument descriptions, geometric timing rules and measurements. The fixed job, action budget, arithmetic aid, prompt, inference settings and submission procedure match within each pair. The two conditions alternate which is presented first for each pickup group.

@@ -650,6 +650,67 @@ def test_screen_records_observed_choices_before_provider_stop_and_missing_batche
     assert sealed["distinct_capture_marker_speeds"] == 1 and sealed["mixed_orbit_tested"] is False
 
 
+def test_multicharge_effort_reuses_exact_sealed_tasks_and_tools(tmp_path):
+    host = runpy.run_path(str(ROOT / "examples/mindtrial/artifact-transfer-runner.py"))
+    stage = "three-lab-multicharge-effort"
+    recipe = ROOT / "docs" / f"{stage}-matrix.json"
+    presets = ["haiku-xhigh", "opus-medium", "opus-xhigh"]
+    assert list(host["schedule"](recipe, stage, ["all"])) == [(p, stage, stage, 2) for p in presets]
+    with pytest.raises(ValueError, match="distinct"):
+        list(host["schedule"](recipe, stage, ["opus-medium", "opus-medium"]))
+
+    parent = "three-lab-multicharge-followup"
+    base = tmp_path / "baseline"
+    host["prepare"](base, "haiku", parent, "same-image", ROOT / "docs" / f"{parent}-matrix.json")
+    tasks = json.loads((base / "tasks.yaml").read_bytes())["task-config"]
+    tasks["tasks"] = [
+        t for t in tasks["tasks"] if t["tool-selector"]["service-inputs"]["nexus"]["discovery-level"] == 2
+    ]
+    assert len(tasks["tasks"]) == 2
+    original = json.loads((base / "config.yaml").read_bytes())["config"]
+    for preset in presets:
+        dest = tmp_path / preset
+        host["prepare"](dest, preset, stage, "same-image", recipe)
+        assert json.loads((dest / "tasks.yaml").read_bytes())["task-config"] == tasks
+        config = json.loads((dest / "config.yaml").read_bytes())["config"]
+        assert config["tools"] == original["tools"]
+        (provider,) = config["providers"]
+        (run,) = provider["runs"]
+        model, effort = preset.split("-")
+        assert provider["name"] == "anthropic" and run["model"] == f"claude-{model}-5-5"
+        assert provider["retry-policy"]["max-retry-attempts"] == 0
+        assert run["model-parameters"] == {
+            **original["providers"][0]["runs"][0]["model-parameters"], "effort": effort,
+        }
+
+
+def test_multicharge_effort_split_run_checks_history_and_preserves_missing_data(tmp_path):
+    host = runpy.run_path(str(ROOT / "examples/mindtrial/artifact-transfer-runner.py"))
+    stage = "three-lab-multicharge-effort"
+    recipe = ROOT / "docs" / f"{stage}-matrix.json"
+    matrix = host["panel"](recipe)
+    (tmp_path / "matrix.json").write_text(json.dumps(matrix))
+    (tmp_path / "revision.txt").write_text("local-fixture\n")
+    schedule = tmp_path / "schedule.tsv"
+    schedule.write_text(f"opus-medium\t{stage}\t{stage}\t2\n")
+    baseline = ROOT / "docs/research/three-lab-multicharge-results.json"
+    compare = host["passages"]()["effort_comparison"]
+    summary = compare(tmp_path, baseline)
+    assert (summary["scheduled_new_tasks"], summary["reported_new_tasks"]) == (2, 0)
+    for cells in summary["jobs"].values():
+        assert set(cells) == {"haiku-medium", "opus-medium"} and cells["opus-medium"] is None
+        assert cells["haiku-medium"]["handoff"]["common_schedules"] == 0
+    prior = json.loads(baseline.read_bytes())
+    prior["batches"]["followup"]["jobs"]["1819"]["T3/D2"]["harness"] = "Error"
+    bad = tmp_path / "wrong-baseline.json"
+    bad.write_text(json.dumps(prior))
+    with pytest.raises(ValueError, match="historical failure"):
+        compare(tmp_path, bad)
+    schedule.write_text(schedule.read_text() * 2)
+    with pytest.raises(ValueError, match="schedule"):
+        compare(tmp_path, baseline)
+
+
 def test_astra_replication_changes_only_effort_on_the_three_sealed_tasks(tmp_path):
     host = runpy.run_path(str(ROOT / "examples/mindtrial/artifact-transfer-runner.py"))
     stage = "three-lab-astra"

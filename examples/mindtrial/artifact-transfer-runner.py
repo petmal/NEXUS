@@ -37,6 +37,7 @@ PASSAGE_SCREENS = {
 MULTICHARGE_STAGES = {
     "three-lab-multicharge-v2": "three-lab-multicharge",
     "three-lab-multicharge-followup-v1": "three-lab-multicharge-followup",
+    "three-lab-multicharge-effort-v1": "three-lab-multicharge-effort",
 }
 PASSAGE_STAGES = {
     "three-lab": "three-lab-passage-pilot-v1",
@@ -314,6 +315,8 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
         label = "workshop screen"
         if stage in MULTICHARGE_STAGES.values():
             label = "three-lab multi-charge"
+            if stage == "three-lab-multicharge-effort":
+                label += f" ({profile['model-parameters']['effort']})"
         elif stage == "three-lab-astra":
             label = f"three-lab replication ({profile['model-parameters']['reasoning-effort']})"
         if plain_receipt:
@@ -553,6 +556,13 @@ def summarize(directory):
                         tools_used = error.get("ToolUsage", tools_used)
                     rows[name]["calculator_calls"] = ((tools_used.get("calculator") or {}).get("CallCount", 0)
                                                       if isinstance(tools_used, dict) else None)
+                if planned[name]["stage"] == "three-lab-multicharge-effort":
+                    rows[name].update(
+                        input_tokens=usage.get("InputTokens"),
+                        nexus_calls=(tools_used.get("nexus") or {}).get("CallCount", 0)
+                        if isinstance(tools_used, dict) else None,
+                        mindtrial_duration_ns=record.get("DurationNS"),
+                    )
                 rows[name]["reasoning_tokens"] = usage.get("ReasoningTokens")
                 if planned[name]["stage"] in ("composition", "bond-laws", "ring-core", *PILOT_VERSIONS, *PASSAGE_STAGES, *PROBE_VERSIONS):
                     rows[name]["output_tokens"] = usage.get("OutputTokens")
@@ -1281,6 +1291,9 @@ def main():
     compare = sub.add_parser("compare-three-lab-screen")
     compare.add_argument("directory", type=Path)
     compare.add_argument("baseline", type=Path)
+    effort = sub.add_parser("compare-three-lab-effort")
+    effort.add_argument("directory", type=Path)
+    effort.add_argument("baseline", type=Path)
     sub.add_parser("compare-three-lab-astra").add_argument("directory", type=Path)
     prep = sub.add_parser("prepare")
     prep.add_argument("directory", type=Path)
@@ -1315,6 +1328,9 @@ def main():
         report = passages()["screen_comparison"](args.directory, args.baseline)
         stage = PASSAGE_SCREENS[report["version"]]
         write(args.directory / f"{stage}-comparison.json", report)
+    elif args.action == "compare-three-lab-effort":
+        write(args.directory / "three-lab-multicharge-effort-comparison.json",
+              passages()["effort_comparison"](args.directory, args.baseline))
     elif args.action == "compare-three-lab-astra":
         write(args.directory / "three-lab-astra-comparison.json",
               passages()["astra_comparison"](args.directory))

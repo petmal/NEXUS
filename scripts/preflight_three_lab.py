@@ -35,6 +35,7 @@ RECIPE = "three-lab-passage-pilot-matrix.json"
 MULTICHARGE_CELLS = {
     "three-lab-multicharge": [(1797, 1, 1), (1819, 2, 2), (1797, 3, 1), (1797, 3, 2)],
     "three-lab-multicharge-followup": [(1797, 3, 2), (1819, 3, 1), (1819, 3, 2)],
+    "three-lab-multicharge-effort": [(1797, 3, 2), (1819, 3, 2)],
 }
 SCREEN_CELLS = {
     "three-lab-screen": [(1, 1), (3, 2)],
@@ -258,8 +259,24 @@ def multicharge_preflight(matrix, stage="three-lab-multicharge"):
     expected = MULTICHARGE_CELLS[stage]
     recipe = json.loads((DOCS / f"{stage}-matrix.json").read_bytes())
     check(all(matrix.get(k) == v for k, v in recipe.items()), "wrong multi-charge recipe")
-    profile = json.loads((DOCS / recipe["profile_matrix"]).read_bytes())["models"]["haiku"]
-    check(matrix["models"] == {"haiku": profile}, "wrong Haiku profile")
+    profiles = json.loads((DOCS / recipe["profile_matrix"]).read_bytes())["models"]
+    profile = profiles["haiku"]
+    effort_screen = stage == "three-lab-multicharge-effort"
+    if effort_screen:
+        expected_models = {}
+        for family, effort in (("haiku", "xhigh"), ("opus", "medium"), ("opus", "xhigh")):
+            name = f"{family}-{effort}"
+            check(recipe["arms"][name] == {"model": family, "effort": effort}, "wrong effort arm")
+            # Match the archived Haiku setup in every respect except model and effort.
+            expected_models[name] = {
+                **profile,
+                "model": f"claude-{family}-5-5",
+                "model-parameters": {**profile["model-parameters"], "effort": effort},
+            }
+        check(matrix["models"] == expected_models and matrix["default_models"] == list(expected_models),
+              "wrong model or effort profile")
+    else:
+        check(matrix["models"] == {"haiku": profile}, "wrong Haiku profile")
     version = recipe["briefing_version"]
     task_version = recipe.get("task_version", recipe["version"])
     panel_version = "v2" if stage == "three-lab-multicharge" else "v1"
@@ -365,6 +382,11 @@ def multicharge_preflight(matrix, stage="three-lab-multicharge"):
             }
         )
     check({r["positive_count"] for r in reports} == {2, 3}, "missing starting count")
+    if effort_screen:
+        return {
+            "version": recipe["version"], "cases": reports, "profiles": expected_models,
+            "new_sessions_full_screen": len(rows) * len(expected_models),
+        }
     return {"version": recipe["version"], "model": profile["model"], "cases": reports}
 
 
