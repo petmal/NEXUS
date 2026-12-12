@@ -27,7 +27,7 @@ uv run --frozen --extra dev python scripts/metric_schemas.py validate terminal-p
 | A terminal action or evaluator-finalize response | Its `performance` object against [terminal-performance-v1](../../schemas/terminal-performance-v1.schema.json). This contract selects the family by its exact version and requires a won or failed outcome. |
 | A service log line containing `NEXUS operator summary:` | Current JSON uses [operator-summary-v5](../../schemas/operator-summary-v5.schema.json); archived [v4](../../schemas/operator-summary-v4.schema.json) remains readable. A shutdown can record a still-active attempt. |
 | Output from `nexus inspect` or a generated `private.json` | Its `generation_metadata` object against [generation-metadata-v1](../../schemas/generation-metadata-v1.schema.json). These are private generation and qualification fields. |
-| Output from `nexus solve` | The entire object against [solver-result-v1](../../schemas/solver-result-v1.schema.json), including the returned plan and its cost. |
+| Output from `nexus solve` | The entire object against [solver-result-v2](../../schemas/solver-result-v2.schema.json), including the returned plan and its cost. |
 
 The validator reads the schemas from the checkout and accepts `-` for standard input. It checks record structure and version; it does not verify a receipt, replay a run or prove that a certificate's numbers are correct. A harness readout and a verbose operator snapshot are separate records.
 

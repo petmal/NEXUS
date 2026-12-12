@@ -137,7 +137,8 @@ def read_attempt(directory):
     trace = load_trace(directory / "trace.jsonl")
     if family == passage_schema.FAMILY:
         return {**verified, "family": family, "seed": episode.construction_seed,
-                "condition": "disclosed" if data.disclosed else "hidden",
+                "condition": {1: "disclosed", 2: "equations", 3: "hidden"}[data.theory],
+                "theory_level": data.theory, "discovery_level": data.discovery,
                 "briefing_version": data.briefing_version, "installed": episode.investigation_truth.data().values(),
                 **passages.decisions(spec, trace)}
     if family == core_schema.FAMILY:

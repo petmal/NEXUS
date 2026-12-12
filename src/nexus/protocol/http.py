@@ -173,11 +173,14 @@ def create_single_session_app(
 
     @app.get("/manifest")
     def manifest():
-        return _player_manifest(episode)
+        return PlayerManifest.from_episode(session.player_context()).model_dump(mode="json")
 
     @app.get("/evidence/{filename}", response_class=PlainTextResponse)
     def evidence(filename: str):
-        return _evidence(episode, filename)
+        try:
+            return public_evidence(session.player_context(), filename)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="evidence file not found") from exc
 
     @app.get("/observe")
     def observe():

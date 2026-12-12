@@ -17,23 +17,31 @@ from nexus.ontology.inference import Measurement
 
 from . import guide
 from .guide import public_contract as public_contract
+from .guide import player_context as player_context
 from .installation import LABS, fire, measure, select, winners
 from .schema import FAMILY, Investigation, Logbook, Reading
 
 
-def compiled(seed, theory, episode_id):
+def compiled(seed, theory, episode_id, discovery=2, briefing=1):
     job, law = select(seed)
-    spec = Investigation(theory=theory, job=job, disclosed=law if theory == 1 else None)
+    withheld = briefing == 2 and discovery == 2
+    spec = Investigation(
+        theory=theory,
+        discovery=discovery,
+        briefing_version=briefing,
+        job=None if withheld else job,
+        disclosed=law if theory == 1 else None,
+    )
     public, meta, truth = workshop(
         FAMILY,
         episode_id,
         spec,
-        law,
+        law.model_copy(update={"sealed_job": job}) if withheld else law,
         {"logbook": Logbook()},
         guide.records(spec),
-        4 if theory == 1 else 12,
+        4 if theory == 1 else 14 if theory == 2 else 12,
     )
-    public.description = guide.BRIEF
+    public.description = guide.LAB_BRIEF if withheld else guide.BRIEF
     public.rooms["workshop"] = public.rooms["workshop"].model_copy(
         update={"label": "Core control room"}
     )
@@ -41,7 +49,7 @@ def compiled(seed, theory, episode_id):
     state.artifacts["logbook"].location = INVENTORY
     state.machines = {
         name: Machine(id=name, room_id="workshop", uses_remaining=None if name in LABS else 1)
-        for name in (*LABS, "transfer", FIRING_CLOCK)
+        for name in ((*LABS, "transfer") if withheld else (*LABS, "transfer", FIRING_CLOCK))
     }
     meta.machine_count = len(state.machines)
     meta.recommended_tool_call_limit = 96
@@ -49,14 +57,31 @@ def compiled(seed, theory, episode_id):
 
 
 def generate_episode(
-    seed, *, discovery_level, theory_level, planning_level, resource_pressure, verifier_secret
+    seed,
+    *,
+    discovery_level,
+    theory_level,
+    planning_level,
+    resource_pressure,
+    verifier_secret,
+    options,
 ):
     axes = (discovery_level, theory_level, planning_level, resource_pressure)
-    if any(type(i) is not int for i in (seed, *axes)) or axes not in ((2, 1, 0, 1), (2, 3, 0, 1)):
-        raise ValueError("three-lab passages support D2, T1/T3, P0, R1")
+    if (
+        any(type(i) is not int for i in (seed, *axes))
+        or discovery_level not in (1, 2)
+        or theory_level not in (1, 2, 3)
+        or (planning_level, resource_pressure) != (0, 1)
+        or (options.briefing_version == 1 and axes not in ((2, 1, 0, 1), (2, 3, 0, 1)))
+    ):
+        raise ValueError(
+            "three-lab passages support D1/D2, T1/T2/T3, P0, R1; briefing 1 uses D2 and T1/T3"
+        )
     if verifier_secret == "":
         raise ValueError("empty verifier secret")
-    public, meta, truth = compiled(seed, theory_level, secrets.token_hex(16))
+    public, meta, truth = compiled(
+        seed, theory_level, secrets.token_hex(16), discovery_level, options.briefing_version
+    )
     return PrivateEpisode(
         public=public,
         investigation_truth=truth,
@@ -73,7 +98,14 @@ def validate_episode(episode):
     if type(episode.construction_seed) is not int:
         raise ValueError("missing construction seed")
     validate_compiled(
-        episode, *compiled(episode.construction_seed, spec.theory, episode.public.episode_id)
+        episode,
+        *compiled(
+            episode.construction_seed,
+            spec.theory,
+            episode.public.episode_id,
+            spec.discovery,
+            spec.briefing_version,
+        ),
     )
 
 
@@ -100,15 +132,18 @@ def validate_probe(spec, artifact):
 
 def transform(artifact, machine, episode, instrument_settings=None):
     book = artifact.data()
+    law = episode.investigation_truth.data()
     require_access(book, machine)
     if machine == "transfer":
-        result = book.model_copy(update={"phase": "core", "priming_shot": ()})
+        result = book.model_copy(
+            update={"phase": "core", "priming_shot": (), "core_job": law.sealed_job}
+        )
     elif instrument_settings is None:
         raise ValueError(f"configure {machine} before operating it")
     elif machine == FIRING_CLOCK:
         shot = fire(
-            episode.public.investigation.data().job,
-            episode.investigation_truth.data(),
+            book.core_job or episode.public.investigation.data().job,
+            law,
             instrument_settings,
         )
         result = book.model_copy(update={"phase": "fired", "shot": shot})
@@ -121,7 +156,7 @@ def transform(artifact, machine, episode, instrument_settings=None):
                     "a follower needs an arriving fresh shot with the same four slot settings"
                 )
             prior = prime
-        elapsed = measure(episode.investigation_truth.data(), machine, instrument_settings, prior)
+        elapsed = measure(law, machine, instrument_settings, prior)
         reading = Reading(
             instrument=machine,
             settings=instrument_settings,
@@ -134,6 +169,13 @@ def transform(artifact, machine, episode, instrument_settings=None):
             update={"readings": (*book.readings, reading), "priming_shot": prime}
         )
     return artifact.model_copy(update={"payload": result.model_dump(mode="json")})
+
+
+def apply_handoff(state, machine, artifact):
+    if machine == "transfer" and artifact.data().core_job is not None:
+        state.machines[FIRING_CLOCK] = Machine(
+            id=FIRING_CLOCK, room_id=state.agent_room, uses_remaining=1
+        )
 
 
 def assess_mission(episode, state):
@@ -184,7 +226,8 @@ def commit(clocks):
 
 
 def expected(episode):
-    return min(winners(episode.public.investigation.data().job, episode.investigation_truth.data()))
+    law = episode.investigation_truth.data()
+    return min(winners(law.sealed_job or episode.public.investigation.data().job, law))
 
 
 def physical_plan(episode):
@@ -200,11 +243,14 @@ def measurement(record):
         return Measurement(
             record.action.machine, result_of(record)["readings"][-1], calibration=True
         )
+    if record.action.type == "operate" and record.action.machine == "transfer":
+        if job := result_of(record).get("core_job"):
+            return Measurement("transfer", job)
     return None
 
 
 def measurement_features(item):
-    return LABS.index(item.instrument), True
+    return (*LABS, "transfer").index(item.instrument), item.instrument in LABS
 
 
 def belief(spec):

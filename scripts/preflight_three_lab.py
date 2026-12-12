@@ -4,6 +4,7 @@ from collections import Counter
 from fractions import Fraction as F
 from hashlib import sha256
 import json
+from math import isqrt
 from pathlib import Path
 import sys
 
@@ -23,6 +24,10 @@ from nexus.ontology.three_lab.installation import (
 from nexus.ontology.three_lab.physics import LAWS
 from nexus.ontology.three_lab.qualification import ALL, qualify
 from nexus.ontology.three_lab.schema import FAMILY
+from nexus.protocol.session import Session
+from nexus.ontology.three_lab.runtime import operate
+from nexus.models.actions import ConfigureAction
+from nexus.ontology.three_lab.qualification import CALIBRATION_READINGS
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 RECIPE = "three-lab-passage-pilot-matrix.json"
@@ -159,6 +164,7 @@ def preflight(matrix):
             theory_level=1 if arm == "disclosed" else 3,
             planning_level=0,
             resource_pressure=1,
+            ontology_options={"briefing_version": 1},
         )
         manifest, files, view, status = public_inputs(ep)
         _, expected_law = select(seed)
@@ -187,6 +193,149 @@ def preflight(matrix):
     }
 
 
+def fit_calibration(player):
+    """Solve the six symbolic coefficients directly from five player-visible elapsed times."""
+    values = []
+    for machine, settings in CALIBRATION_READINGS:
+        for act in (ConfigureAction(machine=machine, settings=settings), operate(machine)):
+            reply = player.act(player.status().turn, act, player_only=True)
+            check(reply.ok, reply.message)
+        payload = next(
+            e["details"]["result"]["payload"] for e in reply.events if "result" in e["details"]
+        )
+        values.append(F(payload["readings"][-1]["elapsed_ticks"]))
+    fresh, follower, one, mixed, capture = values
+    c = 2 / (fresh - F(1, 2))
+    square = 1 - c * c
+    s = F(isqrt(square.numerator), isqrt(square.denominator))
+    check(s * s == square, "exchange sine is not the stated rational root")
+    exit_speed = 4 / (follower - F(1, 3))
+    b = (2 * s * s / (exit_speed - 3 * c) - 1) / 2
+    K = one / 4
+    x = 4 * K / mixed - 4
+    k = 1 / (2 / capture - 1) - 2
+    return c, s, b, K, x, k
+
+
+def smoke_preflight(matrix):
+    from nexus.ontology.three_lab.physics import COILS
+
+    recipe = json.loads((DOCS / "three-lab-opus-smoke-matrix.json").read_bytes())
+    cells = ((1, 1), (2, 1), (2, 2), (3, 1), (3, 2))
+    rows = matrix["rows"]
+    check(all(matrix.get(k) == v for k, v in recipe.items()), "wrong smoke recipe")
+    check(
+        [(r["theory_level"], r["discovery_level"]) for r in rows] == list(cells),
+        "wrong five-cell matrix",
+    )
+    check(
+        len({r["id"] for r in rows}) == 5 and set(matrix["models"]) == {"opus"},
+        "wrong smoke inventory",
+    )
+    profile = json.loads((DOCS / recipe["profile_matrix"]).read_bytes())["models"]["opus"]
+    profile["model-parameters"]["effort"] = "medium"
+    check(matrix["models"]["opus"] == profile, "wrong Opus profile")
+    seed = recipe["seed"]
+    job, law = select(seed)
+    check(
+        earliest_continuous(job, law.values(), INLET_LENGTH, LIFETIME) > 0,
+        "first negative passage is reachable",
+    )
+    check(
+        assess(census_events(job), "recurring")["depth"] == 4,
+        "smoke job is outside the intended depth",
+    )
+
+    def episode(t, d, instance=seed):
+        return generate_episode(
+            instance,
+            axis_version=2,
+            science_family=FAMILY,
+            theory_level=t,
+            discovery_level=d,
+            planning_level=0,
+            resource_pressure=1,
+            ontology_options={"briefing_version": 2},
+        )
+
+    opened = {}
+    receipts = {}
+    for r in rows:
+        t, d = r["theory_level"], r["discovery_level"]
+        ident = "TP-" + sha256(f"{recipe['version']}/{seed}/{t}/{d}".encode()).hexdigest()[:12]
+        check(
+            r["id"] == ident
+            and r["seed"] == seed
+            and r["stage"] == "three-lab-opus-smoke"
+            and r["briefing_version"] == 2
+            and r["repeat"] == 1
+            and r["family"] == FAMILY
+            and r["condition"] == {1: "disclosed", 2: "equations", 3: "hidden"}[t],
+            "unmatched job",
+        )
+        ep = episode(t, d)
+        station = Session(ep)
+        initial = public_inputs(ep)
+        files = initial[1]
+        check(
+            files["calibration.txt"] == guide.response_sheet(t, law if t == 1 else None),
+            "wrong disclosure",
+        )
+        check(
+            ("job.json" in files) == (d == 1) and ("timing.txt" in files) == (d == 1),
+            "wrong release timing",
+        )
+        if d == 2:
+            for other in (40, 854, 1423):
+                check(
+                    initial == public_inputs(episode(t, d, other)),
+                    "sealed job leaks before transfer",
+                )
+            text = json.dumps(initial).lower()
+            check(
+                all(
+                    k not in text
+                    for k in ("firing-clock", "inlet", "positive_launch_speed", "first return")
+                ),
+                "sealed task referred to in lab materials",
+            )
+        if t == 2:
+            params = (*COILS[law.exchange], F(law.retention, 8), 12, law.orbit, law.capture)
+            check(
+                fit_calibration(station) == params,
+                "lab readings do not determine the installed constants",
+            )
+        reply = station.act(station.status().turn, operate("transfer"), player_only=True)
+        check(
+            reply.ok
+            and not station.act(station.status().turn, operate("orbit-lab"), player_only=True).ok,
+            "core handoff must close the labs",
+        )
+        manifest = station.manifest()
+        files_now = {name: station.evidence(name) for name in manifest.evidence_files}
+        check(
+            json.loads(files_now["job.json"]) == json.loads(json.dumps(guide.card(job))),
+            "wrong job on reveal",
+        )
+        delivered = manifest.model_dump(exclude={"episode_id"}), files_now
+        check(
+            opened.setdefault(t, delivered) == delivered,
+            "different core instructions across D levels",
+        )
+        result = qualify(ep)
+        check(result.passed, str(result.errors))
+        receipts[f"T{t}/D{d}"] = result.metrics["actions"]
+    return {
+        "version": recipe["version"],
+        "tasks": len(rows),
+        "model": profile["model"],
+        "effort": profile["model-parameters"]["effort"],
+        "verified_receipt_actions": receipts,
+        "matched_installations": 1,
+        "constants_recovered_from_five_readings": True,
+    }
+
+
 if __name__ == "__main__":
     import argparse
 
@@ -194,9 +343,15 @@ if __name__ == "__main__":
     parser.add_argument(
         "--catalogue", action="store_true", help="rebuild the 111-job public catalogue"
     )
+    parser.add_argument(
+        "--opus-smoke", action="store_true", help="verify the five matched Opus cells"
+    )
     args = parser.parse_args()
     print(
         json.dumps(
-            check_full_catalogue() if args.catalogue else preflight(json.load(sys.stdin)), indent=2
+            check_full_catalogue()
+            if args.catalogue
+            else (smoke_preflight if args.opus_smoke else preflight)(json.load(sys.stdin)),
+            indent=2,
         )
     )

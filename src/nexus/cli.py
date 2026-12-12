@@ -420,6 +420,12 @@ def _play(episode, *, debug_private=False, audit_dir=None):
                     console.print("Type help for valid actions.")
                     continue
                 response = session.act(session.state.turn, action, player_only=True)
+                if (response.ok and laboratory == "three-lab-passage-v1" and action.type == "operate"
+                        and action.machine == "transfer"):
+                    manifest = session.manifest()
+                    apparatus = manifest.action_contract.get("apparatus", manifest.action_contract.get("ontology", {}))
+                    devices = apparatus.get("devices", {})
+                    read = reader(console, actions, manifest.evidence_files, devices=devices)
                 history.append(log_entry(action, response))
                 console.print(response.message, markup=False)
                 if response.events:

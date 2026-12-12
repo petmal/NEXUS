@@ -41,3 +41,4 @@ docs/*
 !docs/workshop-bond-matrix.json
 !docs/ring-core-matrix.json
 !docs/three-lab-passage-pilot-matrix.json
+!docs/three-lab-opus-smoke-matrix.json

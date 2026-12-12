@@ -55,6 +55,61 @@ HIDDEN = (
     "rules for applying those measurements together in the core."
 )
 
+LAB_BRIEF = (
+    "Prepare to stabilize the core. You can experiment in three labs. "
+    "The core assignment opens after a one-way transfer. Read facility.txt to begin."
+)
+
+LAB_FACILITY = """YOUR ASSIGNMENT
+You will be asked to stabilize the core. The work order and core configuration are sealed until you transfer. You may use the labs now to learn how this installation behaves. The same laws apply in the labs and in the core.
+
+THE THREE LABS
+A marker is a moving positive or negative charge. A packet is a group of charges of one sign. A coil is a ring you can install in a slot on a straight track. A tick is a unit of simulated time.
+The ring lab times a marker from launch to detection on a track you assemble. The orbit lab measures one turn of a pair of packets. The capture lab measures travel over a known distance after a marker joins a packet. Read controls.txt for the settings and calibration.txt for any supplied theory.
+
+YOUR LOGBOOK AND TRANSFER
+You already carry the logbook. Configure an instrument with its settings, then operate it with the logbook to record a reading. You have 24 actions for both parts of the job. Each successful configure or operate spends one. Reading and using the calculator are free.
+When ready, use 'operate transfer logbook'. This closes the labs permanently and opens the core work order. Your readings remain in the logbook. Read facility.txt again after transfer for your task. In the terminal, type 'evidence facility.txt'."""
+
+UNKNOWN_LAWS = (
+    "No response equations or calibration constants are on file. "
+    "You can measure elapsed time in all three labs. The instruments report exact readings."
+)
+
+CORE_FACILITY = """YOUR CORE TASK
+Fire two markers along the fixed track. The positive marker must reach the positive packet's inlet on its first return. Its capture immediately changes the orbit. The negative marker must then reach the negative inlet on any passage. An inlet is the opening that can accept a marker as a packet passes the end of the track.
+
+The labs are closed. Your readings remain in the logbook. Read job.json for the installation and timing.txt for the starting positions, the motion after capture and the exact pickup boundaries. Read calibration.txt for any supplied lab theory.
+
+Set both whole-tick emission times with 'configure firing-clock POS NEG'. POS is the positive marker's emission tick. NEG is the negative marker's emission tick on the same clock, 1 through 32 ticks after POS. You can revise the stored times. 'operate firing-clock logbook' fires both markers once. Keep the logbook and use 'finish' to claim clearance after both captures."""
+
+
+def response_sheet(theory, law):
+    if theory == 3:
+        return UNKNOWN_LAWS
+    values = "The installation constants c, s, b, K, x and k are fixed and uncalibrated."
+    if theory == 1:
+        c, s = COILS[law.exchange]
+        values = (
+            f"Installed constants: c={c}, s={s}, b={Fraction(law.retention, 8)}, "
+            f"K=12, x={law.orbit}, k={law.capture}."
+        )
+    return f"""LAB EQUATIONS
+{values}
+
+Ring lab. A marker enters a coil with speed v and charge q (+1 or -1). J is that coil's signed current on entry. A fresh coil has J=0. Use the same entry values in both equations:
+  exit speed = c*v - s*q*J
+  new current = (s*q*v + c*J)/(1+b*v)
+Here c and s are positive, c*c + s*s = 1, and b is nonnegative. Speed stays constant between coils. A nonpositive exit speed diverts the marker.
+
+Orbit lab. Let p count positive charges and n count negative charges. Both counts are positive integers. Let d be the diameter and a the spin setting. P measures ticks per full turn:
+  P = K*d*d / (a*(p*n + x*(p-1)*(n-1)))
+K is positive and x is nonnegative.
+
+Capture lab. Let v be the incoming marker's speed and u the packet's speed before capture. The packet coasts after capture at:
+  u + h(v), where h(v) = v/(1+k*v)
+k is nonnegative. A distance divided by the speed over that distance gives the elapsed time."""
+
 
 def calibration(law):
     if law is None:
@@ -131,6 +186,11 @@ PARAMS = {
         ("NEG", 1, None, "Tick when the negative marker leaves, 1 to 32 ticks after POS."),
     ),
 }
+CAPTURE_BENCH = (
+    "At time zero a positive marker catches a moving positive packet on a straight "
+    "track. The detector times the packet from capture to the end of the chosen distance. Its speed "
+    "over that distance is constant."
+)
 DESCRIPTIONS = {
     "ring-lab": "Time a single marker from launch to detection. The four slots divide the lab track "
     "into five unit segments. Fresh clears all coils. A follower uses the same occupied slots after "
@@ -138,9 +198,8 @@ DESCRIPTIONS = {
     "follower the bench clears. Using another lab preserves the prepared track. A diverted marker "
     "gives no detector time (null).",
     "orbit-lab": "Time one full turn of an undisturbed pair of packets. Each run starts with the chosen counts.",
-    "capture-lab": "At time zero a positive marker catches a moving positive packet on a straight "
-    "track. The detector times the packet from capture to the end of the chosen distance. Its speed "
-    "over that distance is constant. The bench isolates the same capture increment used in the core.",
+    "capture-lab": CAPTURE_BENCH
+    + " The bench isolates the same capture increment used in the core.",
     "transfer": "Switch the console from the labs to the core. The switch is permanent.",
     FIRING_CLOCK: "Store the two absolute emission times. The track and coil positions on the core job card are fixed.",
 }
@@ -169,16 +228,27 @@ def validate(machine, values):
         raise ValueError("NEG must be 1 through 32 ticks after POS")
 
 
-def devices():
+def device_description(name, labs_only):
+    if labs_only and name == "capture-lab":
+        return CAPTURE_BENCH
+    return DESCRIPTIONS[name]
+
+
+def devices(labs_only=False):
     result = {}
-    for name, description in DESCRIPTIONS.items():
+    for name in DESCRIPTIONS:
+        if labs_only and name == FIRING_CLOCK:
+            continue
+        description = device_description(name, labs_only)
         bench = name in LABS
         phase = "while the labs are open" if bench or name == "transfer" else "after transfer"
         targets = f"Operate {name} with the carried logbook {phase}."
         effect, returned = {
             "transfer": (
-                "Permanently close the labs and enable the firing clock.",
-                "Core control enabled.",
+                "Permanently close the labs and open the core work order."
+                if labs_only
+                else "Permanently close the labs and enable the firing clock.",
+                "Read facility.txt for your assignment." if labs_only else "Core control enabled.",
             ),
             FIRING_CLOCK: (
                 "Fire once at the stored times.",
@@ -234,14 +304,18 @@ def devices():
     return result
 
 
-def control_text():
+def control_text(labs_only=False):
     sections = [
         "USING THE CONSOLE\nIn terminal play, 'configure NAME values...' stores a setting. "
         "'operate NAME logbook' runs the named device. In the service, send a configure action "
         "with machine and settings (an integer array), or an operate action with machine and "
-        "artifact set to logbook. The firing clock stays idle until operated."
+        "artifact set to logbook."
+        + ("" if labs_only else " The firing clock stays idle until operated.")
     ]
-    for name, description in DESCRIPTIONS.items():
+    for name in DESCRIPTIONS:
+        if labs_only and name == FIRING_CLOCK:
+            continue
+        description = device_description(name, labs_only)
         lines = [name.upper(), description]
         if name in PARAMS:
             lines.append("configure " + name + " " + " ".join(p[0] for p in PARAMS[name]))
@@ -257,17 +331,48 @@ def control_text():
 
 
 def records(spec):
+    sheet = (
+        calibration(spec.disclosed)
+        if spec.briefing_version == 1
+        else response_sheet(spec.theory, spec.disclosed)
+    )
+    if spec.job is None:
+        return {
+            "facility.txt": LAB_FACILITY,
+            "controls.txt": control_text(True),
+            "calibration.txt": sheet,
+        }
     return {
         "facility.txt": FACILITY,
         "job.json": json.dumps(card(spec.job), indent=2),
         "timing.txt": TIMING,
         "controls.txt": control_text(),
-        "calibration.txt": calibration(spec.disclosed),
+        "calibration.txt": sheet,
     }
 
 
+def player_context(public, state):
+    """Only a work order already delivered to the player can open the records."""
+    spec = public.investigation.data()
+    book = state.artifacts["logbook"].data()
+    if spec.briefing_version == 1 or book.phase == "labs":
+        return public
+    shown = spec.model_copy(update={"job": book.core_job or spec.job})
+    records_now = {**records(shown), "facility.txt": CORE_FACILITY}
+    return public.model_copy(
+        update={
+            "investigation": public.investigation.model_copy(
+                update={"payload": shown.model_dump(mode="json")}
+            ),
+            "description": BRIEF,
+            "evidence_files": records_now,
+        }
+    )
+
+
 def public_contract(spec):
-    contract = action_contract(scientific=True, firing_clock=True)
+    labs_only = spec is not None and spec.data().job is None
+    contract = action_contract(scientific=True, firing_clock=not labs_only)
     refs = {r["type"]: r for r in contract["reference"] if r["type"] not in ("move", "probe")}
     for op in ("take", "drop"):
         refs[op]["example"]["artifact"] = "logbook"
@@ -285,13 +390,16 @@ def public_contract(spec):
     refs["finish"]["description"] = (
         "Claim a receipt for two successful captures while carrying the fired logbook."
     )
+    if labs_only:
+        refs["wait"]["description"] = "Spend one console action."
+        refs["finish"]["description"] = "Claim a receipt after completing the work order."
     return {
         **contract,
         "reference": tuple(refs.values()),
         "ontology": {
             "family": FAMILY,
-            "mission": BRIEF,
+            "mission": LAB_BRIEF if labs_only else BRIEF,
             "calculator": "exact fractions",
-            "devices": devices(),
+            "devices": devices(labs_only),
         },
     }

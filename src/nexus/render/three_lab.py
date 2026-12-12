@@ -58,6 +58,8 @@ def operation_text(events):
                 f"Arrival ticks: positive {shot['positive_arrival']}, negative {shot['negative_arrival']}. "
                 f"{outcome(shot)} Use finish with the carried logbook."
             )
+        if book["phase"] == "core" and book.get("core_job"):
+            return "Labs closed. Your core work order is open. Read facility.txt, job.json and timing.txt."
         if book["phase"] == "core":
             return (
                 "Labs closed. Configure firing-clock with the positive and negative emission ticks."

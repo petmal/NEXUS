@@ -116,6 +116,7 @@ def story_episode(family):
         science_family="shared-response-v1" if family == "legacy" else family,
         theory_level=theory, discovery_level=discovery, planning_level=0,
         resource_pressure=1, verifier_secret="story-review",
+        ontology_options={"briefing_version": 1} if family == "three-lab-passage-v1" else None,
     )
 
 

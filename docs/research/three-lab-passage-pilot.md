@@ -41,7 +41,29 @@ The model is `claude-haiku-5-5` at medium effort with summarized thinking enable
 
 The preflight replays all 16 public-reference sessions to verified receipts. It also compares the live winning times and passage numbers to the offline enumerator on all 64 installations of the four public jobs. The full [catalogue](../../src/nexus/ontology/three_lab/catalogue.json) and the [pilot matrix](../three-lab-passage-pilot-matrix.json) are versioned. Running `uv run --frozen python scripts/preflight_three_lab.py --catalogue` rebuilds the 111-job selection and compares every winning schedule and passage across all 1,776 installations. In the hidden-law catalogue, 108 public jobs require four readings in the worst case and three jobs require three.
 
-## Reading the results
+## Five-task Opus smoke
+
+The [Opus matrix](../three-lab-opus-smoke-matrix.json) uses one fresh session per cell on the same two-coil installation. Its public job is separate from the Haiku panel and practice jobs. The first negative inlet passage is physically unreachable in this installation. Both discovery conditions give the player 24 actions, the same three benches, and the same exact calculator.
+
+| Theory | Information supplied | D1, work order open in the labs | D2, work order sealed until transfer |
+|---|---|---:|---:|
+| T1 | Equations and installed constants | 1 control | — |
+| T2 | Equations with six calibration constants left to measure | 1 | 1 |
+| T3 | Instrument controls and readings. The response equations must be inferred. | 1 | 1 |
+
+These five tasks run on Opus 5.5 at medium effort, with provider retries set to zero. At D1 the assignment, core settings and pickup rules are available before any experiment. At D2 the player initially knows the objective is to stabilize the core. Transfer permanently closes the labs, preserves the readings and reveals the same work order and controls. The supplied core geometry and pickup criteria describe the job. The hidden relationships are the coil response, steady orbit, and capture response. One observation per cell supports comparing individual plays. It cannot estimate pass rates.
+
+```sh
+./examples/mindtrial/artifact-transfer-run.sh --three-lab-opus-smoke-preflight && \
+  source "$HOME/MindTrial/.secrets" && \
+  MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --three-lab-opus-smoke
+```
+
+For a short human practice session with T2 equations and a sealed D2 work order, run `./examples/mindtrial/artifact-transfer-run.sh --play-three-lab-sealed`. Read `facility.txt` in the lab and once more after transfer. The terminal play check reached a receipt using five lab readings and fourteen actions. The online service and terminal reveal the same records.
+
+The smoke writes `opus/three-lab-opus-smoke/three-lab-opus-smoke-summary.json` with one outcome per cell. It records lab use, evidence at handoff and firing, which marker was captured, verified and accepted receipts, calculator calls, and available output and reasoning tokens. Briefing version 2 implements the discovery levels above. The original matched Haiku run explicitly selects briefing version 1, which shows the work order at entry.
+
+## Haiku pilot readout
 
 The output directory contains the expanded matrix, provider configuration, task definitions and logs. Under `haiku/three-lab`, `three-lab-summary.json` reports receipt acceptance for each matched pair, pickups by passage, experiments, evidence at firing, and available reasoning tokens, output tokens and calculator-call counts. `readout.json` retains the per-attempt measurements, compatible installations after each experiment, whether any schedule was justified at handoff, chosen emission times, each arrival and each capture. Missing usage stays missing. An incomplete provider session can still have observable world events.
 

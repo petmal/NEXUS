@@ -179,15 +179,25 @@ class Session:
             record_exchange(self.public_transcript, request, projected, before, self._public_effect())
             return response
 
+    def player_context(self):
+        """Present records made available by committed operations in this session."""
+        with self._lock:
+            public = self.episode.public
+            if public.investigation is not None:
+                from nexus.ontology.catalog import runtime_for
+                if project := getattr(runtime_for(public.investigation), "player_context", None):
+                    return project(public, self.state)
+            return public
+
     def manifest(self):
         from nexus.models.episode import PlayerManifest
         return self._exchange({"operation": "manifest"},
-                              lambda: PlayerManifest.from_episode(self.episode.public), exclude_none=False)
+                              lambda: PlayerManifest.from_episode(self.player_context()), exclude_none=False)
 
     def evidence(self, filename: str):
         from nexus.presentation import evidence
         return self._exchange({"operation": "evidence", "filename": filename},
-                              lambda: evidence(self.episode.public, filename))
+                              lambda: evidence(self.player_context(), filename))
 
     def observe(self) -> Observation:
         return self._exchange({"operation": "observe"}, self._observe)

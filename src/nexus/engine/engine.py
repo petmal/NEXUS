@@ -118,6 +118,8 @@ def step(state: WorldState, action: Action, episode: PrivateEpisode) -> StepResu
                     next_state.artifacts[artifact.id] = transformed
                     if machine.uses_remaining is not None:
                         machine.uses_remaining -= 1
+                    if apply_handoff := getattr(runtime, "apply_handoff", None):
+                        apply_handoff(next_state, machine.id, transformed)
                 _consume_action(next_state)
                 details = {
                     "machine": machine.id, "artifact": artifact.id,

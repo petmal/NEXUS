@@ -44,6 +44,7 @@ def episode(seed=40, theory=3):
         theory_level=theory,
         planning_level=0,
         resource_pressure=1,
+        ontology_options={"briefing_version": 1},
     )
 
 
@@ -152,9 +153,7 @@ def test_phase_boundaries_ring_preparation_and_failed_firing():
         and book.shot.negative_captured is None
     )
     finish = act(FinishAction())
-    assert (
-        finish.ok and not finish.victory_code and player.state.terminal_status.value == "failed"
-    )
+    assert finish.ok and not finish.victory_code and player.state.terminal_status.value == "failed"
 
 
 def test_terminal_sample_and_calculator_from_player_records(tmp_path):
@@ -213,7 +212,9 @@ def test_matched_runner_and_accounting(tmp_path):
         data = task["tool-selector"]["service-inputs"]["nexus"]
         assert row["id"] == task["name"] and data["seed"] == str(row["seed"])
         assert data["theory-level"] == (3 if row["condition"] == "hidden" else 1)
-        assert str(row["seed"]) not in task["prompt"] and "ontology-options" not in data
+        assert str(row["seed"]) not in task["prompt"] and json.loads(data["ontology-options"]) == {
+            "briefing_version": 1
+        }
     assert len({r["seed"] for r in panel["rows"]}) == 8
     data = dict(
         seed=40,
@@ -225,7 +226,7 @@ def test_matched_runner_and_accounting(tmp_path):
         output_tokens=8,
         reasoning_tokens=None,
     )
-    stats = host["PASSAGES"]["summary"]([data])
+    stats = host["passages"]()["summary"]([data])
     assert stats["arms"]["hidden"]["completed"] == 0 and stats["paired_accepted_receipts"] == {
         "incomplete": 1
     }
@@ -240,3 +241,100 @@ def test_matched_runner_and_accounting(tmp_path):
         text=True,
     )
     assert json.loads(command.stdout)["result"] == "6/7"
+
+
+def smoke_episode(t, d, seed=583):
+    return generate_episode(
+        seed,
+        axis_version=2,
+        science_family=FAMILY,
+        discovery_level=d,
+        theory_level=t,
+        planning_level=0,
+        resource_pressure=1,
+    )
+
+
+def test_sealed_job_changes_all_public_transports_only_after_transfer(tmp_path):
+    ep = smoke_episode(2, 2)
+    clients = TestClient(create_single_session_app(ep))
+    initial = clients.get("/manifest").json()
+    assert clients.get("/evidence/job.json").status_code == 404
+    assert clients.get("/evidence/timing.txt").status_code == 404
+    assert "exit speed =" in clients.get("/evidence/calibration.txt").text
+    assert "Installed constants" not in clients.get("/evidence/calibration.txt").text
+    view = clients.get("/observe").json()
+    assert "firing-clock" not in json.dumps([initial, view])
+    assert all(
+        clients.get("/evidence/" + name).status_code == 200 for name in initial["evidence_files"]
+    )
+    assert not clients.post(
+        "/action",
+        json={
+            "expected_turn": 0,
+            "action": {"type": "configure", "machine": "firing-clock", "settings": [14, 22]},
+        },
+    ).json()["ok"]
+    op = runtime.operate("transfer").model_dump(mode="json")
+    assert clients.post("/action", json={"expected_turn": 0, "action": op}).json()["ok"]
+    assert "job.json" in clients.get("/manifest").json()["evidence_files"]
+    assert "YOUR CORE TASK" in clients.get("/evidence/facility.txt").text
+    assert clients.get("/evidence/job.json").json()["occupied_slots_from_source"] == [1, 3]
+    assert not clients.post(
+        "/action", json={"expected_turn": 1, "action": runtime.operate("ring-lab").model_dump()}
+    ).json()["ok"]
+
+    out = io.StringIO()
+    ops = [
+        {"operation": "manifest"},
+        {"operation": "action", "action": op},
+        {"operation": "manifest"},
+        {"operation": "evidence", "filename": "job.json"},
+    ]
+    run_jsonl(ep, io.StringIO("".join(json.dumps(o) + "\n" for o in ops)), out)
+    initial_view, *replies = [json.loads(line) for line in out.getvalue().splitlines()]
+    assert initial_view["observation"] == view
+    assert replies[0] == initial and replies[2] == clients.get("/manifest").json()
+    assert json.loads(replies[3]["content"]) == clients.get("/evidence/job.json").json()
+
+    hidden = Session(smoke_episode(3, 2))
+    recorder = AuditRecorder(hidden, tmp_path / "sealed-audit")
+    assert public_policy(hidden).victory_code
+    recorder.close()
+    audit = read_attempt(tmp_path / "sealed-audit")
+    assert (audit["theory_level"], audit["discovery_level"], audit["briefing_version"]) == (3, 2, 2)
+    assert audit["receipt_verification"] == "original_secret_verified"
+    assert (
+        audit["handoff"]["worlds_before_reveal"] == 111
+        and audit["handoff"]["remaining_worlds"] == 1
+    )
+    assert (
+        len(audit["experiments"]) == 4
+        and audit["first_commit"]["evidence"]["classification"] == "guaranteed"
+    )
+
+
+def test_opus_smoke_has_one_session_per_cell_and_zero_retries(tmp_path):
+    host = runpy.run_path(str(ROOT / "examples/mindtrial/artifact-transfer-runner.py"))
+    recipe = ROOT / "docs/three-lab-opus-smoke-matrix.json"
+    stage = "three-lab-opus-smoke"
+    assert list(host["schedule"](recipe, stage, ["all"])) == [("opus", stage, stage, 5)]
+    out = tmp_path / "smoke"
+    host["prepare"](out, "opus", stage, "test-image", recipe)
+    cfg = json.loads((out / "config.yaml").read_text())["config"]
+    (provider,) = cfg["providers"]
+    (run,) = provider["runs"]
+    assert run["model"] == "claude-opus-5-5" and run["model-parameters"]["effort"] == "medium"
+    assert provider["retry-policy"]["max-retry-attempts"] == 0
+    suite = json.loads((out / "tasks.yaml").read_text())["task-config"]
+    cells = []
+    for task in suite["tasks"]:
+        inp = task["tool-selector"]["service-inputs"]["nexus"]
+        assert inp["seed"] == "583" and json.loads(inp["ontology-options"]) == {
+            "briefing_version": 2
+        }
+        cells.append((inp["theory-level"], inp["discovery-level"]))
+    assert cells == [(1, 1), (2, 1), (2, 2), (3, 1), (3, 2)]
+    assert len({task["prompt"] for task in suite["tasks"]}) == 1
+    assert "firing-clock" not in json.dumps([cfg["tools"], suite["tasks"][0]["prompt"]])
+    assert len({task["name"] for task in suite["tasks"]}) == 5

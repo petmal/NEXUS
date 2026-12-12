@@ -6,7 +6,64 @@ import json
 
 STAGE = "three-lab"
 VERSION = "three-lab-passage-pilot-v1"
+SMOKE_VERSION = "three-lab-opus-smoke-v1"
+SMOKE_CELLS = ((1, 1), (2, 1), (2, 2), (3, 1), (3, 2))
 CONDITIONS = ("hidden", "disclosed")
+
+
+def expand_smoke(matrix, recipe):
+    cells = [(cell["theory_level"], cell["discovery_level"]) for cell in matrix["cells"]]
+    if tuple(cells) != SMOKE_CELLS or matrix["default_models"] != ["opus"]:
+        raise ValueError("the Opus smoke requires one fresh task in each of the five cells")
+    profile = json.loads(recipe.with_name(matrix["profile_matrix"]).read_bytes())["models"]["opus"]
+    profile["model-parameters"]["effort"] = matrix["effort"]
+    rows = []
+    for t, d in cells:
+        seed = matrix["seed"]
+        token = sha256(f"{SMOKE_VERSION}/{seed}/{t}/{d}".encode()).hexdigest()[:12]
+        rows.append(
+            {
+                "id": f"TP-{token}",
+                "stage": "three-lab-opus-smoke",
+                "family": matrix["family"],
+                "seed": seed,
+                "condition": {1: "disclosed", 2: "equations", 3: "hidden"}[t],
+                "briefing_version": matrix["briefing_version"],
+                "theory_level": t,
+                "discovery_level": d,
+                "repeat": 1,
+            }
+        )
+    return {**matrix, "models": {"opus": profile}, "rows": rows}
+
+
+def smoke_summary(rows):
+    cells = {}
+    for row in rows:
+        attempt = row["attempts"][-1] if row["attempts"] else {}
+        shot = attempt.get("first_commit") or {}
+        key = f"T{row['theory_level']}/D{row['discovery_level']}"
+        cells[key] = {
+            "harness": row["harness"],
+            "provider_error": row["provider_error"],
+            "accepted_receipt": row["receipt_accepted"],
+            "world_status": attempt.get("world_status"),
+            "receipt_verification": attempt.get("receipt_verification"),
+            "readings": len(attempt["experiments"]) if attempt else None,
+            "readings_by_lab": dict(Counter(r["instrument"] for r in attempt["experiments"]))
+            if attempt
+            else None,
+            "handoff": attempt.get("handoff"),
+            "positive_capture": shot.get("positive_captured"),
+            "negative_capture": shot.get("negative_captured"),
+            "negative_passage": shot.get("negative_passage"),
+            "firing_evidence": shot.get("evidence"),
+            **{
+                key: row.get(key)
+                for key in ("calculator_calls", "output_tokens", "reasoning_tokens")
+            },
+        }
+    return {"version": SMOKE_VERSION, "tasks": len(cells), "cells": cells}
 
 
 def expand(matrix, recipe):

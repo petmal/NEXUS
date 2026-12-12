@@ -5,11 +5,13 @@ umask 077
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 repo=$(git -C "$here" rev-parse --show-toplevel)
 mode=${1:---preflight-only}
-if [[ $mode == --play-three-lab || $mode == --play-three-lab-hidden || $mode == --play-ring-core || $mode == --play-ring-core-pilot || $mode == --play-bond-laws || $mode == --play-adaptive-probes || $mode == --play-composition || $mode == --play-three || $mode == --play-six || $mode == --play-activity || $mode == --play-blanks ]]; then
+if [[ $mode == --play-three-lab-sealed || $mode == --play-three-lab || $mode == --play-three-lab-hidden || $mode == --play-ring-core || $mode == --play-ring-core-pilot || $mode == --play-bond-laws || $mode == --play-adaptive-probes || $mode == --play-composition || $mode == --play-three || $mode == --play-six || $mode == --play-activity || $mode == --play-blanks ]]; then
   family=artifact-transfer-v2
+  discovery=2
   case "$mode" in
-    --play-three-lab) seed=40; theory=1; options='{}'; family=three-lab-passage-v1 ;;
-    --play-three-lab-hidden) seed=34; theory=3; options='{}'; family=three-lab-passage-v1 ;;
+    --play-three-lab-sealed) seed=34; theory=2; options='{"briefing_version":2}'; family=three-lab-passage-v1 ;;
+    --play-three-lab) seed=40; theory=1; discovery=1; options='{"briefing_version":2}'; family=three-lab-passage-v1 ;;
+    --play-three-lab-hidden) seed=34; theory=3; discovery=1; options='{"briefing_version":2}'; family=three-lab-passage-v1 ;;
     --play-ring-core) seed=277; theory=3; options='{"tutorial":true}'; family=ring-core-v1 ;;
     --play-ring-core-pilot) seed=7913; theory=3; options='{}'; family=ring-core-v1 ;;
     --play-bond-laws) seed=455; theory=3; options='{"manual_version":2}'; family=workshop-bond-v1 ;;
@@ -23,15 +25,15 @@ if [[ $mode == --play-three-lab || $mode == --play-three-lab-hidden || $mode == 
   cd -- "$repo"
   game=$(mktemp -d "${TMPDIR:-/tmp}/nexus-seal.XXXXXXXX")
   uv run --frozen --python 3.14.7 nexus generate "$game" --axis-version 2 \
-    --science-family "$family" --seed "$seed" --theory-level "$theory" --discovery-level 2 \
+    --science-family "$family" --seed "$seed" --theory-level "$theory" --discovery-level "$discovery" \
     --planning-level 0 --resource-pressure 1 --ontology-options "$options"
   exec uv run --frozen --python 3.14.7 nexus play "$game/private.json"
 fi
 case "$mode" in
   --four-die|--four-die-preflight|--four-die-confirmation|--four-die-confirmation-preflight|--depth|--depth-preflight|--depth-followup|--depth-followup-preflight|--depth-activity|--depth-activity-preflight|--depth-blanks|--depth-blanks-preflight|--depth-blanks-confirmation|--depth-blanks-confirmation-preflight) default=luna ;;
   --pilot) default=both ;;
-  --three-lab|--three-lab-preflight|--ring-core|--ring-core-preflight|--bond-laws|--bond-laws-preflight|--adaptive-probes-pressure|--adaptive-probes-pressure-preflight|--adaptive-probes-screen|--adaptive-probes-screen-preflight|--adaptive-probes-confirmation|--adaptive-probes-confirmation-preflight|--adaptive-probes|--adaptive-probes-preflight|--composition|--composition-preflight|--four-die-budget|--four-die-budget-preflight|--four-die-lookahead|--four-die-lookahead-preflight|--screen|--screen-preflight|--four-die-screen|--four-die-screen-preflight|--preflight-only|--development|--confirmation) default=all ;;
-  *) echo "Usage: $0 [--three-lab|--three-lab-preflight|--play-three-lab|--play-three-lab-hidden|--ring-core|--ring-core-preflight|--bond-laws|--bond-laws-preflight|--adaptive-probes-pressure|--adaptive-probes-pressure-preflight|--adaptive-probes-screen|--adaptive-probes-screen-preflight|--adaptive-probes-confirmation|--adaptive-probes-confirmation-preflight|--adaptive-probes|--adaptive-probes-preflight|--play-adaptive-probes|--composition|--composition-preflight|--play-composition|--four-die|--four-die-preflight|--four-die-confirmation|--four-die-confirmation-preflight|--preflight-only|--pilot|--development|--confirmation|--depth-preflight|--depth|--depth-followup-preflight|--depth-followup|--depth-activity-preflight|--depth-activity|--depth-blanks-preflight|--depth-blanks|--depth-blanks-confirmation-preflight|--depth-blanks-confirmation|--four-die-budget|--four-die-budget-preflight|--four-die-lookahead|--four-die-lookahead-preflight|--screen|--screen-preflight|--four-die-screen|--four-die-screen-preflight|--play-blanks|--play-three|--play-six|--play-activity] [models]" >&2; exit 2 ;;
+  --three-lab-opus-smoke|--three-lab-opus-smoke-preflight|--three-lab|--three-lab-preflight|--ring-core|--ring-core-preflight|--bond-laws|--bond-laws-preflight|--adaptive-probes-pressure|--adaptive-probes-pressure-preflight|--adaptive-probes-screen|--adaptive-probes-screen-preflight|--adaptive-probes-confirmation|--adaptive-probes-confirmation-preflight|--adaptive-probes|--adaptive-probes-preflight|--composition|--composition-preflight|--four-die-budget|--four-die-budget-preflight|--four-die-lookahead|--four-die-lookahead-preflight|--screen|--screen-preflight|--four-die-screen|--four-die-screen-preflight|--preflight-only|--development|--confirmation) default=all ;;
+  *) echo "Usage: $0 [--three-lab-opus-smoke|--three-lab-opus-smoke-preflight|--three-lab|--three-lab-preflight|--play-three-lab-sealed|--play-three-lab|--play-three-lab-hidden|--ring-core|--ring-core-preflight|--bond-laws|--bond-laws-preflight|--adaptive-probes-pressure|--adaptive-probes-pressure-preflight|--adaptive-probes-screen|--adaptive-probes-screen-preflight|--adaptive-probes-confirmation|--adaptive-probes-confirmation-preflight|--adaptive-probes|--adaptive-probes-preflight|--play-adaptive-probes|--composition|--composition-preflight|--play-composition|--four-die|--four-die-preflight|--four-die-confirmation|--four-die-confirmation-preflight|--preflight-only|--pilot|--development|--confirmation|--depth-preflight|--depth|--depth-followup-preflight|--depth-followup|--depth-activity-preflight|--depth-activity|--depth-blanks-preflight|--depth-blanks|--depth-blanks-confirmation-preflight|--depth-blanks-confirmation|--four-die-budget|--four-die-budget-preflight|--four-die-lookahead|--four-die-lookahead-preflight|--screen|--screen-preflight|--four-die-screen|--four-die-screen-preflight|--play-blanks|--play-three|--play-six|--play-activity] [models]" >&2; exit 2 ;;
 esac
 task_ids=()
 if [[ ( $mode == --four-die-lookahead || $mode == --four-die-lookahead-preflight ) && ${3:-} == --tasks ]]; then
@@ -81,7 +83,10 @@ elif [[ $mode == --three-lab* || $mode == --ring-core* || $mode == --bond-laws* 
   stage_mode=${stage_mode%-preflight}
   recipe="$repo/docs/luna-$stage_mode-matrix.json"
   preflight=(scripts/preflight_four_die.py)
-  if [[ $stage_mode == three-lab ]]; then
+  if [[ $stage_mode == three-lab-opus-smoke ]]; then
+    recipe="$repo/docs/three-lab-opus-smoke-matrix.json"
+    preflight=(scripts/preflight_three_lab.py --opus-smoke)
+  elif [[ $stage_mode == three-lab ]]; then
     recipe="$repo/docs/three-lab-passage-pilot-matrix.json"
     preflight=(scripts/preflight_three_lab.py)
   elif [[ $stage_mode == ring-core ]]; then
@@ -144,7 +149,7 @@ if [[ $mode == --preflight-only || $mode == *-preflight ]]; then
   if [[ $stage_mode == screen || $stage_mode == four-die-screen ]]; then
     python3 "$runner" screen-preflight "$screen" "$out/confirmation-preflight.json" > "$out/$stage_mode-preflight.json"
   fi
-  if [[ $mode == --three-lab-preflight || $mode == --ring-core-preflight || $mode == --bond-laws-preflight || $mode == --screen-preflight || $mode == --four-die*-preflight || $mode == --composition-preflight || $mode == --adaptive-probes*-preflight ]]; then
+  if [[ $mode == --three-lab*-preflight || $mode == --ring-core-preflight || $mode == --bond-laws-preflight || $mode == --screen-preflight || $mode == --four-die*-preflight || $mode == --composition-preflight || $mode == --adaptive-probes*-preflight ]]; then
     while IFS=$'\t' read -r model _ stage _; do
       python3 "$runner" prepare "$out/$model/$stage" "$model" "$stage" preflight-image --matrix "$matrix"
     done < "$out/schedule.tsv"
@@ -156,7 +161,7 @@ fi
 mt_dir=$(cd -- "${MINDTRIAL_DIR:-"$HOME/MindTrial"}" && pwd -P)
 mt="$mt_dir/mindtrial"
 "$mt" version | tee "$out/mindtrial-version.txt"
-git -C "$repo" diff --quiet HEAD -- src examples/mindtrial docs/three-lab-passage-pilot-matrix.json scripts/preflight_three_lab.py scripts/three_lab_physics.py scripts/qualify_three_lab_passages.py docs/ring-core-matrix.json scripts/preflight_ring_core.py docs/workshop-bond-matrix.json scripts/preflight_workshop_bonds.py scripts/preflight_workshop_probes.py scripts/qualify_workshop_probes.py docs/workshop-adaptive-probe-panel.json docs/workshop-adaptive-probe-confirmation.json docs/workshop-adaptive-probe-screen.json docs/workshop-adaptive-probe-pressure.json scripts/preflight_four_die.py scripts/preflight_four_die_lookahead.py scripts/preflight_four_die_budget.py docs/workshop-composition-matrix.json scripts/preflight_workshop_composition.py docs/four-die-budget-matrix.json docs/four-die-lookahead-matrix.json 'docs/luna-four-die*-matrix.json' docs/artifact-transfer-matrix.json docs/artifact-transfer-screen-matrix.json docs/four-die-screen-matrix.json docs/research/four-die-luna-confirmation.csv docs/adaptive-artifact-transfer-matrix.json 'docs/luna-seal-*-matrix.json' .dockerignore Dockerfile || {
+git -C "$repo" diff --quiet HEAD -- src examples/mindtrial docs/three-lab-opus-smoke-matrix.json docs/three-lab-passage-pilot-matrix.json scripts/preflight_three_lab.py scripts/three_lab_physics.py scripts/qualify_three_lab_passages.py docs/ring-core-matrix.json scripts/preflight_ring_core.py docs/workshop-bond-matrix.json scripts/preflight_workshop_bonds.py scripts/preflight_workshop_probes.py scripts/qualify_workshop_probes.py docs/workshop-adaptive-probe-panel.json docs/workshop-adaptive-probe-confirmation.json docs/workshop-adaptive-probe-screen.json docs/workshop-adaptive-probe-pressure.json scripts/preflight_four_die.py scripts/preflight_four_die_lookahead.py scripts/preflight_four_die_budget.py docs/workshop-composition-matrix.json scripts/preflight_workshop_composition.py docs/four-die-budget-matrix.json docs/four-die-lookahead-matrix.json 'docs/luna-four-die*-matrix.json' docs/artifact-transfer-matrix.json docs/artifact-transfer-screen-matrix.json docs/four-die-screen-matrix.json docs/research/four-die-luna-confirmation.csv docs/adaptive-artifact-transfer-matrix.json 'docs/luna-seal-*-matrix.json' .dockerignore Dockerfile || {
   echo "Commit trial source/config changes so the host and image agree." >&2; exit 1; }
 git -C "$repo" archive "$rev" | docker build --build-arg "VCS_REF=$rev" --iidfile "$out/image-id" -
 image=$(<"$out/image-id")
@@ -208,13 +213,14 @@ while IFS=$'\t' read -r model panel stage count; do
   matrix="$adaptive"
   prefix="$out/$model"
   seed="nexus-artifact-transfer-v2-$stage"
+  if [[ $panel == three-lab-opus-smoke ]]; then seed=nexus-three-lab-opus-smoke-v1; fi
   if [[ $panel == three-lab ]]; then seed=nexus-three-lab-passage-pilot-v1; fi
   if [[ $panel == ring-core ]]; then seed=nexus-ring-core-pilot-v1; fi
   if [[ $panel == bond-laws ]]; then seed=nexus-workshop-bond-laws-v1; fi
   if [[ $panel == composition ]]; then seed=nexus-artifact-transfer-v3-composition; fi
   if [[ $panel == adaptive-probes ]]; then seed=nexus-workshop-adaptive-probes-v1; fi
   if [[ $panel == adaptive-probes-confirmation || $panel == adaptive-probes-screen ]]; then seed=nexus-workshop-adaptive-probes-confirmation-v1; fi
-  if [[ $panel == three-lab || $panel == ring-core || $panel == bond-laws || $panel == four-die* || $panel == composition || $panel == adaptive-probes* ]]; then matrix="$out/matrix.json"; fi
+  if [[ $panel == three-lab* || $panel == ring-core || $panel == bond-laws || $panel == four-die* || $panel == composition || $panel == adaptive-probes* ]]; then matrix="$out/matrix.json"; fi
   if [[ $panel == depth* ]]; then matrix="$depth"; fi
   if [[ $panel == four-die-screen ]]; then seed=nexus-artifact-transfer-v2-four-die-confirmation; fi
   if [[ $panel == screen ]]; then
