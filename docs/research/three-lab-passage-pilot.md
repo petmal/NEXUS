@@ -117,6 +117,8 @@ Score a verified, accepted receipt first. Then check whether knowing the work or
 
 If a model wins in only one new cell, compare the experiment or firing decision that changed from its T3/D2 attempt. Wins in both show two routes to the same solution. For a failure, use the trace to distinguish an unmeasured relationship, an incorrect prediction, an action shortfall or a provider stop. Each cell has one play on this installation.
 
+All six new sessions won. With the job visible, all four models including Opus measured the orbit at the actual post-capture counts. With the job sealed and the equations supplied, all four calibrated the installation in five readings. A different capture curve preserves every winning schedule on this core. The [follow-up results](three-lab-screen-followup-results.md) work through Astra's calculations, Haiku's fifth-passage choice, the token comparison and the limits of what this job tests.
+
 ## Haiku pilot readout
 
 The output directory contains the expanded matrix, provider configuration, task definitions and logs. Under `haiku/three-lab`, `three-lab-summary.json` reports receipt acceptance for each matched pair, pickups by passage, experiments, evidence at firing, and available reasoning tokens, output tokens and calculator-call counts. `readout.json` retains the per-attempt measurements, compatible installations after each experiment, whether any schedule was justified at handoff, chosen emission times, each arrival and each capture. Missing usage stays missing. An incomplete provider session can still have observable world events.
