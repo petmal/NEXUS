@@ -63,6 +63,33 @@ For a short human practice session with T2 equations and a sealed D2 work order,
 
 The smoke writes `opus/three-lab-opus-smoke/three-lab-opus-smoke-summary.json` with one outcome per cell. It records lab use, evidence at handoff and firing, which marker was captured, verified and accepted receipts, calculator calls, and available output and reasoning tokens. Briefing version 2 implements the discovery levels above. The original matched Haiku run explicitly selects briefing version 1, which shows the work order at entry.
 
+Opus earned four verified receipts. It recovered all six constants before seeing the T2/D2 job and predicted an unmeasured capture response in T3/D1. In T3/D2 it closed the labs with two possible orbital laws whose winning schedules were disjoint. The provider returned a refusal before a firing attempt. The [trace analysis](three-lab-opus-smoke-results.md) and [five recorded outcomes](three-lab-opus-smoke-results.json) give the evidence for each conclusion.
+
+## Multi-model screen
+
+The [screen matrix](../three-lab-screen-matrix.json) compares the ability to execute a fully specified job with the ability to investigate an installation before learning the job. Each new model gets the same two tasks as Opus, in fresh sessions, with the original prompt, instrument examples, exact calculator, 24 actions and zero provider retries.
+
+| Model at medium effort | T1/D1 · equations, constants and job supplied | T3/D2 · equations hidden, job sealed |
+|---|---|---|
+| Claude Haiku 5.5 | 1 new session | 1 new session |
+| Claude Sonnet 5.5 | 1 new session | 1 new session |
+| GPT-6 Astra | 1 new session | 1 new session |
+| Claude Opus 5.5 | Reuse verified win | Reuse active world at provider refusal |
+
+Haiku, Sonnet and Opus provide a within-family tier comparison. Astra adds a second provider at the flagship tier. Medium is each provider's own effort setting. The full screen schedules six new tasks, three at each included theory level and three at each discovery level. Run the screen from the repository root.
+
+```bash
+./examples/mindtrial/artifact-transfer-run.sh --three-lab-screen-preflight && \
+  source "$HOME/MindTrial/.secrets" && \
+  MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --three-lab-screen
+```
+
+To run a subset, append one or more of `haiku`, `sonnet` and `astra` to both commands that use the runner. The printed output directory contains `three-lab-screen-comparison.json`. Its two Opus rows are marked historical. Each current model's `readout.json` and `mindtrial.log` remain available in its own subdirectory.
+
+Read the control first. A control win establishes that the model could calculate, fire and submit on this installation. For the sealed job, compare which probes it actually ran, whether it tested both packet counts above one, how many candidate laws and common schedules remained at transfer, and whether it fired on evidence supporting its choice. The comparison preserves world status, provider stop reason, receipt verification, calculator calls and reported token accounting. A missing model readout is recorded as null. A model that ran with no lab readings has a measured zero.
+
+Each cell is one play. The endpoint comparison changes both disclosure conditions together. If a control winner struggles on the sealed job, the two most informative follow-ups are T2/D2, which supplies equations while keeping the job sealed, and T3/D1, which reveals the job while keeping the equations hidden. Confirm recurring behavior on fresh installations before interpreting a tier difference.
+
 ## Haiku pilot readout
 
 The output directory contains the expanded matrix, provider configuration, task definitions and logs. Under `haiku/three-lab`, `three-lab-summary.json` reports receipt acceptance for each matched pair, pickups by passage, experiments, evidence at firing, and available reasoning tokens, output tokens and calculator-call counts. `readout.json` retains the per-attempt measurements, compatible installations after each experiment, whether any schedule was justified at handoff, chosen emission times, each arrival and each capture. Missing usage stays missing. An incomplete provider session can still have observable world events.

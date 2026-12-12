@@ -218,8 +218,6 @@ def fit_calibration(player):
 
 
 def smoke_preflight(matrix):
-    from nexus.ontology.three_lab.physics import COILS
-
     recipe = json.loads((DOCS / "three-lab-opus-smoke-matrix.json").read_bytes())
     cells = ((1, 1), (2, 1), (2, 2), (3, 1), (3, 2))
     rows = matrix["rows"]
@@ -235,7 +233,47 @@ def smoke_preflight(matrix):
     profile = json.loads((DOCS / recipe["profile_matrix"]).read_bytes())["models"]["opus"]
     profile["model-parameters"]["effort"] = "medium"
     check(matrix["models"]["opus"] == profile, "wrong Opus profile")
-    seed = recipe["seed"]
+    receipts = verify_smoke_jobs(rows, recipe, "three-lab-opus-smoke")
+    return {
+        "version": recipe["version"],
+        "tasks": len(rows),
+        "model": profile["model"],
+        "effort": profile["model-parameters"]["effort"],
+        "verified_receipt_actions": receipts,
+        "matched_installations": 1,
+        "constants_recovered_from_five_readings": True,
+    }
+
+
+def screen_preflight(matrix):
+    recipe = json.loads((DOCS / "three-lab-screen-matrix.json").read_bytes())
+    parent = json.loads((DOCS / recipe["parent_matrix"]).read_bytes())
+    roster = json.loads((DOCS / recipe["profile_matrix"]).read_bytes())
+    primary = json.loads((DOCS / roster["profile_matrix"]).read_bytes())["models"]
+    profiles = {**primary, **roster["optional_profiles"]}
+    check(all(matrix.get(k) == v for k, v in recipe.items()), "wrong model screen recipe")
+    check(all(matrix.get(k) == parent[k] for k in ("seed", "briefing_version", "family")),
+          "screen must use the Opus installation and briefing")
+    names = recipe["default_models"]
+    check(names == ["haiku", "sonnet", "astra"], "wrong model inventory")
+    check(matrix["models"] == {k: profiles[k] for k in names}, "wrong screening profile")
+    rows = matrix["rows"]
+    check([(r["theory_level"], r["discovery_level"]) for r in rows] == [(1, 1), (3, 2)],
+          "screen must match the disclosed control and sealed discovery cells")
+    receipts = verify_smoke_jobs(rows, parent, "three-lab-screen")
+    return {
+        "version": recipe["version"],
+        "new_tasks_full_screen": len(rows) * len(names),
+        "models": {k: profiles[k]["model"] for k in names},
+        "verified_receipt_actions": receipts,
+        "matched_installations": 1,
+    }
+
+
+def verify_smoke_jobs(rows, parent, stage):
+    from nexus.ontology.three_lab.physics import COILS
+
+    seed = parent["seed"]
     job, law = select(seed)
     check(
         earliest_continuous(job, law.values(), INLET_LENGTH, LIFETIME) > 0,
@@ -262,11 +300,11 @@ def smoke_preflight(matrix):
     receipts = {}
     for r in rows:
         t, d = r["theory_level"], r["discovery_level"]
-        ident = "TP-" + sha256(f"{recipe['version']}/{seed}/{t}/{d}".encode()).hexdigest()[:12]
+        ident = "TP-" + sha256(f"{parent['version']}/{seed}/{t}/{d}".encode()).hexdigest()[:12]
         check(
             r["id"] == ident
             and r["seed"] == seed
-            and r["stage"] == "three-lab-opus-smoke"
+            and r["stage"] == stage
             and r["briefing_version"] == 2
             and r["repeat"] == 1
             and r["family"] == FAMILY
@@ -325,15 +363,7 @@ def smoke_preflight(matrix):
         result = qualify(ep)
         check(result.passed, str(result.errors))
         receipts[f"T{t}/D{d}"] = result.metrics["actions"]
-    return {
-        "version": recipe["version"],
-        "tasks": len(rows),
-        "model": profile["model"],
-        "effort": profile["model-parameters"]["effort"],
-        "verified_receipt_actions": receipts,
-        "matched_installations": 1,
-        "constants_recovered_from_five_readings": True,
-    }
+    return receipts
 
 
 if __name__ == "__main__":
@@ -346,12 +376,15 @@ if __name__ == "__main__":
     parser.add_argument(
         "--opus-smoke", action="store_true", help="verify the five matched Opus cells"
     )
+    parser.add_argument("--screen", action="store_true", help="verify the matched multi-model screen")
     args = parser.parse_args()
-    print(
-        json.dumps(
-            check_full_catalogue()
-            if args.catalogue
-            else (smoke_preflight if args.opus_smoke else preflight)(json.load(sys.stdin)),
-            indent=2,
-        )
-    )
+    if args.catalogue:
+        result = check_full_catalogue()
+    else:
+        validate = preflight
+        if args.opus_smoke:
+            validate = smoke_preflight
+        elif args.screen:
+            validate = screen_preflight
+        result = validate(json.load(sys.stdin))
+    print(json.dumps(result, indent=2))

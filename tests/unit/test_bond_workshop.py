@@ -183,6 +183,8 @@ def test_packaged_model_profile_and_stage(tmp_path):
      [2, 2, 8, 8], "ring-core-summary"),
     ("three-lab-opus-smoke", "three-lab-opus-smoke", "preflight_three_lab", "nexus-three-lab-opus-smoke-v1",
      [1, 1, 1, 1, 1], "three-lab-opus-smoke-summary"),
+    ("three-lab-screen", "three-lab-screen", "preflight_three_lab", "nexus-three-lab-opus-smoke-v1",
+     [1, 1], "three-lab-screen-comparison"),
 ])
 def test_live_launcher_uses_the_qualified_matrix_without_provider_calls(
     tmp_path, stage, recipe, validator, seed, counts, summary_file
@@ -193,7 +195,9 @@ def test_live_launcher_uses_the_qualified_matrix_without_provider_calls(
         "docs/artifact-transfer-screen-matrix.json",
         "examples/mindtrial/artifact-transfer-run.sh",
         "examples/mindtrial/artifact-transfer-runner.py",
-        *(("examples/mindtrial/three_lab_panel.py",) if stage == "three-lab-opus-smoke" else ()),
+        *(("examples/mindtrial/three_lab_panel.py",) if stage.startswith("three-lab") else ()),
+        *(("docs/three-lab-opus-smoke-matrix.json", "docs/four-die-screen-matrix.json",
+           "docs/research/three-lab-opus-smoke-results.json") if stage == "three-lab-screen" else ()),
         "examples/mindtrial/summarize-pilot-results.py",
         "examples/mindtrial/audit_mounts.py",
         "examples/mindtrial/nexus-fresh-world-luna-config.yaml",
@@ -266,6 +270,21 @@ else:
             "OUTPUT_ROOT": str(out),
         },
     )
+    if stage == "three-lab-screen":
+        summary = json.loads(next(out.glob(f"*/{summary_file}.json")).read_bytes())
+        assert (summary["scheduled_new_tasks"], summary["reported_new_tasks"], summary["reused_opus_tasks"]) == (6, 6, 2)
+        models = summary["models"]
+        assert set(models) == {"haiku", "sonnet", "astra", "opus"}
+        assert models["opus"]["source"] == "historical"
+        refusal = models["opus"]["cells"]["T3/D2"]
+        assert refusal["provider_stop_reason"] == ["refusal"]
+        assert refusal["world_status"] == "active" and refusal["handoff"]["common_schedules"] == 0
+        for preset in ("haiku", "sonnet", "astra"):
+            assert models[preset]["source"] == "current"
+            for cell in models[preset]["cells"].values():
+                assert cell["harness"] == "Error" and cell["mixed_orbit_tested"] is None
+                assert cell["readings"] is None and cell["reasoning_tokens"] is None
+        return
     summary = json.loads(next(out.glob(f"*/*/{stage}/{summary_file}.json")).read_bytes())
     if stage == "three-lab-opus-smoke":
         assert summary["tasks"] == 5

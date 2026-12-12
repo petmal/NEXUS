@@ -30,7 +30,11 @@ LOOKAHEAD = "four-die-lookahead-v1"
 BUDGET = "four-die-budget-v1"
 BOND = "workshop-bond-pilot-v1"
 RING = "ring-core-pilot-v1"
-PASSAGE_STAGES = {"three-lab": "three-lab-passage-pilot-v1", "three-lab-opus-smoke": "three-lab-opus-smoke-v1"}
+PASSAGE_STAGES = {
+    "three-lab": "three-lab-passage-pilot-v1",
+    "three-lab-opus-smoke": "three-lab-opus-smoke-v1",
+    "three-lab-screen": "three-lab-model-screen-v1",
+}
 COMPOSITION = "workshop-composition-v1"
 PROBE_VERSIONS = {
     "adaptive-probes-pressure": "workshop-adaptive-probe-pressure-v1",
@@ -55,6 +59,8 @@ def panel(recipe):
     matrix = json.loads(recipe.read_bytes())
     if "rows" in matrix:
         return matrix
+    if matrix["version"] == PASSAGE_STAGES["three-lab-screen"]:
+        return passages()["expand_screen"](matrix, recipe)
     if matrix["version"] == PASSAGE_STAGES["three-lab-opus-smoke"]:
         return passages()["expand_smoke"](matrix, recipe)
     if matrix["version"] == PASSAGE_STAGES["three-lab"]:
@@ -1163,6 +1169,9 @@ def main():
     qualify.add_argument("qualification", type=Path)
     export = sub.add_parser("export-screen")
     export.add_argument("directories", type=Path, nargs="+")
+    compare = sub.add_parser("compare-three-lab-screen")
+    compare.add_argument("directory", type=Path)
+    compare.add_argument("baseline", type=Path)
     prep = sub.add_parser("prepare")
     prep.add_argument("directory", type=Path)
     prep.add_argument("model")
@@ -1200,6 +1209,9 @@ def main():
             print(*row, sep="\t")
     elif args.action == "export-screen":
         export_screen(args.directories, sys.stdout)
+    elif args.action == "compare-three-lab-screen":
+        write(args.directory / "three-lab-screen-comparison.json",
+              passages()["screen_comparison"](args.directory, args.baseline))
     elif args.action == "expand":
         print(json.dumps(panel(args.recipe), indent=2))
     elif args.action == "select-lookahead":
