@@ -81,6 +81,21 @@ def test_capture_windows_keep_their_physical_endpoints(modules):
     assert isinstance(p.pickup_increment(2, 1), F)
 
 
+def test_every_added_installation_distinguishes_count_scaled_capture(modules):
+    from qualify_three_lab_multicharge import schedules
+    from nexus.ontology.three_lab.installation import catalogue, installation, winners
+
+    physics, _ = modules
+    start = len(catalogue())
+    for bits in physics.LAWS:
+        cards = catalogue(multi_charge=True, orbit=bits[2])[start:]
+        assert {j.positive_count for j in cards} == {2, 3}
+        for job in cards:
+            actual, rival = schedules(job, job.positive_count, bits)
+            assert actual and rival and actual.isdisjoint(rival)
+            assert actual == winners(job, installation(bits))
+
+
 def test_reading_depth_includes_priming_and_omitted_lab_witnesses(modules):
     p, q = modules
     assert q.observable_axes() == len(p.LAWS) == 16

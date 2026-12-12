@@ -23,7 +23,7 @@ from .schema import FAMILY, Investigation, Logbook, Reading
 
 
 def compiled(seed, theory, episode_id, discovery=2, briefing=1):
-    job, law = select(seed)
+    job, law = select(seed, multi_charge=briefing >= 4)
     withheld = briefing >= 2 and discovery == 2
     spec = Investigation(
         theory=theory,
@@ -122,7 +122,9 @@ def require_access(book, name):
 
 def configure(episode, state, action):
     require_access(state.artifacts["logbook"].data(), action.machine)
-    guide.validate(action.machine, action.settings)
+    guide.validate(
+        action.machine, action.settings, episode.public.investigation.data().briefing_version
+    )
     state.machines[action.machine].settings = action.settings
 
 
@@ -257,7 +259,7 @@ def belief(spec):
     from .qualification import Posterior
 
     s = spec.data()
-    return Posterior(s.job, s.disclosed)
+    return Posterior(s.job, s.disclosed, multi_charge=s.briefing_version >= 4)
 
 
 @dataclass

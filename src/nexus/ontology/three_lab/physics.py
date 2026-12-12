@@ -1,9 +1,10 @@
 """Exact motion on the fixed three-lab track and its orbital pickups."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from fractions import Fraction as F
 from functools import cache
 from itertools import product
+from typing import ClassVar
 
 # Ring exchange is a signed rotation. b=0 retains the whole induced current.
 COILS = ((F(12, 13), F(5, 13)), (F(4, 5), F(3, 5)))
@@ -21,6 +22,7 @@ class Job:
     diameter: int
     spin: int
     count: int
+    positive_count: ClassVar[int] = 1
 
     @property
     def circumference(self):
@@ -29,6 +31,16 @@ class Job:
     @property
     def period(self):
         return steady_period(1, self.count, self.diameter, self.spin, 0)
+
+
+@dataclass(frozen=True, kw_only=True)
+class MultiChargeJob(Job):
+    positive_count: int = field()
+    starting_period_ticks: str
+
+    @property
+    def period(self):
+        return F(self.starting_period_ticks)
 
 
 def jobs(negative_speeds=(3, 5)):
@@ -98,8 +110,8 @@ def flight(slots, length, positive, negative, kind, retention, gap):
 
 
 @cache
-def transfer_speed(diameter, spin, count, orbit, uptake, impact):
-    balanced = 8 * diameter / steady_period(2, count, diameter, spin, orbit)
+def transfer_speed(diameter, spin, count, orbit, uptake, impact, positive_count=1):
+    balanced = 8 * diameter / steady_period(positive_count + 1, count, diameter, spin, orbit)
     return balanced + pickup_increment(impact, uptake)
 
 

@@ -3498,7 +3498,7 @@
     }
   ],
   "scope": "Two purpose-selected fresh seeds per family, no live outcomes used for selection. Distinct behavior classes/repair observation and acceptance signatures/PR kernels checked against committed historical matrices; not a random population sample or a proof of nonisomorphism. Reading certificates are not cognitive depth measures.",
-  "source_sha256": "983bf9bc6bcfd97cb832e05999f78438071ec0b0f46449518264c49d38c2121d",
+  "source_sha256": "b973c48e940a5c84b25415a1c2ead8949e7f0f860fcfa259c331f0336831200b",
   "sources": {
     "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "arithmetic.py": "f63db556dc971b36f4c4da6a470b78eb1964418084d19aae1dc4bbc51770a2c8",
@@ -3788,12 +3788,12 @@
     "ontology/stateful/search.py": "6a7795aab739fced5f64c271a8569c74dcafb4b25af39f7c95736228c18f7403",
     "ontology/structural.py": "0e8c94d9681681a1b8f6dc7fe4192820ca1ff8a8029942bb89dda15e870ae65e",
     "ontology/three_lab/__init__.py": "59be5f33430eaa408925ea3b284a1710f9b48fa57e90489aa8bd2eee8d54740b",
-    "ontology/three_lab/guide.py": "2ea0a436d0cbc3d2f371ec4ad3e3671831879a940c2ddaad307c2946b35f1304",
-    "ontology/three_lab/installation.py": "ee28d9593b1007df939f28284da17d8f013b806ec2f6ca07fc6d6f6800707aab",
-    "ontology/three_lab/physics.py": "44b899ba320649b3b3ea2662aa47569644767fa5a999180db3b414dd0601641a",
-    "ontology/three_lab/qualification.py": "7a3f3b78a03cb7d6c6723cb8e0c57a815b199d177c362599a432361aa8d8c33b",
-    "ontology/three_lab/runtime.py": "723f951fe462a1415dcb50a207472c9e8c675f901549679eaa29182bf33aa373",
-    "ontology/three_lab/schema.py": "c2204e1f5837e07d563f831ff94aa981abf3d9ba2de992ed3c27158d12ead5cd",
+    "ontology/three_lab/guide.py": "12dfa70a4718e1c3b08d414448fea4356eb595ce0a2410c13a900b99fd04bb44",
+    "ontology/three_lab/installation.py": "ab83fdf9bd6f291c799c48a167162935983e70f4b508fc303a6dbaf33889aea9",
+    "ontology/three_lab/physics.py": "79ebdc7f196e830d97abf0f6f6c05a56acf6d465c535d156fe40a2f32f1b608d",
+    "ontology/three_lab/qualification.py": "7a31ece2064511dad54d6067fb377d473c31fcf28a1d72e83da1bc9eda13fb6a",
+    "ontology/three_lab/runtime.py": "a1748349db05ec0bd2fea556ff8b6c8f4df27d8759dcabb116d85f9bd2faa4dc",
+    "ontology/three_lab/schema.py": "0ee6b87123ffd52168ec19217470eb8702f0e6737c4b441a588c29a74791e720",
     "ontology/transfer/__init__.py": "400cebaf81bc7effe3f541bc04faef31c6f38bd65906465c3190fa44934a6110",
     "ontology/transfer/evidence.py": "41be639431ea0b8d36131d533ab8981c5ddad6e0a34b5a660cbe44a8e20aac51",
     "ontology/transfer/generation.py": "b724941543650d73c9db2719fd2af6f935925e09aa1d2601f95cff49128e84c1",
@@ -3862,5 +3862,5 @@
   },
   "status": "passed",
   "version": "fresh-world-preflight-v1",
-  "seconds": 18.409500590000334
+  "seconds": 18.046520762999535
 }
