@@ -119,6 +119,34 @@ If a model wins in only one new cell, compare the experiment or firing decision 
 
 All six new sessions won. With the job visible, all four models including Opus measured the orbit at the actual post-capture counts. With the job sealed and the equations supplied, all four calibrated the installation in five readings. A different capture curve preserves every winning schedule on this core. The [follow-up results](three-lab-screen-followup-results.md) work through Astra's calculations, Haiku's fifth-passage choice, the token comparison and the limits of what this job tests.
 
+## Astra on three fresh installations
+
+The [Astra matrix](../three-lab-astra-matrix.json) follows the [disclosure screen](three-lab-screen-followup-results.md). All nine sessions use GPT-6 Astra with hidden equations (T3). At D1 the player can read the work order before choosing experiments. At D2 the work order opens only after transfer permanently closes the labs.
+
+| Condition | Seed 303 | Seed 1026 | Seed 1521 | Paired comparison |
+|---|---:|---:|---:|---|
+| T3/D1, medium | 1 | 1 | 1 | Job visible during investigation |
+| T3/D2, medium | 1 | 1 | 1 | Effect of sealing the job at fixed effort |
+| T3/D2, xhigh | 1 | 1 | 1 | Effect of raising effort on the same sealed task |
+
+The three public jobs have one, two and three coils respectively. Each has a distinct decision structure, requires four readings in the worst case in the qualified law family, and has a physically unreachable first negative passage on the selected installation. Changing only the orbital interaction gives a solvable rival with **zero shared winning clock pairs** on each installation. An orbit measurement with both charge counts above one can distinguish the rival. Seed 583, the practice jobs and the earlier Haiku panel are held out. These deliberately selected jobs measure sensitivity to the orbital inference. The sample size supports inspection of individual paired plays.
+
+The straight-line capture interpolation from the previous screen remains a possible shortcut. Holding the other laws fixed, it admits both actual winning schedules on seed 303 plus two incorrect ones. On 1026 and 1521 its four winning schedules agree exactly with the installed law on each seed. A successful firing here is informative about the orbital choice but gives limited evidence about recovery of the capture function.
+
+Both efforts use the same three D2 task IDs, full task definitions, exact calculator, 24 world actions, briefing and zero provider retries. Each execution starts a new service session. The six medium sessions alternate disclosure and rotate which disclosure runs first across seeds. The runner then executes the three xhigh sessions with the same provider model and reasoning-summary setting. MindTrial receives `reasoning-effort: xhigh` only in that second batch.
+
+Run from the repository root.
+
+```bash
+./examples/mindtrial/artifact-transfer-run.sh --three-lab-astra-preflight && \
+  source "$HOME/MindTrial/.secrets" && \
+  MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --three-lab-astra
+```
+
+For a split run, append `astra` on both runner invocations for the six medium sessions, or `astra-xhigh` for the three sealed xhigh sessions. Each invocation writes to its own output directory. The combined batch writes `three-lab-astra-comparison.json` with results by seed, discovery level and effort. A missing batch has null observations. A provider error retains its harness status and any observed actions.
+
+Score each pair first on verified, accepted receipts. Compare the orbit settings and measured periods, evidence and actions remaining at transfer, chosen ticks, captures by marker, and output and reasoning tokens. A win after a mixed-count measurement answers a different question from a win after directly measuring the exact target. Use the worksheet, when available, to identify the steady speed actually used at firing. A loss at both efforts can still reveal a change in investigation or calculation.
+
 ## Haiku pilot readout
 
 The output directory contains the expanded matrix, provider configuration, task definitions and logs. Under `haiku/three-lab`, `three-lab-summary.json` reports receipt acceptance for each matched pair, pickups by passage, experiments, evidence at firing, and available reasoning tokens, output tokens and calculator-call counts. `readout.json` retains the per-attempt measurements, compatible installations after each experiment, whether any schedule was justified at handoff, chosen emission times, each arrival and each capture. Missing usage stays missing. An incomplete provider session can still have observable world events.

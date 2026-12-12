@@ -18,6 +18,7 @@ from nexus.ontology.three_lab.installation import (
     LIFETIME,
     catalogue,
     fire,
+    measure,
     select,
     winners,
 )
@@ -274,7 +275,64 @@ def screen_preflight(matrix, stage="three-lab-screen"):
     }
 
 
-def verify_smoke_jobs(rows, parent, stage):
+def astra_preflight(matrix):
+    stage = "three-lab-astra"
+    recipe = json.loads((DOCS / f"{stage}-matrix.json").read_bytes())
+    check(all(matrix.get(k) == v for k, v in recipe.items()), "wrong Astra recipe")
+    arms = {
+        "astra": {"reasoning_effort": "medium", "discovery_levels": [1, 2]},
+        "astra-xhigh": {"reasoning_effort": "xhigh", "discovery_levels": [2]},
+    }
+    check(recipe["arms"] == arms and set(matrix["models"]) == set(arms), "wrong Astra arms")
+    base = json.loads((DOCS / recipe["profile_matrix"]).read_bytes())["models"]["astra"]
+    check((base["provider"], base["model"]) == ("openai", "gpt-6-astra"), "wrong Astra model")
+    for preset, arm in arms.items():
+        expected = {**base, "model-parameters": {
+            **base["model-parameters"], "reasoning-effort": arm["reasoning_effort"]
+        }}
+        check(matrix["models"][preset] == expected, "unmatched Astra profile")
+    jobs = recipe["jobs"]
+    rows = matrix["rows"]
+    check(len(jobs) == len({j["structure"] for j in jobs}) == 3, "need three distinct structures")
+    check(len(rows) == len({r["id"] for r in rows}) == 6, "need six unique task definitions")
+    previous = json.loads((DOCS / RECIPE).read_bytes())["jobs"]
+    excluded = {j["catalogue_index"] for j in previous} | {s // len(LAWS) for s in (34, 40, 583)}
+    reports = []
+    for entry in jobs:
+        seed = entry["seed"]
+        index = seed // len(LAWS)
+        check(0 <= index < len(catalogue()) and index not in excluded, "reused public job")
+        excluded.add(index)
+        job, law = select(seed)
+        events = census_events(job)
+        check_live_winners(job, events)
+        check(assess(events, "recurring")["signature"] == entry["structure"], "structure mismatch")
+        clocks = winners(job, law)
+        rival = law.model_copy(update={"orbit": 1 - law.orbit})
+        rival_clocks = winners(job, rival)
+        shared = len(clocks & rival_clocks)
+        check(clocks and rival_clocks and shared == 0,
+              "alternate orbital law must require a different schedule")
+        orbit = (2, job.count, job.diameter, job.spin)
+        period = measure(law, "orbit-lab", orbit)
+        check(period != measure(rival, "orbit-lab", orbit), "orbital rival is indistinguishable")
+        group = [r for r in rows if r["seed"] == seed]
+        check(sorted((r["theory_level"], r["discovery_level"]) for r in group) == [(3, 1), (3, 2)],
+              "wrong matched discovery cells")
+        receipts = verify_smoke_jobs(group, {**recipe, "seed": seed}, stage, events)
+        reports.append({
+            "seed": seed, "structure": entry["structure"], "winning_schedules": len(clocks),
+            "minimum_integer_passage": min(fire(job, law, pair).negative_passage for pair in clocks),
+            "shared_schedules_with_orbit_rival": shared,
+            "post_capture_orbit": {"settings": orbit, "period": str(period),
+                                   "steady_speed": str(job.circumference / period)},
+            "verified_receipt_actions": receipts,
+        })
+    return {"version": recipe["version"], "jobs": reports, "unique_tasks": len(rows),
+            "sessions_by_preset": {k: len(jobs) * len(v["discovery_levels"]) for k, v in arms.items()}}
+
+
+def verify_smoke_jobs(rows, parent, stage, events=None):
     from nexus.ontology.three_lab.physics import COILS
 
     seed = parent["seed"]
@@ -284,7 +342,7 @@ def verify_smoke_jobs(rows, parent, stage):
         "first negative passage is reachable",
     )
     check(
-        assess(census_events(job), "recurring")["depth"] == 4,
+        assess(events if events is not None else census_events(job), "recurring")["depth"] == 4,
         "smoke job is outside the intended depth",
     )
 
@@ -380,6 +438,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--opus-smoke", action="store_true", help="verify the five matched Opus cells"
     )
+    parser.add_argument("--astra", action="store_true", help="verify the fresh matched Astra jobs")
     parser.add_argument(
         "--screen", nargs="?", const="three-lab-screen", choices=SCREEN_CELLS,
         help="verify the selected multi-model screen",
@@ -391,6 +450,8 @@ if __name__ == "__main__":
         matrix = json.load(sys.stdin)
         if args.opus_smoke:
             result = smoke_preflight(matrix)
+        elif args.astra:
+            result = astra_preflight(matrix)
         elif args.screen:
             result = screen_preflight(matrix, args.screen)
         else:

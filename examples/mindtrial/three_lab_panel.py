@@ -86,6 +86,85 @@ def smoke_summary(rows):
     return {"version": SMOKE_VERSION, "tasks": len(cells), "cells": cells}
 
 
+def expand_astra(matrix, recipe):
+    base = json.loads(recipe.with_name(matrix["profile_matrix"]).read_bytes())["models"]["astra"]
+    profiles = {
+        name: {**base, "model-parameters": {
+            **base["model-parameters"], "reasoning-effort": arm["reasoning_effort"]
+        }}
+        for name, arm in matrix["arms"].items()
+    }
+    rows = []
+    for block in range(2):
+        for index, job in enumerate(matrix["jobs"]):
+            d = 1 + (index + block) % 2
+            t, seed = matrix["theory_level"], job["seed"]
+            # Identical task IDs and definitions at both efforts, in separate service sessions.
+            token = sha256(f"{matrix['version']}/{seed}/{t}/{d}".encode()).hexdigest()[:12]
+            rows.append({
+                "id": f"TP-{token}", "stage": "three-lab-astra", "seed": seed,
+                "family": matrix["family"], "briefing_version": matrix["briefing_version"],
+                "theory_level": t, "discovery_level": d, "condition": "hidden", "repeat": 1,
+            })
+    return {**matrix, "models": profiles, "rows": rows}
+
+
+def astra_comparison(directory):
+    """Pair observations on each fresh seed, retaining absent batches and provider errors."""
+    matrix = json.loads((directory / "matrix.json").read_bytes())
+    jobs = {str(j["seed"]): {} for j in matrix["jobs"]}
+    seen_traces = set()
+    scheduled = reported = 0
+    for line in (directory / "schedule.tsv").read_text().splitlines():
+        preset, _, stage, count = line.split("\t")
+        arm = matrix["arms"][preset]
+        expected = [r for r in matrix["rows"] if r["discovery_level"] in arm["discovery_levels"]]
+        if stage != "three-lab-astra" or int(count) != len(expected):
+            raise ValueError("wrong Astra replication schedule")
+        path = directory / preset / stage / "readout.json"
+        observations = json.loads(path.read_bytes()) if path.exists() else None
+        if observations is not None and set(observations) != {r["id"] for r in expected}:
+            raise ValueError(f"wrong task inventory for {preset}")
+        if observations is not None:
+            (provider,) = json.loads(path.with_name("config.yaml").read_bytes())["config"]["providers"]
+            (run,) = provider["runs"]
+            profile = matrix["models"][preset]
+            if (provider["name"], run["model"], run["model-parameters"]) != (
+                profile["provider"], profile["model"], profile["model-parameters"]
+            ):
+                raise ValueError(f"wrong observed profile for {preset}")
+        scheduled += len(expected)
+        for row in expected:
+            condition = f"T3/D{row['discovery_level']}"
+            key = f"{condition}/{arm['reasoning_effort']}"
+            seed = jobs[str(row["seed"])]
+            if key in seed:
+                raise ValueError("duplicate Astra comparison arm")
+            seed[key] = None
+            if observations is not None:
+                obs = observations[row["id"]]
+                if any(obs.get(k) != v for k, v in row.items()):
+                    raise ValueError(f"unmatched observation for {preset}")
+                cell = comparison_cells([obs])[condition]
+                if obs["trace_id"]:
+                    if obs["trace_id"] in seen_traces:
+                        raise ValueError("Astra arms must use fresh sessions")
+                    seen_traces.add(obs["trace_id"])
+                attempt = obs["attempts"][-1] if obs["attempts"] else None
+                cell["orbit_readings"] = [
+                    {"settings": e["settings"], "period": e["elapsed_ticks"]}
+                    for e in attempt["experiments"] if e["instrument"] == "orbit-lab"
+                ] if attempt else None
+                shot = (attempt or {}).get("first_commit") or {}
+                cell["launch_ticks"] = shot.get("launch_ticks")
+                seed[key] = cell
+                reported += 1
+    return {
+        "version": matrix["version"], "revision": (directory / "revision.txt").read_text().strip(),
+        "scheduled": scheduled, "reported": reported, "profiles": matrix["models"], "jobs": jobs,
+    }
+
+
 def comparison_cells(rows):
     """Add observed investigation choices to the original receipt and handoff measures."""
     rows = list(rows)
