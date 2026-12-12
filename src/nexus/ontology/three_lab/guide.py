@@ -14,7 +14,7 @@ from nexus.presentation.devices import (
 )
 from . import briefing_v5 as current
 from .installation import LABS, LIFETIME
-from .physics import COILS, TRACK_SEGMENTS, Job, MultiChargeJob
+from .physics import COILS, TRACK_SEGMENTS, Job, MultiChargeJob, MultiChargeLayout
 from .schema import FAMILY
 
 BRIEF = (
@@ -161,8 +161,9 @@ def card(job, *, briefing_version=2):
         "spin": job.spin,
         "initial_positive_count": job.positive_count,
         "initial_negative_count": job.count,
-        "starting_period_ticks": str(job.period),
     }
+    if briefing_version < 6:
+        data["starting_period_ticks"] = str(job.period)
     if briefing_version >= 3:
         data["track_length"] = TRACK_SEGMENTS * job.length
     return data
@@ -180,6 +181,8 @@ def job_from_card(data):
     )
     if data["initial_positive_count"] == 1:
         return Job(*track)
+    if "starting_period_ticks" not in data:
+        return MultiChargeLayout(*track, positive_count=data["initial_positive_count"])
     return MultiChargeJob(
         *track,
         positive_count=data["initial_positive_count"],
@@ -395,6 +398,10 @@ def control_text(labs_only, briefing_version, phase="labs"):
     return "\n\n".join(sections)
 
 
+def fired_text(spec):
+    return current.RUN_COMPLETE if spec.briefing_version >= 6 else current.FIRED
+
+
 def records(spec):
     sheet = (
         calibration(spec.disclosed)
@@ -413,14 +420,15 @@ def records(spec):
         else:
             files["job.json"] = json.dumps(card(spec.job, briefing_version=spec.briefing_version), indent=2)
             files["timing.txt"] = current.TIMING
-            if spec.discovery == 2:
+            if spec.discovery == 2 and spec.briefing_version == 5:
                 files["controls.txt"] += "\n\n" + current.LOGBOOK_KEYS
             if phase == "fired":
-                parts = (current.FIRED,)
+                parts = (fired_text(spec),)
             else:
                 intro = "YOUR JOB" if phase == "labs" else "YOUR CORE TASK"
                 console = current.LABS if phase == "labs" else current.CORE
-                parts = (intro + "\n" + current.JOB, console, current.CLOCK)
+                job_text = current.job_description(show_period=spec.briefing_version == 5)
+                parts = (intro + "\n" + job_text, console, current.CLOCK)
         files["facility.txt"] = "\n\n".join(parts)
         return files
     if spec.job is None:
@@ -451,6 +459,8 @@ def player_context(public, state):
     if spec.briefing_version >= 5:
         shown = shown.model_copy(update={"console_phase": book.phase})
         records_now = records(shown)
+        if spec.briefing_version >= 6 and book.shot is not None:
+            records_now["run.json"] = book.shot.model_dump_json(indent=2)
     else:
         intro = LEGACY_CORE_INTRO if spec.briefing_version < 3 else "YOUR CORE TASK\n" + CORE_LAYOUT
         records_now = {**records(shown), "facility.txt": intro + "\n\n" + CORE_CONSOLE}
@@ -459,7 +469,7 @@ def player_context(public, state):
             "investigation": public.investigation.model_copy(
                 update={"payload": shown.model_dump(mode="json")}
             ),
-            "description": current.FIRED if shown.console_phase == "fired" else BRIEF,
+            "description": fired_text(shown) if shown.console_phase == "fired" else BRIEF,
             "evidence_files": records_now,
         }
     )
@@ -494,6 +504,8 @@ def public_contract(spec):
     mission = LAB_BRIEF if labs_only else BRIEF
     if version >= 5:
         refs["take"]["description"] = "Pick up the logbook if you dropped it."
+        if version >= 6 and not labs_only:
+            refs["finish"]["description"] = "Submit the run while carrying the logbook. Both captures must succeed."
         if phase == "core":
             refs["configure"]["example"].update(machine=FIRING_CLOCK, settings=list(EXAMPLES[FIRING_CLOCK]))
             refs["operate"].update(
@@ -501,7 +513,7 @@ def public_contract(spec):
                 example={"type": "operate", "machine": FIRING_CLOCK, "artifact": "logbook"},
             )
         elif phase == "fired":
-            mission = current.FIRED
+            mission = fired_text(investigation)
             del refs["configure"], refs["operate"]
         else:
             refs["operate"]["description"] = "Operate a configured lab or transfer with the logbook."

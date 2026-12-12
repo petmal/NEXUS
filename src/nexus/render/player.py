@@ -13,8 +13,8 @@ def render_player(observation: Observation, *, console: Console | None = None, f
     console.print(f"{observation.room}: {observation.room_label}", markup=False)
     three_lab_phase = None
     if family == "three-lab-passage-v1":
-        book = next(item for item in (*observation.carried_artifacts, *observation.visible_artifacts) if item.id == "logbook")
-        three_lab_phase = book.payload["phase"]
+        from nexus.render.three_lab import console_phase
+        three_lab_phase = console_phase(observation.visible_machines)
     if three_lab_phase is not None:
         console.print(f"Actions left: {remaining}", markup=False)
     else:

@@ -22,42 +22,62 @@ For a one-coil job with two charges already in the positive packet, use the foll
 ./examples/mindtrial/artifact-transfer-run.sh --play-three-lab-multicharge
 ```
 
-Start with `evidence facility.txt`. The two packets orbit the same center in the same direction, half a turn apart. The front of the positive inlet starts at the track end and returns there one starting period later. The job card gives the measured starting period and the full source-to-inlet distance (`track_length`). The timing sheet gives the starting conditions and defines the inlet edges. The human samples use briefing 5. The recorded evaluation matrices pin their original briefings.
+Start with `evidence facility.txt`. The two packets orbit the same center in the same direction, half a turn apart. At tick zero the front of the positive inlet is at the track end. It returns there one full turn later. The job card gives the full source-to-inlet distance (`track_length`), launch speeds, diameter, spin and initial packet counts. The timing sheet defines the starting conditions and the edges of each opening.
 
-Use `help ring-lab`, `help orbit-lab`, `help capture-lab` or `help firing-clock` for the ordered parameters of one device. An exact calculator is available with `calc`. Experiment readings stay in the logbook after transfer. The terminal identifies when the labs close and when the firing clock becomes available.
+Use `help ring-lab`, `help orbit-lab`, `help capture-lab` or `help firing-clock` for the ordered parameters of one device. Use `calc` for exact arithmetic.
+
+## Briefing 6
+
+New episodes and the short terminal samples use briefing 6. The recorded trial matrices still select their original briefings. Both the terminal and the service keep the work order sealed in D2 until the one-way transfer. The player decides which experiments to run.
+
+- The logbook starts with an empty list of readings. Each entry gives the instrument, settings and elapsed ticks, or a null time for a diversion. Only a follower reading includes the settings of the fresh marker that prepared the coils. The readings survive transfer.
+- The work order appears in `job.json`. The packets start in steady motion and the coils are fresh. The initial period follows from the installed orbit law and the initial conditions. The card no longer supplies this measurement.
+- Firing reports the arrival times and capture results. Only then does `run.json` appear for later reference. Finish while carrying the logbook.
+
+See the [review of experiment choice](three-lab-multicharge-effort-results.md#what-could-have-steered-lab-choice) for the observations that motivated these changes.
 
 ## Multi-charge jobs and capture-bench qualification
 
 From briefing 4 onward, `configure capture-lab numerator denominator packet_speed distance packet_count` stores the bench settings. The first two give the marker speed as a fraction. The last value sets the number of charges in the packet before capture (1 through 3). The logbook records all five with the elapsed time. In the live core, neither packet has captured a marker at tick zero, every coil starts fresh, and the packets start in a steady orbit. Capture preserves the orbit diameter. The timing sheet specifies the pickup boundaries and how the core changes speed. The player derives the passage times.
 
-The offline search tried 720 track and orbit setups for each of two starting positive counts. It compared legal whole-tick schedules under the installed law and a rival law that divides the capture speed increment by the **pre-capture** positive count. Both laws use the same initial period, coil response, travel times and steady speed for the updated orbit. To qualify, both laws must admit a solution and their winning schedules must be disjoint on **all 16 installations**. Both possible work orders must also require three lab readings in the worst case and allow at most two of eight compatible installations to win on a single blind guess.
+The offline search tried 720 track and orbit setups for each of two starting positive counts. It compared legal whole-tick schedules under the installed law and a rival law that divides the capture speed increment by the **pre-capture** positive count. Both laws use the same initial period, coil response, travel times and steady speed for the updated orbit. To qualify, both laws must admit a solution and their winning schedules must be disjoint on **all 16 installations**. The original selection used both work orders **with a measured period**. Each had to require three readings in the worst case. No single blind guess could solve more than two of its eight compatible installations. Briefing 6 keeps that selection fixed.
 
 | Positive charges at the start | Setups checked | Passed the disjoint-schedule test | Passed all criteria |
 |---|---:|---:|---:|
 | 2 | 720 | 65 | 14 |
 | 3 | 720 | 9 | 2 |
 
-The 16 selected setups give **256 installations and 32 distinct public work orders**. Both initial counts exceed one, so the two installed orbit laws predict different starting periods. When the work order opens, its period distinguishes the two within the tested law family. Each public work order leaves eight installations possible. A sealed job reveals neither the counts nor the period before transfer.
+The 16 selected setups give **256 installations**. Both initial counts exceed one. In the implemented family, changing the orbit constant changes the initial period. For example, job 1819 has diameter 3, spin 1 and three charges per packet. Its period can be 12 or 108/13 ticks. Providing one value reveals which orbit response applies. On the original 111 setups one packet starts with a single charge, so the initial period is identical under both responses.
 
-The orbit lab accepts up to three positive charges. Starting the core with two brings the positive packet to three at capture, a count the player can test in the orbit lab. Starting with three brings it to four, so those two setups also require applying the orbit response beyond the bench's count range. A performance difference between the two groups could reflect either demand.
+With the work order open, the player can still reproduce any starting orbit on the bench. The orbit lab accepts up to three positive charges. Starting the core with two brings the positive packet to three at capture, a count the player can test in the orbit lab. Starting with three brings it to four, so those two setups also require applying the orbit response beyond the bench's count range. A performance difference between the two groups could reflect either demand.
 
-| Metric on the additions | Exact result |
-|---|---:|
-| Distinct decision structures / installations (S/W) | 19 / 256 |
-| Public work orders requiring three readings for a guarantee | 32 / 32 |
-| Plays taking two / three readings under an optimal policy with the work order open | 46 / 210 of 256 |
-| Best unaided choice of clock pair per open work order, with equal installation weights | 55 / 256 wins |
-| Installations where every winning schedule predicted by the rival law misses in the live core | 256 / 256 |
+### Effect of the initial period
 
-A decision structure groups clocks by which of the eight remaining installations they solve and discards groups contained in larger ones. The optimal policy minimizes worst-case readings, then total readings for equally weighted installations. A player can win by assuming the correct capture response. Matched bench readings at different packet counts provide evidence that the player actually tested it. The reference policy reached a verified receipt and replayed successfully on all 256 new installations at T1/D1, T2/D2, T3/D1 and T3/D2. Live model performance on the additions is unmeasured.
+These exact counts use the **open work order** and the 16 implemented law combinations per setup. A blind choice uses only the card. For each card the policy minimizes worst-case readings, then total readings with equal weight per installation.
 
-Briefings 4 and 5 draw directly from 127 setups (2,032 installations), including the original 111. The packaged selection avoids searching during play. The following command repeats the grid search and compares every accepted clock pair on the additions with the runtime. [Multi-charge catalogue](../../src/nexus/ontology/three_lab/multi-charge-catalogue.json)
+| Metric on the same 256 installations | Briefings 4–5, period given | Briefing 6, period withheld |
+|---|---:|---:|
+| Distinct cards | 32 | 16 |
+| Compatible installations per card | 8 | 16 |
+| Distinct decision structures / installations (S/W) | 19 / 256 | 15 / 256 |
+| Worst-case readings for a guarantee | 3 on all 32 cards | 4 on all 16 cards |
+| Plays using 2 / 3 / 4 readings under the optimal policy | 46 / 210 / 0 | 0 / 46 / 210 |
+| Wins with the best blind clock pair per card | 55 / 256 (21.5%) | 31 / 256 (12.1%) |
+| Installations where every winning schedule under the count-scaled capture law misses | 256 / 256 | 256 / 256 |
+
+A decision structure groups clock pairs by the installations they solve and discards groups contained in larger ones. Withholding the period merges pairs of cards. This reduces the number of distinct structures while increasing the evidence needed. In all 128 pairs of installations differing only in their orbit response, the sets of winning schedules are disjoint. A guarantee therefore requires distinguishing those responses. A guess can still win.
+
+Four readings suffice in the worst case for a player who knows the finite family. A T3 player has no list of candidate laws and may need more observations to learn a useful formula. In D2 the original 111 setups already brought the worst case to four before the job opened. The table isolates the effect on the 16 additions.
+
+Offline reference play verified victory and replay on all 2,032 installations at each combination of T1–T3 and D1–D2 under briefing 6 (12,192 cases). The reference policy uses at most 4 actions at T1, 14 at T2 and 12 at T3. These are upper bounds. T2 explicitly calibrates the symbolic constants. The [model results](three-lab-multicharge-results.md) were collected under briefing 5.
+
+Briefings 4–6 draw directly from 127 setups (2,032 installations), including the original 111. The following command repeats the grid search and compares every accepted clock pair on the additions with the runtime. [Multi-charge catalogue](../../src/nexus/ontology/three_lab/multi-charge-catalogue.json)
 
 ```sh
 uv run --frozen --python 3.14.7 python scripts/qualify_three_lab_multicharge.py
 ```
 
-## Model play with the current briefing
+## Recorded model play with briefing 5
 
 The [multi-charge matrix](../three-lab-multicharge-matrix.json) launches four fresh Haiku 5.5 medium sessions with briefing 5, the exact calculator and zero provider retries. The model reads the same facility instructions, instrument settings, work order and timing sheet as the terminal player. D1 opens the work order in the labs. D2 opens it only after transfer. The model prompt directs the player to refresh the manifest and reread the facility instructions at that point.
 

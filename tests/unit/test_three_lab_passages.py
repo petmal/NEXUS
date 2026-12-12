@@ -96,6 +96,24 @@ def test_every_added_installation_distinguishes_count_scaled_capture(modules):
             assert actual == winners(job, installation(bits))
 
 
+def test_omitting_the_period_requires_orbit_evidence_on_every_added_card(modules):
+    from qualify_three_lab_multicharge import without_period
+    from nexus.ontology.three_lab.installation import catalogue, installation, winners
+
+    physics, _ = modules
+    layouts = catalogue(multi_charge=True, orbit=None)[len(catalogue()):]
+    wins = [[winners(job, installation(bits)) for bits in physics.LAWS] for job in layouts]
+    assert without_period(wins) == {
+        "public_cards": 16,
+        "structures": 15,
+        "worlds": 256,
+        "best_blind_wins": 31,
+        "cards_by_worst_case_readings": {4: 16},
+        "worlds_by_optimal_readings": {3: 46, 4: 210},
+        "worlds_with_disjoint_orbit_alternative": 256,
+    }
+
+
 def test_reading_depth_includes_priming_and_omitted_lab_witnesses(modules):
     p, q = modules
     assert q.observable_axes() == len(p.LAWS) == 16
