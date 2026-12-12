@@ -34,9 +34,13 @@ PASSAGE_SCREENS = {
     "three-lab-model-screen-v1": "three-lab-screen",
     "three-lab-model-screen-followup-v1": "three-lab-screen-followup",
 }
+MULTICHARGE_STAGES = {
+    "three-lab-multicharge-v2": "three-lab-multicharge",
+    "three-lab-multicharge-followup-v1": "three-lab-multicharge-followup",
+}
 PASSAGE_STAGES = {
     "three-lab": "three-lab-passage-pilot-v1",
-    "three-lab-multicharge": "three-lab-multicharge-v2",
+    **{stage: version for version, stage in MULTICHARGE_STAGES.items()},
     "three-lab-opus-smoke": "three-lab-opus-smoke-v1",
     "three-lab-astra": "three-lab-astra-replication-v1",
     **{stage: version for version, stage in PASSAGE_SCREENS.items()},
@@ -99,8 +103,8 @@ def panel(recipe):
             return calculator_pilot(stage)["expand"](matrix, recipe)
     if matrix["version"] in PASSAGE_SCREENS:
         return passages()["expand_screen"](matrix, recipe, PASSAGE_SCREENS[matrix["version"]])
-    if matrix["version"] == PASSAGE_STAGES["three-lab-multicharge"]:
-        return passages()["expand_multicharge"](matrix, recipe)
+    if matrix["version"] in MULTICHARGE_STAGES:
+        return passages()["expand_multicharge"](matrix, recipe, MULTICHARGE_STAGES[matrix["version"]])
     if matrix["version"] == PASSAGE_STAGES["three-lab-astra"]:
         return passages()["expand_astra"](matrix, recipe)
     if matrix["version"] == PASSAGE_STAGES["three-lab-opus-smoke"]:
@@ -308,7 +312,7 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
         provider = config["config"]["providers"][0]
         provider["name"] = profile.pop("provider")
         label = "workshop screen"
-        if stage == "three-lab-multicharge":
+        if stage in MULTICHARGE_STAGES.values():
             label = "three-lab multi-charge"
         elif stage == "three-lab-astra":
             label = f"three-lab replication ({profile['model-parameters']['reasoning-effort']})"
@@ -591,6 +595,10 @@ def summarize(directory):
         write(directory / f"{stage}-summary.json", calculator_pilot(stage)["summary"](rows.values()))
     elif selected and selected[0].get("stage") == "mixed-pulse":
         write(directory / "mixed-pulse-summary.json", mixed_pulse_summary(rows.values()))
+    elif selected and selected[0].get("stage") == "three-lab-multicharge-followup":
+        stage = selected[0]["stage"]
+        write(directory / f"{stage}-summary.json",
+              passages()["multicharge_followup_summary"](rows.values(), version=PASSAGE_STAGES[stage]))
     elif selected and selected[0].get("stage") in ("three-lab-opus-smoke", "three-lab-multicharge"):
         stage = selected[0]["stage"]
         write(directory / f"{stage}-summary.json",

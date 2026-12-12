@@ -82,6 +82,24 @@ Run from the repository root. The first command checks the four jobs and their r
 
 The run writes `haiku/three-lab-multicharge/three-lab-multicharge-summary.json` under the trial output directory. Keep the session logs to distinguish timing errors, missing evidence and receipt submission failures.
 
+### Three hidden-law follow-up sessions
+
+The [follow-up matrix](../three-lab-multicharge-followup-matrix.json) schedules only three fresh Haiku 5.5 medium sessions. It keeps briefing 5, the calculator, 24 actions and the pilot inference settings. The repeated task keeps its original ID and starts with an empty logbook.
+
+| Seed | Work order | Comparison |
+|---|---|---|
+| 1797 | T3/D2, sealed | Repeat the original sealed task to check whether the choice of experiments recurs. |
+| 1819 | T3/D1, open | Test hidden laws when the player knows the job requires extrapolation to four positive charges. |
+| 1819 | T3/D2, sealed | Compare with the open job above and with the original T2/D2 session on the same installation. |
+
+```sh
+./examples/mindtrial/artifact-transfer-run.sh --three-lab-multicharge-followup-preflight && \
+  source "$HOME/MindTrial/.secrets" && \
+  MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --three-lab-multicharge-followup
+```
+
+The file `haiku/three-lab-multicharge-followup/three-lab-multicharge-followup-summary.json` groups results by seed and disclosure. It records follower trials, orbit readings with both counts above one, and capture trials that varied the packet count at fixed marker speed, packet speed and distance. Missing attempts have null readings. Check each capture, receipt acceptance and token use separately. The repeat is another observation of the same installation.
+
 ## Original Haiku medium pilot
 
 The 16 fresh sessions cross eight physical installations with two disclosure conditions. In T1 the calibration sheet gives the installed equations and constants. In T3 the player receives the instrument descriptions, geometric timing rules and measurements. The fixed job, action budget, arithmetic aid, prompt, inference settings and submission procedure match within each pair. The two conditions alternate which is presented first for each pickup group.

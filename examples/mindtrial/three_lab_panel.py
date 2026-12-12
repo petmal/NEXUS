@@ -37,12 +37,14 @@ def expand_smoke(matrix, recipe):
     return {**matrix, "models": {"opus": profile}, "rows": rows}
 
 
-def expand_multicharge(matrix, recipe):
+def expand_multicharge(matrix, recipe, stage="three-lab-multicharge"):
+    # A fresh run of the same installation and disclosure keeps its original task ID.
+    identity = {**matrix, "version": matrix.get("task_version", matrix["version"])}
     profiles = json.loads(recipe.with_name(matrix["profile_matrix"]).read_bytes())["models"]
     rows = [
         task_row(
-            matrix,
-            "three-lab-multicharge",
+            identity,
+            stage,
             cell["seed"],
             cell["theory_level"],
             cell["discovery_level"],
@@ -208,6 +210,28 @@ def comparison_cells(rows):
             }) if attempt else None,
         )
     return cells
+
+
+def multicharge_followup_summary(rows, *, version):
+    """Keep both sealed sessions distinct and count matched capture experiments."""
+    jobs = {}
+    for row in rows:
+        seed = str(row["seed"])
+        cells = jobs.setdefault(seed, {})
+        (key, cell), = comparison_cells([row]).items()
+        if key in cells:
+            raise ValueError(f"duplicate multi-charge result for {seed} {key}")
+        attempt = row["attempts"][-1] if row["attempts"] else None
+        counts = {}
+        for reading in attempt["experiments"] if attempt else ():
+            if reading["instrument"] == "capture-lab":
+                num, den, speed, distance, count = reading["settings"]
+                counts.setdefault((Fraction(num, den), speed, distance), set()).add(count)
+        cell["capture_count_pair_tested"] = (
+            any(len(values) > 1 for values in counts.values()) if attempt else None
+        )
+        cells[key] = cell
+    return {"version": version, "tasks": sum(map(len, jobs.values())), "jobs": jobs}
 
 
 def screen_comparison(directory, baseline_path):
