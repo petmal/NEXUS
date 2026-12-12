@@ -24,7 +24,7 @@ from nexus.models.actions import (
 )
 from nexus.ontology.three_lab import guide, runtime
 from nexus.ontology.three_lab.installation import catalogue, select
-from nexus.ontology.three_lab.qualification import public_policy
+from nexus.ontology.three_lab.qualification import Posterior, public_policy, qualify
 from nexus.ontology.three_lab.schema import FAMILY
 from nexus.protocol.audit import AuditRecorder
 from nexus.protocol.http import create_single_session_app
@@ -66,7 +66,7 @@ def test_hidden_and_disclosed_materials_and_device_help():
         if device["settings"]:
             args = device["examples"][0]["action"]["settings"]
             assert not list(Draft202012Validator(device["settings"]["schema"]).iter_errors(args))
-            guide.validate(name, args)
+            guide.validate(name, args, 1)
 
 
 def test_reference_receipt_and_evidence_survive_audit(tmp_path):
@@ -256,7 +256,7 @@ def smoke_episode(t, d, seed=583, **options):
     )
 
 
-@pytest.mark.parametrize("version", [2, 3])
+@pytest.mark.parametrize("version", [2, 3, 4])
 def test_open_work_order_track_geometry_before_and_after_handoff(version):
     player = Session(smoke_episode(3, 1, 34, briefing_version=version))
     for phase in ("labs", "core"):
@@ -264,7 +264,7 @@ def test_open_work_order_track_geometry_before_and_after_handoff(version):
             assert player.act(0, runtime.operate("transfer"), player_only=True).ok
         job = json.loads(player.evidence("job.json"))
         assert job["occupied_slots_from_source"] == [1] and job["segment_length"] == 1
-        if version == 3:
+        if version >= 3:
             assert job["track_length"] == 5
             brief = player.evidence("facility.txt")
             assert "half a turn apart on the same circular path" in brief
@@ -323,16 +323,89 @@ def test_sealed_job_changes_all_public_transports_only_after_transfer(tmp_path):
     assert public_policy(hidden).victory_code
     recorder.close()
     audit = read_attempt(tmp_path / "sealed-audit")
-    assert (audit["theory_level"], audit["discovery_level"], audit["briefing_version"]) == (3, 2, 3)
+    assert (audit["theory_level"], audit["discovery_level"], audit["briefing_version"]) == (3, 2, 4)
     assert audit["receipt_verification"] == "original_secret_verified"
     assert (
-        audit["handoff"]["worlds_before_reveal"] == 111
+        audit["handoff"]["worlds_before_reveal"] == len(catalogue(multi_charge=True))
         and audit["handoff"]["remaining_worlds"] == 1
     )
     assert (
         len(audit["experiments"]) == 4
         and audit["first_commit"]["evidence"]["classification"] == "guaranteed"
     )
+
+
+@pytest.mark.parametrize(("seed", "elapsed"), [(1776, "1"), (1777, "4/3")])
+def test_capture_count_is_controllable_and_recorded(seed, elapsed):
+    client = TestClient(create_single_session_app(smoke_episode(3, 2, seed)))
+    device = client.get("/manifest").json()["action_contract"]["apparatus"]["devices"][
+        "capture-lab"
+    ]
+    assert device["settings"]["order"][-1] == "packet_count"
+    assert "packet_count" in client.get("/evidence/controls.txt").text
+    assert "packet_count" not in client.get("/evidence/calibration.txt").text
+    validate = Draft202012Validator(device["settings"]["schema"]).is_valid
+    example = device["examples"][0]["action"]["settings"]
+    assert validate(example) and len(example) == 5
+
+    def configure(turn, values):
+        return client.post(
+            "/action",
+            json={
+                "expected_turn": turn,
+                "action": {"type": "configure", "machine": "capture-lab", "settings": values},
+            },
+        ).json()
+
+    # Marker speed 1, packet speed 1, detector distance 2.
+    for values in ([1, 1, 1, 2], [1, 1, 1, 2, 0], [1, 1, 1, 2, 4]):
+        assert not validate(values) and not configure(0, values)["ok"]
+    for turn, count in ((0, 1), (2, 2), (4, 3)):
+        values = [1, 1, 1, 2, count]
+        assert validate(values) and configure(turn, values)["ok"]
+        use = client.post(
+            "/action",
+            json={"expected_turn": turn + 1, "action": runtime.operate("capture-lab").model_dump()},
+        ).json()
+        book = next(
+            e["details"]["result"]["payload"] for e in use["events"] if "result" in e["details"]
+        )
+        assert [r["settings"][-1] for r in book["readings"]] == list(range(1, count + 1))
+        assert all(r["elapsed_ticks"] == elapsed for r in book["readings"])
+
+    old = Session(smoke_episode(3, 1, seed, briefing_version=3))
+    assert "packet_count" not in old.evidence("controls.txt")
+    assert "half a circumference minus x" in old.evidence("timing.txt")
+    config = ConfigureAction(machine="capture-lab", settings=(1, 1, 1, 2))
+    assert not old.act(0, config.model_copy(update={"settings": (*config.settings, 2)})).ok
+    assert old.act(0, config).ok and old.act(1, runtime.operate("capture-lab")).ok
+
+
+@pytest.mark.parametrize("count", [2, 3])
+def test_multi_charge_period_reveal_and_reference_replay(count):
+    cards = catalogue(multi_charge=True)
+    index = next(i for i, j in enumerate(cards) if j.positive_count == count)
+    for variant in (0, 2):
+        seed = 16 * index + variant
+        for discovery in (1, 2):
+            ep = smoke_episode(3, discovery, seed)
+            player = Session(ep)
+            prior = runtime.belief(ep.public.investigation)
+            if discovery == 2:
+                assert "job.json" not in player.manifest().evidence_files
+                assert prior.counts()[0] == len(cards) * 16
+                assert player.act(0, runtime.operate("transfer")).ok
+                prior.observe(runtime.measurement(player.trace[-1]))
+            card = json.loads(player.evidence("job.json"))
+            assert card["initial_positive_count"] == count
+            assert guide.job_from_card(card) == select(seed, multi_charge=True)[0]
+            assert len(prior.worlds) == 8 and {w.orbit for w in prior.worlds} == {variant // 2}
+            timing = player.evidence("timing.txt")
+            assert "No marker has passed through a core coil or been captured" in timing
+            assert "orbit diameter stay fixed" in timing and "back edge misses" in timing
+            assert "minus x" not in timing and "(3/2)/u" not in timing
+            assert qualify(ep).passed
+    assert Posterior(None).counts()[0] == 111 * 16
 
 
 def test_opus_smoke_has_one_session_per_cell_and_zero_retries(tmp_path):

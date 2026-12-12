@@ -1,6 +1,6 @@
 # Three labs and a live core firing
 
-Two charged markers travel down a fixed track to meet two orbiting packets. The player chooses the positive and negative emission ticks. A positive capture immediately changes the packets' speed. The negative marker can meet its packet on the first or any subsequent passage. The source can hold the second marker for up to 32 ticks after the first emission. The inlet has a fixed length of 1.5 distance units. The world draws from the 111 public jobs selected in the [passage qualification](three-lab-passage-qualification.md).
+Two charged markers travel down a fixed track to meet two orbiting packets. The player chooses the positive and negative emission ticks. A positive capture immediately changes the packets' speed. The negative marker can meet its packet on the first or any subsequent passage. The source can hold the second marker for up to 32 ticks after the first emission. The inlet has a fixed length of 1.5 distance units. The original [passage qualification](three-lab-passage-qualification.md) selected 111 setups. Briefing 4 adds 16 setups with multi-charge positive packets.
 
 ## Play a short job
 
@@ -16,9 +16,44 @@ For a one-coil job with hidden laws, use the following command. The two samples 
 ./examples/mindtrial/artifact-transfer-run.sh --play-three-lab-hidden
 ```
 
-Start with `evidence facility.txt`. The two packets orbit the same center in the same direction, half a turn apart. The front of the positive inlet starts at the track end and returns there one starting period later. The job card gives the full source-to-inlet distance (`track_length`) as well as the length of each of its five segments. The timing sheet gives the exact pickup boundaries. These human samples use briefing version 3. The recorded evaluation matrices pin their original briefings.
+For a one-coil job with two charges already in the positive packet, use the following command. The labs are open, the job is visible, and the response laws are hidden.
+
+```sh
+./examples/mindtrial/artifact-transfer-run.sh --play-three-lab-multicharge
+```
+
+Start with `evidence facility.txt`. The two packets orbit the same center in the same direction, half a turn apart. The front of the positive inlet starts at the track end and returns there one starting period later. The job card gives the measured starting period and the full source-to-inlet distance (`track_length`). The timing sheet gives the starting conditions and defines the inlet edges. The human samples use briefing 4. The recorded evaluation matrices pin their original briefings.
 
 Use `help ring-lab`, `help orbit-lab`, `help capture-lab` or `help firing-clock` for the ordered parameters of one device. An exact calculator is available with `calc`. Experiment readings stay in the logbook after transfer. The terminal identifies when the labs close and when the firing clock becomes available.
+
+## Multi-charge jobs and capture-bench qualification
+
+In briefing 4, `configure capture-lab numerator denominator packet_speed distance packet_count` stores the bench settings. The first two give the marker speed as a fraction. The last value sets the number of charges in the packet before capture (1 through 3). The logbook records all five with the elapsed time. In the live core, neither packet has captured a marker at tick zero, every coil starts fresh, and the packets start in a steady orbit. Capture preserves the orbit diameter. The timing sheet specifies the pickup boundaries and how the core changes speed. The player derives the passage times.
+
+The offline search tried 720 track and orbit setups for each of two starting positive counts. For each setup it enumerated all legal whole-tick schedules under all 16 installations. It also tested a rival law that divides the capture speed increment by the **pre-capture** positive count. Both laws use the same initial period, coil response, travel times and steady speed for the updated orbit. To qualify, both laws must admit a solution and their winning schedules must be disjoint on **every** installation. Both possible work orders must also require three lab readings in the worst case and allow at most two of eight compatible installations to win on a single blind guess.
+
+| Positive charges at the start | Setups checked | Passed the disjoint-schedule test | Passed all criteria |
+|---|---:|---:|---:|
+| 2 | 720 | 65 | 14 |
+| 3 | 720 | 9 | 2 |
+
+The 16 selected setups give **256 installations and 32 distinct public work orders**. Both initial counts exceed one, so the two installed orbit laws predict different starting periods. When the work order opens, its period distinguishes the two within the tested law family. Each public work order leaves eight installations possible. A sealed job reveals neither the counts nor the period before transfer.
+
+| Metric on the additions | Exact result |
+|---|---:|
+| Distinct decision structures / installations (S/W) | 19 / 256 |
+| Public work orders requiring three readings for a guarantee | 32 / 32 |
+| Plays taking two / three readings under an optimal policy with the work order open | 46 / 210 of 256 |
+| Best unaided choice of clock pair per open work order, with equal installation weights | 55 / 256 wins |
+| Installations where every winning schedule predicted by the rival law misses in the live core | 256 / 256 |
+
+A decision structure groups clocks by which of the eight remaining installations they solve and discards groups contained in larger ones. The optimal policy minimizes worst-case readings, then total readings for equally weighted installations. A player can win by assuming the correct capture response. Matched bench readings at different packet counts provide evidence that the player actually tested it. The reference policy reached a verified receipt and replayed successfully on all 256 new installations at T1/D1, T2/D2, T3/D1 and T3/D2. Live model performance on the additions is unmeasured.
+
+Briefing 4 draws directly from 127 setups (2,032 installations), including the original 111. The packaged selection avoids searching during play. The following command repeats the grid search and compares every accepted clock pair on the additions with the runtime. [Multi-charge catalogue](../../src/nexus/ontology/three_lab/multi-charge-catalogue.json)
+
+```sh
+uv run --frozen --python 3.14.7 python scripts/qualify_three_lab_multicharge.py
+```
 
 ## Haiku medium pilot
 

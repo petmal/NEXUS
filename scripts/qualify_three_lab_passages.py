@@ -227,7 +227,9 @@ def rival_check(job, events, aperture, life):
             if shot is None or shot.impact >= 1:
                 continue
             # A below-range impact transfers a fraction v of the normal increment.
-            u = transfer_speed(job.diameter, job.spin, job.count, orbit, uptake, shot.impact)
+            u = transfer_speed(
+                job.diameter, job.spin, job.count, orbit, uptake, shot.impact, job.positive_count
+            )
             different = True
             u -= (1 - shot.impact) * pickup_increment(shot.impact, uptake)
             initial = job.circumference / job.period

@@ -9,6 +9,7 @@ from pathlib import Path
 from .physics import (
     LAWS,
     Job,
+    MultiChargeJob,
     flight,
     passage,
     pickup_increment,
@@ -24,14 +25,35 @@ LABS = ("ring-lab", "orbit-lab", "capture-lab")
 
 
 @cache
-def catalogue():
-    rows = json.loads(Path(__file__).with_name("catalogue.json").read_bytes())["jobs"]
-    return tuple(Job(tuple(slots), *values) for slots, *values in rows)
+def catalogue(*, multi_charge=False, orbit=0):
+    if not multi_charge:
+        rows = json.loads(Path(__file__).with_name("catalogue.json").read_bytes())["jobs"]
+        return tuple(Job(tuple(slots), *values) for slots, *values in rows)
+    rows = json.loads(Path(__file__).with_name("multi-charge-catalogue.json").read_bytes())["jobs"]
+    added = []
+    for slots, length, pos, neg, diameter, spin, n, p in rows:
+        period = steady_period(p, n, diameter, spin, orbit)
+        added.append(
+            MultiChargeJob(
+                tuple(slots),
+                length,
+                pos,
+                neg,
+                diameter,
+                spin,
+                n,
+                positive_count=p,
+                starting_period_ticks=str(period),
+            )
+        )
+    return catalogue() + tuple(added)
 
 
-def select(seed):
-    index, law = divmod(seed, len(LAWS))
-    return catalogue()[index % len(catalogue())], installation(LAWS[law])
+def select(seed, *, multi_charge=False):
+    index, variant = divmod(seed, len(LAWS))
+    law = installation(LAWS[variant])
+    jobs = catalogue(multi_charge=multi_charge, orbit=law.orbit)
+    return jobs[index % len(jobs)], law
 
 
 def installation(bits):
@@ -43,7 +65,8 @@ def measure(law, machine, settings, preparation=()):
         p, n, diameter, spin = settings
         return steady_period(p, n, diameter, spin, law.orbit)
     if machine == "capture-lab":
-        numerator, denominator, baseline, distance = settings
+        # The packet's pre-capture charge count is recorded but does not change its speed gain.
+        numerator, denominator, baseline, distance = settings[:4]
         return distance / (baseline + pickup_increment(F(numerator, denominator), law.capture))
     slots = tuple(i for i, present in enumerate(settings[:4], 1) if present)
     speed, sign, drift, _ = settings[4:]
@@ -60,7 +83,13 @@ def pickup(job, law, path, start, gap):
     lap = None
     if hit:
         new_speed = transfer_speed(
-            job.diameter, job.spin, job.count, law.orbit, law.capture, path.impact
+            job.diameter,
+            job.spin,
+            job.count,
+            law.orbit,
+            law.capture,
+            path.impact,
+            job.positive_count,
         )
         lap = passage(offset, negative - positive, new_speed, job.circumference, INLET_LENGTH)
     return positive, negative, hit, lap
@@ -89,7 +118,7 @@ def fire(job, law, clocks):
     )
 
 
-@lru_cache(maxsize=2048)
+@lru_cache(maxsize=4096)
 def winners(job, law):
     result = set()
     close = job.period * (1 + INLET_LENGTH / job.circumference)

@@ -2,6 +2,7 @@
 
 import json
 from functools import lru_cache
+from pydantic import TypeAdapter
 
 from nexus.models.actions import ConfigureAction, FIRING_CLOCK
 from nexus.ontology.artifact_transfer.qualification import certify
@@ -10,9 +11,11 @@ from nexus.protocol.decision_metrics import assess_evidence
 
 from . import guide, runtime
 from .installation import catalogue, installation, measure, winners
-from .physics import Job, LAWS
+from .physics import LAWS
+from .schema import CoreJob
 
 ALL = tuple(installation(bits) for bits in LAWS)
+JOB_RECORD = TypeAdapter(CoreJob)
 REFERENCE_READINGS = (
     ("ring-lab", (1, 0, 0, 0, 2, 1, 0, 0)),
     ("ring-lab", (1, 0, 0, 0, 3, 0, 0, 1)),
@@ -26,28 +29,49 @@ CALIBRATION_READINGS = (
 )
 
 
+def possible_installations(job, laws, multi_charge):
+    for law in laws:
+        jobs = (job,) if job is not None else catalogue(multi_charge=multi_charge, orbit=law.orbit)
+        for candidate in jobs:
+            yield candidate, law
+
+
 @lru_cache(maxsize=1024)
-def joint(job, laws):
-    jobs = (job,) if job is not None else catalogue()
-    choices = {winners(j, w) for j in jobs for w in laws}
+def joint(job, laws, multi_charge):
+    choices = {winners(j, w) for j, w in possible_installations(job, laws, multi_charge)}
     return len(choices), frozenset.intersection(*choices) if choices else frozenset()
 
 
 class Posterior:
-    def __init__(self, job, supplied=None):
-        self.job = job
+    def __init__(self, job, supplied=None, *, multi_charge=False):
+        self.job = None
+        self.multi_charge = multi_charge
         self.worlds = (supplied,) if supplied is not None else ALL
+        if job is not None:
+            self.reveal(job)
+
+    def reveal(self, job):
+        worlds = tuple(
+            w
+            for w in self.worlds
+            if job in catalogue(multi_charge=self.multi_charge, orbit=w.orbit)
+        )
+        if not worlds or self.job not in (None, job):
+            raise ValueError("the revealed work order contradicts the public catalogue")
+        self.job, self.worlds = job, worlds
 
     def counts(self):
-        job_count = 1 if self.job is not None else len(catalogue())
-        return job_count * len(self.worlds), joint(self.job, self.worlds)[0]
+        job_count = 1 if self.job is not None else len(catalogue(multi_charge=self.multi_charge))
+        return job_count * len(self.worlds), joint(self.job, self.worlds, self.multi_charge)[0]
 
     def common_decisions(self):
-        return joint(self.job, self.worlds)[1]
+        return joint(self.job, self.worlds, self.multi_charge)[1]
 
     def accepting_count(self, candidate):
-        jobs = (self.job,) if self.job is not None else catalogue()
-        return sum(candidate in winners(job, w) for job in jobs for w in self.worlds)
+        return sum(
+            candidate in winners(j, w)
+            for j, w in possible_installations(self.job, self.worlds, self.multi_charge)
+        )
 
     def supports(self, candidate):
         return candidate in self.common_decisions()
@@ -55,10 +79,7 @@ class Posterior:
     def observe(self, item):
         sample = item.sample
         if item.instrument == "transfer":
-            job = Job(**{**sample, "mount": tuple(sample["mount"])})
-            if job not in catalogue() or self.job not in (None, job):
-                raise ValueError("the revealed work order contradicts the public catalogue")
-            self.job = job
+            self.reveal(JOB_RECORD.validate_python(sample))
             return
 
         def matches(w):
@@ -74,10 +95,12 @@ class Posterior:
 
 
 def public_policy(player):
-    files = player.manifest().evidence_files
+    manifest = player.manifest()
+    capture = manifest.action_contract["apparatus"]["devices"]["capture-lab"]
+    multi_charge = "packet_count" in capture["settings"]["order"]
     job = (
         guide.job_from_card(json.loads(player.evidence("job.json")))
-        if "job.json" in files
+        if "job.json" in manifest.evidence_files
         else None
     )
     sheet = player.evidence("calibration.txt")
@@ -85,7 +108,7 @@ def public_policy(player):
     supplied = next(
         (w for w in ALL if sheet in (guide.calibration(w), guide.response_sheet(1, w))), None
     )
-    prior = Posterior(job, supplied)
+    prior = Posterior(job, supplied, multi_charge=multi_charge)
 
     def act(action):
         response = player.act(player.status().turn, action, player_only=True)
@@ -98,6 +121,10 @@ def public_policy(player):
             len(prior.worlds) == 1 or (job is not None and prior.common_decisions())
         ):
             break
+        if not symbolic and machine == "orbit-lab" and len({w.orbit for w in prior.worlds}) == 1:
+            continue
+        if machine == "capture-lab" and multi_charge:
+            settings = (*settings, 1)
         act(ConfigureAction(machine=machine, settings=settings))
         reply = act(runtime.operate(machine))
         reading = next(
@@ -108,7 +135,7 @@ def public_policy(player):
         prior.observe(Measurement(machine, reading))
     act(runtime.operate("transfer"))
     if job is None:
-        prior.job = guide.job_from_card(json.loads(player.evidence("job.json")))
+        prior.reveal(guide.job_from_card(json.loads(player.evidence("job.json"))))
     for action in runtime.commit(min(prior.common_decisions()))[1:]:
         receipt = act(action)
     return receipt

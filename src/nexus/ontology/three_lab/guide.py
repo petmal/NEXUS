@@ -13,7 +13,7 @@ from nexus.presentation.devices import (
     configuration,
 )
 from .installation import LABS, LIFETIME
-from .physics import COILS, TRACK_SEGMENTS, Job
+from .physics import COILS, TRACK_SEGMENTS, Job, MultiChargeJob
 from .schema import FAMILY
 
 BRIEF = (
@@ -37,17 +37,25 @@ You already carry the logbook. All three labs and the core are operated remotely
 
 You have 24 actions. Each configure, operate or finish costs one. In terminal play, 'evidence job.json', 'help ring-lab', 'log' and 'calc 7/3' are free."""
 
-TIMING = """TRACK AND CLOCK
+TRACK_AND_CLOCK = """TRACK AND CLOCK
 Speed is distance travelled per tick. The source is at position 0. Four coil slots and the track end divide the track into five equal segments. Slots are numbered 1 to 4 in travel order. job.json lists the occupied slots and segment length. Each coil acts at a point. A marker coasts at constant speed between coils. A segment takes its length divided by that speed. A core run starts with all coils fresh. Each coil has its own state. Markers can be in flight together and pass each other between coils. Each coil acts in arrival order, positive first on an exact tie.
 
-POS and NEG are absolute emission times on the same clock. POS is a nonnegative integer. NEG must be 1 through 32 ticks after POS, inclusive. This is how long the source can hold the second marker after releasing the first. A marker already in flight can arrive after that time. Its arrival time equals its own emission time plus its track travel time.
+POS and NEG are absolute emission times on the same clock. POS is a nonnegative integer. NEG must be 1 through 32 ticks after POS, inclusive. This is how long the source can hold the second marker after releasing the first. A marker already in flight can arrive after that time. Its arrival time equals its own emission time plus its track travel time."""
 
-ORBIT AND INLETS
+LEGACY_ORBIT = """ORBIT AND INLETS
 The circumference (distance around one turn) is eight times the listed diameter. The period is the time for one full turn. For an undisturbed pair, the steady orbital speed is circumference divided by period. At tick zero the leading edge of the positive inlet is at the end of the track. Its first return begins one starting period later. Each inlet is 3/2 distance units long along the orbit. An arrival exactly at the leading edge counts. One exactly at the trailing edge misses.
 
 At positive capture, add one to the positive packet's charge count. The core immediately sets the speed of BOTH packets to the steady orbital speed for the new counts plus the speed increment from capture. The increment depends on the marker's speed when it reaches the packet. The diameter, spin, positions and half-turn spacing stay fixed through this speed change. The pair then coasts at its new speed.
 
 To locate the negative inlet, measure how far the positive inlet has already passed the track end when the positive marker arrives. Call this distance x. The leading edge of the negative inlet then has half a circumference minus x left to travel to the track end. It travels another full circumference between successive openings. At any constant speed u, an inlet stays open for (3/2)/u ticks. The negative marker must arrive after positive capture. The second hit completes the job."""
+
+ORBIT = """START OF THE RUN
+No marker has passed through a core coil or been captured before tick zero. Each core coil starts in the same state as a fresh lab coil. The two packets start in a steady orbit with the charge counts and measured period shown in job.json. The period is the time for one turn. The circumference is eight times the diameter.
+
+INLETS AND CAPTURE
+The packets travel in the same direction, half a turn apart. At tick zero the front edge of the positive inlet is at the track end. The positive marker must arrive during that inlet's first return. Each inlet is 3/2 distance units long along the orbit. An arrival at the front edge counts. An arrival at the back edge misses.
+
+The positive capture adds one charge to the positive packet. At that instant both packets keep their positions. Their common speed immediately becomes the steady orbital speed for the new counts plus the speed gain from that capture, as on the capture bench. Spin and orbit diameter stay fixed. The pair coasts at its new speed. The negative marker must reach its inlet on any passage after positive capture."""
 
 HIDDEN = (
     "This installation has no calibration sheet. You can measure track travel times, "
@@ -150,7 +158,7 @@ def card(job, *, briefing_version=2):
         "negative_launch_speed": job.negative,
         "diameter": job.diameter,
         "spin": job.spin,
-        "initial_positive_count": 1,
+        "initial_positive_count": job.positive_count,
         "initial_negative_count": job.count,
         "starting_period_ticks": str(job.period),
     }
@@ -160,7 +168,7 @@ def card(job, *, briefing_version=2):
 
 
 def job_from_card(data):
-    return Job(
+    track = (
         tuple(data["occupied_slots_from_source"]),
         data["segment_length"],
         data["positive_launch_speed"],
@@ -168,6 +176,13 @@ def job_from_card(data):
         data["diameter"],
         data["spin"],
         data["initial_negative_count"],
+    )
+    if data["initial_positive_count"] == 1:
+        return Job(*track)
+    return MultiChargeJob(
+        *track,
+        positive_count=data["initial_positive_count"],
+        starting_period_ticks=data["starting_period_ticks"],
     )
 
 
@@ -220,13 +235,19 @@ DESCRIPTIONS = {
 EXAMPLES = {
     "ring-lab": (0, 0, 0, 0, 1, 1, 0, 0),
     "orbit-lab": (1, 1, 2, 1),
-    "capture-lab": (1, 1, 1, 1),
     FIRING_CLOCK: (0, 1),
 }
 
 
-def validate(machine, values):
+def parameters(machine, briefing_version):
     params = PARAMS.get(machine, ())
+    if machine == "capture-lab" and briefing_version >= 4:
+        return (*params, ("packet_count", 1, 3, "Number of charges in the packet before capture."))
+    return params
+
+
+def validate(machine, values, briefing_version):
+    params = parameters(machine, briefing_version)
     if (
         not params
         or len(values) != len(params)
@@ -248,7 +269,7 @@ def device_description(name, labs_only):
     return DESCRIPTIONS[name]
 
 
-def devices(labs_only=False):
+def devices(labs_only, briefing_version):
     result = {}
     for name in DESCRIPTIONS:
         if labs_only and name == FIRING_CLOCK:
@@ -276,7 +297,7 @@ def devices(labs_only=False):
             ),
         )
         actions = {"operate": Operation(effect=effect, returns=returned)}
-        params = PARAMS.get(name)
+        params = parameters(name, briefing_version)
         if params:
             ranges = [
                 {"type": "integer", "minimum": lo, **({"maximum": hi} if hi is not None else {})}
@@ -297,7 +318,10 @@ def devices(labs_only=False):
             actions["configure"] = configuration(
                 "Stores the settings without running the instrument."
             )
-            example = configure_example(name, EXAMPLES[name], "Only stores these settings.")
+            values = (
+                tuple(lo for _, lo, _, _ in params) if name == "capture-lab" else EXAMPLES[name]
+            )
+            example = configure_example(name, values, "Only stores these settings.")
             example = (example[0].model_copy(update={"requires": f"Use {name} {phase}."}),)
         else:
             settings = None
@@ -318,7 +342,7 @@ def devices(labs_only=False):
     return result
 
 
-def control_text(labs_only=False):
+def control_text(labs_only, briefing_version):
     sections = [
         "USING THE CONSOLE\nIn terminal play, 'configure NAME values...' stores a setting. "
         "'operate NAME logbook' runs the named device. In the service, send a configure action "
@@ -331,13 +355,14 @@ def control_text(labs_only=False):
             continue
         description = device_description(name, labs_only)
         lines = [name.upper(), description]
-        if name in PARAMS:
-            lines.append("configure " + name + " " + " ".join(p[0] for p in PARAMS[name]))
+        params = parameters(name, briefing_version)
+        if params:
+            lines.append("configure " + name + " " + " ".join(p[0] for p in params))
             lines.extend(
                 f"  {key} ({lo}..{hi})  {meaning}"
                 if hi is not None
                 else f"  {key} ({lo} or later)  {meaning}"
-                for key, lo, hi, meaning in PARAMS[name]
+                for key, lo, hi, meaning in params
             )
         lines.append(f"operate {name} logbook")
         sections.append("\n".join(lines))
@@ -353,15 +378,17 @@ def records(spec):
     if spec.job is None:
         return {
             "facility.txt": LAB_FACILITY,
-            "controls.txt": control_text(True),
+            "controls.txt": control_text(True, spec.briefing_version),
             "calibration.txt": sheet,
         }
     intro = LEGACY_JOB_INTRO if spec.briefing_version < 3 else "YOUR JOB\n" + CORE_LAYOUT
     return {
         "facility.txt": intro + "\n\n" + LAB_CONSOLE,
         "job.json": json.dumps(card(spec.job, briefing_version=spec.briefing_version), indent=2),
-        "timing.txt": TIMING,
-        "controls.txt": control_text(),
+        "timing.txt": TRACK_AND_CLOCK
+        + "\n\n"
+        + (ORBIT if spec.briefing_version >= 4 else LEGACY_ORBIT),
+        "controls.txt": control_text(False, spec.briefing_version),
         "calibration.txt": sheet,
     }
 
@@ -387,7 +414,8 @@ def player_context(public, state):
 
 
 def public_contract(spec):
-    labs_only = spec is not None and spec.data().job is None
+    investigation = spec.data() if spec is not None else None
+    labs_only = investigation is not None and investigation.job is None
     contract = action_contract(scientific=True, firing_clock=not labs_only)
     refs = {r["type"]: r for r in contract["reference"] if r["type"] not in ("move", "probe")}
     for op in ("take", "drop"):
@@ -416,6 +444,6 @@ def public_contract(spec):
             "family": FAMILY,
             "mission": LAB_BRIEF if labs_only else BRIEF,
             "calculator": "exact fractions",
-            "devices": devices(labs_only),
+            "devices": devices(labs_only, investigation.briefing_version if investigation else 1),
         },
     }

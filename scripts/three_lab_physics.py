@@ -19,7 +19,9 @@ def schedules(job, shot, gap, orbit, uptake, aperture):
     """All viable integer clock pairs; attach diagnostics for two incorrect timing laws."""
     period, circumference = job.period, job.circumference
     initial = circumference / period
-    speed = transfer_speed(job.diameter, job.spin, job.count, orbit, uptake, shot.impact)
+    speed = transfer_speed(
+        job.diameter, job.spin, job.count, orbit, uptake, shot.impact, job.positive_count
+    )
     wait = gap + shot.negative_time - shot.positive_time
     if wait <= 0:
         return
@@ -30,7 +32,7 @@ def schedules(job, shot, gap, orbit, uptake, aperture):
         lap = passage(offset, wait, speed, circumference, aperture)
         if lap is not None:
             launch_model = transfer_speed(
-                job.diameter, job.spin, job.count, orbit, uptake, job.positive
+                job.diameter, job.spin, job.count, orbit, uptake, job.positive, job.positive_count
             )
             frozen = passage(offset, wait, initial, circumference, aperture)
             launch = passage(offset, wait, launch_model, circumference, aperture)
@@ -89,7 +91,9 @@ def earliest_continuous(job, law, aperture, lifetime, minimum_gap=0):
         smallest = max(0, initial * (tp - period))
         if smallest >= aperture:
             continue
-        speed = transfer_speed(job.diameter, job.spin, job.count, orbit, uptake, impact)
+        speed = transfer_speed(
+            job.diameter, job.spin, job.count, orbit, uptake, impact, job.positive_count
+        )
         low = speed * (lo + tn - tp) - F(c, 2) + smallest
         high = speed * (hi + tn - tp) - F(c, 2) + aperture
         k = max(0, (low - aperture) // c + 1)
