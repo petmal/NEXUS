@@ -181,6 +181,14 @@ def test_packaged_model_profile_and_stage(tmp_path):
      [16, 16], "bond-summary"),
     ("ring-core", "ring-core", "preflight_ring_core", "nexus-ring-core-pilot-v1",
      [2, 2, 8, 8], "ring-core-summary"),
+    ("mixed-pulse", "mixed-pulse", "preflight_mixed_pulse", "nexus-mixed-pulse-pilot-v1",
+     [4, 12], "mixed-pulse-summary"),
+    ("ring-memory", "ring-memory-pilot", "preflight_ring_memory", "nexus-ring-memory-pilot-v1",
+     [12, 12], "ring-memory-summary"),
+    ("coupled-cassette", "coupled-cassette-pilot", "preflight_coupled_cassette", "nexus-artifact-transfer-v2-coupled-cassette",
+     [8, 8, 8], "coupled-cassette-summary"),
+    ("coupled-cassette", "coupled-cassette-pilot", "preflight_coupled_cassette", "nexus-artifact-transfer-v2-coupled-cassette",
+     [3], "coupled-cassette-summary"),
     ("three-lab-opus-smoke", "three-lab-opus-smoke", "preflight_three_lab", "nexus-three-lab-opus-smoke-v1",
      [1, 1, 1, 1, 1], "three-lab-opus-smoke-summary"),
     ("three-lab-screen", "three-lab-screen", "preflight_three_lab", "nexus-three-lab-opus-smoke-v1",
@@ -194,11 +202,17 @@ def test_live_launcher_uses_the_qualified_matrix_without_provider_calls(
     tmp_path, stage, recipe, validator, seed, counts, summary_file
 ):
     repo = tmp_path / "repo"
+    opus_screen = stage == "coupled-cassette" and counts == [3]
+    # The three-task screen always qualifies the complete 24-task parent first.
+    preflight_count = 24 if opus_screen else sum(counts)
     for name in (
         f"docs/{recipe}-matrix.json",
         "docs/artifact-transfer-screen-matrix.json",
         "examples/mindtrial/artifact-transfer-run.sh",
         "examples/mindtrial/artifact-transfer-runner.py",
+        *(("examples/mindtrial/ring_memory_panel.py",) if stage in ("ring-memory", "coupled-cassette") else ()),
+        *(("examples/mindtrial/coupled_cassette_panel.py",) if stage == "coupled-cassette" else ()),
+        *(("docs/coupled-cassette-opus-screen.json",) if opus_screen else ()),
         *(("examples/mindtrial/three_lab_panel.py",) if stage.startswith("three-lab") else ()),
         *(("docs/three-lab-opus-smoke-matrix.json", "docs/four-die-screen-matrix.json",
            "docs/research/three-lab-opus-smoke-results.json") if stage.startswith("three-lab-screen") else ()),
@@ -243,7 +257,7 @@ elif "audits" in args:
     print("{}")
 else:
     assert "-c" in args
-""".replace("VALIDATOR", validator).replace("COUNT", str(sum(counts))))
+""".replace("VALIDATOR", validator).replace("COUNT", str(preflight_count)))
     mt = commands / "mindtrial"
     mt.write_text("""#!/usr/bin/env python3
 from pathlib import Path
@@ -264,7 +278,7 @@ else:
         exe.chmod(0o755)
     out = tmp_path / "out"
     subprocess.run(
-        ["bash", "examples/mindtrial/artifact-transfer-run.sh", f"--{stage}"],
+        ["bash", "examples/mindtrial/artifact-transfer-run.sh", f"--{stage}", *(["opus"] if opus_screen else [])],
         cwd=repo,
         check=True,
         capture_output=True,
@@ -313,6 +327,9 @@ else:
         assert summary["tasks"] == 5
         assert all(cell["harness"] == "Error" and cell["readings"] is None for cell in summary["cells"].values())
         return
+    if stage in ("ring-memory", "coupled-cassette"):
+        summary = summary["arms"]
     assert sorted(arm["scheduled"] for arm in summary.values()) == counts
     assert all(arm["harness"] == {"Error": arm["scheduled"]} for arm in summary.values())
-    assert all(arm["output_tokens"]["reported"] == 0 for arm in summary.values())
+    coverage = "reported_rows" if stage in ("ring-memory", "coupled-cassette", "mixed-pulse") else "reported"
+    assert all(arm["output_tokens"][coverage] == 0 for arm in summary.values())

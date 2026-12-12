@@ -69,6 +69,9 @@
     "tests/unit/test_two_beam_qualification.py",
     "tests/unit/test_mixed_pulse_qualification.py",
     "tests/unit/test_ring_load_drive_qualification.py",
+    "tests/unit/test_mixed_pulse_pilot.py",
+    "tests/unit/test_ring_memory_pilot.py",
+    "tests/unit/test_coupled_cassette.py",
     "tests/unit/test_three_lab_passages.py",
     "tests/unit/test_three_lab_pilot.py"
   ],

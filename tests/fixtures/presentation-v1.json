@@ -85,5 +85,14 @@
   },
   "three-lab-passage-v1": {
     "sha256": "c7970230590187ca62b7f98785f95535324b040ae33c83d4848659a56aaac272"
+  },
+  "ring-memory-core-v1": {
+    "sha256": "ac05bca0b1914f9093eb10b0c8eab1db4aa2511a4bd445387007285595c2396b"
+  },
+  "coupled-cassette-core-v1": {
+    "sha256": "4ecad48df434eb44446bca47c6603a5b8dce2fa02f8c795b991863d7f5954104"
+  },
+  "mixed-pulse-core-v1": {
+    "sha256": "f8febcf312f0d80c660484637c0eeca30a64e2c627002b978a5149cc21039428"
   }
 }

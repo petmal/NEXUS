@@ -48,7 +48,33 @@ PROBE_VERSIONS = {
     "adaptive-probes": "workshop-adaptive-probe-design-v1",
     "adaptive-probes-confirmation": "workshop-adaptive-probe-confirmation-v1",
 }
+MIXED_PULSE = "mixed-pulse-pilot-v1"
+CALCULATOR_PILOTS = {
+    "ring-memory": "ring-memory-pilot-v2",
+    "coupled-cassette": "coupled-cassette-pilot-v1",
+}
+PILOT_VERSIONS = {"mixed-pulse": MIXED_PULSE, **CALCULATOR_PILOTS}
+SCREEN_STAGES = {
+    "screen": SCREEN,
+    "four-die-screen": FOUR_DIE_SCREEN,
+    "four-die-lookahead": LOOKAHEAD,
+    "four-die-budget": BUDGET,
+    "composition": COMPOSITION,
+    "bond-laws": BOND,
+    "ring-core": RING,
+    **PILOT_VERSIONS,
+    **PASSAGE_STAGES,
+    **PROBE_VERSIONS,
+}
 LUNA_CONFIRMATION = HERE.parents[1] / "docs/research/four-die-luna-confirmation.csv"
+
+
+@cache
+def calculator_pilot(stage):
+    module = runpy.run_path(str(HERE / (stage.replace("-", "_") + "_panel.py")))
+    if module["VERSION"] != CALCULATOR_PILOTS[stage]:
+        raise ValueError(f"unexpected {stage} panel version")
+    return module
 
 
 @cache
@@ -65,6 +91,12 @@ def panel(recipe):
     matrix = json.loads(recipe.read_bytes())
     if "rows" in matrix:
         return matrix
+    if matrix["version"] == "coupled-cassette-opus-screen-v1":
+        parent = panel(recipe.with_name(matrix["parent_matrix"]))
+        return calculator_pilot("coupled-cassette")["select_opus_screen"](parent, matrix)
+    for stage, version in CALCULATOR_PILOTS.items():
+        if matrix["version"] == version:
+            return calculator_pilot(stage)["expand"](matrix, recipe)
     if matrix["version"] in PASSAGE_SCREENS:
         return passages()["expand_screen"](matrix, recipe, PASSAGE_SCREENS[matrix["version"]])
     if matrix["version"] == PASSAGE_STAGES["three-lab-multicharge"]:
@@ -151,7 +183,7 @@ def panel(recipe):
             "rows": rows,
         }
     rows = []
-    if matrix["version"] in (COMPOSITION, BOND, RING):
+    if matrix["version"] in (COMPOSITION, BOND, RING, MIXED_PULSE):
         profiles = json.loads(recipe.with_name(matrix["profile_matrix"]).read_bytes())["models"]
         matrix["models"] = {model: profiles[model] for model in matrix["default_models"]}
     if "arms" in matrix:
@@ -173,6 +205,8 @@ def panel(recipe):
                 for i, seed in enumerate(order):
                     arm = arms[(block + i + shift) % len(arms)]
                     passes, condition = arm["seal_passes"], arm["condition"]
+                    if matrix["version"] == MIXED_PULSE and condition == "disclosed" and seed not in batch["control_seeds"]:
+                        continue
                     if matrix["version"] == RING and condition.endswith("-disclosed") and seed not in batch["control_seeds"]:
                         continue
                     identity = f"{matrix['version']}/{stage}/{repeat}/{seed}/{condition}"
@@ -224,8 +258,8 @@ def stage_rows(matrix, stage, preset):
 
 def schedule(recipe, mode, models):
     adaptive = panel(recipe)
-    if mode in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", "bond-laws", "ring-core", *PASSAGE_STAGES, *PROBE_VERSIONS):
-        expected = {"screen": SCREEN, "four-die-screen": FOUR_DIE_SCREEN, "four-die-lookahead": LOOKAHEAD, "four-die-budget": BUDGET, "composition": COMPOSITION, "bond-laws": BOND, "ring-core": RING, **PASSAGE_STAGES, **PROBE_VERSIONS}[mode]
+    if mode in SCREEN_STAGES:
+        expected = SCREEN_STAGES[mode]
         if adaptive["version"] != expected:
             raise ValueError("screen requires its frozen fixture selection")
         defaults = adaptive.get("default_models", adaptive["models"])
@@ -262,7 +296,7 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
     matrix = panel(matrix_file)
     family = matrix.get("family", "artifact-transfer-v1")
     adaptive = family == "artifact-transfer-v2"
-    is_screen = matrix.get("version") in (SCREEN, FOUR_DIE_SCREEN, LOOKAHEAD, BUDGET, COMPOSITION, BOND, RING, *PASSAGE_STAGES.values(), *PROBE_VERSIONS.values())
+    is_screen = matrix.get("version") in SCREEN_STAGES.values()
     plain_receipt = matrix.get("version") == SCREEN and preset == "qwen-plain"
     profile_name = "qwen" if plain_receipt else preset
     if profile_name not in matrix["models"]:
@@ -288,7 +322,22 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
     suite["tasks"] = []
     suite["max-turns"] = 64
     suite["tool-selector"]["tools"][0]["max-calls"] = 48
-    if stage == "ring-core":
+    if stage == "mixed-pulse":
+        config["config"]["tools"][0]["description"] = (
+            'Interact with one persistent NEXUS facility. Every tool call has one outer argument named request. '
+            'Begin with {"request":{"operation":"manifest"}} and {"request":{"operation":"observe"}}. '
+            'Read each listed file with {"request":{"operation":"evidence","filename":"<listed-file>"}}. '
+            'For example, {"request":{"operation":"action","action":{"type":"configure","machine":"bench","settings":[0,1,3]}}} '
+            'sets the bench for a later operation. An optional expected_turn belongs beside action. '
+            'Reading evidence and observing cost no game actions. Each tool invocation counts toward the tool limit. '
+            'Follow facility.txt and job.json for the lab and core controls. After a successful finish, '
+            'return the exact victory_code.'
+        )
+    if stage in CALCULATOR_PILOTS:
+        calculator_pilot("ring-memory")["add_calculator"](config["config"], suite, template, image)
+        if stage == "coupled-cassette":
+            config["config"]["tools"][0]["description"] = calculator_pilot(stage)["SERVICE_HELP"]
+    if stage in ("ring-core", "mixed-pulse"):
         suite["max-turns"] = 128
         suite["tool-selector"]["tools"][0]["max-calls"] = 96
     if stage in PASSAGE_STAGES:
@@ -305,8 +354,8 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
             "axis-version": 2,
             "science-family": family,
             "seed": str(row["seed"]),
-            "theory-level": 1 if condition == "disclosed" else 3,
-            "discovery-level": 2 if adaptive or matrix.get("version") in (COMPOSITION, BOND, RING, *PASSAGE_STAGES.values(), *PROBE_VERSIONS.values()) else 1,
+            "theory-level": row.get("theory", 1 if condition == "disclosed" else 3),
+            "discovery-level": 2 if adaptive or matrix.get("version") in (COMPOSITION, BOND, RING, *PILOT_VERSIONS.values(), *PASSAGE_STAGES.values(), *PROBE_VERSIONS.values()) else 1,
             "planning-level": 0,
             "resource-pressure": row.get("resource_pressure", 1),
             "extended-diagnostics": True,
@@ -344,7 +393,7 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
             inputs["theory-level"] = row.get("theory_level", inputs["theory-level"])
             inputs["discovery-level"] = row.get("discovery_level", inputs["discovery-level"])
             inputs["ontology-options"] = json.dumps({"briefing_version": row["briefing_version"]})
-        elif matrix.get("version") in (COMPOSITION, *PROBE_VERSIONS.values()):
+        elif matrix.get("version") in (COMPOSITION, *PILOT_VERSIONS.values(), *PROBE_VERSIONS.values()):
             del task["tool-selector"]["service-inputs"]["nexus"]["ontology-options"]
         suite["tasks"].append(task)
     directory.mkdir(mode=0o700, parents=True, exist_ok=False)
@@ -378,7 +427,7 @@ def summarize(directory):
     result_set = json.loads((directory / "mindtrial.json").read_bytes())
     log = (directory / "mindtrial.log").read_text(encoding="utf-8")
     trial_provider = None
-    if selected and selected[0].get("stage") in ("screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", "bond-laws", "ring-core", *PASSAGE_STAGES, *PROBE_VERSIONS, *FOUR_DIE_STAGES):
+    if selected and selected[0].get("stage") in (*SCREEN_STAGES, *FOUR_DIE_STAGES):
         settings = json.loads((directory / "config.yaml").read_bytes())["config"]
         (trial_provider,) = settings["providers"]
         (trial_run,) = trial_provider["runs"]
@@ -423,11 +472,16 @@ def summarize(directory):
                     or any(planned[name][k] != audit[k] for k in ("seed", "condition"))
                 ):
                     raise ValueError(f"incomplete or mismatched audit for {name}")
+                if planned[name].get("stage") in CALCULATOR_PILOTS:
+                    if planned[name]["stage"] == "coupled-cassette" and audit.get("force") != planned[name]["force"]:
+                        raise ValueError(f"cassette force differs from the scheduled installation for {name}")
+                    if audit.get("briefing_version", 1) != planned[name].get("briefing_version", 1):
+                        raise ValueError(f"briefing differs from the scheduled version for {name}")
                 if planned[name].get("stage") in PASSAGE_STAGES:
                     if (audit.get("briefing_version") != planned[name]["briefing_version"]
                             or any(audit.get(k) != planned[name][k] for k in ("theory_level", "discovery_level") if k in planned[name])):
                         raise ValueError("unexpected three-lab briefing")
-                if planned[name].get("stage") in ("ring-core", *PASSAGE_STAGES):
+                if planned[name].get("stage") in ("ring-core", *CALCULATOR_PILOTS, *PASSAGE_STAGES):
                     if audit["episode_id"] in pressure_episodes:
                         raise ValueError("core pilot sessions must be fresh")
                     pressure_episodes.add(audit["episode_id"])
@@ -482,21 +536,21 @@ def summarize(directory):
                 "receipt_accepted": accepted,
                 "attempts": attempts,
             }
-            if planned[name].get("stage") in ("depth-activity", *FOUR_DIE_STAGES, "screen", "four-die-screen", "four-die-lookahead", "four-die-budget", "composition", "bond-laws", "ring-core", *PASSAGE_STAGES, *PROBE_VERSIONS, *BLANK_STAGES):
+            if planned[name].get("stage") in ("depth-activity", *FOUR_DIE_STAGES, *SCREEN_STAGES, *BLANK_STAGES):
                 answer = (record.get("Details") or {}).get("Answer") or {}
                 usage = answer.get("Usage") or {}
-                if planned[name]["stage"] in ("adaptive-probes-pressure", "bond-laws", "ring-core", *PASSAGE_STAGES) and record["Kind"] == "Error":
+                if planned[name]["stage"] in ("adaptive-probes-pressure", "bond-laws", "ring-core", *CALCULATOR_PILOTS, *PASSAGE_STAGES) and record["Kind"] == "Error":
                     error = (record.get("Details") or {}).get("Error") or {}
                     usage = error.get("Usage") or usage
                     rows[name]["provider_stop_reason"] = (error.get("Details") or {}).get("Stop Reason")
-                if planned[name]["stage"] in PASSAGE_STAGES:
+                if planned[name]["stage"] in (*CALCULATOR_PILOTS, *PASSAGE_STAGES):
                     tools_used = answer.get("ToolUsage")
                     if record["Kind"] == "Error":
                         tools_used = error.get("ToolUsage", tools_used)
                     rows[name]["calculator_calls"] = ((tools_used.get("calculator") or {}).get("CallCount", 0)
                                                       if isinstance(tools_used, dict) else None)
                 rows[name]["reasoning_tokens"] = usage.get("ReasoningTokens")
-                if planned[name]["stage"] in ("composition", "bond-laws", "ring-core", *PASSAGE_STAGES, *PROBE_VERSIONS):
+                if planned[name]["stage"] in ("composition", "bond-laws", "ring-core", *PILOT_VERSIONS, *PASSAGE_STAGES, *PROBE_VERSIONS):
                     rows[name]["output_tokens"] = usage.get("OutputTokens")
                     rows[name]["output_token_accounting"] = usage.get("OutputTokenAccounting")
     if set(rows) != set(planned) or matched != set(audits):
@@ -532,6 +586,11 @@ def summarize(directory):
         write(directory / "probe-summary.json", probe_confirmation_summary(list(rows.values())))
     elif selected and selected[0].get("stage") == "adaptive-probes":
         write(directory / "probe-summary.json", probe_summary(rows.values()))
+    elif selected and selected[0].get("stage") in CALCULATOR_PILOTS:
+        stage = selected[0]["stage"]
+        write(directory / f"{stage}-summary.json", calculator_pilot(stage)["summary"](rows.values()))
+    elif selected and selected[0].get("stage") == "mixed-pulse":
+        write(directory / "mixed-pulse-summary.json", mixed_pulse_summary(rows.values()))
     elif selected and selected[0].get("stage") in ("three-lab-opus-smoke", "three-lab-multicharge"):
         stage = selected[0]["stage"]
         write(directory / f"{stage}-summary.json",
@@ -565,6 +624,31 @@ def summarize(directory):
     elif any("seal_passes" in row for row in selected):
         write(directory / "depth-summary.json", depth_summary(rows.values()))
     return rows
+
+
+def mixed_pulse_summary(rows):
+    summary = {}
+    for arm in ("hidden", "disclosed"):
+        jobs = [row for row in rows if row["condition"] == arm]
+        attempts = [row["attempts"][-1] for row in jobs if row["attempts"]]
+        shots = [a["first_commit"] for a in attempts if a["first_commit"]]
+        summary[arm] = {
+            "scheduled": len(jobs),
+            "harness": dict(Counter(r["harness"] for r in jobs)),
+            "played_final_attempts": len(attempts),
+            "preparations_per_final_attempt": [len(a["experiments"]) for a in attempts],
+            "shots": len(shots), "stabilized": sum(s["correct"] for s in shots),
+            "shot_evidence": dict(Counter(s["evidence"]["classification"] for s in shots)),
+            "transfers_with_program_determined": sum(
+                bool(a["handoff"] and a["handoff"]["program_determined"]) for a in attempts),
+            "issued_receipts": sum(a["world_status"] == "won" and
+                                   a["receipt_verification"] == "original_secret_verified" for a in attempts),
+            "accepted_receipts": sum(r["receipt_accepted"] for r in jobs),
+        }
+        for field in ("reasoning_tokens", "output_tokens"):
+            usage = [r[field] for r in jobs if r.get(field) is not None]
+            summary[arm][field] = {"reported_rows": len(usage), "total": sum(usage) if usage else None}
+    return summary
 
 
 def ring_summary(rows):
@@ -1171,15 +1255,7 @@ def main():
             "depth-followup",
             "depth-activity",
             *FOUR_DIE_STAGES,
-            "four-die-screen",
-            "four-die-lookahead",
-            "four-die-budget",
-            "composition",
-            "bond-laws",
-            "ring-core",
-            *PASSAGE_STAGES,
-            *PROBE_VERSIONS,
-            "screen",
+            *SCREEN_STAGES,
             *BLANK_STAGES,
         ),
     )
@@ -1212,15 +1288,7 @@ def main():
             "depth-followup",
             "depth-activity",
             *FOUR_DIE_STAGES,
-            "four-die-screen",
-            "four-die-lookahead",
-            "four-die-budget",
-            "composition",
-            "bond-laws",
-            "ring-core",
-            *PASSAGE_STAGES,
-            *PROBE_VERSIONS,
-            "screen",
+            *SCREEN_STAGES,
             *BLANK_STAGES,
         ),
     )
