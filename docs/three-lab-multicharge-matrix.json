@@ -1,7 +1,7 @@
 {
-  "version": "three-lab-multicharge-v1",
+  "version": "three-lab-multicharge-v2",
   "family": "three-lab-passage-v1",
-  "briefing_version": 4,
+  "briefing_version": 5,
   "profile_matrix": "artifact-transfer-screen-matrix.json",
   "default_models": ["haiku"],
   "cells": [

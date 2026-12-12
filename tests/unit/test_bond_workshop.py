@@ -189,6 +189,8 @@ def test_packaged_model_profile_and_stage(tmp_path):
      [8, 8, 8], "coupled-cassette-summary"),
     ("coupled-cassette", "coupled-cassette-pilot", "preflight_coupled_cassette", "nexus-artifact-transfer-v2-coupled-cassette",
      [3], "coupled-cassette-summary"),
+    ("three-lab-multicharge", "three-lab-multicharge", "preflight_three_lab", "nexus-three-lab-multicharge-v2",
+     [1, 1, 1, 1], "three-lab-multicharge-summary"),
     ("three-lab-opus-smoke", "three-lab-opus-smoke", "preflight_three_lab", "nexus-three-lab-opus-smoke-v1",
      [1, 1, 1, 1, 1], "three-lab-opus-smoke-summary"),
     ("three-lab-screen", "three-lab-screen", "preflight_three_lab", "nexus-three-lab-opus-smoke-v1",
@@ -323,8 +325,8 @@ else:
                 assert cell["readings"] is None and cell["reasoning_tokens"] is None
         return
     summary = json.loads(next(out.glob(f"*/*/{stage}/{summary_file}.json")).read_bytes())
-    if stage == "three-lab-opus-smoke":
-        assert summary["tasks"] == 5
+    if stage in ("three-lab-opus-smoke", "three-lab-multicharge"):
+        assert summary["tasks"] == sum(counts)
         assert all(cell["harness"] == "Error" and cell["readings"] is None for cell in summary["cells"].values())
         return
     if stage in ("ring-memory", "coupled-cassette"):

@@ -85,19 +85,22 @@ def _print_action_reference(*, scientific: bool = False, resonant: bool = False,
             json.dumps(item["example"], separators=(",", ":")),
         )
     console.print(table)
-    console.print(
-        "Carried artifacts move with you. A machine can only operate/probe a carried artifact "
-        "while you are in the machine's room."
-    )
+    if not contract or any(item["type"] == "move" for item in contract["reference"]):
+        console.print(
+            "Carried artifacts move with you. A machine can only operate/probe a carried artifact "
+            "while you are in the machine's room."
+        )
 
 
 def _print_play_reference(*, scientific: bool = False, resonant: bool = False, contract=None) -> None:
     _print_action_reference(scientific=scientific, resonant=resonant, contract=contract)
-    console.print("Short forms: move ROOM, take ID, drop ID, probe MACHINE ID, operate MACHINE ID, "
-                  "wait, finish. For configurable machines: configure MACHINE INTEGER ... "
-                  "or configure MACHINE [INTEGER,...]. "
-                  "Use log to review this session. JSON actions still work.", markup=False)
     contract = contract or {}
+    actions = {item["type"] for item in contract.get("reference", ())}
+    forms = ("move ROOM", "take ID", "drop ID", "probe MACHINE ID", "operate MACHINE ID",
+             "wait", "finish", "configure MACHINE INTEGER ... or configure MACHINE [INTEGER,...]")
+    available = [form for form in forms if not actions or form.split()[0] in actions]
+    console.print("Short forms: " + ", ".join(available) + ". "
+                  "Use log to review this session. JSON actions still work.", markup=False)
     devices = contract.get("apparatus", {}).get("devices", {})
     if devices:
         console.print("Device help: " + ", ".join("help " + name for name in devices), markup=False)
@@ -386,7 +389,7 @@ def _play(episode, *, debug_private=False, audit_dir=None):
                     console.print(str(exc), markup=False)
             elif command == "mission":
                 console.print(manifest.description, markup=False)
-                if not manifest.action_contract.get("apparatus", {}).get("devices"):
+                if not devices and laboratory != "three-lab-passage-v1":
                     console.print_json(data=manifest.goal.model_dump(mode="json"))
                 console.print("Evidence files: " + ", ".join(manifest.evidence_files), markup=False)
             elif command == "evidence":
@@ -421,8 +424,9 @@ def _play(episode, *, debug_private=False, audit_dir=None):
                     continue
                 response = session.act(session.state.turn, action, player_only=True)
                 if (response.ok and laboratory == "three-lab-passage-v1" and action.type == "operate"
-                        and action.machine == "transfer"):
+                        and action.machine in ("transfer", "firing-clock")):
                     manifest = session.manifest()
+                    actions = tuple(item["type"] for item in manifest.action_contract["reference"])
                     apparatus = manifest.action_contract.get("apparatus", manifest.action_contract.get("ontology", {}))
                     devices = apparatus.get("devices", {})
                     read = reader(console, actions, manifest.evidence_files, devices=devices)

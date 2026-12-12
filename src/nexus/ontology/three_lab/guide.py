@@ -12,6 +12,7 @@ from nexus.presentation.devices import (
     configure_example,
     configuration,
 )
+from . import briefing_v5 as current
 from .installation import LABS, LIFETIME
 from .physics import COILS, TRACK_SEGMENTS, Job, MultiChargeJob
 from .schema import FAMILY
@@ -241,6 +242,13 @@ EXAMPLES = {
 
 def parameters(machine, briefing_version):
     params = PARAMS.get(machine, ())
+    if machine == "ring-lab" and briefing_version >= 5:
+        return (
+            *params[:5],
+            ("sign", 0, 1, "0 selects a negative charge (-1), 1 a positive charge (+1)."),
+            params[6],
+            ("follow", 0, 1, "0 fresh, 1 follower on the prepared track."),
+        )
     if machine == "capture-lab" and briefing_version >= 4:
         return (*params, ("packet_count", 1, 3, "Number of charges in the packet before capture."))
     return params
@@ -263,21 +271,32 @@ def validate(machine, values, briefing_version):
         raise ValueError("NEG must be 1 through 32 ticks after POS")
 
 
-def device_description(name, labs_only):
+def device_description(name, labs_only, briefing_version):
+    if briefing_version >= 5:
+        if name == "ring-lab":
+            return current.RING
+        if name == "capture-lab":
+            return current.CAPTURE
+        if name == FIRING_CLOCK:
+            return "After transfer, store two absolute launch ticks. Operating fires the single live run."
+        if name == "transfer":
+            return "Close the labs permanently. Keep the logbook and read facility.txt again."
     if labs_only and name == "capture-lab":
         return CAPTURE_BENCH
     return DESCRIPTIONS[name]
 
 
-def devices(labs_only, briefing_version):
+def devices(labs_only, briefing_version, phase="labs"):
     result = {}
     for name in DESCRIPTIONS:
         if labs_only and name == FIRING_CLOCK:
             continue
-        description = device_description(name, labs_only)
+        description = device_description(name, labs_only, briefing_version)
+        if phase == "fired" or (phase == "core" and name != FIRING_CLOCK):
+            continue
         bench = name in LABS
-        phase = "while the labs are open" if bench or name == "transfer" else "after transfer"
-        targets = f"Operate {name} with the carried logbook {phase}."
+        availability = "while the labs are open" if bench or name == "transfer" else "after transfer"
+        targets = f"Operate {name} with the carried logbook {availability}."
         effect, returned = {
             "transfer": (
                 "Permanently close the labs and open the core work order."
@@ -296,6 +315,8 @@ def devices(labs_only, briefing_version):
                 "Elapsed ticks in the logbook as an exact fraction or integer.",
             ),
         )
+        if briefing_version >= 5 and name == "ring-lab":
+            returned = "Exact elapsed ticks, or null if the marker was diverted."
         actions = {"operate": Operation(effect=effect, returns=returned)}
         params = parameters(name, briefing_version)
         if params:
@@ -322,7 +343,7 @@ def devices(labs_only, briefing_version):
                 tuple(lo for _, lo, _, _ in params) if name == "capture-lab" else EXAMPLES[name]
             )
             example = configure_example(name, values, "Only stores these settings.")
-            example = (example[0].model_copy(update={"requires": f"Use {name} {phase}."}),)
+            example = (example[0].model_copy(update={"requires": f"Use {name} {availability}."}),)
         else:
             settings = None
             example = (
@@ -342,8 +363,8 @@ def devices(labs_only, briefing_version):
     return result
 
 
-def control_text(labs_only, briefing_version):
-    sections = [
+def control_text(labs_only, briefing_version, phase="labs"):
+    sections = [current.CONTROL_INTRO] if briefing_version >= 5 else [
         "USING THE CONSOLE\nIn terminal play, 'configure NAME values...' stores a setting. "
         "'operate NAME logbook' runs the named device. In the service, send a configure action "
         "with machine and settings (an integer array), or an operate action with machine and "
@@ -353,18 +374,23 @@ def control_text(labs_only, briefing_version):
     for name in DESCRIPTIONS:
         if labs_only and name == FIRING_CLOCK:
             continue
-        description = device_description(name, labs_only)
-        lines = [name.upper(), description]
+        if phase != "labs" and name == "transfer":
+            continue
+        archived = phase == "fired" or (phase == "core" and name in LABS)
+        description = device_description(name, labs_only, briefing_version)
+        lines = [name.upper() + (" (closed)" if archived else ""), description]
         params = parameters(name, briefing_version)
         if params:
-            lines.append("configure " + name + " " + " ".join(p[0] for p in params))
+            prefix = "Recorded settings" if archived else "configure " + name
+            lines.append(prefix + " " + " ".join(p[0] for p in params))
             lines.extend(
                 f"  {key} ({lo}..{hi})  {meaning}"
                 if hi is not None
                 else f"  {key} ({lo} or later)  {meaning}"
                 for key, lo, hi, meaning in params
             )
-        lines.append(f"operate {name} logbook")
+        if not archived:
+            lines.append(f"operate {name} logbook")
         sections.append("\n".join(lines))
     return "\n\n".join(sections)
 
@@ -375,6 +401,28 @@ def records(spec):
         if spec.briefing_version == 1
         else response_sheet(spec.theory, spec.disclosed)
     )
+    if spec.briefing_version >= 5:
+        sealed = spec.job is None
+        phase = spec.console_phase
+        files = {
+            "controls.txt": control_text(sealed, spec.briefing_version, phase),
+            "calibration.txt": sheet,
+        }
+        if sealed:
+            parts = (current.ASSIGNMENT, current.SEALED_GLOSSARY, current.LABS)
+        else:
+            files["job.json"] = json.dumps(card(spec.job, briefing_version=spec.briefing_version), indent=2)
+            files["timing.txt"] = current.TIMING
+            if spec.discovery == 2:
+                files["controls.txt"] += "\n\n" + current.LOGBOOK_KEYS
+            if phase == "fired":
+                parts = (current.FIRED,)
+            else:
+                intro = "YOUR JOB" if phase == "labs" else "YOUR CORE TASK"
+                console = current.LABS if phase == "labs" else current.CORE
+                parts = (intro + "\n" + current.JOB, console, current.CLOCK)
+        files["facility.txt"] = "\n\n".join(parts)
+        return files
     if spec.job is None:
         return {
             "facility.txt": LAB_FACILITY,
@@ -400,14 +448,18 @@ def player_context(public, state):
     if spec.briefing_version == 1 or book.phase == "labs":
         return public
     shown = spec.model_copy(update={"job": book.core_job or spec.job})
-    intro = LEGACY_CORE_INTRO if spec.briefing_version < 3 else "YOUR CORE TASK\n" + CORE_LAYOUT
-    records_now = {**records(shown), "facility.txt": intro + "\n\n" + CORE_CONSOLE}
+    if spec.briefing_version >= 5:
+        shown = shown.model_copy(update={"console_phase": book.phase})
+        records_now = records(shown)
+    else:
+        intro = LEGACY_CORE_INTRO if spec.briefing_version < 3 else "YOUR CORE TASK\n" + CORE_LAYOUT
+        records_now = {**records(shown), "facility.txt": intro + "\n\n" + CORE_CONSOLE}
     return public.model_copy(
         update={
             "investigation": public.investigation.model_copy(
                 update={"payload": shown.model_dump(mode="json")}
             ),
-            "description": BRIEF,
+            "description": current.FIRED if shown.console_phase == "fired" else BRIEF,
             "evidence_files": records_now,
         }
     )
@@ -437,13 +489,29 @@ def public_contract(spec):
     if labs_only:
         refs["wait"]["description"] = "Spend one console action."
         refs["finish"]["description"] = "Claim a receipt after completing the work order."
+    version = investigation.briefing_version if investigation else 1
+    phase = investigation.console_phase if investigation else "labs"
+    mission = LAB_BRIEF if labs_only else BRIEF
+    if version >= 5:
+        refs["take"]["description"] = "Pick up the logbook if you dropped it."
+        if phase == "core":
+            refs["configure"]["example"].update(machine=FIRING_CLOCK, settings=list(EXAMPLES[FIRING_CLOCK]))
+            refs["operate"].update(
+                description="Fire once after configuring the clock. Carry the logbook.",
+                example={"type": "operate", "machine": FIRING_CLOCK, "artifact": "logbook"},
+            )
+        elif phase == "fired":
+            mission = current.FIRED
+            del refs["configure"], refs["operate"]
+        else:
+            refs["operate"]["description"] = "Operate a configured lab or transfer with the logbook."
     return {
         **contract,
         "reference": tuple(refs.values()),
         "ontology": {
             "family": FAMILY,
-            "mission": LAB_BRIEF if labs_only else BRIEF,
+            "mission": mission,
             "calculator": "exact fractions",
-            "devices": devices(labs_only, investigation.briefing_version if investigation else 1),
+            "devices": devices(labs_only, version, phase),
         },
     }

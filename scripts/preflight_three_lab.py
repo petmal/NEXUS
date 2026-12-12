@@ -256,7 +256,14 @@ def multicharge_preflight(matrix):
     check(all(matrix.get(k) == v for k, v in recipe.items()), "wrong multi-charge recipe")
     profile = json.loads((DOCS / recipe["profile_matrix"]).read_bytes())["models"]["haiku"]
     check(matrix["models"] == {"haiku": profile}, "wrong Haiku profile")
-    check(recipe["briefing_version"] == 4 and recipe["family"] == FAMILY, "wrong briefing")
+    version = recipe["briefing_version"]
+    check(version == 5 and recipe["family"] == FAMILY and recipe["version"] == f"{stage}-v2",
+          "wrong briefing or matrix version")
+    check(
+        [(c["seed"], c["theory_level"], c["discovery_level"]) for c in recipe["cells"]]
+        == [(1797, 1, 1), (1819, 2, 2), (1797, 3, 1), (1797, 3, 2)],
+        "multi-charge pilot must preserve the four original conditions",
+    )
     rows = matrix["rows"]
     check(len(rows) == len({r["id"] for r in rows}) == 4, "expected four fresh tasks")
     reports = []
@@ -271,7 +278,7 @@ def multicharge_preflight(matrix):
                 "family": FAMILY,
                 "stage": stage,
                 "repeat": 1,
-                "briefing_version": 4,
+                "briefing_version": version,
                 "condition": {1: "disclosed", 2: "equations", 3: "hidden"}[t],
             },
             "multi-charge task differs from the frozen cell",
@@ -285,7 +292,7 @@ def multicharge_preflight(matrix):
             discovery_level=d,
             planning_level=0,
             resource_pressure=1,
-            ontology_options={"briefing_version": 4},
+            ontology_options={"briefing_version": version},
         )
         player = Session(ep)
         initial = player.manifest()
@@ -299,6 +306,12 @@ def multicharge_preflight(matrix):
             "wrong law disclosure",
         )
         check("packet_count" in player.evidence("controls.txt"), "capture count missing in labs")
+        check("at least three actions after transfer" in player.evidence("facility.txt"),
+              "minimum remaining cost missing in labs")
+        if d == 2:
+            check("firing-clock" not in initial.model_dump_json()
+                  and all("inlet" not in player.evidence(name) for name in initial.evidence_files),
+                  "core details leaked before transfer")
         readings = []
         for count in (1, 3):
             settings = (1, 1, 1, 2, count)
@@ -324,13 +337,15 @@ def multicharge_preflight(matrix):
         )
         check(
             json.loads(player.evidence("job.json"))
-            == json.loads(json.dumps(guide.card(job, briefing_version=4))),
+            == json.loads(json.dumps(guide.card(job, briefing_version=version))),
             "incorrect job after transfer",
         )
         check(
-            player.evidence("timing.txt").endswith(guide.ORBIT),
+            player.evidence("timing.txt") == guide.current.TIMING,
             "incorrect core timing instructions",
         )
+        check(set(player.manifest().action_contract["apparatus"]["devices"]) == {"firing-clock"},
+              "inactive devices advertised after transfer")
         result = qualify(ep)
         check(result.passed, str(result.errors))
         reports.append(
@@ -536,7 +551,7 @@ if __name__ == "__main__":
         "--opus-smoke", action="store_true", help="verify the five matched Opus cells"
     )
     parser.add_argument("--astra", action="store_true", help="verify the fresh matched Astra jobs")
-    parser.add_argument("--multicharge", action="store_true", help="verify the briefing 4 model tasks")
+    parser.add_argument("--multicharge", action="store_true", help="verify the briefing 5 model tasks")
     parser.add_argument(
         "--screen", nargs="?", const="three-lab-screen", choices=SCREEN_CELLS,
         help="verify the selected multi-model screen",

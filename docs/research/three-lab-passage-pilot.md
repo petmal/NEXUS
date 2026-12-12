@@ -22,13 +22,13 @@ For a one-coil job with two charges already in the positive packet, use the foll
 ./examples/mindtrial/artifact-transfer-run.sh --play-three-lab-multicharge
 ```
 
-Start with `evidence facility.txt`. The two packets orbit the same center in the same direction, half a turn apart. The front of the positive inlet starts at the track end and returns there one starting period later. The job card gives the measured starting period and the full source-to-inlet distance (`track_length`). The timing sheet gives the starting conditions and defines the inlet edges. The human samples use briefing 4. The recorded evaluation matrices pin their original briefings.
+Start with `evidence facility.txt`. The two packets orbit the same center in the same direction, half a turn apart. The front of the positive inlet starts at the track end and returns there one starting period later. The job card gives the measured starting period and the full source-to-inlet distance (`track_length`). The timing sheet gives the starting conditions and defines the inlet edges. The human samples use briefing 5. The recorded evaluation matrices pin their original briefings.
 
 Use `help ring-lab`, `help orbit-lab`, `help capture-lab` or `help firing-clock` for the ordered parameters of one device. An exact calculator is available with `calc`. Experiment readings stay in the logbook after transfer. The terminal identifies when the labs close and when the firing clock becomes available.
 
 ## Multi-charge jobs and capture-bench qualification
 
-In briefing 4, `configure capture-lab numerator denominator packet_speed distance packet_count` stores the bench settings. The first two give the marker speed as a fraction. The last value sets the number of charges in the packet before capture (1 through 3). The logbook records all five with the elapsed time. In the live core, neither packet has captured a marker at tick zero, every coil starts fresh, and the packets start in a steady orbit. Capture preserves the orbit diameter. The timing sheet specifies the pickup boundaries and how the core changes speed. The player derives the passage times.
+From briefing 4 onward, `configure capture-lab numerator denominator packet_speed distance packet_count` stores the bench settings. The first two give the marker speed as a fraction. The last value sets the number of charges in the packet before capture (1 through 3). The logbook records all five with the elapsed time. In the live core, neither packet has captured a marker at tick zero, every coil starts fresh, and the packets start in a steady orbit. Capture preserves the orbit diameter. The timing sheet specifies the pickup boundaries and how the core changes speed. The player derives the passage times.
 
 The offline search tried 720 track and orbit setups for each of two starting positive counts. It compared legal whole-tick schedules under the installed law and a rival law that divides the capture speed increment by the **pre-capture** positive count. Both laws use the same initial period, coil response, travel times and steady speed for the updated orbit. To qualify, both laws must admit a solution and their winning schedules must be disjoint on **all 16 installations**. Both possible work orders must also require three lab readings in the worst case and allow at most two of eight compatible installations to win on a single blind guess.
 
@@ -51,7 +51,7 @@ The orbit lab accepts up to three positive charges. Starting the core with two b
 
 A decision structure groups clocks by which of the eight remaining installations they solve and discards groups contained in larger ones. The optimal policy minimizes worst-case readings, then total readings for equally weighted installations. A player can win by assuming the correct capture response. Matched bench readings at different packet counts provide evidence that the player actually tested it. The reference policy reached a verified receipt and replayed successfully on all 256 new installations at T1/D1, T2/D2, T3/D1 and T3/D2. Live model performance on the additions is unmeasured.
 
-Briefing 4 draws directly from 127 setups (2,032 installations), including the original 111. The packaged selection avoids searching during play. The following command repeats the grid search and compares every accepted clock pair on the additions with the runtime. [Multi-charge catalogue](../../src/nexus/ontology/three_lab/multi-charge-catalogue.json)
+Briefings 4 and 5 draw directly from 127 setups (2,032 installations), including the original 111. The packaged selection avoids searching during play. The following command repeats the grid search and compares every accepted clock pair on the additions with the runtime. [Multi-charge catalogue](../../src/nexus/ontology/three_lab/multi-charge-catalogue.json)
 
 ```sh
 uv run --frozen --python 3.14.7 python scripts/qualify_three_lab_multicharge.py
@@ -59,7 +59,7 @@ uv run --frozen --python 3.14.7 python scripts/qualify_three_lab_multicharge.py
 
 ## Model play with the current briefing
 
-The [multi-charge matrix](../three-lab-multicharge-matrix.json) launches four fresh Haiku medium sessions with briefing 4, the exact calculator and zero provider retries. The model reads the same facility instructions, instrument settings, work order and timing sheet as the terminal player. D1 opens the work order in the labs. D2 opens it only after transfer. The model prompt directs the player to refresh the manifest and reread the facility instructions at that point.
+The [multi-charge matrix](../three-lab-multicharge-matrix.json) launches four fresh Haiku 5.5 medium sessions with briefing 5, the exact calculator and zero provider retries. The model reads the same facility instructions, instrument settings, work order and timing sheet as the terminal player. D1 opens the work order in the labs. D2 opens it only after transfer. The model prompt directs the player to refresh the manifest and reread the facility instructions at that point.
 
 | Theory | Work order | Seed | Starting positive charges |
 |---|---|---:|---:|
@@ -68,13 +68,19 @@ The [multi-charge matrix](../three-lab-multicharge-matrix.json) launches four fr
 | T3, hidden laws | D1, open | 1797 | 2 |
 | T3, hidden laws | D2, sealed | 1797 | 2 |
 
-The two T3 sessions use the same installation. The three-charge job exercises extrapolation beyond the orbit bench. This small panel checks coverage and offers one matched D1/D2 comparison. The earlier panels below retain the briefings used in their published results.
+Only the T3 pair isolates the effect of opening the work order early. T1 checks execution on that installation. The T2 job starts with three positive charges and reaches four, beyond the orbit bench's range. Its score cannot isolate the effect of supplying equations. With one run per cell, inspect the readings, calculations and captures in each session. A win at T3 shows that the chosen schedule worked. Finite readings alone cannot identify a unique unrestricted response law. The offline reference player assumes the generator's finite family of laws.
+
+Briefing 5 corrects the capture detector description, explains the coil sign setting and distinguishes pre-capture charge count from the updated orbit. It gives the minimum action cost before a sealed transfer and limits command examples to the current phase. The timing sheet defines the inlet boundaries without a worked timing calculation. Matrix v2 keeps the four v1 jobs, physics and 24-action budget. It assigns new task IDs so results can be separated by briefing. For the original v1 runner use revision `c492ce6`. Earlier published panels pin their original briefings.
+
+Run from the repository root. The first command checks the four jobs and their reference receipts offline.
 
 ```sh
 ./examples/mindtrial/artifact-transfer-run.sh --three-lab-multicharge-preflight && \
   source "$HOME/MindTrial/.secrets" && \
   MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --three-lab-multicharge
 ```
+
+The run writes `haiku/three-lab-multicharge/three-lab-multicharge-summary.json` under the trial output directory. Keep the session logs to distinguish timing errors, missing evidence and receipt submission failures.
 
 ## Original Haiku medium pilot
 

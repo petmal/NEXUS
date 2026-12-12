@@ -20,6 +20,7 @@ from nexus.models.actions import (
     ConfigureAction,
     FIRING_CLOCK,
     FinishAction,
+    WaitAction,
     action_contract,
 )
 from nexus.ontology.three_lab import guide, runtime
@@ -256,7 +257,7 @@ def smoke_episode(t, d, seed=583, **options):
     )
 
 
-@pytest.mark.parametrize("version", [2, 3, 4])
+@pytest.mark.parametrize("version", [2, 3, 4, 5])
 def test_open_work_order_track_geometry_before_and_after_handoff(version):
     player = Session(smoke_episode(3, 1, 34, briefing_version=version))
     for phase in ("labs", "core"):
@@ -323,7 +324,7 @@ def test_sealed_job_changes_all_public_transports_only_after_transfer(tmp_path):
     assert public_policy(hidden).victory_code
     recorder.close()
     audit = read_attempt(tmp_path / "sealed-audit")
-    assert (audit["theory_level"], audit["discovery_level"], audit["briefing_version"]) == (3, 2, 4)
+    assert (audit["theory_level"], audit["discovery_level"], audit["briefing_version"]) == (3, 2, 5)
     assert audit["receipt_verification"] == "original_secret_verified"
     assert (
         audit["handoff"]["worlds_before_reveal"] == len(catalogue(multi_charge=True))
@@ -434,6 +435,45 @@ def test_opus_smoke_has_one_session_per_cell_and_zero_retries(tmp_path):
     assert len({task["name"] for task in suite["tasks"]}) == 5
 
 
+def test_sealed_briefing_and_last_possible_transfer():
+    game = smoke_episode(3, 2, 1797)
+    assert public_inputs(game) == public_inputs(smoke_episode(3, 2, 1819))
+    player = Session(game)
+    assert "at least three actions after transfer" in player.evidence("facility.txt")
+    for turn in range(20):
+        assert player.act(turn, WaitAction()).ok
+    transfer, configure, fire, finish = runtime.physical_plan(game)
+    for turn, action in enumerate((transfer, configure, fire), start=20):
+        assert player.act(turn, action).ok
+    contract = player.manifest().action_contract
+    assert not contract["apparatus"]["devices"]
+    assert {"configure", "operate"}.isdisjoint(row["type"] for row in contract["reference"])
+    assert "cannot fire again" in player.evidence("facility.txt")
+    assert player.act(23, finish).victory_code
+
+
+def test_terminal_switches_help_when_the_work_order_opens(tmp_path):
+    from typer.testing import CliRunner
+    from nexus.cli import app
+    from nexus.io import save_episode
+
+    game = smoke_episode(3, 2, 1797)
+    pos, neg = runtime.expected(game)
+    save_episode(game, tmp_path / "game")
+    result = CliRunner().invoke(
+        app, ["play", str(tmp_path / "game/private.json")],
+        input=(
+            "evidence facility.txt\noperate transfer logbook\nhelp\nevidence facility.txt\n"
+            f"configure firing-clock {pos} {neg}\noperate firing-clock logbook\nhelp\nfinish\n"
+        ),
+    )
+    assert result.exit_code == 0, result.exception
+    output = " ".join(result.stdout.split())
+    assert "at least three actions after transfer" in output
+    assert "Device help: help firing-clock" in output and "YOUR CORE TASK" in output
+    assert "probe MACHINE" not in output and "Victory receipt: NX-" in output
+
+
 def test_current_model_panel_serves_the_same_briefing_through_handoff(tmp_path):
     host = runpy.run_path(str(ROOT / "examples/mindtrial/artifact-transfer-runner.py"))
     stage = "three-lab-multicharge"
@@ -474,7 +514,7 @@ def test_current_model_panel_serves_the_same_briefing_through_handoff(tmp_path):
         t, d, seed = inputs["theory-level"], inputs["discovery-level"], int(inputs["seed"])
         assert inputs["science-family"] == FAMILY
         options = json.loads(inputs["ontology-options"])
-        assert options == {"briefing_version": 4}
+        assert options == {"briefing_version": 5}
         episode = smoke_episode(t, d, seed, **options)
         player = Session(episode)
         client = TestClient(create_single_session_app(episode))
@@ -491,6 +531,19 @@ def test_current_model_panel_serves_the_same_briefing_through_handoff(tmp_path):
                 name: client.get(f"/evidence/{name}").text for name in manifest["evidence_files"]
             }
             assert files == {name: player.evidence(name) for name in manifest["evidence_files"]}
+            if t == 3:
+                assert "No response equations" in files["calibration.txt"]
+            if phase == "labs":
+                assert "at least three actions after transfer" in files["facility.txt"]
+                assert "0 selects a negative charge (-1)" in files["controls.txt"]
+                assert "detector reports elapsed ticks" in files["controls.txt"]
+            else:
+                contract = manifest["action_contract"]
+                assert list(contract["apparatus"]["devices"]) == ["firing-clock"]
+                examples = {row["type"]: row["example"] for row in contract["reference"]}
+                for op in ("configure", "operate"):
+                    assert examples[op]["machine"] == "firing-clock"
+                assert "operate orbit-lab" not in files["controls.txt"]
             if phase == "labs" and d == 2:
                 assert all(
                     client.get(f"/evidence/{name}").status_code == 404
@@ -501,6 +554,10 @@ def test_current_model_panel_serves_the_same_briefing_through_handoff(tmp_path):
             assert "half a turn apart on the same circular path" in files["facility.txt"]
             assert "No marker has passed" in files["timing.txt"]
             assert "Spin and orbit diameter stay fixed" in files["timing.txt"]
+            assert "speed at the track end" in files["timing.txt"]
+            assert "steady speed for the updated counts" in files["timing.txt"]
+            assert "positive count just before capture" in files["timing.txt"]
+            assert "half a circumference minus" not in files["timing.txt"]
             assert "minus x" not in files["timing.txt"] and "(3/2)/u" not in files["timing.txt"]
         job = json.loads(files["job.json"])
         assert job["track_length"] == 5 * job["segment_length"]
