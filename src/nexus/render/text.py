@@ -24,7 +24,8 @@ def observation(episode: PublicEpisode, state: WorldState) -> Observation:
         if episode.presentation_version in CONSOLE_VERSIONS and isinstance(item, (DomainArtifact, DomainStock)):
             model = VisibleStock if isinstance(item, DomainStock) else VisibleItem
             values = item.model_dump(exclude={"ontology", "version"})
-            from nexus.presentation.console import REGISTER_WORLDS
+            from nexus.presentation.console import REGISTER_WORLDS, project_artifact
+            project_artifact(episode, values)
             if isinstance(item, DomainArtifact) and item.ontology in REGISTER_WORLDS:
                 values["reading_label"] = "Seal display (x0; 5 signals collapse)"
             return model.model_validate(values)

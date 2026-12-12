@@ -1,6 +1,13 @@
 """Compact terminal views of the same logbook and machine state sent to the service."""
 
 
+def console_phase(machines):
+    uses = {m.id: m.uses_remaining for m in machines}
+    if uses["transfer"]:
+        return "labs"
+    return "core" if uses["firing-clock"] else "fired"
+
+
 def reading_text(reading):
     settings = " ".join(map(str, reading["settings"]))
     elapsed = reading["elapsed_ticks"]
@@ -29,6 +36,8 @@ def item_details(item, phase):
             " | stored settings " + " ".join(map(str, settings)) if settings is not None else ""
         )
     book = obj["payload"]
+    if "phase" not in book:
+        return "\n".join(map(reading_text, book["readings"])) or "No readings yet."
     lines = [
         "Console: "
         + {"labs": "labs open", "core": "firing clock enabled", "fired": "core fired"}[
@@ -52,15 +61,14 @@ def operation_text(events):
         if result.get("id") != "logbook":
             continue
         book = result["payload"]
-        if book["phase"] == "fired":
-            shot = book["shot"]
+        if shot := details.get("outcome") or book.get("shot"):
             return (
                 f"Arrival ticks: positive {shot['positive_arrival']}, negative {shot['negative_arrival']}. "
                 f"{outcome(shot)} Use finish with the carried logbook."
             )
-        if book["phase"] == "core" and book.get("core_job"):
+        if details["machine"] == "transfer" and ("phase" not in book or book.get("core_job")):
             return "Labs closed. Your core work order is open. Read facility.txt, job.json and timing.txt."
-        if book["phase"] == "core":
+        if details["machine"] == "transfer":
             return (
                 "Labs closed. Configure firing-clock with the positive and negative emission ticks."
             )

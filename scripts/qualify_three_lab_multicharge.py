@@ -7,7 +7,7 @@ from math import ceil
 import json
 from pathlib import Path
 
-from qualify_three_lab_passages import decision, maximal
+from qualify_three_lab_passages import ALL, decision, maximal, pair_witnesses
 from three_lab_physics import LAWS, flight, jobs, pickup_increment, steady_period
 from nexus.ontology.three_lab.installation import (
     INLET_LENGTH,
@@ -60,6 +60,41 @@ def schedules(job, p, bits):
     return actual, inertia
 
 
+def open_card(wins, indexes):
+    """Group clocks by the installations they solve after the work order opens."""
+    masks, normalized = defaultdict(int), defaultdict(int)
+    for local, i in enumerate(indexes):
+        for clocks in wins[i]:
+            masks[clocks] |= 1 << i
+            normalized[clocks] |= 1 << local
+    best_blind = max(mask.bit_count() for mask in masks.values())
+    domain = sum(1 << i for i in indexes)
+    leaves, _ = decision(maximal(masks.values()), domain)
+    return maximal(normalized.values()), best_blind, leaves
+
+
+def without_period(expected):
+    """Re-score exactly the same installations with both orbit responses on one card."""
+    signatures, depths, worst = set(), Counter(), Counter()
+    blind_wins = orbit_required = 0
+    for wins in expected:
+        masks, blind, leaves = open_card(wins, range(len(LAWS)))
+        signatures.add(masks)
+        depths.update(leaves)
+        worst[max(leaves)] += 1
+        blind_wins += blind
+        orbit_required += pair_witnesses(masks, (2,), ALL).bit_count()
+    return {
+        "public_cards": len(expected),
+        "structures": len(signatures),
+        "worlds": len(LAWS) * len(expected),
+        "best_blind_wins": blind_wins,
+        "cards_by_worst_case_readings": dict(sorted(worst.items())),
+        "worlds_by_optimal_readings": dict(sorted(depths.items())),
+        "worlds_with_disjoint_orbit_alternative": orbit_required,
+    }
+
+
 def qualify_grid():
     rows, expected = [], []
     counts, structures, depths = Counter(), set(), Counter()
@@ -77,22 +112,13 @@ def qualify_grid():
                 continue
             counts[p, "disjoint"] += 1
             cards = []
-            # The period on the opened work order distinguishes the two orbit responses.
+            # Preserve the original selection with a measured period (briefings 4 and 5).
             for orbit in (0, 1):
                 indexes = [i for i, bits in enumerate(LAWS) if bits[2] == orbit]
-                masks, normalized = defaultdict(int), defaultdict(int)
-                for local, i in enumerate(indexes):
-                    for clocks in wins[i]:
-                        masks[clocks] |= 1 << i
-                        normalized[clocks] |= 1 << local
-                best_blind = max(mask.bit_count() for mask in masks.values())
-                if best_blind > 2:
+                signature, best_blind, leaves = open_card(wins, indexes)
+                if best_blind > 2 or max(leaves) != 3:
                     break
-                domain = sum(1 << i for i in indexes)
-                leaves, _ = decision(maximal(masks.values()), domain)
-                if max(leaves) != 3:
-                    break
-                cards.append((maximal(normalized.values()), best_blind, leaves))
+                cards.append((signature, best_blind, leaves))
             if len(cards) != 2:
                 continue
             rows.append(
@@ -123,6 +149,7 @@ def qualify_grid():
         "best_blind_wins": blind_wins,
         "worlds_by_optimal_readings": dict(sorted(depths.items())),
     }
+    report["without_starting_period"] = without_period(expected)
     return {"columns": COLUMNS, "jobs": rows}, expected, report
 
 
@@ -138,11 +165,11 @@ def main():
         )
     elif data != json.loads(CATALOGUE.read_text()):
         raise ValueError("packaged multi-charge catalogue differs from the qualification")
-    for orbit in (0, 1):
+    for orbit in (0, 1, None):
         cards = catalogue(multi_charge=True, orbit=orbit)[len(catalogue()) :]
         for job, schedules_by_law in zip(cards, expected, strict=True):
             for bits, clock_pairs in zip(LAWS, schedules_by_law, strict=True):
-                if bits[2] == orbit and winners(job, installation(bits)) != clock_pairs:
+                if orbit in (None, bits[2]) and winners(job, installation(bits)) != clock_pairs:
                     raise ValueError(
                         f"live and independently enumerated schedules disagree for {job} {bits}"
                     )

@@ -4,10 +4,10 @@ from typing import Literal
 from pydantic import Field
 
 from nexus.ontology.artifact_transfer.schema import Payload
-from .physics import Job, MultiChargeJob
+from .physics import Job, MultiChargeJob, MultiChargeLayout
 
 FAMILY = "three-lab-passage-v1"
-CoreJob = MultiChargeJob | Job
+CoreJob = MultiChargeJob | MultiChargeLayout | Job
 
 
 class Installation(Payload):
@@ -22,12 +22,12 @@ class Installation(Payload):
 
 
 class Options(Payload):
-    briefing_version: Literal[1, 2, 3, 4, 5] = 5
+    briefing_version: Literal[1, 2, 3, 4, 5, 6] = 6
 
 
 class Investigation(Payload):
     experimental: Literal[True] = True
-    briefing_version: Literal[1, 2, 3, 4, 5] = 1
+    briefing_version: Literal[1, 2, 3, 4, 5, 6] = 1
     # Set only on the player projection after the one-way transfer.
     console_phase: Literal["labs", "core", "fired"] = Field(default="labs", exclude_if=lambda v: v == "labs")
     discovery: Literal[1, 2] = 2

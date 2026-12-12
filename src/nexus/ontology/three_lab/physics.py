@@ -14,7 +14,7 @@ TRACK_SEGMENTS = 5
 
 
 @dataclass(frozen=True)
-class Job:
+class Track:
     mount: tuple[int, ...]
     length: int
     positive: int
@@ -28,14 +28,28 @@ class Job:
     def circumference(self):
         return 8 * self.diameter
 
+    def period_for(self, orbit):
+        return steady_period(self.positive_count, self.count, self.diameter, self.spin, orbit)
+
+
+@dataclass(frozen=True)
+class Job(Track):
+    """Original track with one initial positive charge."""
+
     @property
     def period(self):
-        return steady_period(1, self.count, self.diameter, self.spin, 0)
+        return self.period_for(0)
 
 
 @dataclass(frozen=True, kw_only=True)
-class MultiChargeJob(Job):
+class MultiChargeLayout(Track):
+    """A work order with counts and geometry only. Either orbit response can apply."""
+
     positive_count: int = field()
+
+
+@dataclass(frozen=True, kw_only=True)
+class MultiChargeJob(MultiChargeLayout):
     starting_period_ticks: str
 
     @property

@@ -10,6 +10,7 @@ from .physics import (
     LAWS,
     Job,
     MultiChargeJob,
+    MultiChargeLayout,
     flight,
     passage,
     pickup_increment,
@@ -32,27 +33,19 @@ def catalogue(*, multi_charge=False, orbit=0):
     rows = json.loads(Path(__file__).with_name("multi-charge-catalogue.json").read_bytes())["jobs"]
     added = []
     for slots, length, pos, neg, diameter, spin, n, p in rows:
-        period = steady_period(p, n, diameter, spin, orbit)
-        added.append(
-            MultiChargeJob(
-                tuple(slots),
-                length,
-                pos,
-                neg,
-                diameter,
-                spin,
-                n,
-                positive_count=p,
-                starting_period_ticks=str(period),
-            )
-        )
+        track = (tuple(slots), length, pos, neg, diameter, spin, n)
+        if orbit is None:
+            added.append(MultiChargeLayout(*track, positive_count=p))
+        else:
+            period = steady_period(p, n, diameter, spin, orbit)
+            added.append(MultiChargeJob(*track, positive_count=p, starting_period_ticks=str(period)))
     return catalogue() + tuple(added)
 
 
-def select(seed, *, multi_charge=False):
+def select(seed, *, multi_charge=False, show_period=True):
     index, variant = divmod(seed, len(LAWS))
     law = installation(LAWS[variant])
-    jobs = catalogue(multi_charge=multi_charge, orbit=law.orbit)
+    jobs = catalogue(multi_charge=multi_charge, orbit=law.orbit if show_period else None)
     return jobs[index % len(jobs)], law
 
 
@@ -77,8 +70,9 @@ def measure(law, machine, settings, preparation=()):
 def pickup(job, law, path, start, gap):
     positive = start + path.positive_time
     negative = start + gap + path.negative_time
-    initial_speed = job.circumference / job.period
-    offset = initial_speed * (positive - job.period)
+    period = job.period_for(law.orbit)
+    initial_speed = job.circumference / period
+    offset = initial_speed * (positive - period)
     hit = 0 <= offset < INLET_LENGTH
     lap = None
     if hit:
@@ -121,11 +115,12 @@ def fire(job, law, clocks):
 @lru_cache(maxsize=4096)
 def winners(job, law):
     result = set()
-    close = job.period * (1 + INLET_LENGTH / job.circumference)
+    period = job.period_for(law.orbit)
+    close = period * (1 + INLET_LENGTH / job.circumference)
     for gap in range(1, LIFETIME + 1):
         path = path_for(job, law, gap)
         for start in range(
-            max(0, ceil(job.period - path.positive_time)), ceil(close - path.positive_time)
+            max(0, ceil(period - path.positive_time)), ceil(close - path.positive_time)
         ):
             if pickup(job, law, path, start, gap)[3] is not None:
                 result.add((start, start + gap))

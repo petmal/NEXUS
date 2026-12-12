@@ -11,7 +11,7 @@ from nexus.protocol.decision_metrics import assess_evidence
 
 from . import guide, runtime
 from .installation import catalogue, installation, measure, winners
-from .physics import LAWS
+from .physics import LAWS, MultiChargeJob
 from .schema import CoreJob
 
 ALL = tuple(installation(bits) for bits in LAWS)
@@ -51,10 +51,12 @@ class Posterior:
             self.reveal(job)
 
     def reveal(self, job):
+        # Only historical multi-charge orders include a measured period.
+        measured = isinstance(job, MultiChargeJob)
         worlds = tuple(
             w
             for w in self.worlds
-            if job in catalogue(multi_charge=self.multi_charge, orbit=w.orbit)
+            if job in catalogue(multi_charge=self.multi_charge, orbit=w.orbit if measured else None)
         )
         if not worlds or self.job not in (None, job):
             raise ValueError("the revealed work order contradicts the public catalogue")
@@ -83,7 +85,7 @@ class Posterior:
             return
 
         def matches(w):
-            value = measure(w, item.instrument, sample["settings"], sample["preparation"])
+            value = measure(w, item.instrument, sample["settings"], sample.get("preparation", ()))
             return (None if value is None else str(value)) == sample["elapsed_ticks"]
 
         self.worlds = tuple(w for w in self.worlds if matches(w))

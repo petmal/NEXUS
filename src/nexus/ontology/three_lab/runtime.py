@@ -23,7 +23,7 @@ from .schema import FAMILY, Investigation, Logbook, Reading
 
 
 def compiled(seed, theory, episode_id, discovery=2, briefing=1):
-    job, law = select(seed, multi_charge=briefing >= 4)
+    job, law = select(seed, multi_charge=briefing >= 4, show_period=briefing < 6)
     withheld = briefing >= 2 and discovery == 2
     spec = Investigation(
         theory=theory,

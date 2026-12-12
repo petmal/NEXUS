@@ -102,6 +102,24 @@ def local_record(public, filename, original):
     return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
 
+def project_artifact(public, item):
+    """Project a detached artifact in both observations and action events."""
+    spec = public.investigation
+    if (
+        getattr(spec, "ontology", None) == "three-lab-passage-v1"
+        and spec.payload.get("briefing_version", 1) >= 6
+        and item.get("id") == "logbook"
+    ):
+        book = item["payload"]
+        item["payload"] = {"readings": book["readings"]}
+        for reading in book["readings"]:
+            if not reading["preparation"]:
+                del reading["preparation"]
+        # Return a completed run separately for the firing event.
+        return book["shot"]
+    return None
+
+
 def action_result(public, action, events, message, *, already_collapsed=False):
     """Project the copied public events; engine traces retain their exact original bytes."""
     family = getattr(public.investigation, "ontology", None)
@@ -114,6 +132,8 @@ def action_result(public, action, events, message, *, already_collapsed=False):
             continue
         result.pop("ontology")
         result.pop("version", None)
+        if outcome := project_artifact(public, result):
+            event["details"]["outcome"] = outcome
         if family in {"compositional-repair-v1", "model-revision-v1"} and action.type in ("probe", "operate"):
             from nexus.presentation.laboratory import result_message
             if public.presentation_version in LABORATORY_VERSIONS:

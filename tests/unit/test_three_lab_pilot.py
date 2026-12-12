@@ -257,7 +257,7 @@ def smoke_episode(t, d, seed=583, **options):
     )
 
 
-@pytest.mark.parametrize("version", [2, 3, 4, 5])
+@pytest.mark.parametrize("version", [2, 3, 4, 5, 6])
 def test_open_work_order_track_geometry_before_and_after_handoff(version):
     player = Session(smoke_episode(3, 1, 34, briefing_version=version))
     for phase in ("labs", "core"):
@@ -324,7 +324,7 @@ def test_sealed_job_changes_all_public_transports_only_after_transfer(tmp_path):
     assert public_policy(hidden).victory_code
     recorder.close()
     audit = read_attempt(tmp_path / "sealed-audit")
-    assert (audit["theory_level"], audit["discovery_level"], audit["briefing_version"]) == (3, 2, 5)
+    assert (audit["theory_level"], audit["discovery_level"], audit["briefing_version"]) == (3, 2, 6)
     assert audit["receipt_verification"] == "original_secret_verified"
     assert (
         audit["handoff"]["worlds_before_reveal"] == len(catalogue(multi_charge=True))
@@ -389,7 +389,7 @@ def test_multi_charge_period_reveal_and_reference_replay(count):
     for variant in (0, 2):
         seed = 16 * index + variant
         for discovery in (1, 2):
-            ep = smoke_episode(3, discovery, seed)
+            ep = smoke_episode(3, discovery, seed, briefing_version=5)
             player = Session(ep)
             prior = runtime.belief(ep.public.investigation)
             if discovery == 2:
@@ -407,6 +407,85 @@ def test_multi_charge_period_reveal_and_reference_replay(count):
             assert "minus x" not in timing and "(3/2)/u" not in timing
             assert qualify(ep).passed
     assert Posterior(None).counts()[0] == 111 * 16
+
+
+@pytest.mark.parametrize("discovery", [1, 2])
+@pytest.mark.parametrize("seed", [1797, 1819])
+def test_starting_period_requires_evidence_in_briefing_six(discovery, seed):
+    # Flip only the orbit law. The two installations require different decisions.
+    games = [smoke_episode(3, discovery, s) for s in (seed, seed ^ 2)]
+    assert public_inputs(games[0]) == public_inputs(games[1])
+    cards = []
+    for game in games:
+        player = Session(game)
+        belief = runtime.belief(game.public.investigation)
+        if discovery == 2:
+            assert player.act(0, runtime.operate("transfer")).ok
+            belief.observe(runtime.measurement(player.trace[-1]))
+        files = {f: player.evidence(f) for f in player.manifest().evidence_files}
+        assert "starting_period_ticks" not in str(files) and "core_job" not in str(files)
+        assert "The packets start in a steady orbit" in files["timing.txt"]
+        assert "No marker has passed through a core coil" in files["timing.txt"]
+        cards.append(files)
+        assert guide.job_from_card(json.loads(files["job.json"])) == belief.job
+        assert len(belief.worlds) == 16 and not belief.common_decisions()
+        assert qualify(game).passed
+    assert cards[0] == cards[1]
+    assert runtime.expected(games[0]) != runtime.expected(games[1])
+
+
+def test_only_measurements_in_player_logbook_and_live_outcome_only_after_firing():
+    game = smoke_episode(3, 2, 1797)
+    # A sealed player gets the original directions with no new experiment hints.
+    old = Session(smoke_episode(3, 2, 1797, briefing_version=5))
+    current = Session(game)
+    assert current.manifest().action_contract == old.manifest().action_contract
+    for name in old.manifest().evidence_files:
+        assert current.evidence(name) == old.evidence(name)
+    assert set(old.observe().carried_artifacts[0].payload) == {
+        "phase", "priming_shot", "readings", "shot"
+    }
+    fresh = (1, 0, 0, 0, 2, 1, 0, 0)
+    follower = (1, 0, 0, 0, 2, 1, 0, 1)
+    sequence = []
+    for machine, settings in (
+        ("ring-lab", fresh), ("orbit-lab", (2, 2, 2, 1)), ("ring-lab", follower)
+    ):
+        sequence.extend((ConfigureAction(machine=machine, settings=settings), runtime.operate(machine)))
+    sequence.extend(runtime.physical_plan(game))
+    ops = [{"operation": "action", "action": a.model_dump(mode="json")} for a in sequence]
+    out = io.StringIO()
+    run_jsonl(game, io.StringIO("".join(json.dumps(o) + "\n" for o in ops)), out)
+    first, *replies = map(json.loads, out.getvalue().splitlines())
+    with TestClient(create_single_session_app(game)) as client:
+        initial = client.get("/observe").json()
+        assert first["observation"] == initial
+        assert initial["carried_artifacts"][0]["payload"] == {"readings": []}
+        assert client.get("/evidence/run.json").status_code == 404
+        for turn, (op, reply) in enumerate(zip(ops, replies, strict=True)):
+            action = op["action"]
+            body = {"expected_turn": turn, "action": action}
+            http = client.post("/action", json=body).json()
+            assert http["ok"] and http["events"] == reply["events"]
+            assert http["observation"] == reply["observation"]
+            book = http["observation"]["carried_artifacts"][0]["payload"]
+            assert set(book) == {"readings"}
+            assert len(book["readings"]) == min((turn + 1) // 2, 3)
+            if action["type"] != "operate":
+                continue
+            details = http["events"][0]["details"]
+            assert details["result"]["payload"] == book
+            if action["machine"] == FIRING_CLOCK:
+                result = client.get("/evidence/run.json").json()
+                assert details["outcome"] == result and result["negative_captured"]
+            else:
+                assert "outcome" not in details
+                assert "run.json" not in client.get("/manifest").json()["evidence_files"]
+        first, orbit, follow = book["readings"]
+        assert set(first) == set(orbit) == {"instrument", "settings", "elapsed_ticks"}
+        assert follow["preparation"] == first["settings"] == list(fresh)
+        assert follow["settings"] == list(follower)
+        assert http["victory_code"]
 
 
 def test_opus_smoke_has_one_session_per_cell_and_zero_retries(tmp_path):
@@ -471,6 +550,8 @@ def test_terminal_switches_help_when_the_work_order_opens(tmp_path):
     output = " ".join(result.stdout.split())
     assert "at least three actions after transfer" in output
     assert "Device help: help firing-clock" in output and "YOUR CORE TASK" in output
+    assert "No readings yet." in output and "Arrival ticks:" in output
+    assert "priming_shot" not in output and "starting_period_ticks" not in output
     assert "probe MACHINE" not in output and "Victory receipt: NX-" in output
 
 
