@@ -16,7 +16,7 @@ from nexus.models.episode import GenerationMetadata
 from nexus.solver import SolveResult
 
 SCHEMAS = Path(__file__).resolve().parents[1] / "schemas"
-MODELS = {"generation-metadata-v1": GenerationMetadata, "solver-result-v1": SolveResult}
+MODELS = {"generation-metadata-v1": GenerationMetadata, "solver-result-v2": SolveResult}
 
 
 class EmittedFields(GenerateJsonSchema):

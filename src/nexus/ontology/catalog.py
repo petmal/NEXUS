@@ -142,6 +142,7 @@ REGISTRY = OntologyRegistry.from_definitions(
             "three-lab-passage-v1", "three-lab-passage-v1",
             runtime_module="nexus.ontology.three_lab.runtime",
             schema_module="nexus.ontology.three_lab.schema",
+            options_schema=("nexus.ontology.three_lab.schema", "Options"),
             generator=("nexus.ontology.three_lab.runtime", "generate_episode"),
             qualifier=("nexus.ontology.three_lab.qualification", "qualify"),
             standalone_contract=True,

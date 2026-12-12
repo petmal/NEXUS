@@ -1,7 +1,8 @@
 """Small structural contracts for trusted ontology implementations.
 
 An adapter is stateless. Only configure/assess_mission may mutate the engine's
-private working copy. No adapter owns turns, resource consumption or receipts.
+private working copy, as may the optional apply_handoff(state, machine, transformed)
+when a successful operation opens another station. No adapter owns turns, resource consumption or receipts.
 Public projections accept no private episode. Inference sees observations, never
 selected truth. New domains keep payload validation in data-only schema modules.
 

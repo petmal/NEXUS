@@ -1,0 +1,33 @@
+{
+  "version": "three-lab-opus-smoke-v1",
+  "family": "three-lab-passage-v1",
+  "briefing_version": 2,
+  "profile_matrix": "artifact-transfer-screen-matrix.json",
+  "default_models": [
+    "opus"
+  ],
+  "effort": "medium",
+  "seed": 583,
+  "cells": [
+    {
+      "theory_level": 1,
+      "discovery_level": 1
+    },
+    {
+      "theory_level": 2,
+      "discovery_level": 1
+    },
+    {
+      "theory_level": 2,
+      "discovery_level": 2
+    },
+    {
+      "theory_level": 3,
+      "discovery_level": 1
+    },
+    {
+      "theory_level": 3,
+      "discovery_level": 2
+    }
+  ]
+}

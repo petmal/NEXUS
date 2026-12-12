@@ -181,6 +181,8 @@ def test_packaged_model_profile_and_stage(tmp_path):
      [16, 16], "bond-summary"),
     ("ring-core", "ring-core", "preflight_ring_core", "nexus-ring-core-pilot-v1",
      [2, 2, 8, 8], "ring-core-summary"),
+    ("three-lab-opus-smoke", "three-lab-opus-smoke", "preflight_three_lab", "nexus-three-lab-opus-smoke-v1",
+     [1, 1, 1, 1, 1], "three-lab-opus-smoke-summary"),
 ])
 def test_live_launcher_uses_the_qualified_matrix_without_provider_calls(
     tmp_path, stage, recipe, validator, seed, counts, summary_file
@@ -191,6 +193,7 @@ def test_live_launcher_uses_the_qualified_matrix_without_provider_calls(
         "docs/artifact-transfer-screen-matrix.json",
         "examples/mindtrial/artifact-transfer-run.sh",
         "examples/mindtrial/artifact-transfer-runner.py",
+        *(("examples/mindtrial/three_lab_panel.py",) if stage == "three-lab-opus-smoke" else ()),
         "examples/mindtrial/summarize-pilot-results.py",
         "examples/mindtrial/audit_mounts.py",
         "examples/mindtrial/nexus-fresh-world-luna-config.yaml",
@@ -263,7 +266,11 @@ else:
             "OUTPUT_ROOT": str(out),
         },
     )
-    summary = json.loads(next(out.glob(f"*/haiku/{stage}/{summary_file}.json")).read_bytes())
+    summary = json.loads(next(out.glob(f"*/*/{stage}/{summary_file}.json")).read_bytes())
+    if stage == "three-lab-opus-smoke":
+        assert summary["tasks"] == 5
+        assert all(cell["harness"] == "Error" and cell["readings"] is None for cell in summary["cells"].values())
+        return
     assert sorted(arm["scheduled"] for arm in summary.values()) == counts
     assert all(arm["harness"] == {"Error": arm["scheduled"]} for arm in summary.values())
     assert all(arm["output_tokens"]["reported"] == 0 for arm in summary.values())

@@ -1,6 +1,7 @@
 """Versioned player records, installed responses and persistent measurement state."""
 
 from typing import Literal
+from pydantic import Field
 
 from nexus.ontology.artifact_transfer.schema import Payload
 from .physics import Job
@@ -13,17 +14,22 @@ class Installation(Payload):
     retention: Literal[0, 1]
     orbit: Literal[0, 1]
     capture: Literal[0, 1]
+    sealed_job: Job | None = Field(default=None, exclude_if=lambda v: v is None)
 
     def values(self):
         return self.exchange, self.retention, self.orbit, self.capture
 
 
+class Options(Payload):
+    briefing_version: Literal[1, 2] = 2
+
+
 class Investigation(Payload):
     experimental: Literal[True] = True
-    briefing_version: Literal[1] = 1
-    discovery: Literal[2] = 2
-    theory: Literal[1, 3]
-    job: Job
+    briefing_version: Literal[1, 2] = 1
+    discovery: Literal[1, 2] = 2
+    theory: Literal[1, 2, 3]
+    job: Job | None
     disclosed: Installation | None
 
 
@@ -48,6 +54,7 @@ class Logbook(Payload):
     priming_shot: tuple[int, ...] = ()
     readings: tuple[Reading, ...] = ()
     shot: Shot | None = None
+    core_job: Job | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 SCHEMAS = {"truth": Installation, "investigation": Investigation, "artifact": Logbook}

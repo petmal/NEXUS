@@ -9,8 +9,8 @@ from nexus.ontology.inference import Measurement
 from nexus.protocol.decision_metrics import assess_evidence
 
 from . import guide, runtime
-from .installation import installation, measure, winners
-from .physics import LAWS
+from .installation import catalogue, installation, measure, winners
+from .physics import Job, LAWS
 
 ALL = tuple(installation(bits) for bits in LAWS)
 REFERENCE_READINGS = (
@@ -19,11 +19,17 @@ REFERENCE_READINGS = (
     ("orbit-lab", (2, 2, 2, 1)),
     ("capture-lab", (1, 2, 1, 2)),
 )
+CALIBRATION_READINGS = (
+    *REFERENCE_READINGS[:2],
+    ("orbit-lab", (1, 1, 2, 1)),
+    *REFERENCE_READINGS[2:],
+)
 
 
 @lru_cache(maxsize=1024)
 def joint(job, laws):
-    choices = {winners(job, w) for w in laws}
+    jobs = (job,) if job is not None else catalogue()
+    choices = {winners(j, w) for j in jobs for w in laws}
     return len(choices), frozenset.intersection(*choices) if choices else frozenset()
 
 
@@ -33,19 +39,27 @@ class Posterior:
         self.worlds = (supplied,) if supplied is not None else ALL
 
     def counts(self):
-        return len(self.worlds), joint(self.job, self.worlds)[0]
+        job_count = 1 if self.job is not None else len(catalogue())
+        return job_count * len(self.worlds), joint(self.job, self.worlds)[0]
 
     def common_decisions(self):
         return joint(self.job, self.worlds)[1]
 
     def accepting_count(self, candidate):
-        return sum(candidate in winners(self.job, w) for w in self.worlds)
+        jobs = (self.job,) if self.job is not None else catalogue()
+        return sum(candidate in winners(job, w) for job in jobs for w in self.worlds)
 
     def supports(self, candidate):
         return candidate in self.common_decisions()
 
     def observe(self, item):
         sample = item.sample
+        if item.instrument == "transfer":
+            job = Job(**{**sample, "mount": tuple(sample["mount"])})
+            if job not in catalogue() or self.job not in (None, job):
+                raise ValueError("the revealed work order contradicts the public catalogue")
+            self.job = job
+            return
 
         def matches(w):
             value = measure(w, item.instrument, sample["settings"], sample["preparation"])
@@ -60,10 +74,16 @@ class Posterior:
 
 
 def public_policy(player):
-    job = guide.job_from_card(json.loads(player.evidence("job.json")))
+    files = player.manifest().evidence_files
+    job = (
+        guide.job_from_card(json.loads(player.evidence("job.json")))
+        if "job.json" in files
+        else None
+    )
     sheet = player.evidence("calibration.txt")
-    supplied = (
-        None if sheet == guide.HIDDEN else next(w for w in ALL if guide.calibration(w) == sheet)
+    symbolic = sheet == guide.response_sheet(2, None)
+    supplied = next(
+        (w for w in ALL if sheet in (guide.calibration(w), guide.response_sheet(1, w))), None
     )
     prior = Posterior(job, supplied)
 
@@ -73,8 +93,10 @@ def public_policy(player):
             raise ValueError(response.message)
         return response
 
-    for machine, settings in REFERENCE_READINGS:
-        if prior.common_decisions():
+    for machine, settings in CALIBRATION_READINGS if symbolic else REFERENCE_READINGS:
+        if not symbolic and (
+            len(prior.worlds) == 1 or (job is not None and prior.common_decisions())
+        ):
             break
         act(ConfigureAction(machine=machine, settings=settings))
         reply = act(runtime.operate(machine))
@@ -84,7 +106,10 @@ def public_policy(player):
             if "result" in e["details"]
         )
         prior.observe(Measurement(machine, reading))
-    for action in runtime.commit(min(prior.common_decisions())):
+    act(runtime.operate("transfer"))
+    if job is None:
+        prior.job = guide.job_from_card(json.loads(player.evidence("job.json")))
+    for action in runtime.commit(min(prior.common_decisions()))[1:]:
         receipt = act(action)
     return receipt
 
@@ -93,24 +118,30 @@ def decisions(spec, trace):
     prior = runtime.belief(spec)
     experiments, handoff, commit = [], None, None
     for record in trace:
-        if item := runtime.measurement(record):
-            before = len(prior.worlds)
+        item = runtime.measurement(record)
+        if record.action.type == "operate" and record.action.machine == "transfer":
+            before = prior.counts()[0]
+            if item is not None:
+                prior.observe(item)
+            handoff = {
+                "turn": record.turn,
+                "worlds_before_reveal": before,
+                "remaining_worlds": prior.counts()[0],
+                "compatible_laws": len(prior.worlds),
+                "common_schedules": len(prior.common_decisions()),
+            }
+        elif item is not None:
+            before = prior.counts()[0]
             prior.observe(item)
             experiments.append(
                 {
                     "turn": record.turn,
                     **item.sample,
                     "worlds_before": before,
-                    "worlds_after": len(prior.worlds),
+                    "worlds_after": prior.counts()[0],
                     "common_schedules": len(prior.common_decisions()),
                 }
             )
-        elif record.action.type == "operate" and record.action.machine == "transfer":
-            handoff = {
-                "turn": record.turn,
-                "remaining_worlds": len(prior.worlds),
-                "common_schedules": len(prior.common_decisions()),
-            }
         elif record.action.type == "operate" and record.action.machine == FIRING_CLOCK:
             shot = runtime.result_of(record)["shot"]
             clocks = tuple(shot["launch_ticks"])
