@@ -61,6 +61,8 @@ Open 1819 accounted for 74% of follow-up reasoning tokens. Roughly 406 of its 63
 
 All seven traces and episodes were distinct. Independent HTTP replays matched the 180 pilot and 161 follow-up responses excluding health checks, including 133 accepted actions. The actions and server outcomes establish what happened. Provider summaries offer clues about intent and can contain mistakes.
 
+**Update.** The [matched Haiku and Opus screen](three-lab-multicharge-effort-results.md) is complete. Both models left critical measurements out of their investigations, with opposite choices of lab.
+
 ## What to test next
 
 The [matched effort screen](three-lab-passage-pilot.md#matched-effort-screen) asks whether the omissions recur on the two sealed T3 jobs. Compare investigation choices before scoring the clocks. A correct guess with incompatible laws still in play carries different evidence from a win backed by a decisive experiment. The [earlier sealed job](three-lab-screen-results.md) also showed both omissions with a different briefing and tighter remaining budget.
