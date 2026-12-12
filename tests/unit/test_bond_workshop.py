@@ -191,6 +191,8 @@ def test_packaged_model_profile_and_stage(tmp_path):
      [3], "coupled-cassette-summary"),
     ("three-lab-multicharge", "three-lab-multicharge", "preflight_three_lab", "nexus-three-lab-multicharge-v2",
      [1, 1, 1, 1], "three-lab-multicharge-summary"),
+    ("three-lab-multicharge-followup", "three-lab-multicharge-followup", "preflight_three_lab",
+     "nexus-three-lab-multicharge-v2", [1, 1, 1], "three-lab-multicharge-followup-summary"),
     ("three-lab-opus-smoke", "three-lab-opus-smoke", "preflight_three_lab", "nexus-three-lab-opus-smoke-v1",
      [1, 1, 1, 1, 1], "three-lab-opus-smoke-summary"),
     ("three-lab-screen", "three-lab-screen", "preflight_three_lab", "nexus-three-lab-opus-smoke-v1",
@@ -325,6 +327,14 @@ else:
                 assert cell["readings"] is None and cell["reasoning_tokens"] is None
         return
     summary = json.loads(next(out.glob(f"*/*/{stage}/{summary_file}.json")).read_bytes())
+    if stage == "three-lab-multicharge-followup":
+        assert summary["tasks"] == 3
+        assert set(summary["jobs"]["1797"]) == {"T3/D2"}
+        assert set(summary["jobs"]["1819"]) == {"T3/D1", "T3/D2"}
+        for cells in summary["jobs"].values():
+            for cell in cells.values():
+                assert cell["harness"] == "Error" and cell["capture_count_pair_tested"] is None
+        return
     if stage in ("three-lab-opus-smoke", "three-lab-multicharge"):
         assert summary["tasks"] == sum(counts)
         assert all(cell["harness"] == "Error" and cell["readings"] is None for cell in summary["cells"].values())

@@ -474,11 +474,14 @@ def test_terminal_switches_help_when_the_work_order_opens(tmp_path):
     assert "probe MACHINE" not in output and "Victory receipt: NX-" in output
 
 
-def test_current_model_panel_serves_the_same_briefing_through_handoff(tmp_path):
+@pytest.mark.parametrize("stage,expected", [
+    ("three-lab-multicharge", [(1, 1, 1797, 2), (2, 2, 1819, 3), (3, 1, 1797, 2), (3, 2, 1797, 2)]),
+    ("three-lab-multicharge-followup", [(3, 2, 1797, 2), (3, 1, 1819, 3), (3, 2, 1819, 3)]),
+])
+def test_current_model_panel_serves_the_same_briefing_through_handoff(tmp_path, stage, expected):
     host = runpy.run_path(str(ROOT / "examples/mindtrial/artifact-transfer-runner.py"))
-    stage = "three-lab-multicharge"
     recipe = ROOT / f"docs/{stage}-matrix.json"
-    assert list(host["schedule"](recipe, stage, ["all"])) == [("haiku", stage, stage, 4)]
+    assert list(host["schedule"](recipe, stage, ["all"])) == [("haiku", stage, stage, len(expected))]
     directory = tmp_path / "model"
     host["prepare"](directory, "haiku", stage, "test-image", recipe)
     config = json.loads((directory / "config.yaml").read_bytes())["config"]
@@ -562,7 +565,34 @@ def test_current_model_panel_serves_the_same_briefing_through_handoff(tmp_path):
         job = json.loads(files["job.json"])
         assert job["track_length"] == 5 * job["segment_length"]
         cases.append((t, d, seed, job["initial_positive_count"]))
-    assert cases == [(1, 1, 1797, 2), (2, 2, 1819, 3), (3, 1, 1797, 2), (3, 2, 1797, 2)]
+    assert cases == expected
+    if stage == "three-lab-multicharge-followup":
+        pilot = tmp_path / "pilot"
+        host["prepare"](pilot, "haiku", "three-lab-multicharge", "test-image",
+                        ROOT / "docs/three-lab-multicharge-matrix.json")
+        original = json.loads((pilot / "tasks.yaml").read_bytes())["task-config"]["tasks"]
+        assert tasks[0] == original[-1]
+        assert len({task["name"] for task in tasks}) == 3
+        assert config["providers"] == json.loads((pilot / "config.yaml").read_bytes())["config"]["providers"]
+
+
+def test_multicharge_comparison_requires_a_controlled_change_of_count():
+    panel = runpy.run_path(str(ROOT / "examples/mindtrial/three_lab_panel.py"))
+    readings = [
+        {"instrument": "capture-lab", "settings": settings}
+        for settings in ([1, 1, 1, 2, 1], [1, 1, 1, 2, 1], [1, 1, 2, 2, 3], [1, 1, 1, 3, 3])
+    ]
+    row = {
+        "id": "test", "seed": 1797, "theory_level": 3, "discovery_level": 2, "trace_id": "test",
+        "harness": "Failed", "provider_error": None, "receipt_accepted": False,
+        "attempts": [{"accepted_actions": 10, "experiments": readings}],
+    }
+    summary = panel["multicharge_followup_summary"]
+    assert not summary([row], version="test")["jobs"]["1797"]["T3/D2"]["capture_count_pair_tested"]
+    readings.append({"instrument": "capture-lab", "settings": [2, 2, 1, 2, 3]})
+    assert summary([row], version="test")["jobs"]["1797"]["T3/D2"]["capture_count_pair_tested"]
+    with pytest.raises(ValueError, match="duplicate multi-charge"):
+        summary([row, row], version="test")
 
 
 @pytest.mark.parametrize("stage,cells", [

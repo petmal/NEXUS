@@ -32,6 +32,10 @@ from nexus.ontology.three_lab.qualification import CALIBRATION_READINGS
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 RECIPE = "three-lab-passage-pilot-matrix.json"
+MULTICHARGE_CELLS = {
+    "three-lab-multicharge": [(1797, 1, 1), (1819, 2, 2), (1797, 3, 1), (1797, 3, 2)],
+    "three-lab-multicharge-followup": [(1797, 3, 2), (1819, 3, 1), (1819, 3, 2)],
+}
 SCREEN_CELLS = {
     "three-lab-screen": [(1, 1), (3, 2)],
     "three-lab-screen-followup": [(3, 1), (2, 2)],
@@ -250,26 +254,28 @@ def smoke_preflight(matrix):
     }
 
 
-def multicharge_preflight(matrix):
-    stage = "three-lab-multicharge"
+def multicharge_preflight(matrix, stage="three-lab-multicharge"):
+    expected = MULTICHARGE_CELLS[stage]
     recipe = json.loads((DOCS / f"{stage}-matrix.json").read_bytes())
     check(all(matrix.get(k) == v for k, v in recipe.items()), "wrong multi-charge recipe")
     profile = json.loads((DOCS / recipe["profile_matrix"]).read_bytes())["models"]["haiku"]
     check(matrix["models"] == {"haiku": profile}, "wrong Haiku profile")
     version = recipe["briefing_version"]
-    check(version == 5 and recipe["family"] == FAMILY and recipe["version"] == f"{stage}-v2",
-          "wrong briefing or matrix version")
+    task_version = recipe.get("task_version", recipe["version"])
+    panel_version = "v2" if stage == "three-lab-multicharge" else "v1"
+    check(version == 5 and recipe["family"] == FAMILY and recipe["version"] == f"{stage}-{panel_version}"
+          and task_version == "three-lab-multicharge-v2", "wrong briefing or matrix version")
     check(
         [(c["seed"], c["theory_level"], c["discovery_level"]) for c in recipe["cells"]]
-        == [(1797, 1, 1), (1819, 2, 2), (1797, 3, 1), (1797, 3, 2)],
-        "multi-charge pilot must preserve the four original conditions",
+        == expected,
+        "multi-charge conditions differ from the frozen panel",
     )
     rows = matrix["rows"]
-    check(len(rows) == len({r["id"] for r in rows}) == 4, "expected four fresh tasks")
+    check(len(rows) == len({r["id"] for r in rows}) == len(expected), "wrong multi-charge task count")
     reports = []
     for row, cell in zip(rows, recipe["cells"], strict=True):
         seed, t, d = (cell[k] for k in ("seed", "theory_level", "discovery_level"))
-        ident = "TP-" + sha256(f"{recipe['version']}/{seed}/{t}/{d}".encode()).hexdigest()[:12]
+        ident = "TP-" + sha256(f"{task_version}/{seed}/{t}/{d}".encode()).hexdigest()[:12]
         check(
             row
             == {
@@ -551,7 +557,10 @@ if __name__ == "__main__":
         "--opus-smoke", action="store_true", help="verify the five matched Opus cells"
     )
     parser.add_argument("--astra", action="store_true", help="verify the fresh matched Astra jobs")
-    parser.add_argument("--multicharge", action="store_true", help="verify the briefing 5 model tasks")
+    parser.add_argument(
+        "--multicharge", nargs="?", const="three-lab-multicharge", choices=MULTICHARGE_CELLS,
+        help="verify the selected briefing 5 model tasks",
+    )
     parser.add_argument(
         "--screen", nargs="?", const="three-lab-screen", choices=SCREEN_CELLS,
         help="verify the selected multi-model screen",
@@ -564,7 +573,7 @@ if __name__ == "__main__":
         if args.opus_smoke:
             result = smoke_preflight(matrix)
         elif args.multicharge:
-            result = multicharge_preflight(matrix)
+            result = multicharge_preflight(matrix, args.multicharge)
         elif args.astra:
             result = astra_preflight(matrix)
         elif args.screen:
