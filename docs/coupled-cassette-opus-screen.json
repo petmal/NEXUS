@@ -1,0 +1,10 @@
+{
+  "version": "coupled-cassette-opus-screen-v1",
+  "parent_matrix": "coupled-cassette-pilot-matrix.json",
+  "model": "claude-opus-5-5",
+  "task_ids": [
+    "CC-3adc15c8d119",
+    "CC-0fec569d9acd",
+    "CC-46e0742f0bf3"
+  ]
+}

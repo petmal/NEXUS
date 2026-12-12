@@ -36,6 +36,11 @@ interlock and a portable part a seal component; keep action IDs explicit. Define
 new artificial terms beside their controls. Give the world a listed `facility.txt`,
 `manual.txt`, `manual.md` or `facility_manual.txt` so it receives the shared orientation.
 
+Keep the opening short enough to read before the first action. Put detailed equations
+in a named reference when they would crowd out the task and controls. Use the same
+equipment and setting names in the briefing, job card and device help. Describe
+optional tools by what they do. Put harness-specific directions in the operator guide.
+
 Keep the brief valid for both disclosed and hidden-law profiles. Story labels must
 not depend on private truth, reference plans or qualification results. Do not add
 an implied time limit, secret object, experiment order or extra escape step. Keep

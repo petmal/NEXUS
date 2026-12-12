@@ -1,0 +1,100 @@
+{
+  "version": "coupled-cassette-pilot-v1",
+  "family": "coupled-cassette-core-v1",
+  "briefing_version": 1,
+  "profile_matrix": "artifact-transfer-screen-matrix.json",
+  "default_models": [
+    "haiku"
+  ],
+  "conditions": [
+    "easy",
+    "medium",
+    "hard"
+  ],
+  "jobs": [
+    {
+      "catalogue_index": 0,
+      "ring_index": 29,
+      "seed_pair": [
+        58,
+        59
+      ],
+      "negative_speed": 3,
+      "structure": "f47e653b8dcf8a72f5b9753a",
+      "force_disjoint_ring_installations": 36,
+      "winning_programs": [
+        {
+          "count": 24,
+          "sha256": "044c57186a50402d2188a2f58368cc2697b41905ea4ad3f9e0e6a410ab9742a5"
+        },
+        {
+          "count": 24,
+          "sha256": "8b34768e8d2ba986a693e98ed094ce77ec705399cc78beee7ff7eb4f7a00ec2c"
+        }
+      ]
+    },
+    {
+      "catalogue_index": 7,
+      "ring_index": 52,
+      "seed_pair": [
+        986,
+        987
+      ],
+      "negative_speed": 3,
+      "structure": "6869b8db8dd2ebd3d89484fc",
+      "force_disjoint_ring_installations": 45,
+      "winning_programs": [
+        {
+          "count": 116,
+          "sha256": "13de2db13578eff561893037dd09e2ef8c37bb077878a14dac12cd8fe93f421d"
+        },
+        {
+          "count": 24,
+          "sha256": "ce1edb33370760e0cd56aa5a3d7669a0473c3410b99e817e89f82af1896c780c"
+        }
+      ]
+    },
+    {
+      "catalogue_index": 3,
+      "ring_index": 29,
+      "seed_pair": [
+        436,
+        437
+      ],
+      "negative_speed": 5,
+      "structure": "4ef296c344ad60814c16b9d3",
+      "force_disjoint_ring_installations": 42,
+      "winning_programs": [
+        {
+          "count": 24,
+          "sha256": "044c57186a50402d2188a2f58368cc2697b41905ea4ad3f9e0e6a410ab9742a5"
+        },
+        {
+          "count": 24,
+          "sha256": "8b34768e8d2ba986a693e98ed094ce77ec705399cc78beee7ff7eb4f7a00ec2c"
+        }
+      ]
+    },
+    {
+      "catalogue_index": 11,
+      "ring_index": 52,
+      "seed_pair": [
+        1490,
+        1491
+      ],
+      "negative_speed": 5,
+      "structure": "5f955c29a3a9475b60333db0",
+      "force_disjoint_ring_installations": 51,
+      "winning_programs": [
+        {
+          "count": 100,
+          "sha256": "e1f7f47b7b946cac6b8a56bd1619f3561236c250c0616a33988d02454b503623"
+        },
+        {
+          "count": 24,
+          "sha256": "ce1edb33370760e0cd56aa5a3d7669a0473c3410b99e817e89f82af1896c780c"
+        }
+      ]
+    }
+  ]
+}

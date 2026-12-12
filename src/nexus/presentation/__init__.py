@@ -155,7 +155,10 @@ def evidence(public: PublicEpisode, filename: str) -> str:
         content = record(public, filename, content)
     if public.presentation_version == "sealed-facility-v7":
         # These facilities supply their own task-first orientation and local glossary.
-        if filename == "facility.txt" and getattr(public.investigation, "ontology", None) in ("ring-core-v1", "three-lab-passage-v1"):
+        if filename == "facility.txt" and getattr(public.investigation, "ontology", None) in (
+            "ring-core-v1", "three-lab-passage-v1", "mixed-pulse-core-v1",
+            "ring-memory-core-v1", "coupled-cassette-core-v1",
+        ):
             return content
         if (filename == "facility.txt"
                 and getattr(public.investigation, "ontology", None) == "workshop-bond-v1"
