@@ -243,7 +243,7 @@ def test_matched_runner_and_accounting(tmp_path):
     assert json.loads(command.stdout)["result"] == "6/7"
 
 
-def smoke_episode(t, d, seed=583):
+def smoke_episode(t, d, seed=583, **options):
     return generate_episode(
         seed,
         axis_version=2,
@@ -252,7 +252,25 @@ def smoke_episode(t, d, seed=583):
         theory_level=t,
         planning_level=0,
         resource_pressure=1,
+        ontology_options=options,
     )
+
+
+@pytest.mark.parametrize("version", [2, 3])
+def test_open_work_order_track_geometry_before_and_after_handoff(version):
+    player = Session(smoke_episode(3, 1, 34, briefing_version=version))
+    for phase in ("labs", "core"):
+        if phase == "core":
+            assert player.act(0, runtime.operate("transfer"), player_only=True).ok
+        job = json.loads(player.evidence("job.json"))
+        assert job["occupied_slots_from_source"] == [1] and job["segment_length"] == 1
+        if version == 3:
+            assert job["track_length"] == 5
+            brief = player.evidence("facility.txt")
+            assert "half a turn apart on the same circular path" in brief
+            assert "first return opens one full turn later" in brief
+        else:
+            assert "track_length" not in job
 
 
 def test_sealed_job_changes_all_public_transports_only_after_transfer(tmp_path):
@@ -278,8 +296,11 @@ def test_sealed_job_changes_all_public_transports_only_after_transfer(tmp_path):
     op = runtime.operate("transfer").model_dump(mode="json")
     assert clients.post("/action", json={"expected_turn": 0, "action": op}).json()["ok"]
     assert "job.json" in clients.get("/manifest").json()["evidence_files"]
-    assert "YOUR CORE TASK" in clients.get("/evidence/facility.txt").text
-    assert clients.get("/evidence/job.json").json()["occupied_slots_from_source"] == [1, 3]
+    brief = clients.get("/evidence/facility.txt").text
+    assert "YOUR CORE TASK" in brief and "half a turn apart on the same circular path" in brief
+    job = clients.get("/evidence/job.json").json()
+    assert job["occupied_slots_from_source"] == [1, 3]
+    assert job["track_length"] == 5 * job["segment_length"] == 10
     assert not clients.post(
         "/action", json={"expected_turn": 1, "action": runtime.operate("ring-lab").model_dump()}
     ).json()["ok"]
@@ -302,7 +323,7 @@ def test_sealed_job_changes_all_public_transports_only_after_transfer(tmp_path):
     assert public_policy(hidden).victory_code
     recorder.close()
     audit = read_attempt(tmp_path / "sealed-audit")
-    assert (audit["theory_level"], audit["discovery_level"], audit["briefing_version"]) == (3, 2, 2)
+    assert (audit["theory_level"], audit["discovery_level"], audit["briefing_version"]) == (3, 2, 3)
     assert audit["receipt_verification"] == "original_secret_verified"
     assert (
         audit["handoff"]["worlds_before_reveal"] == 111

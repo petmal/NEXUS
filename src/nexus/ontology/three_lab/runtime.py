@@ -24,7 +24,7 @@ from .schema import FAMILY, Investigation, Logbook, Reading
 
 def compiled(seed, theory, episode_id, discovery=2, briefing=1):
     job, law = select(seed)
-    withheld = briefing == 2 and discovery == 2
+    withheld = briefing >= 2 and discovery == 2
     spec = Investigation(
         theory=theory,
         discovery=discovery,

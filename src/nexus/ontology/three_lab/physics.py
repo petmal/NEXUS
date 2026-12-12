@@ -9,6 +9,7 @@ from itertools import product
 COILS = ((F(12, 13), F(5, 13)), (F(4, 5), F(3, 5)))
 LAWS = tuple(product(range(2), repeat=4))  # exchange, retention, orbit, capture
 MOUNTS = ((1,), (1, 3), (2, 4), (1, 2, 4), (1, 2, 3, 4))
+TRACK_SEGMENTS = 5
 
 
 @dataclass(frozen=True)
@@ -63,7 +64,7 @@ def ring_reading(kind, retention, slots, length, speed, q, extra=0, preparation=
             if v <= 0:
                 return None
             previous = slot
-        elapsed += ((5 - previous) * length + drift) / v
+        elapsed += ((TRACK_SEGMENTS - previous) * length + drift) / v
     return elapsed
 
 
@@ -89,7 +90,7 @@ def flight(slots, length, positive, negative, kind, retention, gap):
         if speed[i] <= 0:
             return None
         index[i] += 1
-        dest = slots[k + 1] if k + 1 < len(slots) else 5
+        dest = slots[k + 1] if k + 1 < len(slots) else TRACK_SEGMENTS
         when[i] += (dest - slots[k]) * length / speed[i]
     return Flight(
         when[0], when[1] - gap, speed[0], any(b < a for a, b in zip(*events, strict=True))

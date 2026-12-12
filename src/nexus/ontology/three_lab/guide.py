@@ -13,7 +13,7 @@ from nexus.presentation.devices import (
     configuration,
 )
 from .installation import LABS, LIFETIME
-from .physics import COILS, Job
+from .physics import COILS, TRACK_SEGMENTS, Job
 from .schema import FAMILY
 
 BRIEF = (
@@ -21,13 +21,13 @@ BRIEF = (
     "orbiting packet at the end of the track. One live run releases both markers. Read facility.txt for the procedure. In the terminal, type 'evidence facility.txt'."
 )
 
-FACILITY = """YOUR JOB
+LEGACY_JOB_INTRO = """YOUR JOB
 A marker is one moving charge. A packet is a group of charges of the same sign. Two packets orbit the core half a turn apart. Fire a positive marker into the positive packet, then a negative marker into the negative packet. Both must be captured in one run.
 
 WHERE THEY MEET
-Both markers follow the same straight track to the orbit. Each packet has an inlet, a short opening that can receive a marker as the packet passes the track end. The positive marker must arrive during the positive inlet's first return. Capturing it changes the orbital speed immediately. The negative marker may arrive on the first negative inlet passage after positive capture or on any subsequent passage.
+Both markers follow the same straight track to the orbit. Each packet has an inlet, a short opening that can receive a marker as the packet passes the track end. The positive marker must arrive during the positive inlet's first return. Capturing it changes the orbital speed immediately. The negative marker may arrive on the first negative inlet passage after positive capture or on any subsequent passage."""
 
-YOUR CONSOLE
+LAB_CONSOLE = """YOUR CONSOLE
 You already carry the logbook. All three labs and the core are operated remotely from this console. A tick measures simulated travel time. A turn counts a player action. Reading, calculating or waiting at the console cannot advance the core clock. Tick zero begins when you fire the live run.
 
 1. Read job.json for the fixed track, launch speeds and orbit. Spin is the orbit apparatus setting. Counts give the number of charges in each packet. Read timing.txt for distances and pickup boundaries. Read calibration.txt to see which laws are on file.
@@ -76,12 +76,23 @@ UNKNOWN_LAWS = (
     "You can measure elapsed time in all three labs. The instruments report exact readings."
 )
 
-CORE_FACILITY = """YOUR CORE TASK
-Fire two markers along the fixed track. The positive marker must reach the positive packet's inlet on its first return. Its capture immediately changes the orbit. The negative marker must then reach the negative inlet on any passage. An inlet is the opening that can accept a marker as a packet passes the end of the track.
+LEGACY_CORE_INTRO = """YOUR CORE TASK
+Fire two markers along the fixed track. The positive marker must reach the positive packet's inlet on its first return. Its capture immediately changes the orbit. The negative marker must then reach the negative inlet on any passage. An inlet is the opening that can accept a marker as a packet passes the end of the track."""
 
-The labs are closed. Your readings remain in the logbook. Read job.json for the installation and timing.txt for the starting positions, the motion after capture and the exact pickup boundaries. Read calibration.txt for any supplied lab theory.
+CORE_CONSOLE = """The labs are closed. Your readings remain in the logbook. Read job.json for the installation and timing.txt for the starting positions, the motion after capture and the exact pickup boundaries. Read calibration.txt for any supplied lab theory.
 
 Set both whole-tick emission times with 'configure firing-clock POS NEG'. POS is the positive marker's emission tick. NEG is the negative marker's emission tick on the same clock, 1 through 32 ticks after POS. You can revise the stored times. 'operate firing-clock logbook' fires both markers once. Keep the logbook and use 'finish' to claim clearance after both captures."""
+
+
+CORE_LAYOUT = """Fire two markers, one positive and one negative. Each must reach a packet of the same sign in a single run. A marker is one moving charge. A packet is a group of charges.
+
+THE TRACK
+Both markers travel from the source to the same fixed track end. Four slots divide the track into five equal segments. Slot 1 is one segment from the source. Slot 4 is one segment from the track end. An occupied slot holds a coil. A marker coasts through an empty slot. The job card lists the occupied slots, the length of one segment (segment_length) and the full distance from source to track end (track_length).
+
+THE ORBIT
+The two packets travel in the same direction around the center of the core, half a turn apart on the same circular path. Each carries an inlet, an opening that can receive a marker as it passes the track end.
+
+At tick zero the front edge of the positive inlet is at the track end. Its first return opens one full turn later, at starting_period_ticks. The positive marker must arrive during that opening. Its capture changes the speed of both packets immediately. The negative marker must then arrive while the negative inlet passes the track end. Any passage after positive capture counts."""
 
 
 def response_sheet(theory, law):
@@ -131,8 +142,8 @@ Capture
 Let v be the marker's impact speed. The speed increment is {"v" if law.capture == 0 else "v/(1+v)"}. On the straight capture bench, add the increment to the selected packet speed. In the core, add it to the steady speed for the new packet counts as described in timing.txt."""
 
 
-def card(job):
-    return {
+def card(job, *, briefing_version=2):
+    data = {
         "occupied_slots_from_source": job.mount,
         "segment_length": job.length,
         "positive_launch_speed": job.positive,
@@ -143,6 +154,9 @@ def card(job):
         "initial_negative_count": job.count,
         "starting_period_ticks": str(job.period),
     }
+    if briefing_version >= 3:
+        data["track_length"] = TRACK_SEGMENTS * job.length
+    return data
 
 
 def job_from_card(data):
@@ -342,9 +356,10 @@ def records(spec):
             "controls.txt": control_text(True),
             "calibration.txt": sheet,
         }
+    intro = LEGACY_JOB_INTRO if spec.briefing_version < 3 else "YOUR JOB\n" + CORE_LAYOUT
     return {
-        "facility.txt": FACILITY,
-        "job.json": json.dumps(card(spec.job), indent=2),
+        "facility.txt": intro + "\n\n" + LAB_CONSOLE,
+        "job.json": json.dumps(card(spec.job, briefing_version=spec.briefing_version), indent=2),
         "timing.txt": TIMING,
         "controls.txt": control_text(),
         "calibration.txt": sheet,
@@ -358,7 +373,8 @@ def player_context(public, state):
     if spec.briefing_version == 1 or book.phase == "labs":
         return public
     shown = spec.model_copy(update={"job": book.core_job or spec.job})
-    records_now = {**records(shown), "facility.txt": CORE_FACILITY}
+    intro = LEGACY_CORE_INTRO if spec.briefing_version < 3 else "YOUR CORE TASK\n" + CORE_LAYOUT
+    records_now = {**records(shown), "facility.txt": intro + "\n\n" + CORE_CONSOLE}
     return public.model_copy(
         update={
             "investigation": public.investigation.model_copy(

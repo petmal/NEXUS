@@ -16,7 +16,9 @@ For a one-coil job with hidden laws, use the following command. The two samples 
 ./examples/mindtrial/artifact-transfer-run.sh --play-three-lab-hidden
 ```
 
-Start with `evidence facility.txt`. The job card gives the track and orbit. The timing sheet explains where to start the clock and which edge of the moving inlet counts. Use `help ring-lab`, `help orbit-lab`, `help capture-lab` or `help firing-clock` for the ordered parameters of one device. An exact calculator is available with `calc`. Experiment readings stay in the logbook after transfer. The terminal identifies when the labs close and when the firing clock becomes available.
+Start with `evidence facility.txt`. The two packets orbit the same center in the same direction, half a turn apart. The front of the positive inlet starts at the track end and returns there one starting period later. The job card gives the full source-to-inlet distance (`track_length`) as well as the length of each of its five segments. The timing sheet gives the exact pickup boundaries. These human samples use briefing version 3. The recorded evaluation matrices pin their original briefings.
+
+Use `help ring-lab`, `help orbit-lab`, `help capture-lab` or `help firing-clock` for the ordered parameters of one device. An exact calculator is available with `calc`. Experiment readings stay in the logbook after transfer. The terminal identifies when the labs close and when the firing clock becomes available.
 
 ## Haiku medium pilot
 

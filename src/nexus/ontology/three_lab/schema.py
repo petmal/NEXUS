@@ -21,12 +21,12 @@ class Installation(Payload):
 
 
 class Options(Payload):
-    briefing_version: Literal[1, 2] = 2
+    briefing_version: Literal[1, 2, 3] = 3
 
 
 class Investigation(Payload):
     experimental: Literal[True] = True
-    briefing_version: Literal[1, 2] = 1
+    briefing_version: Literal[1, 2, 3] = 1
     discovery: Literal[1, 2] = 2
     theory: Literal[1, 2, 3]
     job: Job | None

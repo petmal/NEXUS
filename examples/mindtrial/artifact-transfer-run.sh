@@ -9,9 +9,9 @@ if [[ $mode == --play-three-lab-sealed || $mode == --play-three-lab || $mode == 
   family=artifact-transfer-v2
   discovery=2
   case "$mode" in
-    --play-three-lab-sealed) seed=34; theory=2; options='{"briefing_version":2}'; family=three-lab-passage-v1 ;;
-    --play-three-lab) seed=40; theory=1; discovery=1; options='{"briefing_version":2}'; family=three-lab-passage-v1 ;;
-    --play-three-lab-hidden) seed=34; theory=3; discovery=1; options='{"briefing_version":2}'; family=three-lab-passage-v1 ;;
+    --play-three-lab-sealed) seed=34; theory=2; options='{"briefing_version":3}'; family=three-lab-passage-v1 ;;
+    --play-three-lab) seed=40; theory=1; discovery=1; options='{"briefing_version":3}'; family=three-lab-passage-v1 ;;
+    --play-three-lab-hidden) seed=34; theory=3; discovery=1; options='{"briefing_version":3}'; family=three-lab-passage-v1 ;;
     --play-ring-core) seed=277; theory=3; options='{"tutorial":true}'; family=ring-core-v1 ;;
     --play-ring-core-pilot) seed=7913; theory=3; options='{}'; family=ring-core-v1 ;;
     --play-bond-laws) seed=455; theory=3; options='{"manual_version":2}'; family=workshop-bond-v1 ;;
