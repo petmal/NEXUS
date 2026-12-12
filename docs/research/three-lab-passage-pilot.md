@@ -67,6 +67,8 @@ Opus earned four verified receipts. It recovered all six constants before seeing
 
 ## Multi-model screen
 
+Haiku, Sonnet, Opus and Astra all caught both markers on the disclosed job. On the sealed hidden-law job, Sonnet and Astra caught the positive marker alone. Haiku and Opus left the clock unfired. The [screen results](three-lab-screen-results.md) trace each outcome to the experiments, remaining actions and firing calculations.
+
 The [screen matrix](../three-lab-screen-matrix.json) compares the ability to execute a fully specified job with the ability to investigate an installation before learning the job. Each new model gets the same two tasks as Opus, in fresh sessions, with the original prompt, instrument examples, exact calculator, 24 actions and zero provider retries.
 
 | Model at medium effort | T1/D1 · equations, constants and job supplied | T3/D2 · equations hidden, job sealed |
