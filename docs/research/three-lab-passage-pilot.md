@@ -30,7 +30,7 @@ Use `help ring-lab`, `help orbit-lab`, `help capture-lab` or `help firing-clock`
 
 In briefing 4, `configure capture-lab numerator denominator packet_speed distance packet_count` stores the bench settings. The first two give the marker speed as a fraction. The last value sets the number of charges in the packet before capture (1 through 3). The logbook records all five with the elapsed time. In the live core, neither packet has captured a marker at tick zero, every coil starts fresh, and the packets start in a steady orbit. Capture preserves the orbit diameter. The timing sheet specifies the pickup boundaries and how the core changes speed. The player derives the passage times.
 
-The offline search tried 720 track and orbit setups for each of two starting positive counts. For each setup it enumerated all legal whole-tick schedules under all 16 installations. It also tested a rival law that divides the capture speed increment by the **pre-capture** positive count. Both laws use the same initial period, coil response, travel times and steady speed for the updated orbit. To qualify, both laws must admit a solution and their winning schedules must be disjoint on **every** installation. Both possible work orders must also require three lab readings in the worst case and allow at most two of eight compatible installations to win on a single blind guess.
+The offline search tried 720 track and orbit setups for each of two starting positive counts. It compared legal whole-tick schedules under the installed law and a rival law that divides the capture speed increment by the **pre-capture** positive count. Both laws use the same initial period, coil response, travel times and steady speed for the updated orbit. To qualify, both laws must admit a solution and their winning schedules must be disjoint on **all 16 installations**. Both possible work orders must also require three lab readings in the worst case and allow at most two of eight compatible installations to win on a single blind guess.
 
 | Positive charges at the start | Setups checked | Passed the disjoint-schedule test | Passed all criteria |
 |---|---:|---:|---:|
@@ -38,6 +38,8 @@ The offline search tried 720 track and orbit setups for each of two starting pos
 | 3 | 720 | 9 | 2 |
 
 The 16 selected setups give **256 installations and 32 distinct public work orders**. Both initial counts exceed one, so the two installed orbit laws predict different starting periods. When the work order opens, its period distinguishes the two within the tested law family. Each public work order leaves eight installations possible. A sealed job reveals neither the counts nor the period before transfer.
+
+The orbit lab accepts up to three positive charges. Starting the core with two brings the positive packet to three at capture, a count the player can test in the orbit lab. Starting with three brings it to four, so those two setups also require applying the orbit response beyond the bench's count range. A performance difference between the two groups could reflect either demand.
 
 | Metric on the additions | Exact result |
 |---|---:|
