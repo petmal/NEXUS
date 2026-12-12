@@ -15,7 +15,7 @@ COPY docs/workshop-composition-matrix.json docs/artifact-transfer-screen-matrix.
 COPY docs/workshop-adaptive-probe-panel.json docs/workshop-adaptive-probe-confirmation.json docs/workshop-adaptive-probe-screen.json docs/workshop-adaptive-probe-pressure.json ./docs/
 COPY scripts/preflight_workshop_composition.py scripts/preflight_workshop_probes.py scripts/qualify_workshop_probes.py ./scripts/
 COPY scripts/preflight_four_die.py scripts/preflight_four_die_lookahead.py scripts/preflight_four_die_budget.py scripts/preflight_planning.py ./scripts/
-COPY docs/three-lab-passage-pilot-matrix.json docs/three-lab-opus-smoke-matrix.json docs/three-lab-screen-matrix.json ./docs/
+COPY docs/three-lab-passage-pilot-matrix.json docs/three-lab-opus-smoke-matrix.json docs/three-lab-screen-matrix.json docs/three-lab-screen-followup-matrix.json ./docs/
 COPY scripts/preflight_three_lab.py scripts/three_lab_physics.py scripts/qualify_three_lab_passages.py ./scripts/
 COPY docs/ring-core-matrix.json docs/workshop-bond-matrix.json ./docs/
 COPY scripts/preflight_ring_core.py scripts/preflight_workshop_bonds.py ./scripts/

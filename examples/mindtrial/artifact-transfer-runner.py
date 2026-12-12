@@ -30,10 +30,14 @@ LOOKAHEAD = "four-die-lookahead-v1"
 BUDGET = "four-die-budget-v1"
 BOND = "workshop-bond-pilot-v1"
 RING = "ring-core-pilot-v1"
+PASSAGE_SCREENS = {
+    "three-lab-model-screen-v1": "three-lab-screen",
+    "three-lab-model-screen-followup-v1": "three-lab-screen-followup",
+}
 PASSAGE_STAGES = {
     "three-lab": "three-lab-passage-pilot-v1",
     "three-lab-opus-smoke": "three-lab-opus-smoke-v1",
-    "three-lab-screen": "three-lab-model-screen-v1",
+    **{stage: version for version, stage in PASSAGE_SCREENS.items()},
 }
 COMPOSITION = "workshop-composition-v1"
 PROBE_VERSIONS = {
@@ -59,8 +63,8 @@ def panel(recipe):
     matrix = json.loads(recipe.read_bytes())
     if "rows" in matrix:
         return matrix
-    if matrix["version"] == PASSAGE_STAGES["three-lab-screen"]:
-        return passages()["expand_screen"](matrix, recipe)
+    if matrix["version"] in PASSAGE_SCREENS:
+        return passages()["expand_screen"](matrix, recipe, PASSAGE_SCREENS[matrix["version"]])
     if matrix["version"] == PASSAGE_STAGES["three-lab-opus-smoke"]:
         return passages()["expand_smoke"](matrix, recipe)
     if matrix["version"] == PASSAGE_STAGES["three-lab"]:
@@ -1210,8 +1214,9 @@ def main():
     elif args.action == "export-screen":
         export_screen(args.directories, sys.stdout)
     elif args.action == "compare-three-lab-screen":
-        write(args.directory / "three-lab-screen-comparison.json",
-              passages()["screen_comparison"](args.directory, args.baseline))
+        report = passages()["screen_comparison"](args.directory, args.baseline)
+        stage = PASSAGE_SCREENS[report["version"]]
+        write(args.directory / f"{stage}-comparison.json", report)
     elif args.action == "expand":
         print(json.dumps(panel(args.recipe), indent=2))
     elif args.action == "select-lookahead":

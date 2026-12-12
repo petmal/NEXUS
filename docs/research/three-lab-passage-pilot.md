@@ -90,7 +90,32 @@ To run a subset, append one or more of `haiku`, `sonnet` and `astra` to both com
 
 Read the control first. A control win establishes that the model could calculate, fire and submit on this installation. For the sealed job, compare which probes it actually ran, whether it tested both packet counts above one, how many candidate laws and common schedules remained at transfer, and whether it fired on evidence supporting its choice. The comparison preserves world status, provider stop reason, receipt verification, calculator calls and reported token accounting. A missing model readout is recorded as null. A model that ran with no lab readings has a measured zero.
 
-Each cell is one play. The endpoint comparison changes both disclosure conditions together. If a control winner struggles on the sealed job, the two most informative follow-ups are T2/D2, which supplies equations while keeping the job sealed, and T3/D1, which reveals the job while keeping the equations hidden. Confirm recurring behavior on fresh installations before interpreting a tier difference.
+Each cell is one play. The endpoint comparison changes both disclosure conditions together. The follow-up below varies each disclosure separately. Confirm recurring behavior on fresh installations before interpreting a tier difference.
+
+## Work order and equation disclosure follow-up
+
+Compare each new session with that model's recorded T3/D2 attempt on the same core. T3/D1 opens the work order before the player chooses experiments, while the equations stay hidden. T2/D2 supplies the equation forms while the work order stays sealed. The player must measure the six calibration constants. The [follow-up matrix](../three-lab-screen-followup-matrix.json) reuses the corresponding Opus task definitions from seed 583, briefing version 2. Each session starts fresh with the same prompt, exact calculator, 24 world actions and zero provider retries.
+
+| Model at native medium effort | T3/D1 · job visible, laws hidden | T2/D2 · job sealed, equations supplied |
+|---|---|---|
+| Claude Haiku 5.5 | 1 new | 1 new |
+| Claude Sonnet 5.5 | 1 new | 1 new |
+| GPT-6 Astra | 1 new | 1 new |
+| Claude Opus 5.5 | Historical win, 7 lab readings | Historical win, 5 lab readings |
+
+Run the six-session batch from the repository root.
+
+```bash
+./examples/mindtrial/artifact-transfer-run.sh --three-lab-screen-followup-preflight && \
+  source "$HOME/MindTrial/.secrets" && \
+  MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --three-lab-screen-followup
+```
+
+For a two-session first batch, append `astra` to each runner invocation. To run the other four later, use `haiku sonnet` on both invocations. Each batch writes its own `three-lab-screen-followup-comparison.json`. The `models` section contains the two follow-up conditions per selected model plus historical Opus. The `previous_screen` section carries their T1/D1 and T3/D2 results and original revisions. Only the current sessions count toward the scheduled total.
+
+Score a verified, accepted receipt first. Then check whether knowing the work order led to an orbit measurement at the actual post-capture counts, or whether knowing the equations led to calibration before transfer. Inspect which variables changed together in the actual orbit settings, actions remaining at transfer, evidence supporting the chosen firing times, and each marker's capture. The per-model `readout.json` contains the settings and firing events. Attribute an orbital formula or steady speed to the model only when its worksheet, answer or recorded summary supports it. A prediction made before the next reading gives stronger evidence for the proposed formula. The comparison also preserves calculator calls, output and reasoning tokens, provider stops, and harness outcomes.
+
+If a model wins in only one new cell, compare the experiment or firing decision that changed from its T3/D2 attempt. Wins in both show two routes to the same solution. For a failure, use the trace to distinguish an unmeasured relationship, an incorrect prediction, an action shortfall or a provider stop. Each cell has one play on this installation.
 
 ## Haiku pilot readout
 
