@@ -41,13 +41,28 @@ def parse(line, actions):
     return {"type": verb, **dict(zip(fields, args, strict=True))}
 
 
-def candidates(before_cursor, actions, files, view, *, devices=()):
+def candidates(before_cursor, actions, files, view, *, devices=(), schema=None):
     words = before_cursor.split()
     if not words or before_cursor[-1:].isspace():
         words.append("")
     *context, prefix = words
     choices = ()
-    if not context:
+    if context and context[0] in ("operate", "probe", "configure"):
+        verb = context[0]
+        if verb not in actions:
+            return []
+        machines = {m.id for m in view.visible_machines}
+        if schema:
+            ref = schema.get("discriminator", {}).get("mapping", {}).get(verb)
+            if ref:
+                properties = schema["$defs"][ref.rsplit("/", 1)[1]]["properties"]
+                if allowed := properties.get("machine", {}).get("enum"):
+                    machines.intersection_update(allowed)
+        if len(context) == 1:
+            choices = machines
+        elif len(context) == 2 and verb != "configure" and context[1] in machines:
+            choices = [x.id for x in view.carried_artifacts]
+    elif not context:
         choices = (*META, *actions)
     elif context == ["help"]:
         choices = devices
@@ -57,14 +72,12 @@ def candidates(before_cursor, actions, files, view, *, devices=()):
         choices = view.exits
     elif context == ["take"]:
         choices = [x.id for x in (*view.visible_artifacts, *view.visible_stocks)]
-    elif context == ["drop"] or (len(context) == 2 and context[0] in ("operate", "probe")):
+    elif context == ["drop"]:
         choices = [x.id for x in view.carried_artifacts]
-    elif len(context) == 1 and context[0] in ("probe", "operate", "configure") and context[0] in actions:
-        choices = [x.id for x in view.visible_machines]
     return sorted({s for s in choices if s.startswith(prefix)})
 
 
-def reader(console, actions, files, *, devices=()):
+def reader(console, actions, files, *, devices=(), schema=None):
     # No persistent or cross-session history. Preserve pipes, redirected input and CLI tests.
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         return lambda view: console.input("[bold cyan]nexus>[/bold cyan] ")
@@ -76,7 +89,7 @@ def reader(console, actions, files, *, devices=()):
         def get_completions(self, document, complete_event):
             line = document.text_before_cursor
             prefix = line.split()[-1] if line and not line[-1].isspace() else ""
-            for word in candidates(line, actions, files, current, devices=devices):
+            for word in candidates(line, actions, files, current, devices=devices, schema=schema):
                 yield Completion(word, start_position=-len(prefix))
 
     prompt = PromptSession(completer=Visible(), complete_while_typing=False, complete_style=CompleteStyle.READLINE_LIKE)

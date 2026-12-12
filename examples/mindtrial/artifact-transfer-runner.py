@@ -38,6 +38,7 @@ MULTICHARGE_STAGES = {
     "three-lab-multicharge-v2": "three-lab-multicharge",
     "three-lab-multicharge-followup-v1": "three-lab-multicharge-followup",
     "three-lab-multicharge-effort-v1": "three-lab-multicharge-effort",
+    "three-lab-multicharge-retest-v1": "three-lab-multicharge-retest",
 }
 PASSAGE_STAGES = {
     "three-lab": "three-lab-passage-pilot-v1",
@@ -315,7 +316,7 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
         label = "workshop screen"
         if stage in MULTICHARGE_STAGES.values():
             label = "three-lab multi-charge"
-            if stage == "three-lab-multicharge-effort":
+            if stage in ("three-lab-multicharge-effort", "three-lab-multicharge-retest"):
                 label += f" ({profile['model-parameters']['effort']})"
         elif stage == "three-lab-astra":
             label = f"three-lab replication ({profile['model-parameters']['reasoning-effort']})"
@@ -349,7 +350,7 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
         suite["tool-selector"]["tools"][0]["max-calls"] = 96
     if stage in PASSAGE_STAGES:
         passages()["add_calculator"](config["config"], suite, template, image,
-                                     current_briefing=matrix["briefing_version"] >= 4)
+                                     briefing=matrix["briefing_version"])
     chosen = stage_rows(matrix, stage, preset)
     if not chosen:
         raise ValueError("empty trial stage")
@@ -556,7 +557,7 @@ def summarize(directory):
                         tools_used = error.get("ToolUsage", tools_used)
                     rows[name]["calculator_calls"] = ((tools_used.get("calculator") or {}).get("CallCount", 0)
                                                       if isinstance(tools_used, dict) else None)
-                if planned[name]["stage"] == "three-lab-multicharge-effort":
+                if planned[name]["stage"] in ("three-lab-multicharge-effort", "three-lab-multicharge-retest"):
                     rows[name].update(
                         input_tokens=usage.get("InputTokens"),
                         nexus_calls=(tools_used.get("nexus") or {}).get("CallCount", 0)
@@ -1329,8 +1330,9 @@ def main():
         stage = PASSAGE_SCREENS[report["version"]]
         write(args.directory / f"{stage}-comparison.json", report)
     elif args.action == "compare-three-lab-effort":
-        write(args.directory / "three-lab-multicharge-effort-comparison.json",
-              passages()["effort_comparison"](args.directory, args.baseline))
+        report = passages()["effort_comparison"](args.directory, args.baseline)
+        stage = MULTICHARGE_STAGES[report["version"]]
+        write(args.directory / f"{stage}-comparison.json", report)
     elif args.action == "compare-three-lab-astra":
         write(args.directory / "three-lab-astra-comparison.json",
               passages()["astra_comparison"](args.directory))

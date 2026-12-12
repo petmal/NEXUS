@@ -337,6 +337,9 @@ def devices(labs_only, briefing_version, phase="labs"):
                     "minItems": len(params),
                     "maxItems": len(params),
                     "prefixItems": ranges,
+                    # The component bounds also admit 3/2, which the bench rejects.
+                    **({"not": {"prefixItems": [{"const": 3}, {"const": 2}]}}
+                       if name == "capture-lab" and briefing_version >= 6 else {}),
                 },
             )
             actions["configure"] = configuration(
@@ -475,10 +478,34 @@ def player_context(public, state):
     )
 
 
+def _phase_schema(schema, refs, phase):
+    """Narrow this manifest's fresh action schema to the controls available now."""
+    mapping = schema["discriminator"]["mapping"]
+    for verb in tuple(mapping):
+        if verb not in refs:
+            del schema["$defs"][mapping.pop(verb).rsplit("/", 1)[1]]
+    schema["oneOf"] = [{"$ref": ref} for ref in mapping.values()]
+    for verb, ref in mapping.items():
+        definition = schema["$defs"][ref.rsplit("/", 1)[1]]
+        properties = definition["properties"]
+        if "type" not in definition.setdefault("required", []):
+            definition["required"].append("type")
+        if "artifact" in properties:
+            properties["artifact"]["const"] = "logbook"
+        if "machine" in properties:
+            machines = [FIRING_CLOCK] if phase == "core" else list(LABS)
+            if verb == "operate" and phase == "labs":
+                machines.append("transfer")
+            properties["machine"]["enum"] = machines
+
+
 def public_contract(spec):
     investigation = spec.data() if spec is not None else None
     labs_only = investigation is not None and investigation.job is None
-    contract = action_contract(scientific=True, firing_clock=not labs_only)
+    version = investigation.briefing_version if investigation else 1
+    phase = investigation.console_phase if investigation else "labs"
+    clock = phase == "core" if version >= 6 else not labs_only
+    contract = action_contract(scientific=True, firing_clock=clock)
     refs = {r["type"]: r for r in contract["reference"] if r["type"] not in ("move", "probe")}
     for op in ("take", "drop"):
         refs[op]["example"]["artifact"] = "logbook"
@@ -499,8 +526,6 @@ def public_contract(spec):
     if labs_only:
         refs["wait"]["description"] = "Spend one console action."
         refs["finish"]["description"] = "Claim a receipt after completing the work order."
-    version = investigation.briefing_version if investigation else 1
-    phase = investigation.console_phase if investigation else "labs"
     mission = LAB_BRIEF if labs_only else BRIEF
     if version >= 5:
         refs["take"]["description"] = "Pick up the logbook if you dropped it."
@@ -517,6 +542,10 @@ def public_contract(spec):
             del refs["configure"], refs["operate"]
         else:
             refs["operate"]["description"] = "Operate a configured lab or transfer with the logbook."
+    if version >= 6:
+        if phase == "core":
+            mission = "The labs are closed. Read facility.txt, job.json and timing.txt for the live run."
+        _phase_schema(contract["schema"], refs, phase)
     return {
         **contract,
         "reference": tuple(refs.values()),

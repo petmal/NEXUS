@@ -77,6 +77,34 @@ Briefings 4–6 draw directly from 127 setups (2,032 installations), including t
 uv run --frozen --python 3.14.7 python scripts/qualify_three_lab_multicharge.py
 ```
 
+## Sealed briefing 6 retest
+
+The [retest matrix](../three-lab-multicharge-retest-matrix.json) asks whether the two models still choose different experiments when the logbook shows only measurements. Each profile plays both jobs once, in fresh sessions. T3 supplies no equations. D2 keeps the assignment and the work order sealed until transfer.
+
+| Profile | 1797, two initial positive charges | 1819, three initial positive charges |
+|---|---|---|
+| Haiku 5.5 medium | Fresh | Fresh |
+| Haiku 5.5 xhigh | Fresh | Fresh |
+| Opus 5.5 medium | Fresh | Fresh |
+| Opus 5.5 xhigh | Fresh | Fresh |
+
+The eight sessions use the same installations, 24 actions, exact calculator, task prompt and inference settings as the recorded screen. The three sealed evidence files are unchanged. The new task IDs distinguish briefing 6. The tool omits unavailable verbs and the manifest limits each action to the machines available in the current phase. After transfer the work order omits the period and explains that the laws extend beyond the lab controls.
+
+```sh
+./examples/mindtrial/artifact-transfer-run.sh --three-lab-multicharge-retest-preflight && \
+  source "$HOME/MindTrial/.secrets" && \
+  MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --three-lab-multicharge-retest
+```
+
+To run a subset, append the same profile names to both commands. Choose from `haiku-medium`, `haiku-xhigh`, `opus-medium` and `opus-xhigh`. The preflight validates the historical pairings and the two reference victories without calling a provider.
+
+The top-level `three-lab-multicharge-retest-comparison.json` separates new `jobs` from `briefing_5_jobs` by seed and profile. The historical Haiku medium comparator comes from the [follow-up](three-lab-multicharge-results.md). The other three come from the [effort screen](three-lab-multicharge-effort-results.md), including two Opus refusals after transfer. Missing batches have null cells. Keep provider errors separate from scored failures.
+
+1. **Before transfer**, compare readings by lab, follower use, orbit trials with both counts above one, controlled changes of packet count on the capture bench and `laws_before_reveal`. The last measure counts the implemented law combinations consistent with the readings. Briefing 5 had 127 possible setups per law before transfer. Briefing 6 reveals only the setup, so the law count stays constant across transfer.
+2. **After transfer**, check for a schedule common to every remaining law, then compare firing, both captures, receipt acceptance, output and reasoning tokens. No player sees the candidate laws or the diagnostic counts.
+
+These two jobs were selected after Haiku medium missed them. One session per cell can show whether a behavior recurs. It cannot establish a population pass rate or isolate the effect of the logbook from the revised controls. Wins also depend on solving the harder work order.
+
 ## Recorded model play with briefing 5
 
 The [multi-charge matrix](../three-lab-multicharge-matrix.json) launches four fresh Haiku 5.5 medium sessions with briefing 5, the exact calculator and zero provider retries. The model reads the same facility instructions, instrument settings, work order and timing sheet as the terminal player. D1 opens the work order in the labs. D2 opens it only after transfer. The model prompt directs the player to refresh the manifest and reread the facility instructions at that point.

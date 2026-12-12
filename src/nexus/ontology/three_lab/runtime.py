@@ -129,6 +129,8 @@ def configure(episode, state, action):
 
 
 def validate_probe(spec, artifact):
+    if spec.data().briefing_version >= 6:
+        raise ValueError("previews are unavailable. Read facility.txt for the current controls")
     raise ValueError("use configure, then operate a lab with the carried logbook")
 
 

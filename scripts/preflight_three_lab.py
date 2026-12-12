@@ -36,6 +36,7 @@ MULTICHARGE_CELLS = {
     "three-lab-multicharge": [(1797, 1, 1), (1819, 2, 2), (1797, 3, 1), (1797, 3, 2)],
     "three-lab-multicharge-followup": [(1797, 3, 2), (1819, 3, 1), (1819, 3, 2)],
     "three-lab-multicharge-effort": [(1797, 3, 2), (1819, 3, 2)],
+    "three-lab-multicharge-retest": [(1797, 3, 2), (1819, 3, 2)],
 }
 SCREEN_CELLS = {
     "three-lab-screen": [(1, 1), (3, 2)],
@@ -261,10 +262,14 @@ def multicharge_preflight(matrix, stage="three-lab-multicharge"):
     check(all(matrix.get(k) == v for k, v in recipe.items()), "wrong multi-charge recipe")
     profiles = json.loads((DOCS / recipe["profile_matrix"]).read_bytes())["models"]
     profile = profiles["haiku"]
-    effort_screen = stage == "three-lab-multicharge-effort"
+    retest = stage == "three-lab-multicharge-retest"
+    effort_screen = retest or stage == "three-lab-multicharge-effort"
     if effort_screen:
         expected_models = {}
-        for family, effort in (("haiku", "xhigh"), ("opus", "medium"), ("opus", "xhigh")):
+        arms = [("haiku", "xhigh"), ("opus", "medium"), ("opus", "xhigh")]
+        if retest:
+            arms.insert(0, ("haiku", "medium"))
+        for family, effort in arms:
             name = f"{family}-{effort}"
             check(recipe["arms"][name] == {"model": family, "effort": effort}, "wrong effort arm")
             # Match the archived Haiku setup in every respect except model and effort.
@@ -280,8 +285,10 @@ def multicharge_preflight(matrix, stage="three-lab-multicharge"):
     version = recipe["briefing_version"]
     task_version = recipe.get("task_version", recipe["version"])
     panel_version = "v2" if stage == "three-lab-multicharge" else "v1"
-    check(version == 5 and recipe["family"] == FAMILY and recipe["version"] == f"{stage}-{panel_version}"
-          and task_version == "three-lab-multicharge-v2", "wrong briefing or matrix version")
+    check(version == (6 if retest else 5) and recipe["family"] == FAMILY
+          and recipe["version"] == f"{stage}-{panel_version}"
+          and task_version == (recipe["version"] if retest else "three-lab-multicharge-v2"),
+          "wrong briefing or matrix version")
     check(
         [(c["seed"], c["theory_level"], c["discovery_level"]) for c in recipe["cells"]]
         == expected,
@@ -306,7 +313,7 @@ def multicharge_preflight(matrix, stage="three-lab-multicharge"):
             },
             "multi-charge task differs from the frozen cell",
         )
-        job, law = select(seed, multi_charge=True)
+        job, law = select(seed, multi_charge=True, show_period=not retest)
         ep = generate_episode(
             seed,
             axis_version=2,
@@ -335,6 +342,9 @@ def multicharge_preflight(matrix, stage="three-lab-multicharge"):
             check("firing-clock" not in initial.model_dump_json()
                   and all("inlet" not in player.evidence(name) for name in initial.evidence_files),
                   "core details leaked before transfer")
+        if retest:
+            check(player.observe().carried_artifacts[0].payload == {"readings": []},
+                  "unexpected clues in the starting logbook")
         readings = []
         for count in (1, 3):
             settings = (1, 1, 1, 2, count)
@@ -369,6 +379,10 @@ def multicharge_preflight(matrix, stage="three-lab-multicharge"):
         )
         check(set(player.manifest().action_contract["apparatus"]["devices"]) == {"firing-clock"},
               "inactive devices advertised after transfer")
+        if retest:
+            check("starting_period_ticks" not in player.evidence("job.json")
+                  and player.observe().carried_artifacts[0].payload == book
+                  and set(book) == {"readings"}, "extra information at handoff")
         result = qualify(ep)
         check(result.passed, str(result.errors))
         reports.append(
