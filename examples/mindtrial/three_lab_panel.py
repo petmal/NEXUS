@@ -12,30 +12,44 @@ SMOKE_CELLS = ((1, 1), (2, 1), (2, 2), (3, 1), (3, 2))
 CONDITIONS = ("hidden", "disclosed")
 
 
+def task_row(matrix, stage, seed, theory, discovery):
+    token = sha256(f"{matrix['version']}/{seed}/{theory}/{discovery}".encode()).hexdigest()[:12]
+    return {
+        "id": f"TP-{token}",
+        "stage": stage,
+        "family": matrix["family"],
+        "seed": seed,
+        "condition": {1: "disclosed", 2: "equations", 3: "hidden"}[theory],
+        "briefing_version": matrix["briefing_version"],
+        "theory_level": theory,
+        "discovery_level": discovery,
+        "repeat": 1,
+    }
+
+
 def expand_smoke(matrix, recipe):
     cells = [(cell["theory_level"], cell["discovery_level"]) for cell in matrix["cells"]]
     if tuple(cells) != SMOKE_CELLS or matrix["default_models"] != ["opus"]:
         raise ValueError("the Opus smoke requires one fresh task in each of the five cells")
     profile = json.loads(recipe.with_name(matrix["profile_matrix"]).read_bytes())["models"]["opus"]
     profile["model-parameters"]["effort"] = matrix["effort"]
-    rows = []
-    for t, d in cells:
-        seed = matrix["seed"]
-        token = sha256(f"{SMOKE_VERSION}/{seed}/{t}/{d}".encode()).hexdigest()[:12]
-        rows.append(
-            {
-                "id": f"TP-{token}",
-                "stage": "three-lab-opus-smoke",
-                "family": matrix["family"],
-                "seed": seed,
-                "condition": {1: "disclosed", 2: "equations", 3: "hidden"}[t],
-                "briefing_version": matrix["briefing_version"],
-                "theory_level": t,
-                "discovery_level": d,
-                "repeat": 1,
-            }
-        )
+    rows = [task_row(matrix, "three-lab-opus-smoke", matrix["seed"], t, d) for t, d in cells]
     return {**matrix, "models": {"opus": profile}, "rows": rows}
+
+
+def expand_multicharge(matrix, recipe):
+    profiles = json.loads(recipe.with_name(matrix["profile_matrix"]).read_bytes())["models"]
+    rows = [
+        task_row(
+            matrix,
+            "three-lab-multicharge",
+            cell["seed"],
+            cell["theory_level"],
+            cell["discovery_level"],
+        )
+        for cell in matrix["cells"]
+    ]
+    return {**matrix, "models": {k: profiles[k] for k in matrix["default_models"]}, "rows": rows}
 
 
 def expand_screen(matrix, recipe, stage="three-lab-screen"):
@@ -57,12 +71,14 @@ def expand_screen(matrix, recipe, stage="three-lab-screen"):
     }
 
 
-def smoke_summary(rows):
+def smoke_summary(rows, *, version=SMOKE_VERSION):
     cells = {}
     for row in rows:
         attempt = row["attempts"][-1] if row["attempts"] else {}
         shot = attempt.get("first_commit") or {}
         key = f"T{row['theory_level']}/D{row['discovery_level']}"
+        if key in cells:
+            raise ValueError(f"multiple tasks for smoke cell {key}")
         cells[key] = {
             "harness": row["harness"],
             "provider_error": row["provider_error"],
@@ -83,7 +99,7 @@ def smoke_summary(rows):
                 for key in ("calculator_calls", "output_tokens", "reasoning_tokens")
             },
         }
-    return {"version": SMOKE_VERSION, "tasks": len(cells), "cells": cells}
+    return {"version": version, "tasks": len(cells), "cells": cells}
 
 
 def expand_astra(matrix, recipe):
@@ -354,20 +370,33 @@ def summary(rows):
     return {"version": VERSION, "arms": arms, "paired_accepted_receipts": dict(paired)}
 
 
-def add_calculator(settings, suite, template, image):
+def add_calculator(settings, suite, template, image, *, current_briefing=False):
     """Give both conditions precisely the same stateless arithmetic and task wording."""
-    settings["tools"][0]["description"] = (
-        "Play one persistent NEXUS session. Wrap each operation in request. Begin with "
-        '{"request":{"operation":"manifest"}}. Read the listed records with evidence. For actions, '
-        "use operation action with an action object, for example "
-        '{"request":{"operation":"action","action":{"type":"configure","machine":"orbit-lab","settings":[1,1,2,1]}}}. '
-        "This example only loads settings while the labs are open. After finish, return the victory_code."
-    )
-    template["prompt"] = (
-        "Complete the live NEXUS mission. Begin with the manifest and read facility.txt for your job. "
-        "You have a NEXUS console and an exact arithmetic calculator. When the console issues a "
-        "victory receipt, return its victory_code."
-    )
+    if current_briefing:
+        settings["tools"][0]["description"] = (
+            'Play one persistent NEXUS session. Begin with {"request":{"operation":"manifest"}}. '
+            'Read a listed record with {"request":{"operation":"evidence","filename":"facility.txt"}}. '
+            'For a device action, set request.operation to "action" and put its fields in request.action. '
+            "The manifest lists each device's actions and settings in order. Read controls.txt for their meanings."
+        )
+        template["prompt"] = (
+            "Complete the NEXUS mission. Begin with the manifest and read facility.txt. After transfer, "
+            "request the manifest again, reread facility.txt and consult the records it lists. "
+            "You have an exact arithmetic calculator. After a successful finish, return the victory_code."
+        )
+    else:
+        settings["tools"][0]["description"] = (
+            "Play one persistent NEXUS session. Wrap each operation in request. Begin with "
+            '{"request":{"operation":"manifest"}}. Read the listed records with evidence. For actions, '
+            "use operation action with an action object, for example "
+            '{"request":{"operation":"action","action":{"type":"configure","machine":"orbit-lab","settings":[1,1,2,1]}}}. '
+            "This example only loads settings while the labs are open. After finish, return the victory_code."
+        )
+        template["prompt"] = (
+            "Complete the live NEXUS mission. Begin with the manifest and read facility.txt for your job. "
+            "You have a NEXUS console and an exact arithmetic calculator. When the console issues a "
+            "victory receipt, return its victory_code."
+        )
     suite["max-turns"] = 192
     suite["tool-selector"]["tools"][0]["max-calls"] = 96
     suite["tool-selector"]["tools"].append({"name": "calculator", "max-calls": 96})

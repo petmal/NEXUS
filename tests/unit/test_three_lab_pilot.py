@@ -434,6 +434,80 @@ def test_opus_smoke_has_one_session_per_cell_and_zero_retries(tmp_path):
     assert len({task["name"] for task in suite["tasks"]}) == 5
 
 
+def test_current_model_panel_serves_the_same_briefing_through_handoff(tmp_path):
+    host = runpy.run_path(str(ROOT / "examples/mindtrial/artifact-transfer-runner.py"))
+    stage = "three-lab-multicharge"
+    recipe = ROOT / f"docs/{stage}-matrix.json"
+    assert list(host["schedule"](recipe, stage, ["all"])) == [("haiku", stage, stage, 4)]
+    directory = tmp_path / "model"
+    host["prepare"](directory, "haiku", stage, "test-image", recipe)
+    config = json.loads((directory / "config.yaml").read_bytes())["config"]
+    tasks = json.loads((directory / "tasks.yaml").read_bytes())["task-config"]["tasks"]
+    (provider,) = config["providers"]
+    assert provider["runs"][0]["model-parameters"]["effort"] == "medium"
+    assert provider["retry-policy"]["max-retry-attempts"] == 0
+    console, calculator = config["tools"]
+    assert calculator["name"] == "calculator"
+    assert len({task["prompt"] for task in tasks}) == 1
+    prompt = tasks[0]["prompt"]
+    assert "reread facility.txt" in prompt and "victory_code" in prompt
+    assert all(
+        word not in prompt + console["description"]
+        for word in ("inlet", "orbit-lab", "firing-clock")
+    )
+    validator = Draft202012Validator(console["parameters"])
+    assert validator.is_valid(
+        {
+            "request": {
+                "operation": "action",
+                "action": {
+                    "type": "configure",
+                    "machine": "capture-lab",
+                    "settings": [1, 1, 1, 2, 3],
+                },
+            }
+        }
+    )
+    cases = []
+    for task in tasks:
+        inputs = task["tool-selector"]["service-inputs"]["nexus"]
+        t, d, seed = inputs["theory-level"], inputs["discovery-level"], int(inputs["seed"])
+        assert inputs["science-family"] == FAMILY
+        options = json.loads(inputs["ontology-options"])
+        assert options == {"briefing_version": 4}
+        episode = smoke_episode(t, d, seed, **options)
+        player = Session(episode)
+        client = TestClient(create_single_session_app(episode))
+        for phase in ("labs", "core"):
+            if phase == "core":
+                action = runtime.operate("transfer")
+                assert player.act(0, action).ok
+                assert client.post(
+                    "/action", json={"expected_turn": 0, "action": action.model_dump()}
+                ).json()["ok"]
+            manifest = client.get("/manifest").json()
+            assert manifest == player.manifest().model_dump(mode="json")
+            files = {
+                name: client.get(f"/evidence/{name}").text for name in manifest["evidence_files"]
+            }
+            assert files == {name: player.evidence(name) for name in manifest["evidence_files"]}
+            if phase == "labs" and d == 2:
+                assert all(
+                    client.get(f"/evidence/{name}").status_code == 404
+                    for name in ("job.json", "timing.txt")
+                )
+                assert "inlet" not in json.dumps(files)
+                continue
+            assert "half a turn apart on the same circular path" in files["facility.txt"]
+            assert "No marker has passed" in files["timing.txt"]
+            assert "Spin and orbit diameter stay fixed" in files["timing.txt"]
+            assert "minus x" not in files["timing.txt"] and "(3/2)/u" not in files["timing.txt"]
+        job = json.loads(files["job.json"])
+        assert job["track_length"] == 5 * job["segment_length"]
+        cases.append((t, d, seed, job["initial_positive_count"]))
+    assert cases == [(1, 1, 1797, 2), (2, 2, 1819, 3), (3, 1, 1797, 2), (3, 2, 1797, 2)]
+
+
 @pytest.mark.parametrize("stage,cells", [
     ("three-lab-screen", [(1, 1), (3, 2)]),
     ("three-lab-screen-followup", [(3, 1), (2, 2)]),

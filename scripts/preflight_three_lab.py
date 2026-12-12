@@ -250,6 +250,103 @@ def smoke_preflight(matrix):
     }
 
 
+def multicharge_preflight(matrix):
+    stage = "three-lab-multicharge"
+    recipe = json.loads((DOCS / f"{stage}-matrix.json").read_bytes())
+    check(all(matrix.get(k) == v for k, v in recipe.items()), "wrong multi-charge recipe")
+    profile = json.loads((DOCS / recipe["profile_matrix"]).read_bytes())["models"]["haiku"]
+    check(matrix["models"] == {"haiku": profile}, "wrong Haiku profile")
+    check(recipe["briefing_version"] == 4 and recipe["family"] == FAMILY, "wrong briefing")
+    rows = matrix["rows"]
+    check(len(rows) == len({r["id"] for r in rows}) == 4, "expected four fresh tasks")
+    reports = []
+    for row, cell in zip(rows, recipe["cells"], strict=True):
+        seed, t, d = (cell[k] for k in ("seed", "theory_level", "discovery_level"))
+        ident = "TP-" + sha256(f"{recipe['version']}/{seed}/{t}/{d}".encode()).hexdigest()[:12]
+        check(
+            row
+            == {
+                **cell,
+                "id": ident,
+                "family": FAMILY,
+                "stage": stage,
+                "repeat": 1,
+                "briefing_version": 4,
+                "condition": {1: "disclosed", 2: "equations", 3: "hidden"}[t],
+            },
+            "multi-charge task differs from the frozen cell",
+        )
+        job, law = select(seed, multi_charge=True)
+        ep = generate_episode(
+            seed,
+            axis_version=2,
+            science_family=FAMILY,
+            theory_level=t,
+            discovery_level=d,
+            planning_level=0,
+            resource_pressure=1,
+            ontology_options={"briefing_version": 4},
+        )
+        player = Session(ep)
+        initial = player.manifest()
+        check(
+            ("job.json" in initial.evidence_files) == (d == 1)
+            and ("timing.txt" in initial.evidence_files) == (d == 1),
+            "wrong disclosure timing",
+        )
+        check(
+            player.evidence("calibration.txt") == guide.response_sheet(t, law if t == 1 else None),
+            "wrong law disclosure",
+        )
+        check("packet_count" in player.evidence("controls.txt"), "capture count missing in labs")
+        readings = []
+        for count in (1, 3):
+            settings = (1, 1, 1, 2, count)
+            for action in (
+                ConfigureAction(machine="capture-lab", settings=settings),
+                operate("capture-lab"),
+            ):
+                reply = player.act(player.status().turn, action, player_only=True)
+                check(reply.ok, reply.message)
+            book = next(
+                e["details"]["result"]["payload"] for e in reply.events if "result" in e["details"]
+            )
+            reading = book["readings"][-1]
+            check(tuple(reading["settings"]) == settings, "capture setting missing from logbook")
+            readings.append(reading["elapsed_ticks"])
+        check(
+            readings[0] == readings[1] == str(measure(law, "capture-lab", settings)),
+            "matched packet counts returned different or incorrect readings",
+        )
+        check(
+            player.act(player.status().turn, operate("transfer"), player_only=True).ok,
+            "transfer failed",
+        )
+        check(
+            json.loads(player.evidence("job.json"))
+            == json.loads(json.dumps(guide.card(job, briefing_version=4))),
+            "incorrect job after transfer",
+        )
+        check(
+            player.evidence("timing.txt").endswith(guide.ORBIT),
+            "incorrect core timing instructions",
+        )
+        result = qualify(ep)
+        check(result.passed, str(result.errors))
+        reports.append(
+            {
+                "id": ident,
+                "seed": seed,
+                "positive_count": job.positive_count,
+                "theory_level": t,
+                "discovery_level": d,
+                "verified_receipt_actions": result.metrics["actions"],
+            }
+        )
+    check({r["positive_count"] for r in reports} == {2, 3}, "missing starting count")
+    return {"version": recipe["version"], "model": profile["model"], "cases": reports}
+
+
 def screen_preflight(matrix, stage="three-lab-screen"):
     recipe = json.loads((DOCS / f"{stage}-matrix.json").read_bytes())
     parent = json.loads((DOCS / recipe["parent_matrix"]).read_bytes())
@@ -439,6 +536,7 @@ if __name__ == "__main__":
         "--opus-smoke", action="store_true", help="verify the five matched Opus cells"
     )
     parser.add_argument("--astra", action="store_true", help="verify the fresh matched Astra jobs")
+    parser.add_argument("--multicharge", action="store_true", help="verify the briefing 4 model tasks")
     parser.add_argument(
         "--screen", nargs="?", const="three-lab-screen", choices=SCREEN_CELLS,
         help="verify the selected multi-model screen",
@@ -450,6 +548,8 @@ if __name__ == "__main__":
         matrix = json.load(sys.stdin)
         if args.opus_smoke:
             result = smoke_preflight(matrix)
+        elif args.multicharge:
+            result = multicharge_preflight(matrix)
         elif args.astra:
             result = astra_preflight(matrix)
         elif args.screen:
