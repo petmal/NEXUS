@@ -36,6 +36,7 @@ PASSAGE_SCREENS = {
 }
 PASSAGE_STAGES = {
     "three-lab": "three-lab-passage-pilot-v1",
+    "three-lab-multicharge": "three-lab-multicharge-v1",
     "three-lab-opus-smoke": "three-lab-opus-smoke-v1",
     "three-lab-astra": "three-lab-astra-replication-v1",
     **{stage: version for version, stage in PASSAGE_SCREENS.items()},
@@ -66,6 +67,8 @@ def panel(recipe):
         return matrix
     if matrix["version"] in PASSAGE_SCREENS:
         return passages()["expand_screen"](matrix, recipe, PASSAGE_SCREENS[matrix["version"]])
+    if matrix["version"] == PASSAGE_STAGES["three-lab-multicharge"]:
+        return passages()["expand_multicharge"](matrix, recipe)
     if matrix["version"] == PASSAGE_STAGES["three-lab-astra"]:
         return passages()["expand_astra"](matrix, recipe)
     if matrix["version"] == PASSAGE_STAGES["three-lab-opus-smoke"]:
@@ -271,7 +274,9 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
         provider = config["config"]["providers"][0]
         provider["name"] = profile.pop("provider")
         label = "workshop screen"
-        if stage == "three-lab-astra":
+        if stage == "three-lab-multicharge":
+            label = "three-lab multi-charge"
+        elif stage == "three-lab-astra":
             label = f"three-lab replication ({profile['model-parameters']['reasoning-effort']})"
         if plain_receipt:
             profile["disable-structured-output"] = True
@@ -287,7 +292,8 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
         suite["max-turns"] = 128
         suite["tool-selector"]["tools"][0]["max-calls"] = 96
     if stage in PASSAGE_STAGES:
-        passages()["add_calculator"](config["config"], suite, template, image)
+        passages()["add_calculator"](config["config"], suite, template, image,
+                                     current_briefing=matrix["briefing_version"] >= 4)
     chosen = stage_rows(matrix, stage, preset)
     if not chosen:
         raise ValueError("empty trial stage")
@@ -526,8 +532,10 @@ def summarize(directory):
         write(directory / "probe-summary.json", probe_confirmation_summary(list(rows.values())))
     elif selected and selected[0].get("stage") == "adaptive-probes":
         write(directory / "probe-summary.json", probe_summary(rows.values()))
-    elif selected and selected[0].get("stage") == "three-lab-opus-smoke":
-        write(directory / "three-lab-opus-smoke-summary.json", passages()["smoke_summary"](rows.values()))
+    elif selected and selected[0].get("stage") in ("three-lab-opus-smoke", "three-lab-multicharge"):
+        stage = selected[0]["stage"]
+        write(directory / f"{stage}-summary.json",
+              passages()["smoke_summary"](rows.values(), version=PASSAGE_STAGES[stage]))
     elif selected and selected[0].get("stage") == "three-lab":
         write(directory / "three-lab-summary.json", passages()["summary"](rows.values()))
     elif selected and selected[0].get("stage") == "ring-core":

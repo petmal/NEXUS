@@ -1,0 +1,13 @@
+{
+  "version": "three-lab-multicharge-v1",
+  "family": "three-lab-passage-v1",
+  "briefing_version": 4,
+  "profile_matrix": "artifact-transfer-screen-matrix.json",
+  "default_models": ["haiku"],
+  "cells": [
+    {"seed": 1797, "theory_level": 1, "discovery_level": 1},
+    {"seed": 1819, "theory_level": 2, "discovery_level": 2},
+    {"seed": 1797, "theory_level": 3, "discovery_level": 1},
+    {"seed": 1797, "theory_level": 3, "discovery_level": 2}
+  ]
+}

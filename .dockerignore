@@ -45,3 +45,4 @@ docs/*
 !docs/three-lab-screen-matrix.json
 !docs/three-lab-screen-followup-matrix.json
 !docs/three-lab-astra-matrix.json
+!docs/three-lab-multicharge-matrix.json

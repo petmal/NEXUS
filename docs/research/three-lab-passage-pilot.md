@@ -57,7 +57,26 @@ Briefing 4 draws directly from 127 setups (2,032 installations), including the o
 uv run --frozen --python 3.14.7 python scripts/qualify_three_lab_multicharge.py
 ```
 
-## Haiku medium pilot
+## Model play with the current briefing
+
+The [multi-charge matrix](../three-lab-multicharge-matrix.json) launches four fresh Haiku medium sessions with briefing 4, the exact calculator and zero provider retries. The model reads the same facility instructions, instrument settings, work order and timing sheet as the terminal player. D1 opens the work order in the labs. D2 opens it only after transfer. The model prompt directs the player to refresh the manifest and reread the facility instructions at that point.
+
+| Theory | Work order | Seed | Starting positive charges |
+|---|---|---:|---:|
+| T1, equations and constants | D1, open | 1797 | 2 |
+| T2, equations | D2, sealed | 1819 | 3 |
+| T3, hidden laws | D1, open | 1797 | 2 |
+| T3, hidden laws | D2, sealed | 1797 | 2 |
+
+The two T3 sessions use the same installation. The three-charge job exercises extrapolation beyond the orbit bench. This small panel checks coverage and offers one matched D1/D2 comparison. The earlier panels below retain the briefings used in their published results.
+
+```sh
+./examples/mindtrial/artifact-transfer-run.sh --three-lab-multicharge-preflight && \
+  source "$HOME/MindTrial/.secrets" && \
+  MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --three-lab-multicharge
+```
+
+## Original Haiku medium pilot
 
 The 16 fresh sessions cross eight physical installations with two disclosure conditions. In T1 the calibration sheet gives the installed equations and constants. In T3 the player receives the instrument descriptions, geometric timing rules and measurements. The fixed job, action budget, arithmetic aid, prompt, inference settings and submission procedure match within each pair. The two conditions alternate which is presented first for each pickup group.
 
