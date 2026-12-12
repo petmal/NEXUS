@@ -51,7 +51,15 @@ def expand_multicharge(matrix, recipe, stage="three-lab-multicharge"):
         )
         for cell in matrix["cells"]
     ]
-    return {**matrix, "models": {k: profiles[k] for k in matrix["default_models"]}, "rows": rows}
+    models = {}
+    for name in matrix["default_models"]:
+        arm = matrix.get("arms", {}).get(name)
+        profile = profiles[arm["model"] if arm else name]
+        if arm:
+            params = {**profile["model-parameters"], "effort": arm["effort"]}
+            profile = {**profile, "model-parameters": params}
+        models[name] = profile
+    return {**matrix, "models": models, "rows": rows}
 
 
 def expand_screen(matrix, recipe, stage="three-lab-screen"):
@@ -212,26 +220,115 @@ def comparison_cells(rows):
     return cells
 
 
+def multicharge_cell(row):
+    (cell,) = comparison_cells([row]).values()
+    attempt = row["attempts"][-1] if row["attempts"] else None
+    counts = {}
+    for reading in attempt["experiments"] if attempt else ():
+        if reading["instrument"] == "capture-lab":
+            num, den, speed, distance, count = reading["settings"]
+            counts.setdefault((Fraction(num, den), speed, distance), set()).add(count)
+    cell["capture_count_pair_tested"] = (
+        any(len(values) > 1 for values in counts.values()) if attempt else None
+    )
+    return cell
+
+
 def multicharge_followup_summary(rows, *, version):
     """Keep both sealed sessions distinct and count matched capture experiments."""
     jobs = {}
     for row in rows:
         seed = str(row["seed"])
         cells = jobs.setdefault(seed, {})
-        (key, cell), = comparison_cells([row]).items()
+        key = f"T{row['theory_level']}/D{row['discovery_level']}"
         if key in cells:
             raise ValueError(f"duplicate multi-charge result for {seed} {key}")
-        attempt = row["attempts"][-1] if row["attempts"] else None
-        counts = {}
-        for reading in attempt["experiments"] if attempt else ():
-            if reading["instrument"] == "capture-lab":
-                num, den, speed, distance, count = reading["settings"]
-                counts.setdefault((Fraction(num, den), speed, distance), set()).add(count)
-        cell["capture_count_pair_tested"] = (
-            any(len(values) > 1 for values in counts.values()) if attempt else None
-        )
-        cells[key] = cell
+        cells[key] = multicharge_cell(row)
     return {"version": version, "tasks": sum(map(len, jobs.values())), "jobs": jobs}
+
+
+def effort_cell(row):
+    """Project archived and new observations onto the same public measures."""
+    cell = multicharge_cell(row)
+    del cell["trace_id"]
+    attempt = row["attempts"][-1] if row["attempts"] else None
+    shot = (attempt or {}).get("first_commit")
+    cell.update(
+        fired=shot is not None if attempt else None,
+        launch_ticks=(shot or {}).get("launch_ticks"),
+        input_tokens=row.get("input_tokens"),
+        nexus_calls=row.get("nexus_calls"),
+        mindtrial_duration_ns=row.get("mindtrial_duration_ns"),
+    )
+    return cell
+
+
+def effort_comparison(directory, baseline_path):
+    """Pair each selected failure once. Keep the older repeat outside the comparison."""
+    matrix = json.loads((directory / "matrix.json").read_bytes())
+    prior = json.loads(baseline_path.read_bytes())
+    haiku = matrix["models"]["haiku-xhigh"]
+    medium = {**haiku, "model-parameters": {**haiku["model-parameters"], "effort": "medium"}}
+    if (prior["version"] != "three-lab-multicharge-results-v1"
+            or prior["profile"] != medium or prior["action_budget"] != 24
+            or any(prior[k] != matrix[k] for k in ("family", "briefing_version"))):
+        raise ValueError("wrong historical Haiku medium profile or briefing")
+    batches = prior["batches"]
+    expected = {str(row["seed"]): row for row in matrix["rows"]}
+
+    def failure(batch, seed):
+        cell = batches[batch]["jobs"][seed]["T3/D2"]
+        if (cell["task_id"] != expected[seed]["id"] or cell["harness"] != "Failed"
+                or cell["provider_error"] or cell["accepted_receipt"]):
+            raise ValueError(f"unmatched historical failure for {batch} {seed}")
+        return cell
+
+    jobs = {seed: {"haiku-medium": failure("followup", seed)} for seed in expected}
+    pilot = failure("pilot", "1797")
+    scheduled = reported = 0
+    seen_presets, seen_traces, seen_episodes = set(), set(), set()
+    for line in (directory / "schedule.tsv").read_text().splitlines():
+        preset, panel, stage, count = line.split("\t")
+        if (panel != stage or stage != "three-lab-multicharge-effort" or int(count) != len(jobs)
+                or preset not in matrix["models"] or preset in seen_presets):
+            raise ValueError("wrong multi-charge effort schedule")
+        seen_presets.add(preset)
+        scheduled += len(jobs)
+        for cells in jobs.values():
+            cells[preset] = None
+        path = directory / preset / stage / "readout.json"
+        if not path.exists():
+            continue
+        observations = json.loads(path.read_bytes())
+        if set(observations) != {row["id"] for row in expected.values()}:
+            raise ValueError(f"wrong task inventory for {preset}")
+        (provider,) = json.loads(path.with_name("config.yaml").read_bytes())["config"]["providers"]
+        (run,) = provider["runs"]
+        profile = matrix["models"][preset]
+        if (provider["name"] != profile["provider"] or provider["retry-policy"]["max-retry-attempts"]
+                or any(run[k] != profile[k] for k in ("model", "model-parameters", "max-requests-per-minute"))):
+            raise ValueError(f"wrong observed profile for {preset}")
+        for seed, planned in expected.items():
+            obs = observations[planned["id"]]
+            if any(obs.get(k) != v for k, v in planned.items()):
+                raise ValueError(f"unmatched observation for {preset}")
+            if trace := obs["trace_id"]:
+                if trace in seen_traces:
+                    raise ValueError("effort arms must use fresh traces")
+                seen_traces.add(trace)
+            for attempt in obs["attempts"]:
+                if attempt["episode_id"] in seen_episodes:
+                    raise ValueError("effort arms must use fresh episodes")
+                seen_episodes.add(attempt["episode_id"])
+            jobs[seed][preset] = effort_cell(obs)
+            reported += 1
+    return {
+        "version": matrix["version"], "revision": (directory / "revision.txt").read_text().strip(),
+        "scheduled_new_tasks": scheduled, "reported_new_tasks": reported,
+        "historical_revisions": {k: v["revision"] for k, v in batches.items()},
+        "profiles": {"haiku-medium": medium, **matrix["models"]},
+        "haiku_medium_source": "followup", "earlier_1797_pilot": pilot, "jobs": jobs,
+    }
 
 
 def screen_comparison(directory, baseline_path):

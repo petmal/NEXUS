@@ -47,6 +47,7 @@ docs/*
 !docs/three-lab-astra-matrix.json
 !docs/three-lab-multicharge-matrix.json
 !docs/three-lab-multicharge-followup-matrix.json
+!docs/three-lab-multicharge-effort-matrix.json
 !docs/mixed-pulse-matrix.json
 !docs/ring-memory-pilot-matrix.json
 !docs/coupled-cassette-pilot-matrix.json

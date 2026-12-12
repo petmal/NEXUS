@@ -193,6 +193,8 @@ def test_packaged_model_profile_and_stage(tmp_path):
      [1, 1, 1, 1], "three-lab-multicharge-summary"),
     ("three-lab-multicharge-followup", "three-lab-multicharge-followup", "preflight_three_lab",
      "nexus-three-lab-multicharge-v2", [1, 1, 1], "three-lab-multicharge-followup-summary"),
+    ("three-lab-multicharge-effort", "three-lab-multicharge-effort", "preflight_three_lab",
+     "nexus-three-lab-multicharge-v2", [1, 1], "three-lab-multicharge-effort-comparison"),
     ("three-lab-opus-smoke", "three-lab-opus-smoke", "preflight_three_lab", "nexus-three-lab-opus-smoke-v1",
      [1, 1, 1, 1, 1], "three-lab-opus-smoke-summary"),
     ("three-lab-screen", "three-lab-screen", "preflight_three_lab", "nexus-three-lab-opus-smoke-v1",
@@ -218,6 +220,7 @@ def test_live_launcher_uses_the_qualified_matrix_without_provider_calls(
         *(("examples/mindtrial/coupled_cassette_panel.py",) if stage == "coupled-cassette" else ()),
         *(("docs/coupled-cassette-opus-screen.json",) if opus_screen else ()),
         *(("examples/mindtrial/three_lab_panel.py",) if stage.startswith("three-lab") else ()),
+        *(("docs/research/three-lab-multicharge-results.json",) if stage == "three-lab-multicharge-effort" else ()),
         *(("docs/three-lab-opus-smoke-matrix.json", "docs/four-die-screen-matrix.json",
            "docs/research/three-lab-opus-smoke-results.json") if stage.startswith("three-lab-screen") else ()),
         *(("docs/research/three-lab-screen-results.json",) if stage == "three-lab-screen-followup" else ()),
@@ -294,6 +297,37 @@ else:
             "OUTPUT_ROOT": str(out),
         },
     )
+    if stage == "three-lab-multicharge-effort":
+        summary = json.loads(next(out.glob(f"*/{summary_file}.json")).read_bytes())
+        assert (summary["scheduled_new_tasks"], summary["reported_new_tasks"]) == (6, 6)
+        assert set(summary["jobs"]) == {"1797", "1819"}
+        assert summary["earlier_1797_pilot"]["launch_ticks"] == [45, 62]
+        assert summary["jobs"]["1797"]["haiku-medium"]["launch_ticks"] == [42, 59]
+        assert summary["jobs"]["1819"]["haiku-medium"]["fired"] is False
+        for cells in summary["jobs"].values():
+            assert set(cells) == {"haiku-medium", "haiku-xhigh", "opus-medium", "opus-xhigh"}
+            assert len({cell["task_id"] for cell in cells.values()}) == 1
+            for preset, cell in cells.items():
+                if preset != "haiku-medium":
+                    assert cell["harness"] == "Error" and cell["fired"] is None
+                    assert cell["ring_follower_tested"] is None and cell["reasoning_tokens"] is None
+        trial = next(out.iterdir())
+        compare = runpy.run_path(str(repo / "examples/mindtrial/three_lab_panel.py"))["effort_comparison"]
+        baseline = repo / "docs/research/three-lab-multicharge-results.json"
+        readout = trial / "opus-xhigh" / stage / "readout.json"
+        rows = json.loads(readout.read_bytes())
+        for task, row in rows.items():
+            row["trace_id"] = "opus-medium" + task
+        readout.write_text(json.dumps(rows))
+        with pytest.raises(ValueError, match="fresh traces"):
+            compare(trial, baseline)
+        config = readout.with_name("config.yaml")
+        settings = json.loads(config.read_bytes())
+        settings["config"]["providers"][0]["runs"][0]["model-parameters"]["effort"] = "medium"
+        config.write_text(json.dumps(settings))
+        with pytest.raises(ValueError, match="observed profile"):
+            compare(trial, baseline)
+        return
     if stage == "three-lab-astra":
         summary = json.loads(next(out.glob(f"*/{summary_file}.json")).read_bytes())
         assert (summary["scheduled"], summary["reported"]) == (9, 9)
