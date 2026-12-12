@@ -102,6 +102,8 @@ The file `haiku/three-lab-multicharge-followup/three-lab-multicharge-followup-su
 
 ### Matched effort screen
 
+The [completed screen](three-lab-multicharge-effort-results.md) recorded four scored failures and two provider refusals. The report separates lab coverage, timing errors and interrupted sessions.
+
 The [seven Haiku medium sessions](three-lab-multicharge-results.md) produced three losses on two distinct jobs. The [effort matrix](../three-lab-multicharge-effort-matrix.json) repeats each failed **T3/D2** task once per new profile. Each session starts from an empty logbook with hidden equations and a sealed work order. The original task IDs, prompt, briefing 5, 24 actions, exact calculator and evaluation seed are unchanged. All profiles use summarized thinking, a 65,536-token response limit, 10 requests per minute and zero provider retries.
 
 | Profile | 1797 | 1819 | New sessions |
