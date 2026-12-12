@@ -147,6 +147,8 @@ For a split run, append `astra` on both runner invocations for the six medium se
 
 Score each pair first on verified, accepted receipts. Compare the orbit settings and measured periods, evidence and actions remaining at transfer, chosen ticks, captures by marker, and output and reasoning tokens. A win after a mixed-count measurement answers a different question from a win after directly measuring the exact target. Use the worksheet, when available, to identify the steady speed actually used at firing. A loss at both efforts can still reveal a change in investigation or calculation.
 
+Astra won all three visible jobs and two of three sealed jobs at each effort. Both sealed attempts on seed 303 caught only the positive marker. The [replication results](three-lab-astra-replication-results.md) trace the two failures, the successful transfers and the 90.8% increase in sealed-job reasoning tokens at xhigh.
+
 ## Haiku pilot readout
 
 The output directory contains the expanded matrix, provider configuration, task definitions and logs. Under `haiku/three-lab`, `three-lab-summary.json` reports receipt acceptance for each matched pair, pickups by passage, experiments, evidence at firing, and available reasoning tokens, output tokens and calculator-call counts. `readout.json` retains the per-attempt measurements, compatible installations after each experiment, whether any schedule was justified at handoff, chosen emission times, each arrival and each capture. Missing usage stays missing. An incomplete provider session can still have observable world events.
