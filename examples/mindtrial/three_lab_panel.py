@@ -43,7 +43,6 @@ def expand_smoke(matrix, recipe):
 def expand_multicharge(matrix, recipe, stage="three-lab-multicharge"):
     # A fresh run of the same installation and disclosure keeps its original task ID.
     identity = {**matrix, "version": matrix.get("task_version", matrix["version"])}
-    profiles = json.loads(recipe.with_name(matrix["profile_matrix"]).read_bytes())["models"]
     rows = [
         task_row(
             identity,
@@ -54,6 +53,9 @@ def expand_multicharge(matrix, recipe, stage="three-lab-multicharge"):
         )
         for cell in matrix["cells"]
     ]
+    if "models" in matrix:
+        return {**matrix, "rows": rows}
+    profiles = json.loads(recipe.with_name(matrix["profile_matrix"]).read_bytes())["models"]
     models = {}
     for name in matrix["default_models"]:
         arm = matrix.get("arms", {}).get(name)
@@ -381,6 +383,34 @@ def disclosure_comparison(directory, baseline_path):
     }
 
 
+def job_key(row):
+    # Stage A has multiple disclosure levels per seed and two seeds at T3/D2.
+    if row["stage"] == "three-lab-stage-a":
+        return f"{row['seed']}/T{row['theory_level']}/D{row['discovery_level']}"
+    return str(row["seed"])
+
+
+def stage_a_comparison(directory):
+    """Compare the sealed variants only when both trials have scored outcomes."""
+    matrix = json.loads((directory / "matrix.json").read_bytes())
+    jobs = {job_key(r): {} for r in matrix["rows"]}
+    report = read_comparison_batches(directory, matrix, "three-lab-stage-a", jobs)
+    sealed = [jobs[job_key(r)] for r in matrix["rows"] if r["discovery_level"] == 2]
+    if len(jobs) != 4 or len(sealed) != 2:
+        raise ValueError("expected the Stage A control, visible job and two sealed variants")
+    paired = {}
+    for preset in sealed[0]:
+        cells = [variant[preset] for variant in sealed]
+        paired[preset] = (
+            all(c["accepted_receipt"] for c in cells)
+            if all(c and c["harness"] in ("Passed", "Failed") for c in cells) else None
+        )
+    return {
+        **report, "profiles": matrix["models"], "briefing_version": matrix["briefing_version"],
+        "both_sealed_receipts_accepted": paired,
+    }
+
+
 def read_comparison_batches(directory, matrix, stage_name, jobs):
     """Fill only scheduled cells. A missing batch stays null even when its control ran."""
     scheduled = reported = 0
@@ -391,7 +421,7 @@ def read_comparison_batches(directory, matrix, stage_name, jobs):
                 or preset not in matrix["models"] or preset in seen_presets):
             raise ValueError("wrong multi-charge schedule")
         rows = comparison_rows(matrix, stage, preset)
-        expected = {str(r["seed"]): r for r in rows}
+        expected = {job_key(r): r for r in rows}
         if len(rows) != len(jobs) or expected.keys() != jobs.keys():
             raise ValueError("expected one task per job in each multi-charge batch")
         seen_presets.add(preset)
@@ -407,10 +437,11 @@ def read_comparison_batches(directory, matrix, stage_name, jobs):
         (provider,) = json.loads(path.with_name("config.yaml").read_bytes())["config"]["providers"]
         (run,) = provider["runs"]
         profile = matrix["models"][preset]
-        if (provider["name"] != profile["provider"] or provider["retry-policy"]["max-retry-attempts"]
-                or any(run[k] != profile[k] for k in ("model", "model-parameters", "max-requests-per-minute"))):
+        configured = {k: v for k, v in run.items() if k != "name"}
+        if (provider["retry-policy"]["max-retry-attempts"]
+                or {"provider": provider["name"], **configured} != profile):
             raise ValueError(f"wrong observed profile for {preset}")
-        for seed, planned in expected.items():
+        for key, planned in expected.items():
             obs = observations[planned["id"]]
             if any(obs.get(k) != v for k, v in planned.items()):
                 raise ValueError(f"unmatched observation for {preset}")
@@ -422,9 +453,17 @@ def read_comparison_batches(directory, matrix, stage_name, jobs):
                 if attempt["episode_id"] in seen_episodes:
                     raise ValueError("effort arms must use fresh episodes")
                 seen_episodes.add(attempt["episode_id"])
-            cell = jobs[seed][preset] = effort_cell(obs)
-            if planned["briefing_version"] == 6 and planned["discovery_level"] == 2:
-                # Briefing 6 reveals a setup but no measurement that narrows the laws.
+            cell = jobs[key][preset] = effort_cell(obs)
+            if stage == "three-lab-stage-a":
+                attempt = obs["attempts"][-1] if obs["attempts"] else None
+                cell["readings_without_catalogue_reduction"] = sum(
+                    reading["worlds_after"] == reading["worlds_before"]
+                    for reading in attempt["experiments"]
+                ) if attempt else None
+                handoff = cell["handoff"]
+                cell["guaranteed_schedule_available"] = handoff["common_schedules"] > 0 if handoff else None
+            if planned["briefing_version"] >= 6 and planned["discovery_level"] == 2:
+                # The work order reveals a setup but no measurement that narrows the laws.
                 handoff = cell["handoff"]
                 cell["laws_before_reveal"] = handoff["compatible_laws"] if handoff else None
             reported += 1

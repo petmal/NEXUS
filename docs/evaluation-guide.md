@@ -74,7 +74,9 @@ short disclosed job or check the three-lab panel offline.
 ```
 
 The [three-lab guide](research/three-lab-passage-pilot.md) gives additional
-practice setups and the corresponding live command. For a named panel,
+practice setups and the corresponding live command. The [Stage A screen](research/three-lab-passage-pilot.md#stage-a)
+compares six providers on four matched jobs. Use `--three-lab-stage-a-preflight`
+to check it offline. For a named panel,
 append `-preflight` to its flag for an offline check with the same model
 selection. The original workshop uses the separate `--preflight-only` command.
 The [scheduler](../examples/mindtrial/artifact-transfer-runner.py) defines the
