@@ -338,6 +338,13 @@ def play(
     _play(load_private(private), debug_private=debug_private, audit_dir=audit_dir)
 
 
+def _three_lab_transition(action):
+    from nexus.models.actions import FIRING_CLOCK
+    from nexus.ontology.three_lab.runtime import is_handoff
+
+    return is_handoff(action) or (action.type == "operate" and action.machine == FIRING_CLOCK)
+
+
 def _play(episode, *, debug_private=False, audit_dir=None):
     from nexus.models.actions import ACTION_ADAPTER
     from nexus.presentation import LABORATORY_VERSIONS, ORIENTATION_VERSIONS, ROLE_VERSIONS
@@ -345,7 +352,7 @@ def _play(episode, *, debug_private=False, audit_dir=None):
     from nexus.protocol.session import Session
     from nexus.render.player import render_player
 
-    from nexus.render.commands import log_entry, parse, reader
+    from nexus.render.commands import PlayControls, log_entry, parse, reader
 
     session = Session(episode)
     recorder = AuditRecorder(session, audit_dir) if audit_dir is not None else None
@@ -353,13 +360,12 @@ def _play(episode, *, debug_private=False, audit_dir=None):
         manifest = session.manifest()
         laboratory = (getattr(episode.public.investigation, "ontology", None)
                       if manifest.presentation_version in LABORATORY_VERSIONS else None)
+        three_lab = laboratory == "three-lab-passage-v1"
         console.print(manifest.description, markup=False)
         console.print("Read the mission and evidence, make a plan, then use finish to claim success.")
         console.print("Evidence files: " + ", ".join(manifest.evidence_files), markup=False)
-        actions = tuple(item["type"] for item in manifest.action_contract["reference"])
-        apparatus = manifest.action_contract.get("apparatus", manifest.action_contract.get("ontology", {}))
-        devices = apparatus.get("devices", {})
-        read = reader(console, actions, manifest.evidence_files, devices=devices, schema=manifest.action_contract.get("schema"))
+        controls = PlayControls(manifest)
+        read = reader(console)
         history = []
         console.print("Free commands: look, mission, evidence <filename>, log, help, quit. "
                       "Enter actions as commands or JSON. Use Tab for names and Up for history.")
@@ -375,7 +381,7 @@ def _play(episode, *, debug_private=False, audit_dir=None):
             if session.state.terminal_status.value != "active":
                 break
             try:
-                raw = read(view).strip()
+                raw = read(view, controls).strip()
             except (EOFError, KeyboardInterrupt):
                 break
             parts = raw.split(maxsplit=1)
@@ -383,19 +389,19 @@ def _play(episode, *, debug_private=False, audit_dir=None):
             if command in {"quit", "exit"}:
                 break
             if command in {"help", "actions", "?"}:
-                if command == "help" and len(parts) == 2 and devices:
+                if command == "help" and len(parts) == 2 and controls.devices:
                     from nexus.render.laboratory import render_device
-                    if device := devices.get(parts[1].strip()):
+                    if device := controls.devices.get(parts[1].strip()):
                         render_device(parts[1].strip(), device, console)
                     else:
-                        console.print("Unknown device. Available device help: " + ", ".join(devices), markup=False)
+                        console.print("Unknown device. Available device help: " + ", ".join(controls.devices), markup=False)
                 else:
                     _print_play_reference(contract=manifest.action_contract)
             elif command in {"look", "status", ""}:
                 continue
             elif command == "log":
                 console.print("\n".join(history) or "No actions yet.", markup=False, highlight=False)
-            elif command == "calc" and apparatus.get("calculator") == "exact fractions":
+            elif command == "calc" and controls.apparatus.get("calculator") == "exact fractions":
                 from nexus.arithmetic import calculate
                 try:
                     console.print_json(data=calculate(parts[1] if len(parts) > 1 else ""))
@@ -403,7 +409,7 @@ def _play(episode, *, debug_private=False, audit_dir=None):
                     console.print(str(exc), markup=False)
             elif command == "mission":
                 console.print(manifest.description, markup=False)
-                if not devices and laboratory != "three-lab-passage-v1":
+                if not controls.devices and not three_lab:
                     console.print_json(data=manifest.goal.model_dump(mode="json"))
                 console.print("Evidence files: " + ", ".join(manifest.evidence_files), markup=False)
             elif command == "evidence":
@@ -423,7 +429,7 @@ def _play(episode, *, debug_private=False, audit_dir=None):
                     console.print("Unknown file. Type mission to list evidence files.")
             else:
                 try:
-                    payload = parse(raw, actions)
+                    payload = parse(raw, controls.actions)
                     if isinstance(payload, dict) and payload.get("operation") == "check" and session.can_check_construction():
                         from nexus.protocol.requests import CheckClientRequest
 
@@ -439,19 +445,15 @@ def _play(episode, *, debug_private=False, audit_dir=None):
                 response = session.act(session.state.turn, action, player_only=True)
                 if response.ok and (
                     (action.type == "move" and episode.public.evidence_rooms)
-                    or (laboratory == "three-lab-passage-v1" and action.type == "operate"
-                        and action.machine in ("transfer", "firing-clock"))
+                    or (three_lab and _three_lab_transition(action))
                 ):
                     manifest = session.manifest()
-                    actions = tuple(item["type"] for item in manifest.action_contract["reference"])
-                    apparatus = manifest.action_contract.get("apparatus", manifest.action_contract.get("ontology", {}))
-                    devices = apparatus.get("devices", {})
-                    read = reader(console, actions, manifest.evidence_files, devices=devices, schema=manifest.action_contract.get("schema"))
+                    controls = PlayControls(manifest)
                 history.append(log_entry(action, response))
                 console.print(response.message, markup=False)
                 if response.events:
                     summary = None
-                    if laboratory == "three-lab-passage-v1":
+                    if three_lab:
                         from nexus.render.three_lab import operation_text
                         summary = operation_text(response.events)
                     if summary is None:

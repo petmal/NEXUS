@@ -77,10 +77,27 @@ def candidates(before_cursor, actions, files, view, *, devices=(), schema=None):
     return sorted({s for s in choices if s.startswith(prefix)})
 
 
-def reader(console, actions, files, *, devices=(), schema=None):
-    # No persistent or cross-session history. Preserve pipes, redirected input and CLI tests.
+class PlayControls:
+    """The current manifest supplies the parser, help and completion vocabulary."""
+
+    def __init__(self, manifest):
+        contract = manifest.action_contract
+        self.actions = tuple(item["type"] for item in contract["reference"])
+        self.apparatus = contract.get("apparatus", contract.get("ontology", {}))
+        self.devices = self.apparatus.get("devices", {})
+        self.files = manifest.evidence_files
+        self.schema = contract.get("schema")
+
+    def completions(self, line, view):
+        return candidates(
+            line, self.actions, self.files, view, devices=self.devices, schema=self.schema
+        )
+
+
+def reader(console):
+    # One prompt per game keeps editing history across rooms. Pipes stay non-interactive.
     if not sys.stdin.isatty() or not sys.stdout.isatty():
-        return lambda view: console.input("[bold cyan]nexus>[/bold cyan] ")
+        return lambda view, controls: console.input("[bold cyan]nexus>[/bold cyan] ")
     from prompt_toolkit import PromptSession
     from prompt_toolkit.completion import Completer, Completion
     from prompt_toolkit.shortcuts import CompleteStyle
@@ -89,14 +106,15 @@ def reader(console, actions, files, *, devices=(), schema=None):
         def get_completions(self, document, complete_event):
             line = document.text_before_cursor
             prefix = line.split()[-1] if line and not line[-1].isspace() else ""
-            for word in candidates(line, actions, files, current, devices=devices, schema=schema):
+            view, controls = current
+            for word in controls.completions(line, view):
                 yield Completion(word, start_position=-len(prefix))
 
     prompt = PromptSession(completer=Visible(), complete_while_typing=False, complete_style=CompleteStyle.READLINE_LIKE)
 
-    def read(view):
+    def read(view, controls):
         nonlocal current
-        current = view
+        current = view, controls
         return prompt.prompt("nexus> ")
 
     current = None
