@@ -69,13 +69,7 @@ def search_state_key(state: WorldState) -> SearchStateKey:
 
 
 def neighbors(episode: PrivateEpisode, room_id: str) -> list[str]:
-    result: list[str] = []
-    for left, right in episode.public.edges:
-        if left == room_id:
-            result.append(right)
-        elif right == room_id:
-            result.append(left)
-    return sorted(result)
+    return list(episode.public.exits(room_id))
 
 
 def goal_artifact_ids(goal: GoalPredicate) -> set[str]:
@@ -156,6 +150,8 @@ def legal_solver_actions(episode: PrivateEpisode, state: WorldState) -> list[Act
 
     goal_rooms = goal_location_rooms(episode.public.goal, episode.public.rooms)
     for artifact in sorted(state.artifacts.values(), key=lambda a: a.id):
+        if artifact.always_carried:
+            continue
         if artifact.location == state.agent_room:
             actions.append(TakeAction(artifact=artifact.id))
         elif (

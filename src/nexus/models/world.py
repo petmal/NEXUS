@@ -59,6 +59,7 @@ class Artifact(BaseModel):
     orientation: Orientation
     value: int = Field(ge=0, le=10)
     polarity: Polarity
+    always_carried: bool = Field(default=False, strict=True, exclude_if=lambda v: not v)
     sample: SampleState | NetworkSample | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
@@ -95,6 +96,8 @@ class WorldState(BaseModel):
     @model_validator(mode="after")
     def validate_keys(self) -> "WorldState":
         for key, artifact in self.artifacts.items():
+            if artifact.always_carried and artifact.location != INVENTORY:
+                raise ValueError(f"always-carried artifact {key!r} must start in inventory")
             if key != artifact.id:
                 raise ValueError(f"artifact key {key!r} does not match id {artifact.id!r}")
         for key, machine in self.machines.items():

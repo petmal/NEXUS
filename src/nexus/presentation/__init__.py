@@ -140,6 +140,8 @@ def room_label(public: PublicEpisode, room_id: str) -> str:
 
 
 def evidence(public: PublicEpisode, filename: str) -> str:
+    if not public.has_evidence(filename, public.initial_state.agent_room):
+        raise KeyError(filename)
     content = public.evidence_files[filename]
     if public.presentation_version in CONSOLE_VERSIONS:
         from nexus.presentation.console import local_record
@@ -202,7 +204,7 @@ def evidence(public: PublicEpisode, filename: str) -> str:
 
 
 def evidence_files(public: PublicEpisode) -> dict[str, str]:
-    return {filename: evidence(public, filename) for filename in public.evidence_files}
+    return {name: evidence(public, name) for name in public.evidence_in(public.initial_state.agent_room)}
 
 
 def evidence_binding(public: PublicEpisode) -> dict[str, str | None]:
@@ -212,7 +214,10 @@ def evidence_binding(public: PublicEpisode) -> dict[str, str | None]:
     return {
         "evidence_binding_version": "presented-evidence-v1",
         "presentation_version": public.presentation_version,
-        "compiled_evidence_sha256": canonical_hash(public.evidence_files),
+        "compiled_evidence_sha256": canonical_hash(
+            {"records": public.evidence_files, "rooms": public.evidence_rooms}
+            if public.evidence_rooms else public.evidence_files
+        ),
         "public_evidence_sha256": canonical_hash(evidence_files(public)),
     }
 

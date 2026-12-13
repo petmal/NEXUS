@@ -21,16 +21,6 @@ from nexus.ontology.catalog import runtime_for
 from nexus.verification.receipt import victory_receipt
 
 
-def _neighbors(episode: PrivateEpisode, room: str) -> set[str]:
-    out: set[str] = set()
-    for left, right in episode.public.edges:
-        if left == room:
-            out.add(right)
-        elif right == room:
-            out.add(left)
-    return out
-
-
 def _consume_action(state: WorldState) -> None:
     if state.resources.actions_remaining is not None:
         if state.resources.actions_remaining <= 0:
@@ -57,12 +47,16 @@ def step(state: WorldState, action: Action, episode: PrivateEpisode) -> StepResu
             return StepResult(ok=True, state=next_state, events=(EngineEvent(type="observe"),))
 
         if isinstance(action, MoveAction):
-            if action.target not in _neighbors(episode, next_state.agent_room):
+            if action.target not in episode.public.exits(next_state.agent_room):
                 raise ValueError("target room is not adjacent")
             _consume_action(next_state)
             origin = next_state.agent_room
             next_state.agent_room = action.target
             events.append(EngineEvent(type="move", details={"from": origin, "to": action.target}))
+            if episode.public.investigation is not None:
+                runtime = runtime_for(episode.public.investigation)
+                if enter_room := getattr(runtime, "enter_room", None):
+                    events.extend(enter_room(episode, next_state, origin))
 
         elif isinstance(action, TakeAction):
             stock = next_state.stocks.get(action.artifact)
@@ -80,6 +74,8 @@ def step(state: WorldState, action: Action, episode: PrivateEpisode) -> StepResu
                 _fail_if_exhausted(next_state, events)
                 return StepResult(ok=True, state=next_state, events=tuple(events))
             artifact = next_state.artifacts.get(action.artifact)
+            if artifact is not None and artifact.always_carried:
+                raise ValueError("this item is always carried")
             if artifact is None or artifact.location != next_state.agent_room:
                 raise ValueError("artifact is not available in the current room")
             _consume_action(next_state)
@@ -88,6 +84,8 @@ def step(state: WorldState, action: Action, episode: PrivateEpisode) -> StepResu
 
         elif isinstance(action, DropAction):
             artifact = next_state.artifacts.get(action.artifact)
+            if artifact is not None and artifact.always_carried:
+                raise ValueError("this item is always carried")
             if artifact is None or artifact.location != INVENTORY:
                 raise ValueError("artifact is not carried")
             _consume_action(next_state)
@@ -115,6 +113,8 @@ def step(state: WorldState, action: Action, episode: PrivateEpisode) -> StepResu
                 if isinstance(action, OperateAction):
                     if machine.uses_remaining == 0:
                         raise ValueError("machine has no uses remaining")
+                    if artifact.always_carried:
+                        transformed = transformed.model_copy(update={"always_carried": True, "location": INVENTORY})
                     next_state.artifacts[artifact.id] = transformed
                     if machine.uses_remaining is not None:
                         machine.uses_remaining -= 1
@@ -169,6 +169,10 @@ def step(state: WorldState, action: Action, episode: PrivateEpisode) -> StepResu
         elif isinstance(action, ConfigureAction):
             if episode.public.investigation is None:
                 raise ValueError("no configurable controller")
+            if episode.public.local_configuration:
+                machine = next_state.machines.get(action.machine)
+                if machine is None or machine.room_id != next_state.agent_room:
+                    raise ValueError("machine is not in the current room")
             runtime_for(episode.public.investigation).configure(episode, next_state, action)
             _consume_action(next_state)
             events.append(EngineEvent(type="configure", details={

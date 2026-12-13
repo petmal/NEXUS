@@ -190,6 +190,16 @@ The original action envelope, e.g. `{"expected_turn":0,"action":{"type":"wait"}}
 still works. EOF closes the stream without scoring an active world. There is
 no player `finalize` operation.
 
+## Evidence on entry to a room
+
+In worlds with room-specific records, refresh the manifest after moving.
+A record outside the current room is unavailable even by direct filename.
+HTTP returns 404 and JSONL returns a failed read. Neither spends an action.
+Initial attachment exports contain only the starting records. The single-session
+routes and JSONL operations follow the player. On a multi-session server the
+top-level manifest and evidence endpoints describe the start of the episode.
+Use the routes under the session ID to read the current room's records.
+
 ## Legacy multi-session HTTP
 
 ```bash
@@ -205,6 +215,8 @@ Player-safe endpoints include:
 GET  /manifest
 GET  /evidence/{filename}
 POST /sessions
+GET  /sessions/{id}/manifest
+GET  /sessions/{id}/evidence/{filename}
 GET  /sessions/{id}/observe
 POST /sessions/{id}/actions
 GET  /sessions/{id}/status

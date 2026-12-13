@@ -28,6 +28,34 @@ particular difficulty. Equivalent mission predictions count as the same target,
 and unsuccessful eligible submissions are evidence. There are no mandatory
 verbal scientific-method rituals or stage unlocks.
 
+## Room access and personal equipment
+
+The defaults keep the original movement, inventory and document rules. A family
+can opt into these features independently.
+
+- `PublicEpisode.edges` connects two rooms in both directions. A pair in
+  `directed_edges` allows travel from the first room to the second. Use one
+  kind per pair. `public.exits(room_id)` gives the sorted outgoing destinations.
+  A one-way route into a region can coexist with two-way corridors inside it.
+- `evidence_rooms` maps a compiled filename to the rooms that offer it. For
+  example, `{"order.txt": ("core",), "calibration.txt": ("lab", "core")}`
+  shares a single calibration record and restricts the order. Omitted names
+  are available everywhere. The starting manifest and attachment export use
+  the initial room. Use `Session.manifest()` and `Session.evidence(name)` for
+  the current room. Keep undisclosed truth out of the public episode.
+- With `local_configuration=True` a device only accepts configuration in its
+  room. Operation and probing already require the player to be there.
+- Set `always_carried=True` on an artifact starting at `INVENTORY` for personal
+  equipment. Taking or dropping it is rejected without spending a turn.
+  Its contents can still change during use.
+
+A registered scientific runtime may implement `enter_room(episode, state, origin)`.
+It receives the working state after movement and returns any additional engine
+events. It can apply room-specific effects to that state or raise `ValueError`
+to reject the entire move. The engine handles the turn, budget and replay.
+Keep event details safe for the player. Update the family's reference policy
+and evidence tracker if entering a room reveals information.
+
 ## Writing the player briefing
 
 Use the [facility setting](facility-setting.md): one local mission, exact acceptance

@@ -58,9 +58,10 @@ class QualificationReport(BaseModel):
 
 
 def _room_graph(episode: PrivateEpisode) -> nx.Graph:
-    graph = nx.Graph()
-    graph.add_nodes_from(episode.public.rooms)
-    graph.add_edges_from(episode.public.edges)
+    public = episode.public
+    graph = nx.DiGraph() if public.directed_edges else nx.Graph()
+    graph.add_nodes_from(public.rooms)
+    graph.add_edges_from((source, target) for source in public.rooms for target in public.exits(source))
     return graph
 
 
@@ -123,7 +124,9 @@ def qualify_episode(
         from nexus.ontology.catalog import definition_for
         return definition_for(episode.public.investigation).qualify(episode)
     graph = _room_graph(episode)
-    if not graph or not nx.is_connected(graph):
+    if not graph or len(nx.single_source_shortest_path_length(
+        graph, episode.public.initial_state.agent_room
+    )) != len(graph):
         return QualificationReport(passed=False, checks={"connected_rooms": False},
                                    errors=("legacy room graph is disconnected",))
     # The legacy discovery proofs index these named machine laws directly.
@@ -712,7 +715,10 @@ def qualify_episode(
         and metadata.scenario_family_id == expected_family_id
         and metadata.machine_count == len(machine_ids)
         and metadata.room_count == len(episode.public.rooms)
-        and metadata.graph_diameter == nx.diameter(graph)
+        # A terminal room may have no return route. Count only reachable pairs.
+        and metadata.graph_diameter == max(
+            max(distances.values()) for _, distances in nx.all_pairs_shortest_path_length(graph)
+        )
         and metadata.required_probe_count == expected_probes
         and exact_probe_count == expected_probes
         and metadata.viable_causal_hypotheses == expected_viable_hypotheses

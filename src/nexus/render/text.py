@@ -8,16 +8,6 @@ from nexus.models.world import INVENTORY, WorldState
 from nexus.presentation import CONSOLE_VERSIONS, room_label
 
 
-def _neighbors(episode: PublicEpisode, room_id: str) -> tuple[str, ...]:
-    result: set[str] = set()
-    for left, right in episode.edges:
-        if left == room_id:
-            result.add(right)
-        elif right == room_id:
-            result.add(left)
-    return tuple(sorted(result))
-
-
 def observation(episode: PublicEpisode, state: WorldState) -> Observation:
     room_id = state.agent_room
     def visible(item):
@@ -55,7 +45,7 @@ def observation(episode: PublicEpisode, state: WorldState) -> Observation:
         turn=state.turn,
         room=room_id,
         room_label=room_label(episode, room_id),
-        exits=_neighbors(episode, room_id),
+        exits=episode.exits(room_id),
         phase=state.phase,
         actions_remaining=state.resources.actions_remaining,
         visible_artifacts=visible_artifacts,
@@ -67,6 +57,6 @@ def observation(episode: PublicEpisode, state: WorldState) -> Observation:
                              and room_id == runtime_for(episode.investigation).mission_room(episode.investigation) else None),
         goal=episode.goal.model_dump(mode="json") if include_static_context else None,
         evidence_files=(
-            tuple(sorted(episode.evidence_files)) if include_static_context else None
+            tuple(sorted(episode.evidence_in(room_id))) if include_static_context else None
         ),
     )

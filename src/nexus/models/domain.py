@@ -32,6 +32,7 @@ class DomainEnvelope(BaseModel):
 
 class DomainArtifact(DomainEnvelope):
     role = "artifact"
+    always_carried: bool = Field(default=False, strict=True, exclude_if=lambda v: not v)
     id: str
     location: str
 

@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from collections import defaultdict
-
 from rich.console import Console
 from rich.table import Table
 
@@ -13,14 +11,7 @@ from nexus.presentation import room_label
 
 
 def _room_exits(episode: PrivateEpisode) -> dict[str, tuple[str, ...]]:
-    exits: dict[str, list[str]] = defaultdict(list)
-    for left, right in episode.public.edges:
-        exits[left].append(right)
-        exits[right].append(left)
-    return {
-        room_id: tuple(sorted(exits.get(room_id, [])))
-        for room_id in sorted(episode.public.rooms)
-    }
+    return {room: episode.public.exits(room) for room in sorted(episode.public.rooms)}
 
 
 def render_observer(

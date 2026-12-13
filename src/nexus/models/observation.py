@@ -14,6 +14,7 @@ class VisibleItem(BaseModel):
     id: str
     location: str
     payload: dict[str, JsonValue]
+    always_carried: bool = Field(default=False, strict=True, exclude_if=lambda v: not v)
     reading_label: str | None = Field(default=None, exclude_if=lambda v: v is None)
 
 

@@ -13,6 +13,7 @@
     "tests/unit/test_generation_performance_invariants.py",
     "tests/unit/test_physical_optimization.py",
     "tests/unit/test_replay_integrity.py",
+    "tests/unit/test_room_access.py",
     "tests/unit/test_rules_engine.py",
     "tests/unit/test_selective_discovery.py",
     "tests/unit/test_solver_budget_reuse.py",
