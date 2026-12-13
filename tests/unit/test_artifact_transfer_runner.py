@@ -1112,3 +1112,27 @@ def test_composition_readout_separates_supported_transfer_guess_and_missing_usag
     assert hidden["output_tokens"] == {"reported_sessions": 2, "sum": 25}
     assert control["incomplete"] == control["correct_press"] == 1 and control["receipts"] == 0
     assert control["reasoning_tokens"] == {"reported_sessions": 0, "sum": None}
+
+
+def test_launcher_recognizes_only_the_published_run_and_preflight_pairs(tmp_path):
+    import os
+    import subprocess
+
+    flags = RUN["LAUNCH_MODES"]
+    assert flags["--preflight-only"] == flags["--development"] == "legacy"
+    for kind, stages in (("luna", RUN["LUNA_STAGES"]), ("screen", RUN["SCREEN_STAGES"])):
+        for stage in stages:
+            assert flags[f"--{stage}"] == flags[f"--{stage}-preflight"] == kind
+    # A typo must fail before a directory is created or any provider is opened.
+    for bad in ("--three-lab-rooms-preflight-preflight", "--pilot-preflight", "--play-unknown"):
+        result = subprocess.run(
+            ["bash", "examples/mindtrial/artifact-transfer-run.sh", bad],
+            env={
+                **os.environ,
+                "OUTPUT_ROOT": str(tmp_path / "output"),
+                "MINDTRIAL_DIR": str(tmp_path / "absent"),
+            },
+            capture_output=True,
+        )
+        assert result.returncode == 2
+    assert not (tmp_path / "output").exists()
