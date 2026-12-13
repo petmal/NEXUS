@@ -1,5 +1,7 @@
 # Three labs and a live core firing
 
+[Executive summary](../three-lab-core.md) · [Terminal play without a model harness](../play-guide.md#three-labs-and-a-live-core) · [Results across screens](three-lab-sessions.csv)
+
 Two charged markers travel down a fixed track to meet two orbiting packets. The player chooses the positive and negative emission ticks. A positive capture immediately changes the packets' speed. The negative marker can meet its packet on the first or any subsequent passage. The source can hold the second marker for up to 32 ticks after the first emission. The inlet has a fixed length of 1.5 distance units. The original [passage qualification](three-lab-passage-qualification.md) selected 111 setups. Briefing 4 adds 16 setups with multi-charge positive packets.
 
 ## Play a short job
@@ -69,7 +71,7 @@ A decision structure groups clock pairs by the installations they solve and disc
 
 Four readings suffice in the worst case for a player who knows the finite family. A T3 player has no list of candidate laws and may need more observations to learn a useful formula. In D2 the original 111 setups already brought the worst case to four before the job opened. The table isolates the effect on the 16 additions.
 
-Offline reference play verified victory and replay on all 2,032 installations at each combination of T1–T3 and D1–D2 under briefing 6 (12,192 cases). The reference policy uses at most 4 actions at T1, 14 at T2 and 12 at T3. These are upper bounds. T2 explicitly calibrates the symbolic constants. The [model results](three-lab-multicharge-results.md) were collected under briefing 5.
+Offline reference play verified victory and replay on all 2,032 installations at each combination of T1–T3 and D1–D2 under briefing 6 (12,192 cases). The reference policy uses at most 4 actions at T1, 14 at T2 and 12 at T3. These are upper bounds. T2 explicitly calibrates the symbolic constants. The [initial multi-charge pilot](three-lab-multicharge-results.md) used briefing 5. The [retest](three-lab-multicharge-retest-results.md) and [disclosure screen](three-lab-multicharge-disclosure-results.md) used briefing 6.
 
 Briefings 4–6 draw directly from 127 setups (2,032 installations), including the original 111. The following command repeats the grid search and compares every accepted clock pair on the additions with the runtime. [Multi-charge catalogue](../../src/nexus/ontology/three_lab/multi-charge-catalogue.json)
 
@@ -78,6 +80,8 @@ uv run --frozen --python 3.14.7 python scripts/qualify_three_lab_multicharge.py
 ```
 
 ## Briefing 6 disclosure screen
+
+The [completed comparison](three-lab-multicharge-disclosure-results.md) records three wins in four sealed calibration plays and two in four visible hidden-law plays. All eight sets of readings identified the installed law combination within the catalogue. The four earlier sealed hidden-law controls left multiple combinations with no shared winning schedule.
 
 This [eight-session matrix](../three-lab-multicharge-disclosure-matrix.json) compares each new condition to the same model's [recorded T3/D2 results](three-lab-multicharge-retest-results.md) on jobs 1797 and 1819. Each comparison changes one disclosure. Both models run at medium effort with the same 24 actions, prompt, exact calculator and zero provider retries. Every new attempt starts a fresh session. The work order omits the starting period throughout.
 

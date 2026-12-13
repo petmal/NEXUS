@@ -2,7 +2,7 @@
 
 **Can a model figure out how a machine works, then use it to get out?**
 
-NEXUS is a free, MIT-licensed framework for testing reasoning in small, interactive worlds. Inside a sealed facility, a translated console gives you a mission: calibrate a controller, repair a component or build a working replacement. The controls and goal are public. Some worlds disclose the laws; others give you evidence and apparatus for testing your own explanation.
+NEXUS is a free, MIT-licensed framework for testing reasoning in small, interactive worlds. Inside a sealed facility, you might calibrate a controller, repair a component, build a replacement or stabilize the core. Some worlds disclose the laws. Others give you instruments to discover them. In the three-lab core, the assignment can stay sealed until you finish experimenting.
 
 You can play, send a model in, or run the same puzzle twice with one condition changed. The engine checks the actual world state when the player calls `finish`. A win earns a verifiable receipt; a replay shows the actions that got there. No model judge is needed.
 
@@ -48,7 +48,18 @@ Your allowance drops from 19 actions to 9. To try discovery instead, replace `de
 
 The settings belong to a world family; a “3” is not a universal difficulty score. NEXUS is experimental research software. It has identified differences between tested model configurations, without establishing a general model ranking.
 
-Want a different kind of puzzle? Try the [repair and routing laboratories](docs/play-guide.md#two-different-laboratories-to-try-next). Their `help DEVICE` commands explain each instrument’s settings and effects.
+## Choose a world
+
+| Play locally | What the player has to do |
+|---|---|
+| [Four-register controller](docs/play-guide.md#try-the-same-world-with-one-change) | Learn how a control changes several readings and get them all right at once. |
+| [Compositional repair](docs/play-guide.md#compositional-repair-experiment-on-surveys-treat-the-seal) | Test disposable samples and choose one treatment for a seal. |
+| [Routing cartridge](docs/play-guide.md#model-revision-reconstruct-a-routing-cartridge) | Build a replacement that matches a reference device for every sequence of inputs. |
+| [Adaptive workshop](docs/artifact-transfer.md#adaptive-workshop) | Mark and press expendable blanks to work out the right dial setting for a unique seal. |
+| [Bond workshop](docs/research/workshop-bond-pilot.md#play-or-run-the-batch) | Test how pieces fit together and predict the outcome for three new mixtures. |
+| [Three labs and a live core](docs/play-guide.md#three-labs-and-a-live-core) | Time two launches to reach orbiting targets. The first hit changes the speed of the second target. |
+
+**What changes when the player knows the job?** On two selected core installations, Haiku and Opus at medium effort won 2 of 4 hidden-law sessions with the work order visible and 0 of 4 with it sealed. Supplying the equations while keeping the job sealed yielded 3 wins in 4. The [three-lab executive summary](docs/three-lab-core.md) shows which experiments changed and why good measurements could still lead to a miss.
 
 **Where next:** [Design and read a comparison](docs/benchmark-guide.md) · [Research methods and metrics](docs/research-guide.md) · [All documentation](docs/README.md) · [Release status](docs/release-readiness.md)
 
