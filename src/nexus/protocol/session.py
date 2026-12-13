@@ -429,6 +429,16 @@ class Session:
             protocol_conflicts=self._protocol_conflicts,
         )
 
+    def _rejection(self, expected_turn: int, message: str) -> ActionResponse:
+        return ActionResponse(
+            ok=False,
+            expected_turn=expected_turn,
+            current_turn=self.state.turn,
+            observation=self._observe(),
+            message=message,
+            performance=self._performance_summary(),
+        )
+
     def _act(self, expected_turn: int, action: Action) -> ActionResponse:
         with self._lock:
             if type(expected_turn) is not int or expected_turn < 0:
@@ -446,58 +456,38 @@ class Session:
                         }
                     )
                 self._protocol_conflicts += 1
-                return ActionResponse(
-                    ok=False,
-                    expected_turn=expected_turn,
-                    current_turn=self.state.turn,
-                    observation=self._observe(),
-                    message=(
-                        f"turn {expected_turn} was already committed with a different action"
-                    ),
-                    performance=self._performance_summary(),
+                return self._rejection(
+                    expected_turn, f"turn {expected_turn} was already committed with a different action"
                 )
 
             if expected_turn != self.state.turn:
                 self._protocol_conflicts += 1
-                return ActionResponse(
-                    ok=False,
-                    expected_turn=expected_turn,
-                    current_turn=self.state.turn,
-                    observation=self._observe(),
-                    message=f"turn mismatch: expected {expected_turn}, current {self.state.turn}",
-                    performance=self._performance_summary(),
+                return self._rejection(
+                    expected_turn, f"turn mismatch: expected {expected_turn}, current {self.state.turn}"
                 )
 
-            before_hash = canonical_hash(self.state)
             result = step(self.state, action, self.episode)
             if not result.ok:
                 self._invalid_actions += 1
-                return ActionResponse(
-                    ok=False,
-                    expected_turn=expected_turn,
-                    current_turn=self.state.turn,
-                    observation=self._observe(),
-                    message=result.message,
-                    performance=self._performance_summary(),
-                )
+                return self._rejection(expected_turn, result.message)
 
             previous_state = self.state
-            previous_turn = self.state.turn
+            committed = result.state.turn != previous_state.turn
             self.state = result.state
 
             if (
                 isinstance(action, FinishAction)
-                and self.state.turn != previous_turn
+                and committed
                 and self.state.terminal_status != TerminalStatus.WON
             ):
                 self._failed_finishes += 1
 
             # Non-consuming observations intentionally do not occupy a turn index.
-            if self.state.turn != previous_turn:
+            if committed:
                 record = TraceRecord(
                     turn=self.state.turn,
                     action=action,
-                    before_hash=before_hash,
+                    before_hash=canonical_hash(previous_state),
                     after_hash=canonical_hash(self.state),
                     events=result.events,
                     terminal_status=self.state.terminal_status,
@@ -523,6 +513,6 @@ class Session:
                 performance=self._performance_summary(),
             )
 
-            if self.state.turn != previous_turn:
+            if committed:
                 self._turn_cache[expected_turn] = (action, response.model_copy(deep=True))
             return response

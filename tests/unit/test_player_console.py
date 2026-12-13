@@ -12,7 +12,7 @@ from nexus.presentation import attach
 from nexus.protocol.http import create_single_session_app
 from nexus.protocol.session import Session
 from nexus.protocol.stdio import _handle
-from nexus.render.commands import candidates, parse
+from nexus.render.commands import PlayControls, candidates, parse, reader
 
 MOVES = ("take seal", "move array", "probe vek seal", "operate sul seal",
          "probe vek seal", "operate sul seal", "probe vek seal")
@@ -86,7 +86,8 @@ def test_public_completion_and_historical_versions(episode):
     assert not {"theory", "discovery", "experimental"} & current["specification"].keys()
 
 
-def test_terminal_editing_history_and_tab(monkeypatch, episode):
+@pytest.fixture
+def terminal(monkeypatch):
     import sys
     from functools import partial
 
@@ -94,24 +95,50 @@ def test_terminal_editing_history_and_tab(monkeypatch, episode):
     from prompt_toolkit.input import create_pipe_input
     from prompt_toolkit.output import DummyOutput
 
-    from nexus.render.commands import reader
-
-    session = Session(episode)
-    actions = {row["type"] for row in session.manifest().action_contract["reference"]}
-    for cmd in MOVES[:2]:
-        session.act(session.status().turn, ACTION_ADAPTER.validate_python(parse(cmd, actions)))
-    view = session.observe()
     with create_pipe_input() as keys:
         monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
         monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
         monkeypatch.setattr(prompt_toolkit, "PromptSession",
                             partial(prompt_toolkit.PromptSession, input=keys, output=DummyOutput()))
-        read = reader(None, actions, ())
-        keys.send_text("probe su\t seal\r")
-        assert read(view) == "probe sul seal"
-        # Recall, move left four characters, and insert in the middle of the line.
-        keys.send_text("\x1b[A" + "\x1b[D" * 4 + "test-" + "\r")
-        assert read(view) == "probe sul test-seal"
+        yield keys, reader(None)
+
+
+def test_terminal_editing_history_and_tab(terminal, episode):
+    keys, read = terminal
+    session = Session(episode)
+    actions = {row["type"] for row in session.manifest().action_contract["reference"]}
+    for cmd in MOVES[:2]:
+        session.act(session.status().turn, ACTION_ADAPTER.validate_python(parse(cmd, actions)))
+    view = session.observe()
+    controls = PlayControls(session.manifest())
+    keys.send_text("probe su\t seal\r")
+    assert read(view, controls) == "probe sul seal"
+    # Recall, move left four characters, and insert in the middle of the line.
+    keys.send_text("\x1b[A" + "\x1b[D" * 4 + "test-" + "\r")
+    assert read(view, controls) == "probe sul test-seal"
+
+
+def test_prompt_keeps_history_and_refreshes_completion_on_entry(terminal):
+    from nexus.models.actions import MoveAction
+
+    keys, read = terminal
+    session = Session(generate_episode(
+        34, axis_version=2, science_family="three-lab-passage-v1",
+        discovery_level=2, theory_level=3, planning_level=0, resource_pressure=1,
+        ontology_options={"briefing_version": 7},
+    ))
+    lab = PlayControls(session.manifest())
+    assert lab.completions("evidence jo", session.observe()) == []
+    keys.send_text("move co\t\r")
+    assert read(session.observe(), lab) == "move core"
+    assert session.act(0, MoveAction(target="core")).ok
+    core = PlayControls(session.manifest())
+    assert "move" not in core.actions
+    assert core.completions("help ring", session.observe()) == []
+    keys.send_text("\x1b[A\r")
+    assert read(session.observe(), core) == "move core"
+    keys.send_text("evidence jo\t\r")
+    assert read(session.observe(), core) == "evidence job.json"
 
 
 def test_historical_replay_and_terminal_receipt_survive_presentation_change(episode):

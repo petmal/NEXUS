@@ -249,3 +249,24 @@ def test_missing_legacy_qualification_is_rejected_before_starting_session(harden
     malformed = PrivateEpisode.model_validate(data)
     with pytest.raises(ValueError, match="qualified guaranteed-policy metadata"):
         Session(malformed)
+
+
+def test_only_committed_transitions_hash_the_world(monkeypatch, hardened_episode):
+    from nexus.models.actions import MoveAction, ObserveAction, WaitAction
+    from nexus.protocol import session as protocol
+
+    session = Session(hardened_episode)
+    hashes = []
+    original = protocol.canonical_hash
+
+    def record_hash(state):
+        hashes.append(original(state))
+        return hashes[-1]
+
+    monkeypatch.setattr(protocol, "canonical_hash", record_hash)
+    assert session.act(0, ObserveAction()).ok
+    assert not session.act(0, MoveAction(target="absent-room")).ok
+    assert hashes == []
+    assert session.act(0, WaitAction()).ok
+    assert session.act(0, WaitAction()).duplicate
+    assert hashes == [session.trace[0].before_hash, session.trace[0].after_hash]
