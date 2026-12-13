@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Qualify both workshops offline, or launch fresh MindTrial sessions from a committed checkout.
+# Qualify a workshop or lab offline, or launch fresh MindTrial sessions from a committed checkout.
 set -euo pipefail
 umask 077
 here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 repo=$(git -C "$here" rev-parse --show-toplevel)
 mode=${1:---preflight-only}
-if [[ $mode == --play-coupled-cassette || $mode == --play-ring-memory || $mode == --play-mixed-pulse || $mode == --play-mixed-pulse-pilot || $mode == --play-three-lab-multicharge || $mode == --play-three-lab-sealed || $mode == --play-three-lab || $mode == --play-three-lab-hidden || $mode == --play-ring-core || $mode == --play-ring-core-pilot || $mode == --play-bond-laws || $mode == --play-adaptive-probes || $mode == --play-composition || $mode == --play-three || $mode == --play-six || $mode == --play-activity || $mode == --play-blanks ]]; then
+if [[ $mode == --play-* ]]; then
   family=artifact-transfer-v2
   discovery=2
   case "$mode" in
@@ -39,6 +39,7 @@ if [[ $mode == --play-coupled-cassette || $mode == --play-ring-memory || $mode =
     --play-three) seed=930; theory=3; options='{"seal_passes":3}' ;;
     --play-six) seed=472; theory=3; options='{"seal_passes":6}' ;;
     --play-activity) seed=1859; theory=1; options='{"seal_passes":6,"manual_version":2}' ;;
+    *) echo "Unknown sample $mode. See docs/evaluation-guide.md for play commands." >&2; exit 2 ;;
   esac
   cd -- "$repo"
   game=$(mktemp -d "${TMPDIR:-/tmp}/nexus-seal.XXXXXXXX")
@@ -47,24 +48,26 @@ if [[ $mode == --play-coupled-cassette || $mode == --play-ring-memory || $mode =
     --planning-level 0 --resource-pressure 1 --ontology-options "$options"
   exec uv run --frozen --python 3.14.7 nexus play "$game/private.json"
 fi
-case "$mode" in
-  --four-die|--four-die-preflight|--four-die-confirmation|--four-die-confirmation-preflight|--depth|--depth-preflight|--depth-followup|--depth-followup-preflight|--depth-activity|--depth-activity-preflight|--depth-blanks|--depth-blanks-preflight|--depth-blanks-confirmation|--depth-blanks-confirmation-preflight) default=luna ;;
-  --pilot) default=both ;;
-  --coupled-cassette|--coupled-cassette-preflight|--ring-memory|--ring-memory-preflight|--mixed-pulse|--mixed-pulse-preflight|\
-  --three-lab-multicharge|--three-lab-multicharge-preflight|--three-lab-multicharge-followup|--three-lab-multicharge-followup-preflight|--three-lab-multicharge-effort|--three-lab-multicharge-effort-preflight|--three-lab-multicharge-retest|--three-lab-multicharge-retest-preflight|--three-lab-multicharge-disclosure|--three-lab-multicharge-disclosure-preflight|--three-lab-rooms|--three-lab-rooms-preflight|--three-lab-astra|--three-lab-astra-preflight|--three-lab-screen-followup|--three-lab-screen-followup-preflight|--three-lab-screen|--three-lab-screen-preflight|--three-lab-opus-smoke|--three-lab-opus-smoke-preflight|--three-lab|--three-lab-preflight|--ring-core|--ring-core-preflight|--bond-laws|--bond-laws-preflight|--adaptive-probes-pressure|--adaptive-probes-pressure-preflight|--adaptive-probes-screen|--adaptive-probes-screen-preflight|--adaptive-probes-confirmation|--adaptive-probes-confirmation-preflight|--adaptive-probes|--adaptive-probes-preflight|--composition|--composition-preflight|--four-die-budget|--four-die-budget-preflight|--four-die-lookahead|--four-die-lookahead-preflight|--screen|--screen-preflight|--four-die-screen|--four-die-screen-preflight|--preflight-only|--development|--confirmation) default=all ;;
-  *) echo "Usage: $0 [--coupled-cassette|--coupled-cassette-preflight|--ring-memory|--ring-memory-preflight|--mixed-pulse|--mixed-pulse-preflight|--play-coupled-cassette|--play-ring-memory|--play-mixed-pulse|--play-mixed-pulse-pilot|--three-lab-multicharge|--three-lab-multicharge-preflight|--three-lab-multicharge-followup|--three-lab-multicharge-followup-preflight|--three-lab-multicharge-effort|--three-lab-multicharge-effort-preflight|--three-lab-multicharge-retest|--three-lab-multicharge-retest-preflight|--three-lab-multicharge-disclosure|--three-lab-multicharge-disclosure-preflight|--three-lab-rooms|--three-lab-rooms-preflight|--three-lab-astra|--three-lab-astra-preflight|--three-lab-screen-followup|--three-lab-screen-followup-preflight|--three-lab-screen|--three-lab-screen-preflight|--three-lab-opus-smoke|--three-lab-opus-smoke-preflight|--three-lab|--three-lab-preflight|--play-three-lab-multicharge|--play-three-lab-sealed|--play-three-lab|--play-three-lab-hidden|--ring-core|--ring-core-preflight|--bond-laws|--bond-laws-preflight|--adaptive-probes-pressure|--adaptive-probes-pressure-preflight|--adaptive-probes-screen|--adaptive-probes-screen-preflight|--adaptive-probes-confirmation|--adaptive-probes-confirmation-preflight|--adaptive-probes|--adaptive-probes-preflight|--play-adaptive-probes|--composition|--composition-preflight|--play-composition|--four-die|--four-die-preflight|--four-die-confirmation|--four-die-confirmation-preflight|--preflight-only|--pilot|--development|--confirmation|--depth-preflight|--depth|--depth-followup-preflight|--depth-followup|--depth-activity-preflight|--depth-activity|--depth-blanks-preflight|--depth-blanks|--depth-blanks-confirmation-preflight|--depth-blanks-confirmation|--four-die-budget|--four-die-budget-preflight|--four-die-lookahead|--four-die-lookahead-preflight|--screen|--screen-preflight|--four-die-screen|--four-die-screen-preflight|--play-blanks|--play-three|--play-six|--play-activity] [models]" >&2; exit 2 ;;
-esac
+
+# Reject unknown flags before creating output or contacting a provider.
+runner="$here/artifact-transfer-runner.py"
+kind=$(python3 "$runner" launch-mode -- "$mode")
+stage_mode=${mode#--}
+stage_mode=${stage_mode%-preflight}
 task_ids=()
-if [[ ( $mode == --four-die-lookahead || $mode == --four-die-lookahead-preflight ) && ${3:-} == --tasks ]]; then
+if [[ $stage_mode == four-die-lookahead && ${3:-} == --tasks ]]; then
   if [[ ( $2 != opus && $2 != haiku ) || $# -lt 4 ]]; then
     echo "Use one lookahead model followed by --tasks and at least one task ID." >&2; exit 2
   fi
   models=("$2")
   task_ids=("${@:4}")
-elif [[ $mode == --coupled-cassette* || $mode == --ring-memory* || $mode == --mixed-pulse* || $mode == --three-lab* || $mode == --ring-core* || $mode == --bond-laws* || $mode == --adaptive-probes* || $mode == --composition* || $mode == --screen* || $mode == --four-die-screen* || $mode == --four-die-lookahead* || $mode == --four-die-budget* ]]; then
+elif [[ $kind == screen ]]; then
   models=("${@:2}")
   if (( ${#models[@]} == 0 )); then models=(all); fi
 else
+  default=all
+  if [[ $kind == luna ]]; then default=luna; fi
+  if [[ $mode == --pilot ]]; then default=both; fi
   case ${2:-$default} in
     both) models=(astra flash) ;;
     all) models=(luna flash astra) ;;
@@ -78,14 +81,11 @@ out=$(mktemp -d "$(cd -- "$base" && pwd -P)/nexus-artifact-transfer.XXXXXXXX")
 printf 'Trial output: %s\n' "$out"
 rev=$(git -C "$repo" rev-parse HEAD)
 echo "$rev" > "$out/revision.txt"
-runner="$here/artifact-transfer-runner.py"
 pilot="$out/pilot-matrix.json"
 adaptive="$out/adaptive-matrix.json"
 depth="$out/depth-matrix.json"
-stage_mode=${mode#--}
 preflight=(-m nexus.evaluation.artifact_transfer preflight)
-if [[ $mode == --screen* || $mode == --four-die-screen* ]]; then
-  stage_mode=${stage_mode%-preflight}
+if [[ $stage_mode == screen || $stage_mode == four-die-screen ]]; then
   recipe="$repo/docs/artifact-transfer-screen-matrix.json"
   parent="$repo/docs/luna-seal-depth-blanks-confirmation-matrix.json"
   if [[ $stage_mode == four-die-screen ]]; then
@@ -98,8 +98,7 @@ if [[ $mode == --screen* || $mode == --four-die-screen* ]]; then
   matrix="$screen"
   python3 "$runner" expand "$parent" > "$depth"
   checks=("$depth:confirmation")
-elif [[ $mode == --coupled-cassette* || $mode == --ring-memory* || $mode == --mixed-pulse* || $mode == --three-lab* || $mode == --ring-core* || $mode == --bond-laws* || $mode == --adaptive-probes* || $mode == --four-die* || $mode == --composition* ]]; then
-  stage_mode=${stage_mode%-preflight}
+elif [[ $kind == screen || $stage_mode == four-die* ]]; then
   recipe="$repo/docs/luna-$stage_mode-matrix.json"
   preflight=(scripts/preflight_four_die.py)
   if [[ $stage_mode == coupled-cassette ]]; then
@@ -151,9 +150,8 @@ elif [[ $mode == --coupled-cassette* || $mode == --ring-memory* || $mode == --mi
   matrix="$out/$stage_mode-matrix.json"
   python3 "$runner" expand "$recipe" > "$matrix"
   checks=("$matrix:$stage_mode")
-elif [[ $mode == --depth* ]]; then
+elif [[ $kind == luna ]]; then
   [[ ${models[*]} == luna ]] || { echo "The depth pilot is Luna-only." >&2; exit 2; }
-  stage_mode=${stage_mode%-preflight}
   recipe="$repo/docs/luna-seal-$stage_mode-matrix.json"
   python3 "$runner" expand "$recipe" > "$depth"
   matrix="$depth"
@@ -199,7 +197,7 @@ if [[ $mode == --preflight-only || $mode == *-preflight ]]; then
   if [[ $stage_mode == screen || $stage_mode == four-die-screen ]]; then
     python3 "$runner" screen-preflight "$screen" "$out/confirmation-preflight.json" > "$out/$stage_mode-preflight.json"
   fi
-  if [[ $mode == --coupled-cassette-preflight || $mode == --ring-memory-preflight || $mode == --mixed-pulse-preflight || $mode == --three-lab*-preflight || $mode == --ring-core-preflight || $mode == --bond-laws-preflight || $mode == --screen-preflight || $mode == --four-die*-preflight || $mode == --composition-preflight || $mode == --adaptive-probes*-preflight ]]; then
+  if [[ $kind == screen || $stage_mode == four-die* ]]; then
     while IFS=$'\t' read -r model _ stage _; do
       python3 "$runner" prepare "$out/$model/$stage" "$model" "$stage" preflight-image --matrix "$matrix"
     done < "$out/schedule.tsv"
@@ -211,7 +209,33 @@ fi
 mt_dir=$(cd -- "${MINDTRIAL_DIR:-"$HOME/MindTrial"}" && pwd -P)
 mt="$mt_dir/mindtrial"
 "$mt" version | tee "$out/mindtrial-version.txt"
-git -C "$repo" diff --quiet HEAD -- src examples/mindtrial docs/coupled-cassette-opus-screen.json docs/coupled-cassette-pilot-matrix.json docs/ring-memory-pilot-matrix.json docs/mixed-pulse-matrix.json scripts/preflight_ring_memory.py scripts/preflight_coupled_cassette.py scripts/preflight_mixed_pulse.py scripts/qualify_mixed_pulse.py scripts/qualify_ring_memory.py 'docs/three-lab-screen*-matrix.json' docs/three-lab-astra-matrix.json 'docs/three-lab-multicharge*-matrix.json' docs/three-lab-rooms-matrix.json docs/research/three-lab-multicharge-results.json docs/research/three-lab-multicharge-effort-results.json docs/research/three-lab-multicharge-retest-results.json docs/research/three-lab-opus-smoke-results.json docs/research/three-lab-screen-results.json docs/three-lab-opus-smoke-matrix.json docs/three-lab-passage-pilot-matrix.json scripts/preflight_three_lab.py scripts/three_lab_physics.py scripts/qualify_three_lab_passages.py docs/ring-core-matrix.json scripts/preflight_ring_core.py docs/workshop-bond-matrix.json scripts/preflight_workshop_bonds.py scripts/preflight_workshop_probes.py scripts/qualify_workshop_probes.py docs/workshop-adaptive-probe-panel.json docs/workshop-adaptive-probe-confirmation.json docs/workshop-adaptive-probe-screen.json docs/workshop-adaptive-probe-pressure.json scripts/preflight_four_die.py scripts/preflight_four_die_lookahead.py scripts/preflight_four_die_budget.py docs/workshop-composition-matrix.json scripts/preflight_workshop_composition.py docs/four-die-budget-matrix.json docs/four-die-lookahead-matrix.json 'docs/luna-four-die*-matrix.json' docs/artifact-transfer-matrix.json docs/artifact-transfer-screen-matrix.json docs/four-die-screen-matrix.json docs/research/four-die-luna-confirmation.csv docs/adaptive-artifact-transfer-matrix.json 'docs/luna-seal-*-matrix.json' .dockerignore Dockerfile || {
+git -C "$repo" diff --quiet "$rev" -- \
+  src examples/mindtrial \
+  docs/coupled-cassette-opus-screen.json docs/coupled-cassette-pilot-matrix.json \
+  docs/ring-memory-pilot-matrix.json docs/mixed-pulse-matrix.json \
+  scripts/preflight_ring_memory.py scripts/preflight_coupled_cassette.py \
+  scripts/preflight_mixed_pulse.py scripts/qualify_mixed_pulse.py \
+  scripts/qualify_ring_memory.py 'docs/three-lab-screen*-matrix.json' \
+  docs/three-lab-astra-matrix.json 'docs/three-lab-multicharge*-matrix.json' \
+  docs/three-lab-rooms-matrix.json docs/research/three-lab-multicharge-results.json \
+  docs/research/three-lab-multicharge-effort-results.json docs/research/three-lab-multicharge-retest-results.json \
+  docs/research/three-lab-opus-smoke-results.json docs/research/three-lab-screen-results.json \
+  docs/three-lab-opus-smoke-matrix.json docs/three-lab-passage-pilot-matrix.json \
+  scripts/preflight_three_lab.py scripts/three_lab_physics.py \
+  scripts/qualify_three_lab_passages.py docs/ring-core-matrix.json \
+  scripts/preflight_ring_core.py docs/workshop-bond-matrix.json \
+  scripts/preflight_workshop_bonds.py scripts/preflight_workshop_probes.py \
+  scripts/qualify_workshop_probes.py docs/workshop-adaptive-probe-panel.json \
+  docs/workshop-adaptive-probe-confirmation.json docs/workshop-adaptive-probe-screen.json \
+  docs/workshop-adaptive-probe-pressure.json scripts/preflight_four_die.py \
+  scripts/preflight_four_die_lookahead.py scripts/preflight_four_die_budget.py \
+  docs/workshop-composition-matrix.json scripts/preflight_workshop_composition.py \
+  docs/four-die-budget-matrix.json docs/four-die-lookahead-matrix.json \
+  'docs/luna-four-die*-matrix.json' docs/artifact-transfer-matrix.json \
+  docs/artifact-transfer-screen-matrix.json docs/four-die-screen-matrix.json \
+  docs/research/four-die-luna-confirmation.csv docs/adaptive-artifact-transfer-matrix.json \
+  'docs/luna-seal-*-matrix.json' .dockerignore \
+  Dockerfile || {
   echo "Commit trial source/config changes so the host and image agree." >&2; exit 1; }
 git -C "$repo" archive "$rev" | docker build --build-arg "VCS_REF=$rev" --iidfile "$out/image-id" -
 image=$(<"$out/image-id")
@@ -260,33 +284,31 @@ blocked_model=''
 while IFS=$'\t' read -r model panel stage count; do
   if [[ $model == "$blocked_model" ]]; then continue; fi
   echo "Running $model $panel $stage ($count tasks)"
-  matrix="$adaptive"
+  matrix="$out/matrix.json"
   prefix="$out/$model"
   seed="nexus-artifact-transfer-v2-$stage"
-  if [[ $panel == three-lab-opus-smoke || $panel == three-lab-screen* ]]; then seed=nexus-three-lab-opus-smoke-v1; fi
-  if [[ $panel == three-lab-multicharge* ]]; then seed=nexus-three-lab-multicharge-v2; fi
-  if [[ $panel == three-lab-rooms ]]; then seed=nexus-three-lab-rooms-v1; fi
-  if [[ $panel == three-lab-astra ]]; then seed=nexus-three-lab-astra-replication-v1; fi
-  if [[ $panel == three-lab ]]; then seed=nexus-three-lab-passage-pilot-v1; fi
-  if [[ $panel == ring-memory ]]; then seed=nexus-ring-memory-pilot-v1; fi
-  if [[ $panel == mixed-pulse ]]; then seed=nexus-mixed-pulse-pilot-v1; fi
-  if [[ $panel == ring-core ]]; then seed=nexus-ring-core-pilot-v1; fi
-  if [[ $panel == bond-laws ]]; then seed=nexus-workshop-bond-laws-v1; fi
-  if [[ $panel == composition ]]; then seed=nexus-artifact-transfer-v3-composition; fi
-  if [[ $panel == adaptive-probes ]]; then seed=nexus-workshop-adaptive-probes-v1; fi
-  if [[ $panel == adaptive-probes-confirmation || $panel == adaptive-probes-screen ]]; then seed=nexus-workshop-adaptive-probes-confirmation-v1; fi
-  if [[ $panel == coupled-cassette || $panel == ring-memory || $panel == mixed-pulse || $panel == three-lab* || $panel == ring-core || $panel == bond-laws || $panel == four-die* || $panel == composition || $panel == adaptive-probes* ]]; then matrix="$out/matrix.json"; fi
-  if [[ $panel == depth* ]]; then matrix="$depth"; fi
-  if [[ $panel == four-die-screen ]]; then seed=nexus-artifact-transfer-v2-four-die-confirmation; fi
-  if [[ $panel == screen ]]; then
-    matrix="$screen"
-    seed=nexus-artifact-transfer-v2-depth-blanks-confirmation
-  fi
-  if [[ $panel == pilot ]]; then
-    matrix="$pilot"
-    seed=nexus-artifact-transfer-v1
-    if [[ $mode == --development ]]; then prefix="$prefix/pilot"; fi
-  fi
+  case "$panel" in
+    pilot)
+      matrix="$pilot"
+      seed=nexus-artifact-transfer-v1
+      if [[ $mode == --development ]]; then prefix="$prefix/pilot"; fi ;;
+    adaptive) matrix="$adaptive" ;;
+    depth*) matrix="$depth" ;;
+    screen) matrix="$screen"; seed=nexus-artifact-transfer-v2-depth-blanks-confirmation ;;
+    four-die-screen) seed=nexus-artifact-transfer-v2-four-die-confirmation ;;
+    three-lab-opus-smoke|three-lab-screen*) seed=nexus-three-lab-opus-smoke-v1 ;;
+    three-lab-multicharge*) seed=nexus-three-lab-multicharge-v2 ;;
+    three-lab-rooms) seed=nexus-three-lab-rooms-v1 ;;
+    three-lab-astra) seed=nexus-three-lab-astra-replication-v1 ;;
+    three-lab) seed=nexus-three-lab-passage-pilot-v1 ;;
+    ring-memory) seed=nexus-ring-memory-pilot-v1 ;;
+    mixed-pulse) seed=nexus-mixed-pulse-pilot-v1 ;;
+    ring-core) seed=nexus-ring-core-pilot-v1 ;;
+    bond-laws) seed=nexus-workshop-bond-laws-v1 ;;
+    composition) seed=nexus-artifact-transfer-v3-composition ;;
+    adaptive-probes) seed=nexus-workshop-adaptive-probes-v1 ;;
+    adaptive-probes-confirmation|adaptive-probes-screen) seed=nexus-workshop-adaptive-probes-confirmation-v1 ;;
+  esac
   if ! run_batch "$model" "$stage" "$matrix" "$prefix/$stage" "$seed" < /dev/null; then
     echo "$model $stage failed. Retained output: $prefix/$stage" >&2
     failed=1

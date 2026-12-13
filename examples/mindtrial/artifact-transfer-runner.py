@@ -77,6 +77,20 @@ SCREEN_STAGES = {
     **PASSAGE_STAGES,
     **PROBE_VERSIONS,
 }
+LUNA_STAGES = ("depth", "depth-followup", "depth-activity", *FOUR_DIE_STAGES, *BLANK_STAGES)
+PANEL_STAGES = (*LUNA_STAGES, *SCREEN_STAGES)
+# Only named panels have a paired -preflight flag. Keep historical commands exact.
+LAUNCH_MODES = {
+    "--preflight-only": "legacy",
+    "--pilot": "legacy",
+    "--development": "legacy",
+    "--confirmation": "legacy",
+    **{
+        f"--{stage}{suffix}": "screen" if stage in SCREEN_STAGES else "luna"
+        for stage in PANEL_STAGES
+        for suffix in ("", "-preflight")
+    },
+}
 LUNA_CONFIRMATION = HERE.parents[1] / "docs/research/four-die-luna-confirmation.csv"
 
 
@@ -285,7 +299,7 @@ def schedule(recipe, mode, models):
         for model in selected:
             yield model, mode, mode, len(stage_rows(adaptive, mode, model))
         return
-    if mode in (*FOUR_DIE_STAGES, "depth", "depth-followup", "depth-activity", *BLANK_STAGES):
+    if mode in LUNA_STAGES:
         if list(models) != ["luna"] or adaptive["models"] != ["luna"]:
             raise ValueError("this pilot is Luna-only")
         if set(adaptive["stages"]) != {mode}:
@@ -1269,6 +1283,8 @@ def export_screen(directories, stream):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
+    route = sub.add_parser("launch-mode")
+    route.add_argument("flag", choices=LAUNCH_MODES, metavar="--PANEL[-preflight]")
     plan = sub.add_parser("schedule")
     plan.add_argument("recipe", type=Path)
     plan.add_argument(
@@ -1277,12 +1293,7 @@ def main():
             "pilot",
             "development",
             "confirmation",
-            "depth",
-            "depth-followup",
-            "depth-activity",
-            *FOUR_DIE_STAGES,
-            *SCREEN_STAGES,
-            *BLANK_STAGES,
+            *PANEL_STAGES,
         ),
     )
     plan.add_argument("models", nargs="+")
@@ -1316,12 +1327,7 @@ def main():
             "trial",
             "development",
             "confirmation",
-            "depth",
-            "depth-followup",
-            "depth-activity",
-            *FOUR_DIE_STAGES,
-            *SCREEN_STAGES,
-            *BLANK_STAGES,
+            *PANEL_STAGES,
         ),
     )
     prep.add_argument("image")
@@ -1330,7 +1336,9 @@ def main():
     read.add_argument("directory", type=Path)
     read.add_argument("--require-controls", action="store_true")
     args = parser.parse_args()
-    if args.action == "schedule":
+    if args.action == "launch-mode":
+        print(LAUNCH_MODES[args.flag])
+    elif args.action == "schedule":
         for row in schedule(args.recipe, args.mode, args.models):
             print(*row, sep="\t")
     elif args.action == "export-screen":
