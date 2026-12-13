@@ -3,7 +3,7 @@
 import json
 
 from nexus.models.actions import ConfigureAction
-from nexus.ontology.artifact_transfer.qualification import certify
+from nexus.ontology.certification import certify
 from nexus.ontology.inference import Measurement
 from nexus.protocol.decision_metrics import assess_evidence
 

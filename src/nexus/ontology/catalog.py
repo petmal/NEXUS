@@ -133,74 +133,44 @@ class OntologyRegistry:
                 )
             families[definition.family] = definition
             specifications[definition.specification_version] = definition
-        return cls(MappingProxyType(families), MappingProxyType(specifications))
+        return cls(families, specifications)
+
+
+def _domain(
+    family: str,
+    package: str,
+    *,
+    options: str | None = None,
+    generator_module: str = "generation",
+    qualifier_package: str | None = None,
+    exact_physical_plan: bool = False,
+    diagnostic_budget: bool = False,
+) -> OntologyDefinition:
+    """Expand a conventional built-in package without importing any of its modules."""
+    root = f"nexus.ontology.{package}"
+    schema = f"{root}.schema"
+    return OntologyDefinition(
+        family, family,
+        runtime_module=f"{root}.runtime",
+        schema_module=schema,
+        options_schema=(schema, options) if options is not None else None,
+        generator=(f"{root}.{generator_module}", "generate_episode"),
+        qualifier=(f"nexus.ontology.{qualifier_package or package}.qualification", "qualify"),
+        standalone_contract=True,
+        exact_physical_plan=exact_physical_plan,
+        diagnostic_budget=diagnostic_budget,
+    )
 
 
 REGISTRY = OntologyRegistry.from_definitions(
     (
-        OntologyDefinition(
-            "three-lab-passage-v1", "three-lab-passage-v1",
-            runtime_module="nexus.ontology.three_lab.runtime",
-            schema_module="nexus.ontology.three_lab.schema",
-            options_schema=("nexus.ontology.three_lab.schema", "Options"),
-            generator=("nexus.ontology.three_lab.runtime", "generate_episode"),
-            qualifier=("nexus.ontology.three_lab.qualification", "qualify"),
-            standalone_contract=True,
-        ),
-        OntologyDefinition(
-            "ring-core-v1", "ring-core-v1",
-            runtime_module="nexus.ontology.ring_core.runtime",
-            schema_module="nexus.ontology.ring_core.schema",
-            options_schema=("nexus.ontology.ring_core.schema", "Options"),
-            generator=("nexus.ontology.ring_core.runtime", "generate_episode"),
-            qualifier=("nexus.ontology.ring_core.qualification", "qualify"),
-            standalone_contract=True,
-        ),
-        OntologyDefinition(
-            "workshop-bond-v1", "workshop-bond-v1",
-            runtime_module="nexus.ontology.bond_workshop.runtime",
-            schema_module="nexus.ontology.bond_workshop.schema",
-            options_schema=("nexus.ontology.bond_workshop.schema", "GenerationOptions"),
-            generator=("nexus.ontology.bond_workshop.runtime", "generate_episode"),
-            qualifier=("nexus.ontology.bond_workshop.qualification", "qualify"),
-            standalone_contract=True,
-        ),
-        OntologyDefinition(
-            "coupled-cassette-core-v1", "coupled-cassette-core-v1",
-            runtime_module="nexus.ontology.coupled_cassette.runtime",
-            schema_module="nexus.ontology.coupled_cassette.schema",
-            options_schema=("nexus.ontology.coupled_cassette.schema", "Options"),
-            generator=("nexus.ontology.coupled_cassette.runtime", "generate_episode"),
-            qualifier=("nexus.ontology.coupled_cassette.qualification", "qualify"),
-            standalone_contract=True,
-        ),
-        OntologyDefinition(
-            "ring-memory-core-v1", "ring-memory-core-v1",
-            runtime_module="nexus.ontology.ring_memory.runtime",
-            schema_module="nexus.ontology.ring_memory.schema",
-            options_schema=("nexus.ontology.ring_memory.schema", "Options"),
-            generator=("nexus.ontology.ring_memory.runtime", "generate_episode"),
-            qualifier=("nexus.ontology.ring_memory.qualification", "qualify"),
-            standalone_contract=True,
-        ),
-        OntologyDefinition(
-            "mixed-pulse-core-v1", "mixed-pulse-core-v1",
-            runtime_module="nexus.ontology.mixed_pulse.runtime",
-            schema_module="nexus.ontology.mixed_pulse.schema",
-            options_schema=("nexus.ontology.mixed_pulse.schema", "Options"),
-            generator=("nexus.ontology.mixed_pulse.runtime", "generate_episode"),
-            qualifier=("nexus.ontology.mixed_pulse.qualification", "qualify"),
-            standalone_contract=True,
-        ),
-        OntologyDefinition(
-            "artifact-transfer-v1", "artifact-transfer-v1",
-            runtime_module="nexus.ontology.artifact_transfer.runtime",
-            schema_module="nexus.ontology.artifact_transfer.schema",
-            options_schema=("nexus.ontology.artifact_transfer.schema", "GenerationOptions"),
-            generator=("nexus.ontology.artifact_transfer.generation", "generate_episode"),
-            qualifier=("nexus.ontology.artifact_transfer.qualification", "qualify"),
-            standalone_contract=True,
-        ),
+        _domain("three-lab-passage-v1", "three_lab", options="Options", generator_module="runtime"),
+        _domain("ring-core-v1", "ring_core", options="Options", generator_module="runtime"),
+        _domain("workshop-bond-v1", "bond_workshop", options="GenerationOptions", generator_module="runtime"),
+        _domain("coupled-cassette-core-v1", "coupled_cassette", options="Options", generator_module="runtime"),
+        _domain("ring-memory-core-v1", "ring_memory", options="Options", generator_module="runtime"),
+        _domain("mixed-pulse-core-v1", "mixed_pulse", options="Options", generator_module="runtime"),
+        _domain("artifact-transfer-v1", "artifact_transfer", options="GenerationOptions"),
         OntologyDefinition(
             "artifact-transfer-v2", "artifact-transfer-v2",
             runtime_module="nexus.ontology.artifact_transfer.adaptive_runtime",
@@ -227,89 +197,30 @@ REGISTRY = OntologyRegistry.from_definitions(
             qualifier=("nexus.ontology.artifact_transfer.probe_qualification", "qualify"),
             standalone_contract=True,
         ),
-        OntologyDefinition(
-            "stateful-interference-v1",
-            "stateful-interference-v1",
-            runtime_module="nexus.ontology.interference.runtime",
-            schema_module="nexus.ontology.interference.schema",
-            options_schema=("nexus.ontology.interference.schema", "GenerationOptions"),
-            exact_physical_plan=True,
-            generator=("nexus.ontology.interference.generation", "generate_episode"),
-            qualifier=("nexus.ontology.interference.qualification", "qualify"),
-            standalone_contract=True,
+        _domain(
+            "stateful-interference-v1", "interference",
+            options="GenerationOptions", exact_physical_plan=True,
         ),
-        OntologyDefinition(
-            "stateful-coordination-v1",
-            "stateful-coordination-v1",
-            runtime_module="nexus.ontology.coordination.runtime",
-            schema_module="nexus.ontology.coordination.schema",
-            options_schema=("nexus.ontology.coordination.schema", "GenerationOptions"),
-            exact_physical_plan=True,
-            generator=("nexus.ontology.coordination.generation", "generate_episode"),
-            qualifier=("nexus.ontology.coordination.qualification", "qualify"),
-            standalone_contract=True,
+        _domain(
+            "stateful-coordination-v1", "coordination",
+            options="GenerationOptions", exact_physical_plan=True,
         ),
-        OntologyDefinition(
-            "stateful-planning-v1",
-            "stateful-planning-v1",
-            runtime_module="nexus.ontology.planning.runtime",
-            schema_module="nexus.ontology.planning.schema",
-            exact_physical_plan=True,
-            generator=("nexus.ontology.planning.generation", "generate_episode"),
-            qualifier=("nexus.ontology.planning.qualification", "qualify"),
-            standalone_contract=True,
+        _domain("stateful-planning-v1", "planning", exact_physical_plan=True),
+        _domain(
+            "model-revision-v1", "revision",
+            options="GenerationOptions", qualifier_package="discovery", diagnostic_budget=True,
         ),
-        OntologyDefinition(
-            "model-revision-v1",
-            "model-revision-v1",
-            runtime_module="nexus.ontology.revision.runtime",
-            schema_module="nexus.ontology.revision.schema",
-            options_schema=("nexus.ontology.revision.schema", "GenerationOptions"),
-            generator=("nexus.ontology.revision.generation", "generate_episode"),
-            qualifier=("nexus.ontology.discovery.qualification", "qualify"),
-            diagnostic_budget=True,
-            standalone_contract=True,
+        _domain(
+            "stateful-discovery-v1", "stateful", exact_physical_plan=True, diagnostic_budget=True,
         ),
-        OntologyDefinition(
-            "stateful-discovery-v1",
-            "stateful-discovery-v1",
-            runtime_module="nexus.ontology.stateful.runtime",
-            schema_module="nexus.ontology.stateful.schema",
-            exact_physical_plan=True,
-            generator=("nexus.ontology.stateful.generation", "generate_episode"),
-            qualifier=("nexus.ontology.stateful.qualification", "qualify"),
-            diagnostic_budget=True,
-            standalone_contract=True,
+        _domain("coupled-memory-v1", "coupled_memory", qualifier_package="discovery", diagnostic_budget=True),
+        _domain(
+            "representation-discovery-v1", "representation",
+            qualifier_package="discovery", diagnostic_budget=True,
         ),
-        OntologyDefinition(
-            "coupled-memory-v1",
-            "coupled-memory-v1",
-            runtime_module="nexus.ontology.coupled_memory.runtime",
-            schema_module="nexus.ontology.coupled_memory.schema",
-            generator=("nexus.ontology.coupled_memory.generation", "generate_episode"),
-            qualifier=("nexus.ontology.discovery.qualification", "qualify"),
-            diagnostic_budget=True,
-            standalone_contract=True,
-        ),
-        OntologyDefinition(
-            "representation-discovery-v1",
-            "representation-discovery-v1",
-            runtime_module="nexus.ontology.representation.runtime",
-            schema_module="nexus.ontology.representation.schema",
-            generator=("nexus.ontology.representation.generation", "generate_episode"),
-            qualifier=("nexus.ontology.discovery.qualification", "qualify"),
-            diagnostic_budget=True,
-            standalone_contract=True,
-        ),
-        OntologyDefinition(
-            "uncertainty-construction-v1",
-            "uncertainty-construction-v1",
-            runtime_module="nexus.ontology.uncertainty.runtime",
-            schema_module="nexus.ontology.uncertainty.schema",
-            generator=("nexus.ontology.uncertainty.generation", "generate_episode"),
-            qualifier=("nexus.ontology.discovery.qualification", "qualify"),
-            diagnostic_budget=True,
-            standalone_contract=True,
+        _domain(
+            "uncertainty-construction-v1", "uncertainty",
+            qualifier_package="discovery", diagnostic_budget=True,
         ),
         OntologyDefinition(
             "joint-assembly-v1",

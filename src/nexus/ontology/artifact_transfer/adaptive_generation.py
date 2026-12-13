@@ -6,12 +6,11 @@ import json
 import secrets
 
 from nexus.generator.randomness import rng_for
-from nexus.models.episode import PrivateEpisode
 
 from .adaptive_laws import CAM_TABLES, LAWS, MARKS, ExperimentSearch, marking_dies, reading, seal_reading
 from . import four_die
 from .adaptive_schema import FAMILY, Investigation, Law, Layout, Specimen
-from .generation import DESCRIPTION, validate_compiled, workshop
+from .generation import DESCRIPTION, workshop
 
 ROUTES = tuple(permutations(MARKS))
 
@@ -247,9 +246,7 @@ def generate_episode(
     axes = (discovery_level, theory_level, planning_level, resource_pressure)
     if any(type(n) is not int for n in (seed, *axes)) or (discovery_level != 2 or theory_level not in (1, 3) or planning_level != 0):
         raise ValueError("adaptive artifact transfer supports T1/T3, D2, P0, R1 (four dies also support R2)")
-    if verifier_secret == "":
-        raise ValueError("verifier secret must not be empty")
-    public, meta, truth = compiled(
+    experiment = compiled(
         seed,
         theory_level,
         options.target_preview,
@@ -260,32 +257,22 @@ def generate_episode(
         options.blank_passes,
         options.workshop_mode, resource_pressure,
     )
-    return PrivateEpisode(
-        public=public,
-        rules={},
-        machine_rules={},
-        construction_seed=seed,
-        investigation_truth=truth,
-        generation_metadata=meta,
-        verifier_secret=verifier_secret or secrets.token_hex(32),
-    )
+    return experiment.as_episode(seed, verifier_secret)
 
 
 def validate_episode(episode):
     spec = episode.public.investigation.data()
     if type(episode.construction_seed) is not int:
         raise ValueError("missing workshop construction seed")
-    validate_compiled(
-        episode,
-        *compiled(
-            episode.construction_seed,
-            spec.theory,
-            spec.target_preview,
-            spec.extra_blank,
-            episode.public.episode_id,
-            spec.seal_passes,
-            spec.manual_version,
-            spec.blank_passes,
-            spec.workshop_mode, episode.generation_metadata.resource_pressure,
-        ),
+    expected = compiled(
+        episode.construction_seed,
+        spec.theory,
+        spec.target_preview,
+        spec.extra_blank,
+        episode.public.episode_id,
+        spec.seal_passes,
+        spec.manual_version,
+        spec.blank_passes,
+        spec.workshop_mode, episode.generation_metadata.resource_pressure,
     )
+    expected.validate(episode)

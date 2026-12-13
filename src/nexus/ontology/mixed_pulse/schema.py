@@ -2,7 +2,7 @@
 
 from typing import Literal
 from pydantic import StrictBool
-from nexus.ontology.artifact_transfer.schema import Cell, Payload
+from nexus.ontology.payloads import Cell, Payload
 
 FAMILY = "mixed-pulse-core-v1"
 Pair = tuple[Cell, Cell]

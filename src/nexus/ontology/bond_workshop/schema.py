@@ -3,7 +3,7 @@
 from typing import Annotated, Literal
 from pydantic import Field, StrictInt
 
-from nexus.ontology.artifact_transfer.schema import Payload
+from nexus.ontology.payloads import Payload
 
 FAMILY = "workshop-bond-v1"
 Socket = Literal["arch", "cup", "ring"]

@@ -5,16 +5,15 @@ from collections import Counter
 from dataclasses import dataclass
 
 from nexus.models.actions import ConfigureAction, FinishAction, OperateAction, action_contract
-from nexus.models.episode import PrivateEpisode
 from nexus.models.world import INVENTORY, Machine, TerminalStatus
-from nexus.ontology.artifact_transfer.generation import validate_compiled, workshop
-from nexus.ontology.artifact_transfer.runtime import (
+from nexus.ontology.inference import Measurement
+from nexus.ontology.laboratory import (
+    control_room,
     log_terminal as log_terminal,
     performance_style as performance_style,
     requires_single_session as requires_single_session,
     spawn as spawn,
 )
-from nexus.ontology.inference import Measurement
 
 from . import guide, laws
 from .schema import FAMILY, Investigation, Logbook, Truth
@@ -31,23 +30,7 @@ def compiled(seed, theory, options, episode_id):
         supplied=laws.calibration(tables) if theory == 1 else None,
     )
     upper = 4 if theory == 1 else 2 * 5 * n + 4
-    public, meta, truth = workshop(
-        FAMILY,
-        episode_id,
-        spec,
-        Truth(tables=tables),
-        {"logbook": Logbook()},
-        guide.records(spec),
-        upper,
-        budget=48,
-    )
-    public.description = guide.BRIEF
-    public.rooms["workshop"] = public.rooms["workshop"].model_copy(
-        update={"label": "Facility control room"}
-    )
-    state = public.initial_state
-    state.artifacts["logbook"].location = INVENTORY
-    state.machines = {
+    machines = {
         k: Machine(id=k, room_id="workshop", settings=settings, uses_remaining=uses)
         for k, settings, uses in (
             ("bench", (0, 0, 0), 5 * n),
@@ -55,9 +38,15 @@ def compiled(seed, theory, options, episode_id):
             ("core", (0, 0, *job.service_right, 0, 1, job.service_right[0], 2), 1),
         )
     }
-    meta.machine_count = len(state.machines)
-    meta.recommended_tool_call_limit = 96
-    return public, meta, truth
+    return control_room(
+        FAMILY, episode_id, spec, Truth(tables=tables),
+        description=guide.BRIEF,
+        evidence=guide.records(spec),
+        machines=machines,
+        logbook=Logbook(),
+        upper=upper,
+        budget=48,
+    )
 
 
 def generate_episode(
@@ -73,28 +62,18 @@ def generate_episode(
     axes = (discovery_level, theory_level, planning_level, resource_pressure)
     if any(type(i) is not int for i in (seed, *axes)) or axes not in ((2, 1, 0, 1), (2, 3, 0, 1)):
         raise ValueError("mixed-pulse core supports D2, T1/T3, P0, R1")
-    if verifier_secret == "":
-        raise ValueError("empty verifier secret")
-    public, meta, truth = compiled(seed, theory_level, options, secrets.token_hex(16))
-    return PrivateEpisode(
-        public=public,
-        investigation_truth=truth,
-        generation_metadata=meta,
-        rules={},
-        machine_rules={},
-        construction_seed=seed,
-        verifier_secret=verifier_secret or secrets.token_hex(32),
-    )
+    experiment = compiled(seed, theory_level, options, secrets.token_hex(16))
+    return experiment.as_episode(seed, verifier_secret)
 
 
 def validate_episode(episode):
     spec = episode.public.investigation.data()
     if type(episode.construction_seed) is not int:
         raise ValueError("missing mixed-pulse construction seed")
-    validate_compiled(
-        episode,
-        *compiled(episode.construction_seed, spec.theory, spec.options, episode.public.episode_id),
+    expected = compiled(
+        episode.construction_seed, spec.theory, spec.options, episode.public.episode_id
     )
+    expected.validate(episode)
 
 
 def access(phase, machine):

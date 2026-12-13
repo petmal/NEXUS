@@ -101,7 +101,10 @@ verify that rendering never calls the scientific laws, solver or measurement cod
 |---|---|---|
 | `ontology/catalog.py` | Explicit version/family selection and lazy factories | Published scientific adapters |
 | `ontology/contracts.py` | Runtime ownership and structural interface | `builtin_runtime.py` |
-| `ontology/payloads.py` | Role lookup through the catalog; no second registration map | Lazy data-only schemas |
+| `ontology/payloads.py` | Role lookup through the catalog and shared payload types | Lazy data-only schemas |
+| `ontology/experiments.py` | Derive metadata and validate a bounded experiment against its reconstruction | Press workshops and laboratories |
+| `ontology/laboratory.py` | Logbook runtime and the original single-room control layout | Ring memory and three-lab briefings 1–6 |
+| `ontology/certification.py` | Check a public policy's decision, action bound, receipt and replay | Three-lab firing |
 | `models/domain.py` | Common JSON envelopes with load-time validation | No additional core union per future ontology |
 | `ontology/graph.py` | Immutable ordered DAG, trusted primitive evaluation | Categorical chains; resonant dependency description |
 | `ontology/inference.py` | Public measurement and belief interfaces | Flat and resonant posterior adapters |
@@ -173,28 +176,29 @@ reader/assembler protocol.
    `Adapter` in `discovery/domains.py` declaring that runtime's reader/build defaults,
    package and reference-policy bound. This second declaration describes shared
    interaction parameters, not payload registration.
-5. Add one `OntologyDefinition` to `REGISTRY` in `ontology/catalog.py`:
+5. Register the family in `REGISTRY` in `ontology/catalog.py`. For example, the
+   model revision entry uses the conventional package layout.
 
 ```python
-OntologyDefinition(
-    "model-revision-v1", "model-revision-v1",
-    runtime_module="nexus.ontology.revision.runtime",
-    schema_module="nexus.ontology.revision.schema",
-    generator=("nexus.ontology.revision.generation", "generate_episode"),
-    qualifier=("nexus.ontology.discovery.qualification", "qualify"),
-    options_schema=("nexus.ontology.revision.schema", "GenerationOptions"),
-    standalone_contract=True,
-    diagnostic_budget=True,
+_domain(
+    "model-revision-v1", "revision",
+    options="GenerationOptions", qualifier_package="discovery", diagnostic_budget=True,
 )
 ```
 
-This is an excerpt of the working registration, not a call to add it twice.
-Use your own unique family and specification identifiers. The registry rejects
-duplicate families/versions and unsupported API versions, and exposes immutable
-indexes. Paths are trusted application code; episode JSON can only select a
-registered identifier. The generic qualifier above checks live solvability and
-inference consistency; the revision family's stronger pilot admission is in
-`evaluation/revision.py`. Keep that distinction explicit for your own family.
+The helper uses the family ID for both indexes. It names `runtime`, `schema`,
+`generation.generate_episode` and `qualification.qualify` under a trusted
+`nexus.ontology` package. Use `generator_module="runtime"` for a factory in
+that module. Set `qualifier_package` only to share another package's qualifier.
+The optional `options` name refers to a class in the family's schema module.
+Declare `exact_physical_plan=True` only with an independent minimum-cost proof.
+
+Use `OntologyDefinition` directly for different identifiers, custom entry
+points or adapters without a standalone action contract. Both forms are lazy.
+The registry rejects duplicate keys and unsupported API versions. Episode JSON
+can select only a registered identifier. Generic qualification checks live
+solvability and inference consistency. The revision family's stronger pilot
+admission is in `evaluation/revision.py`.
 
 6. Add independent scalar or small-world proofs and a public reference policy.
    Check equivalence, identifiability, legal-query coverage, alternative winning
@@ -237,6 +241,29 @@ add adapters through the catalog today without editing engine, session or replay
 
 For architecture selection, shared artifact utilities and the optional private
 decision-equivalence hook, see [Preparing future experiments](future-experiments.md).
+
+## Bounded workshops and laboratories
+
+For a single-session experiment, build the complete `PublicEpisode` with its
+real rooms, machines, equipment and evidence. Pass it and the installed law to
+`compile_experiment`. The helper reads the action budget and counts from that
+state. Supply the public policy's action upper bound, the recommended tool
+limit and, for multiple rooms, the graph diameter. Keep the private law out of
+the public records except for the disclosures promised by the profile.
+
+Use the returned `CompiledExperiment.as_episode(seed, verifier_secret)` for a
+new game. On load, reproduce the installation using its saved seed, episode ID,
+profile and briefing version, then call `expected.validate(episode)`. A
+presentation change is independent of the compiled installation. A change to
+the apparatus, metadata or private law must fail validation.
+
+The [three-lab runtime](../src/nexus/ontology/three_lab/runtime.py) shows both
+layouts. Its older briefings use `control_room` to retain the saved room ID
+and transfer machine. Briefing 7 builds the laboratory and core directly.
+An experiment with a single irreversible submission can use
+[`certify`](../src/nexus/ontology/certification.py) with its own public policy
+and decision audit. This checks one execution against a declared bound.
+Population-wide guarantees still require an independent proof.
 
 ## Categorical composition PoC
 
