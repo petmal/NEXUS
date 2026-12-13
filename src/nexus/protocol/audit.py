@@ -7,18 +7,22 @@ process interruption; only a closed manifest claims a finished export.
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
 import logging
 import os
 import platform
 import tempfile
+from io import StringIO
 from pathlib import Path
 from threading import Lock
 
 from nexus.engine.canonical import canonical_bytes, canonical_hash
 from nexus.engine.replay import replay
-from nexus.io import load_private, load_trace
+from nexus.io import parse_trace
+from nexus.models.episode import PrivateEpisode
+from nexus.models.events import TraceRecord
 from nexus.models.world import TerminalStatus
 from nexus.presentation import public_input_binding
 from nexus.provenance import source_digest
@@ -101,6 +105,7 @@ class AuditRecorder:
             raise ValueError("this transcript already has an audit recorder")
         self.directory.mkdir(mode=0o700, parents=True, exist_ok=False)
         self._lock = Lock()
+        self._coverage = None
         self._cursor = 0
         self._closed = False
         self._write_error = False
@@ -119,11 +124,8 @@ class AuditRecorder:
                 pass
             (self.directory / name).chmod(0o600)
         _atomic_json(self.directory / "manifest.json", {"version": VERSION, "closed": False})
-        # Preserve exchanges made before attaching an optional recorder.
-        for record in self.transcript.snapshot()["records"]:
-            self._append_exchange(json.dumps(record, separators=(",", ":")))
-        self.transcript.sink = self._append_exchange
         self.checkpoint()
+        self.transcript.attach(self._append_exchange)
 
     def _append_exchange(self, encoded: str) -> None:
         with self._lock:
@@ -161,30 +163,33 @@ class AuditRecorder:
             return
         self.checkpoint()
         state, trace, outcome = self.session.audit_snapshot()
-        transcript = self.transcript.snapshot()
         outcome.update(
             canonical_state_sha256=canonical_hash(state),
             trace_state_sha256=canonical_hash(replay(self.session.episode, list(trace))),
         )
         _atomic_json(self.directory / "outcome.json", outcome)
+        # Detach before taking the writer lock. A sink runs under the transcript
+        # lock and can be waiting for the writer. Retain coverage for a failed close.
+        if self._coverage is None:
+            self._coverage = self.transcript.detach(self._append_exchange)
+        transcript = self._coverage
         with self._lock:
             manifest = {
                 "version": VERSION,
                 "closed": True,
                 "complete": transcript["complete"] and not self._write_error,
-                "exchange_count": len(transcript["records"]),
+                "exchange_count": transcript["exchange_count"],
                 "exchanges_seen": transcript["exchanges_seen"],
                 "accepted_actions": len(trace),
                 "transcript_version": transcript["version"],
                 "files_sha256": {
-                    name: hashlib.sha256((self.directory / name).read_bytes()).hexdigest()
+                    name: _file_digest(self.directory / name)
                     for name in FILES
                 },
                 "scope": "Private operator bundle. Checksums detect changed bytes, not external authenticity. A missing closed manifest denotes an interrupted export.",
             }
             _atomic_json(self.directory / "manifest.json", manifest)
             self._closed = True
-        self.transcript.sink = None
 
     def checkpoint_safely(self) -> None:
         """Keep recording failures out of the player action response."""
@@ -194,29 +199,76 @@ class AuditRecorder:
             logging.getLogger("nexus.operator").exception("audit trace write failed")
 
 
-def verify_bundle(directory: Path) -> dict:
-    """Verify source binding, integrity, exact trace, lifecycle and game metrics.
+def _file_digest(path: Path) -> str:
+    with path.open("rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest()
 
-    This does not independently replay every public transport response or verify
-    the external harness's model settings. Those are separate research checks.
-    """
+
+def _checked_text(path: Path, checksums: dict[str, str]) -> str:
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != checksums[path.name]:
+        raise ValueError(f"audit file checksum mismatch: {path.name}")
+    return raw.decode("utf-8")
+
+
+def _verify_exchanges(path: Path, manifest: dict) -> int:
+    """Hash the journal as we check its order. Keep only one exchange in memory."""
+    digest = hashlib.sha256()
+    seen = manifest["exchanges_seen"]
+    count = previous = 0
+    with path.open("rb") as handle:
+        for line in handle:
+            digest.update(line)
+            exchange = json.loads(line.decode("utf-8"))
+            sequence = exchange.get("sequence") if isinstance(exchange, dict) else None
+            if type(sequence) is not int or not previous < sequence <= seen:
+                raise ValueError("audit exchange sequence mismatch")
+            previous = sequence
+            count += 1
+    if digest.hexdigest() != manifest["files_sha256"][path.name]:
+        raise ValueError(f"audit file checksum mismatch: {path.name}")
+    if count != manifest["exchange_count"]:
+        raise ValueError("audit record count mismatch")
+    # Strictly increasing integers in [1, seen] give full coverage iff the counts match.
+    if manifest["complete"] and count != seen:
+        raise ValueError("audit complete flag contradicts exchange coverage")
+    return count
+
+
+@dataclasses.dataclass(frozen=True)
+class VerifiedAudit:
+    """Operator-only inputs. Only the summary belongs in the verification response."""
+
+    summary: dict
+    episode: PrivateEpisode = dataclasses.field(repr=False)
+    trace: list[TraceRecord] = dataclasses.field(repr=False)
+
+
+def verify_bundle(directory: Path) -> dict:
+    """Verify the game and capture integrity, excluding public response semantics and provider settings."""
+    return load_verified_audit(directory).summary
+
+
+def load_verified_audit(directory: Path) -> VerifiedAudit:
+    """Return the same episode and committed actions used for checksum and replay checks."""
     directory = Path(directory)
     manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
-    if manifest.get("version") != VERSION or manifest.get("closed") is not True:
+    if (
+        not isinstance(manifest, dict)
+        or manifest.get("version") != VERSION
+        or manifest.get("closed") is not True
+    ):
         raise ValueError("audit bundle is unsupported or not closed; retain it as partial evidence")
-    if set(manifest.get("files_sha256", {})) != set(FILES):
+    checksums = manifest.get("files_sha256")
+    if not isinstance(checksums, dict) or set(checksums) != set(FILES):
         raise ValueError("audit bundle has an invalid file inventory")
     for name in FILES:
-        path = directory / name
-        if (
-            path.is_symlink()
-            or hashlib.sha256(path.read_bytes()).hexdigest() != manifest["files_sha256"][name]
-        ):
+        if (directory / name).is_symlink():
             raise ValueError(f"audit file checksum mismatch: {name}")
-    binding = json.loads((directory / "binding.json").read_text(encoding="utf-8"))
+    binding = json.loads(_checked_text(directory / "binding.json", checksums))
     if binding["runtime_source_sha256"] != source_digest():
         raise ValueError("audit runtime source differs; use the recorded NEXUS revision")
-    episode = load_private(directory / "private.json")
+    episode = PrivateEpisode.model_validate_json(_checked_text(directory / "private.json", checksums))
     for key, expected in _world_binding(episode).items():
         if key not in binding or canonical_bytes(binding[key]) != canonical_bytes(expected):
             raise ValueError(f"audit world binding mismatch: {key}")
@@ -228,12 +280,15 @@ def verify_bundle(directory: Path) -> dict:
     for key in ("accepted_actions", "exchange_count", "exchanges_seen"):
         if type(manifest.get(key)) is not int or manifest[key] < 0:
             raise ValueError(f"audit manifest has invalid {key}")
-    records = load_trace(directory / "trace.jsonl")
+    exchange_count = _verify_exchanges(directory / "exchanges.jsonl", manifest)
+    records = parse_trace(StringIO(_checked_text(directory / "trace.jsonl", checksums)))
+    if len(records) != manifest["accepted_actions"]:
+        raise ValueError("audit record count mismatch")
     first_turn = episode.public.initial_state.turn + 1
     if any(record.turn != turn for turn, record in enumerate(records, first_turn)):
         raise ValueError("audit journal must contain only committed actions in turn order")
     state = replay(episode, records)
-    outcome = json.loads((directory / "outcome.json").read_text(encoding="utf-8"))
+    outcome = json.loads(_checked_text(directory / "outcome.json", checksums))
     if type(outcome.get("evaluator_finalized")) is not bool:
         raise ValueError("audit evaluator_finalized must be boolean")
     if canonical_hash(state) != outcome["trace_state_sha256"]:
@@ -243,23 +298,7 @@ def verify_bundle(directory: Path) -> dict:
     if canonical_hash(state) != outcome["canonical_state_sha256"]:
         raise ValueError("audit lifecycle state mismatch")
     verified_outcome = _verify_game_outcome(episode, records, outcome)
-    exchanges = [
-        json.loads(line)
-        for line in (directory / "exchanges.jsonl").read_text(encoding="utf-8").splitlines()
-    ]
-    if len(records) != manifest["accepted_actions"] or len(exchanges) != manifest["exchange_count"]:
-        raise ValueError("audit record count mismatch")
-    seen = manifest["exchanges_seen"]
-    previous = 0
-    for exchange in exchanges:
-        sequence = exchange.get("sequence")
-        if type(sequence) is not int or not previous < sequence <= seen:
-            raise ValueError("audit exchange sequence mismatch")
-        previous = sequence
-    # Strictly increasing integers in [1, seen] cover all exchanges iff counts match.
-    if manifest["complete"] and len(exchanges) != seen:
-        raise ValueError("audit complete flag contradicts exchange coverage")
-    return {
+    summary = {
         "version": VERSION,
         "episode_id": episode.public.episode_id,
         "trace_replay_verified": True,
@@ -275,7 +314,8 @@ def verify_bundle(directory: Path) -> dict:
             "assistance", "provider_stop_reason", "receipt_validation",
         ],
         "accepted_actions": len(records),
-        "exchange_count": len(exchanges),
+        "exchange_count": exchange_count,
         "world_status": state.terminal_status.value,
         "physical_continuation": verified_outcome["physical_continuation"],
     }
+    return VerifiedAudit(summary, episode, records)
