@@ -1,0 +1,19 @@
+{
+  "version": "three-lab-multicharge-disclosure-v1",
+  "family": "three-lab-passage-v1",
+  "briefing_version": 6,
+  "profile_matrix": "artifact-transfer-screen-matrix.json",
+  "default_models": ["haiku-t2-d2", "opus-t2-d2", "haiku-t3-d1", "opus-t3-d1"],
+  "arms": {
+    "haiku-t2-d2": {"model": "haiku", "effort": "medium", "theory_level": 2, "discovery_level": 2},
+    "opus-t2-d2": {"model": "opus", "effort": "medium", "theory_level": 2, "discovery_level": 2},
+    "haiku-t3-d1": {"model": "haiku", "effort": "medium", "theory_level": 3, "discovery_level": 1},
+    "opus-t3-d1": {"model": "opus", "effort": "medium", "theory_level": 3, "discovery_level": 1}
+  },
+  "cells": [
+    {"seed": 1797, "theory_level": 2, "discovery_level": 2},
+    {"seed": 1819, "theory_level": 2, "discovery_level": 2},
+    {"seed": 1797, "theory_level": 3, "discovery_level": 1},
+    {"seed": 1819, "theory_level": 3, "discovery_level": 1}
+  ]
+}

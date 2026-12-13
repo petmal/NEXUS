@@ -197,6 +197,8 @@ def test_packaged_model_profile_and_stage(tmp_path):
      "nexus-three-lab-multicharge-v2", [1, 1], "three-lab-multicharge-effort-comparison"),
     ("three-lab-multicharge-retest", "three-lab-multicharge-retest", "preflight_three_lab",
      "nexus-three-lab-multicharge-v2", [1, 1], "three-lab-multicharge-retest-comparison"),
+    ("three-lab-multicharge-disclosure", "three-lab-multicharge-disclosure", "preflight_three_lab",
+     "nexus-three-lab-multicharge-v2", [1, 1, 1, 1], "three-lab-multicharge-disclosure-comparison"),
     ("three-lab-opus-smoke", "three-lab-opus-smoke", "preflight_three_lab", "nexus-three-lab-opus-smoke-v1",
      [1, 1, 1, 1, 1], "three-lab-opus-smoke-summary"),
     ("three-lab-screen", "three-lab-screen", "preflight_three_lab", "nexus-three-lab-opus-smoke-v1",
@@ -224,6 +226,8 @@ def test_live_launcher_uses_the_qualified_matrix_without_provider_calls(
         *(("examples/mindtrial/three_lab_panel.py",) if stage.startswith("three-lab") else ()),
         *(("docs/research/three-lab-multicharge-results.json", "docs/research/three-lab-multicharge-effort-results.json")
           if stage in ("three-lab-multicharge-effort", "three-lab-multicharge-retest") else ()),
+        *(("docs/research/three-lab-multicharge-retest-results.json",)
+          if stage == "three-lab-multicharge-disclosure" else ()),
         *(("docs/three-lab-opus-smoke-matrix.json", "docs/four-die-screen-matrix.json",
            "docs/research/three-lab-opus-smoke-results.json") if stage.startswith("three-lab-screen") else ()),
         *(("docs/research/three-lab-screen-results.json",) if stage == "three-lab-screen-followup" else ()),
@@ -279,7 +283,10 @@ else:
     path = Path(next(x.split("=",1)[1] for x in sys.argv if x.startswith("-tasks=")))
     tasks = json.loads(path.read_text())["task-config"]["tasks"]
     preset = path.parent.parent.name
-    assert len(tasks) == (3 if preset == "astra-xhigh" else COUNT)
+    if preset.endswith(("-t2-d2", "-t3-d1")):
+        assert len(tasks) == 2
+    else:
+        assert len(tasks) == (3 if preset == "astra-xhigh" else COUNT)
     rows = [{"Kind":"Error", "Task":t["name"], "TraceID":preset+t["name"], "Details":{}} for t in tasks]
     (path.parent/"mindtrial.json").write_text(json.dumps({"Results":{"anthropic":rows}}))
     (path.parent/"mindtrial.log").write_text("")
@@ -300,6 +307,19 @@ else:
             "OUTPUT_ROOT": str(out),
         },
     )
+    if stage == "three-lab-multicharge-disclosure":
+        summary = json.loads(next(out.glob(f"*/{summary_file}.json")).read_bytes())
+        assert (summary["scheduled_new_tasks"], summary["reported_new_tasks"]) == (8, 8)
+        assert set(summary["jobs"]) == set(summary["sealed_t3_jobs"]) == {"1797", "1819"}
+        for seed, current in summary["jobs"].items():
+            past = summary["sealed_t3_jobs"][seed]
+            assert set(past) == {"haiku-medium", "opus-medium"}
+            assert all(r["harness"] == "Failed" for r in past.values())
+            assert set(current) == {"haiku-t2-d2", "opus-t2-d2", "haiku-t3-d1", "opus-t3-d1"}
+            for preset, row in current.items():
+                assert row["harness"] == "Error" and row["fired"] is None
+                assert ("laws_before_reveal" in row) == preset.endswith("-d2")
+        return
     if stage == "three-lab-multicharge-retest":
         summary = json.loads(next(out.glob(f"*/{summary_file}.json")).read_bytes())
         assert (summary["scheduled_new_tasks"], summary["reported_new_tasks"]) == (8, 8)

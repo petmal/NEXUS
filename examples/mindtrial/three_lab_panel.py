@@ -328,13 +328,72 @@ def effort_comparison(directory, baseline_path):
         jobs = {seed: {} for seed in expected}
     else:
         history = {"haiku_medium_source": "followup", "earlier_1797_pilot": failure("pilot", "1797")}
+    return {
+        **read_comparison_batches(directory, matrix, stage_name, jobs),
+        "historical_revisions": {k: v["revision"] for k, v in batches.items()},
+        "profiles": {"haiku-medium": medium, **matrix["models"]},
+        **history,
+    }
+
+
+def comparison_rows(matrix, stage, preset):
+    """Use the same per-batch tasks for scheduling, provider input and evidence checks."""
+    rows = [row for row in matrix["rows"] if row["stage"] == stage]
+    if stage == "three-lab-multicharge-disclosure":
+        arm = matrix["arms"][preset]
+        rows = [row for row in rows if all(
+            row[key] == arm[key] for key in ("theory_level", "discovery_level")
+        )]
+    return rows
+
+
+def disclosure_comparison(directory, baseline_path):
+    """Match the new disclosure cells to the completed briefing 6 medium controls."""
+    stage = "three-lab-multicharge-disclosure"
+    matrix = json.loads((directory / "matrix.json").read_bytes())
+    prior = json.loads(baseline_path.read_bytes())
+    if (matrix["version"] != f"{stage}-v1" or matrix["briefing_version"] != 6
+            or prior["version"] != "three-lab-multicharge-retest-results-v1"
+            or prior["matrix_version"] != "three-lab-multicharge-retest-v1"
+            or prior["family"] != matrix["family"]
+            or (prior["briefing_version"], prior["action_budget"],
+                prior["theory_level"], prior["discovery_level"]) != (6, 24, 3, 2)):
+        raise ValueError("wrong sealed T3 baseline or briefing")
+    jobs = {str(row["seed"]): {} for row in matrix["rows"]}
+    if jobs.keys() != prior["jobs"].keys():
+        raise ValueError("unmatched disclosure jobs")
+    controls = {seed: {} for seed in jobs}
+    for name, profile in matrix["models"].items():
+        original = matrix["arms"][name]["model"] + "-medium"
+        if profile != prior["profiles"][original] or profile["model-parameters"]["effort"] != "medium":
+            raise ValueError("wrong disclosure profile")
+        for seed in controls:
+            cell = prior["jobs"][seed][original]
+            if (cell["task_id"] != task_id(prior["matrix_version"], seed, 3, 2)
+                    or cell["harness"] != "Failed" or cell["accepted_receipt"] or cell["provider_error"]):
+                raise ValueError("wrong sealed T3 control")
+            controls[seed][original] = cell
+    return {
+        **read_comparison_batches(directory, matrix, stage, jobs),
+        "briefing_version": matrix["briefing_version"],
+        "profiles": matrix["models"], "arms": matrix["arms"],
+        "sealed_t3_revision": prior["revision"], "sealed_t3_jobs": controls,
+    }
+
+
+def read_comparison_batches(directory, matrix, stage_name, jobs):
+    """Fill only scheduled cells. A missing batch stays null even when its control ran."""
     scheduled = reported = 0
     seen_presets, seen_traces, seen_episodes = set(), set(), set()
     for line in (directory / "schedule.tsv").read_text().splitlines():
         preset, panel, stage, count = line.split("\t")
         if (panel != stage or stage != stage_name or int(count) != len(jobs)
                 or preset not in matrix["models"] or preset in seen_presets):
-            raise ValueError("wrong multi-charge effort schedule")
+            raise ValueError("wrong multi-charge schedule")
+        rows = comparison_rows(matrix, stage, preset)
+        expected = {str(r["seed"]): r for r in rows}
+        if len(rows) != len(jobs) or expected.keys() != jobs.keys():
+            raise ValueError("expected one task per job in each multi-charge batch")
         seen_presets.add(preset)
         scheduled += len(jobs)
         for cells in jobs.values():
@@ -364,7 +423,7 @@ def effort_comparison(directory, baseline_path):
                     raise ValueError("effort arms must use fresh episodes")
                 seen_episodes.add(attempt["episode_id"])
             cell = jobs[seed][preset] = effort_cell(obs)
-            if retest:
+            if planned["briefing_version"] == 6 and planned["discovery_level"] == 2:
                 # Briefing 6 reveals a setup but no measurement that narrows the laws.
                 handoff = cell["handoff"]
                 cell["laws_before_reveal"] = handoff["compatible_laws"] if handoff else None
@@ -372,9 +431,7 @@ def effort_comparison(directory, baseline_path):
     return {
         "version": matrix["version"], "revision": (directory / "revision.txt").read_text().strip(),
         "scheduled_new_tasks": scheduled, "reported_new_tasks": reported,
-        "historical_revisions": {k: v["revision"] for k, v in batches.items()},
-        "profiles": {"haiku-medium": medium, **matrix["models"]},
-        **history, "jobs": jobs,
+        "jobs": jobs,
     }
 
 

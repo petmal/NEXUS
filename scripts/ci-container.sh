@@ -47,6 +47,11 @@ case "$1" in
     python3 examples/mindtrial/artifact-transfer-runner.py expand docs/coupled-cassette-pilot-matrix.json \
       | docker run --rm -i --network none --entrypoint python nexus-ci scripts/preflight_coupled_cassette.py \
       > "$NEXUS_CI_TEMP/coupled-cassette-preflight.json"
+    for stage in three-lab-multicharge-retest three-lab-multicharge-disclosure; do
+      python3 examples/mindtrial/artifact-transfer-runner.py expand "docs/$stage-matrix.json" \
+        | docker run --rm -i --network none --entrypoint python nexus-ci \
+          scripts/preflight_three_lab.py --multicharge "$stage" > "$NEXUS_CI_TEMP/$stage-preflight.json"
+    done
     docker run --rm -i --network none nexus-ci calculate --request-file /dev/stdin \
       <<< '{"expression":"x=3/7; 2*x"}' | python3 -c 'import json, sys; assert json.load(sys.stdin)["result"] == "6/7"'
     for recipe in docs/workshop-adaptive-probe-*.json; do

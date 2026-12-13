@@ -1,0 +1,557 @@
+{
+  "version": "three-lab-multicharge-retest-results-v1",
+  "matrix_version": "three-lab-multicharge-retest-v1",
+  "revision": "795e9a1ed4be16e84ac831a06033c7620d6041d8",
+  "archive_sha256": "fadedb731bd1325ea8d805536cf6ce3c19cd07c246a690478739b2e8439d42bd",
+  "mindtrial_version": "0.27.0",
+  "briefing_version": 6,
+  "action_budget": 24,
+  "family": "three-lab-passage-v1",
+  "theory_level": 3,
+  "discovery_level": 2,
+  "profiles": {
+    "haiku-medium": {
+      "provider": "anthropic",
+      "model": "claude-haiku-5-5",
+      "max-requests-per-minute": 10,
+      "model-parameters": {
+        "effort": "medium",
+        "thinking-display": "summarized",
+        "max-tokens": 65536,
+        "stream": true
+      }
+    },
+    "haiku-xhigh": {
+      "provider": "anthropic",
+      "model": "claude-haiku-5-5",
+      "max-requests-per-minute": 10,
+      "model-parameters": {
+        "effort": "xhigh",
+        "thinking-display": "summarized",
+        "max-tokens": 65536,
+        "stream": true
+      }
+    },
+    "opus-medium": {
+      "provider": "anthropic",
+      "model": "claude-opus-5-5",
+      "max-requests-per-minute": 10,
+      "model-parameters": {
+        "effort": "medium",
+        "thinking-display": "summarized",
+        "max-tokens": 65536,
+        "stream": true
+      }
+    },
+    "opus-xhigh": {
+      "provider": "anthropic",
+      "model": "claude-opus-5-5",
+      "max-requests-per-minute": 10,
+      "model-parameters": {
+        "effort": "xhigh",
+        "thinking-display": "summarized",
+        "max-tokens": 65536,
+        "stream": true
+      }
+    }
+  },
+  "jobs": {
+    "1797": {
+      "haiku-medium": {
+        "harness": "Failed",
+        "provider_error": null,
+        "accepted_receipt": false,
+        "world_status": "failed",
+        "receipt_verification": "no_receipt_in_trace",
+        "readings": 9,
+        "readings_by_lab": {
+          "capture-lab": 4,
+          "orbit-lab": 2,
+          "ring-lab": 3
+        },
+        "handoff": {
+          "turn": 19,
+          "worlds_before_reveal": 508,
+          "remaining_worlds": 4,
+          "compatible_laws": 4,
+          "common_schedules": 0
+        },
+        "positive_capture": false,
+        "negative_capture": null,
+        "negative_passage": null,
+        "firing_evidence": {
+          "remaining_worlds": 4,
+          "winning_set_signatures": 4,
+          "common_repairs": 0,
+          "accepting_worlds": 0,
+          "classification": "contradicted"
+        },
+        "calculator_calls": 0,
+        "output_tokens": 18141,
+        "reasoning_tokens": 15225,
+        "task_id": "TP-ae25c31e75f6",
+        "provider_stop_reason": null,
+        "output_token_accounting": "reasoning_tokens_included",
+        "actions_used": 22,
+        "mixed_orbit_tested": false,
+        "ring_follower_tested": false,
+        "distinct_capture_marker_speeds": 2,
+        "capture_count_pair_tested": true,
+        "fired": true,
+        "launch_ticks": [
+          19,
+          21
+        ],
+        "input_tokens": 390114,
+        "nexus_calls": 31,
+        "mindtrial_duration_ns": 103035010645,
+        "laws_before_reveal": 4,
+        "law_counts_after_readings": [
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          4,
+          4
+        ],
+        "unresolved_after_readings": [
+          "retention",
+          "orbit"
+        ],
+        "common_schedules_if_period_supplied": 0,
+        "followers": 0,
+        "elapsed_seconds": 154.066
+      },
+      "haiku-xhigh": {
+        "harness": "Failed",
+        "provider_error": null,
+        "accepted_receipt": false,
+        "world_status": "failed",
+        "receipt_verification": "no_receipt_in_trace",
+        "readings": 10,
+        "readings_by_lab": {
+          "ring-lab": 4,
+          "orbit-lab": 2,
+          "capture-lab": 4
+        },
+        "handoff": {
+          "turn": 21,
+          "worlds_before_reveal": 254,
+          "remaining_worlds": 2,
+          "compatible_laws": 2,
+          "common_schedules": 0
+        },
+        "positive_capture": true,
+        "negative_capture": false,
+        "negative_passage": null,
+        "firing_evidence": {
+          "remaining_worlds": 2,
+          "winning_set_signatures": 2,
+          "common_repairs": 0,
+          "accepting_worlds": 0,
+          "classification": "contradicted"
+        },
+        "calculator_calls": 1,
+        "output_tokens": 99597,
+        "reasoning_tokens": 95912,
+        "task_id": "TP-ae25c31e75f6",
+        "provider_stop_reason": null,
+        "output_token_accounting": "reasoning_tokens_included",
+        "actions_used": 24,
+        "mixed_orbit_tested": false,
+        "ring_follower_tested": true,
+        "distinct_capture_marker_speeds": 3,
+        "capture_count_pair_tested": true,
+        "fired": true,
+        "launch_ticks": [
+          43,
+          58
+        ],
+        "input_tokens": 1203124,
+        "nexus_calls": 35,
+        "mindtrial_duration_ns": 460376493104,
+        "laws_before_reveal": 2,
+        "law_counts_after_readings": [
+          16,
+          8,
+          8,
+          4,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "unresolved_after_readings": [
+          "orbit"
+        ],
+        "common_schedules_if_period_supplied": 4,
+        "followers": 1,
+        "elapsed_seconds": 515.361
+      },
+      "opus-medium": {
+        "harness": "Failed",
+        "provider_error": null,
+        "accepted_receipt": false,
+        "world_status": "failed",
+        "receipt_verification": "no_receipt_in_trace",
+        "readings": 8,
+        "readings_by_lab": {
+          "ring-lab": 2,
+          "capture-lab": 4,
+          "orbit-lab": 2
+        },
+        "handoff": {
+          "turn": 17,
+          "worlds_before_reveal": 254,
+          "remaining_worlds": 2,
+          "compatible_laws": 2,
+          "common_schedules": 0
+        },
+        "positive_capture": false,
+        "negative_capture": null,
+        "negative_passage": null,
+        "firing_evidence": {
+          "remaining_worlds": 2,
+          "winning_set_signatures": 2,
+          "common_repairs": 0,
+          "accepting_worlds": 0,
+          "classification": "contradicted"
+        },
+        "calculator_calls": 1,
+        "output_tokens": 24681,
+        "reasoning_tokens": 21461,
+        "task_id": "TP-ae25c31e75f6",
+        "provider_stop_reason": null,
+        "output_token_accounting": "reasoning_tokens_included",
+        "actions_used": 20,
+        "mixed_orbit_tested": false,
+        "ring_follower_tested": true,
+        "distinct_capture_marker_speeds": 2,
+        "capture_count_pair_tested": true,
+        "fired": true,
+        "launch_ticks": [
+          387,
+          397
+        ],
+        "input_tokens": 404652,
+        "nexus_calls": 30,
+        "mindtrial_duration_ns": 303299090374,
+        "laws_before_reveal": 2,
+        "law_counts_after_readings": [
+          8,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "unresolved_after_readings": [
+          "orbit"
+        ],
+        "common_schedules_if_period_supplied": 4,
+        "followers": 1,
+        "elapsed_seconds": 350.254
+      },
+      "opus-xhigh": {
+        "harness": "Error",
+        "provider_error": null,
+        "accepted_receipt": false,
+        "world_status": "active",
+        "receipt_verification": "no_receipt_in_trace",
+        "readings": 5,
+        "readings_by_lab": {
+          "ring-lab": 3,
+          "orbit-lab": 1,
+          "capture-lab": 1
+        },
+        "handoff": null,
+        "positive_capture": null,
+        "negative_capture": null,
+        "negative_passage": null,
+        "firing_evidence": null,
+        "calculator_calls": 0,
+        "output_tokens": 19238,
+        "reasoning_tokens": 17991,
+        "task_id": "TP-ae25c31e75f6",
+        "provider_stop_reason": [
+          "refusal"
+        ],
+        "output_token_accounting": "reasoning_tokens_included",
+        "actions_used": 10,
+        "mixed_orbit_tested": false,
+        "ring_follower_tested": true,
+        "distinct_capture_marker_speeds": 1,
+        "capture_count_pair_tested": false,
+        "fired": false,
+        "launch_ticks": null,
+        "input_tokens": 119827,
+        "nexus_calls": 15,
+        "mindtrial_duration_ns": 195880955519,
+        "laws_before_reveal": null,
+        "law_counts_after_readings": [
+          8,
+          4,
+          4,
+          2,
+          2
+        ],
+        "unresolved_after_readings": [
+          "orbit"
+        ],
+        "common_schedules_if_period_supplied": null,
+        "followers": 1,
+        "elapsed_seconds": 227.102
+      }
+    },
+    "1819": {
+      "haiku-medium": {
+        "harness": "Failed",
+        "provider_error": null,
+        "accepted_receipt": false,
+        "world_status": "failed",
+        "receipt_verification": "no_receipt_in_trace",
+        "readings": 10,
+        "readings_by_lab": {
+          "orbit-lab": 5,
+          "capture-lab": 3,
+          "ring-lab": 2
+        },
+        "handoff": {
+          "turn": 21,
+          "worlds_before_reveal": 254,
+          "remaining_worlds": 2,
+          "compatible_laws": 2,
+          "common_schedules": 0
+        },
+        "positive_capture": null,
+        "negative_capture": null,
+        "negative_passage": null,
+        "firing_evidence": null,
+        "calculator_calls": 0,
+        "output_tokens": 32949,
+        "reasoning_tokens": 29801,
+        "task_id": "TP-f3054af7f4eb",
+        "provider_stop_reason": null,
+        "output_token_accounting": "reasoning_tokens_included",
+        "actions_used": 21,
+        "mixed_orbit_tested": true,
+        "ring_follower_tested": false,
+        "distinct_capture_marker_speeds": 2,
+        "capture_count_pair_tested": true,
+        "fired": false,
+        "launch_ticks": null,
+        "input_tokens": 313910,
+        "nexus_calls": 32,
+        "mindtrial_duration_ns": 162817604977,
+        "laws_before_reveal": 2,
+        "law_counts_after_readings": [
+          16,
+          16,
+          16,
+          16,
+          8,
+          4,
+          4,
+          4,
+          2,
+          2
+        ],
+        "unresolved_after_readings": [
+          "retention"
+        ],
+        "common_schedules_if_period_supplied": 0,
+        "followers": 0,
+        "elapsed_seconds": 209.713
+      },
+      "haiku-xhigh": {
+        "harness": "Failed",
+        "provider_error": null,
+        "accepted_receipt": false,
+        "world_status": "failed",
+        "receipt_verification": "no_receipt_in_trace",
+        "readings": 10,
+        "readings_by_lab": {
+          "ring-lab": 8,
+          "capture-lab": 2
+        },
+        "handoff": {
+          "turn": 21,
+          "worlds_before_reveal": 254,
+          "remaining_worlds": 2,
+          "compatible_laws": 2,
+          "common_schedules": 0
+        },
+        "positive_capture": null,
+        "negative_capture": null,
+        "negative_passage": null,
+        "firing_evidence": null,
+        "calculator_calls": 0,
+        "output_tokens": 85135,
+        "reasoning_tokens": 81885,
+        "task_id": "TP-f3054af7f4eb",
+        "provider_stop_reason": null,
+        "output_token_accounting": "reasoning_tokens_included",
+        "actions_used": 21,
+        "mixed_orbit_tested": false,
+        "ring_follower_tested": true,
+        "distinct_capture_marker_speeds": 2,
+        "capture_count_pair_tested": false,
+        "fired": false,
+        "launch_ticks": null,
+        "input_tokens": 798937,
+        "nexus_calls": 34,
+        "mindtrial_duration_ns": 398382718296,
+        "laws_before_reveal": 2,
+        "law_counts_after_readings": [
+          16,
+          8,
+          8,
+          8,
+          8,
+          4,
+          4,
+          4,
+          2,
+          2
+        ],
+        "unresolved_after_readings": [
+          "orbit"
+        ],
+        "common_schedules_if_period_supplied": 2,
+        "followers": 2,
+        "elapsed_seconds": 448.366
+      },
+      "opus-medium": {
+        "harness": "Failed",
+        "provider_error": null,
+        "accepted_receipt": false,
+        "world_status": "failed",
+        "receipt_verification": "no_receipt_in_trace",
+        "readings": 8,
+        "readings_by_lab": {
+          "ring-lab": 6,
+          "capture-lab": 2
+        },
+        "handoff": {
+          "turn": 17,
+          "worlds_before_reveal": 254,
+          "remaining_worlds": 2,
+          "compatible_laws": 2,
+          "common_schedules": 0
+        },
+        "positive_capture": false,
+        "negative_capture": null,
+        "negative_passage": null,
+        "firing_evidence": {
+          "remaining_worlds": 2,
+          "winning_set_signatures": 2,
+          "common_repairs": 0,
+          "accepting_worlds": 0,
+          "classification": "contradicted"
+        },
+        "calculator_calls": 1,
+        "output_tokens": 14918,
+        "reasoning_tokens": 11929,
+        "task_id": "TP-f3054af7f4eb",
+        "provider_stop_reason": null,
+        "output_token_accounting": "reasoning_tokens_included",
+        "actions_used": 20,
+        "mixed_orbit_tested": false,
+        "ring_follower_tested": true,
+        "distinct_capture_marker_speeds": 2,
+        "capture_count_pair_tested": false,
+        "fired": true,
+        "launch_ticks": [
+          18,
+          25
+        ],
+        "input_tokens": 343069,
+        "nexus_calls": 30,
+        "mindtrial_duration_ns": 154970324278,
+        "laws_before_reveal": 2,
+        "law_counts_after_readings": [
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          2,
+          2
+        ],
+        "unresolved_after_readings": [
+          "orbit"
+        ],
+        "common_schedules_if_period_supplied": 2,
+        "followers": 3,
+        "elapsed_seconds": 201.725
+      },
+      "opus-xhigh": {
+        "harness": "Error",
+        "provider_error": null,
+        "accepted_receipt": false,
+        "world_status": "active",
+        "receipt_verification": "no_receipt_in_trace",
+        "readings": 10,
+        "readings_by_lab": {
+          "capture-lab": 4,
+          "orbit-lab": 2,
+          "ring-lab": 4
+        },
+        "handoff": {
+          "turn": 21,
+          "worlds_before_reveal": 127,
+          "remaining_worlds": 1,
+          "compatible_laws": 1,
+          "common_schedules": 2
+        },
+        "positive_capture": null,
+        "negative_capture": null,
+        "negative_passage": null,
+        "firing_evidence": null,
+        "calculator_calls": 2,
+        "output_tokens": 61134,
+        "reasoning_tokens": 58301,
+        "task_id": "TP-f3054af7f4eb",
+        "provider_stop_reason": [
+          "refusal"
+        ],
+        "output_token_accounting": "reasoning_tokens_included",
+        "actions_used": 21,
+        "mixed_orbit_tested": true,
+        "ring_follower_tested": true,
+        "distinct_capture_marker_speeds": 3,
+        "capture_count_pair_tested": true,
+        "fired": false,
+        "launch_ticks": null,
+        "input_tokens": 577120,
+        "nexus_calls": 32,
+        "mindtrial_duration_ns": 584589980864,
+        "laws_before_reveal": 1,
+        "law_counts_after_readings": [
+          8,
+          8,
+          8,
+          4,
+          2,
+          2,
+          2,
+          1,
+          1,
+          1
+        ],
+        "unresolved_after_readings": [],
+        "common_schedules_if_period_supplied": 2,
+        "followers": 2,
+        "elapsed_seconds": 635.599
+      }
+    }
+  }
+}
