@@ -2,8 +2,6 @@
 
 import json
 
-from nexus.engine.replay import replay
-from nexus.generator.qualify import QualificationReport
 from nexus.models.actions import (
     ConfigureAction,
     FinishAction,
@@ -11,11 +9,9 @@ from nexus.models.actions import (
     ProbeAction,
     TakeAction,
 )
-from nexus.models.episode import PrivateEpisode
+from nexus.ontology.certification import certify
 from nexus.ontology.inference import Measurement
 from nexus.protocol.decision_metrics import assess_evidence
-from nexus.protocol.session import Session
-from nexus.verification.receipt import victory_receipt
 
 from .laws import Belief
 from .runtime import belief, measurement
@@ -77,31 +73,4 @@ def public_policy(player):
 def qualify(episode):
     return certify(
         episode, public_policy, lambda spec, trace: {"first_commit": first_commit(spec, trace)}
-    )
-
-
-def certify(episode, policy, audit, *, decision_check="supported_first_press"):
-    episode = PrivateEpisode.model_validate_json(episode.model_dump_json())
-    session = Session(episode)
-    result = policy(session)
-    decisions = audit(episode.public.investigation, session.trace)
-    commit = decisions["first_commit"]
-    checks = {
-        decision_check: commit is not None
-        and commit["correct"]
-        and commit["evidence"]["classification"] == "guaranteed",
-        "receipt": result.victory_code == victory_receipt(episode),
-        "within_bound": result.current_turn
-        <= episode.generation_metadata.guaranteed_policy_action_count,
-        "replay": replay(episode, session.trace) == session.state,
-    }
-    if "first_preparation_losing_guarantee" in decisions:
-        checks["preparations_preserve_guarantee"] = (
-            decisions["first_preparation_losing_guarantee"] is None
-        )
-    return QualificationReport(
-        passed=all(checks.values()),
-        checks=checks,
-        errors=tuple(k for k, ok in checks.items() if not ok),
-        metrics={"actions": result.current_turn},
     )

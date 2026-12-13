@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from nexus.ontology.artifact_transfer.schema import Payload
+from nexus.ontology.payloads import Payload
 
 FAMILY = "ring-core-v1"
 Timing = Literal["first", "later"]

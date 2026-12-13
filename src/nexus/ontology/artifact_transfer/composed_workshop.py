@@ -4,11 +4,10 @@ import json
 import secrets
 
 from nexus.generator.randomness import rng_for
-from nexus.models.episode import PrivateEpisode
 
 from .composed_laws import DIES, MECHANISMS, DriveBelief, fixtures, reading
 from .composed_schema import FAMILY, Investigation, Piece
-from .generation import validate_compiled, workshop
+from .generation import workshop
 from . import runtime as shared
 from .runtime import (
     assess_mission as assess_mission,
@@ -108,33 +107,21 @@ def generate_episode(
     axes = discovery_level, theory_level, planning_level, resource_pressure
     if any(type(n) is not int for n in (seed, *axes)) or axes not in ((2, 1, 0, 1), (2, 3, 0, 1)):
         raise ValueError("two-row workshop supports D2, T1/T3, P0, R1")
-    if verifier_secret == "":
-        raise ValueError("verifier secret must not be empty")
-    public, meta, truth = compiled(seed, theory_level, secrets.token_hex(16))
-    return PrivateEpisode(
-        public=public,
-        rules={},
-        machine_rules={},
-        construction_seed=seed,
-        investigation_truth=truth,
-        generation_metadata=meta,
-        verifier_secret=verifier_secret or secrets.token_hex(32),
-    )
+    experiment = compiled(seed, theory_level, secrets.token_hex(16))
+    return experiment.as_episode(seed, verifier_secret)
 
 
 def validate_episode(episode):
     if type(episode.construction_seed) is not int:
         raise ValueError("two-row workshop needs its construction seed")
     spec = episode.public.investigation.data()
-    validate_compiled(
-        episode,
-        *compiled(
-            episode.construction_seed,
-            spec.theory,
-            episode.public.episode_id,
-            spec.manual_version,
-        ),
+    expected = compiled(
+        episode.construction_seed,
+        spec.theory,
+        episode.public.episode_id,
+        spec.manual_version,
     )
+    expected.validate(episode)
 
 
 def transform(artifact, machine, episode, instrument_settings=None):

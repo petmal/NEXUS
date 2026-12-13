@@ -4,16 +4,15 @@ from dataclasses import dataclass
 import secrets
 
 from nexus.models.actions import ConfigureAction, FinishAction, OperateAction
-from nexus.models.episode import PrivateEpisode
 from nexus.models.world import INVENTORY, Machine, TerminalStatus
-from nexus.ontology.artifact_transfer.generation import validate_compiled, workshop
-from nexus.ontology.artifact_transfer.runtime import (
+from nexus.ontology.inference import Measurement
+from nexus.ontology.laboratory import (
+    control_room,
     log_terminal as log_terminal,
     performance_style as performance_style,
     requires_single_session as requires_single_session,
     spawn as spawn,
 )
-from nexus.ontology.inference import Measurement
 
 from . import guide, physics
 from .belief import Posterior, candidates, time_for
@@ -33,28 +32,18 @@ def compiled(seed, theory, options, episode_id):
         known_exponent=law.exponent if theory <= 2 else None,
         supplied=law if theory == 1 else None,
     )
-    public, meta, truth = workshop(
-        FAMILY,
-        episode_id,
-        spec,
-        law,
-        {"logbook": Logbook()},
-        guide.records(spec),
-        4 if theory == 1 else 8,
-    )
-    public.description = guide.BRIEF
-    public.rooms["workshop"] = public.rooms["workshop"].model_copy(
-        update={"label": "Facility control room"}
-    )
-    state = public.initial_state
-    state.artifacts["logbook"].location = INVENTORY
-    state.machines = {
+    machines = {
         m: Machine(id=m, room_id="workshop", uses_remaining=n)
         for m, n in (("ring-lab", 8), ("orbit-lab", 8), ("transfer", 1), ("core", 1))
     }
-    meta.machine_count = len(state.machines)
-    meta.recommended_tool_call_limit = 96
-    return public, meta, truth
+    return control_room(
+        FAMILY, episode_id, spec, law,
+        description=guide.BRIEF,
+        evidence=guide.records(spec),
+        machines=machines,
+        logbook=Logbook(),
+        upper=4 if theory == 1 else 8,
+    )
 
 
 def generate_episode(
@@ -74,28 +63,18 @@ def generate_episode(
         or axes != (2, theory_level, 0, 1)
     ):
         raise ValueError("coupled cassette supports D2, T1/T2/T3, P0, R1")
-    if verifier_secret == "":
-        raise ValueError("empty verifier secret")
-    public, meta, truth = compiled(seed, theory_level, options, secrets.token_hex(16))
-    return PrivateEpisode(
-        public=public,
-        investigation_truth=truth,
-        generation_metadata=meta,
-        rules={},
-        machine_rules={},
-        construction_seed=seed,
-        verifier_secret=verifier_secret or secrets.token_hex(32),
-    )
+    experiment = compiled(seed, theory_level, options, secrets.token_hex(16))
+    return experiment.as_episode(seed, verifier_secret)
 
 
 def validate_episode(episode):
     spec = episode.public.investigation.data()
     if type(episode.construction_seed) is not int:
         raise ValueError("missing coupled-cassette construction seed")
-    validate_compiled(
-        episode,
-        *compiled(episode.construction_seed, spec.theory, spec.options, episode.public.episode_id),
+    expected = compiled(
+        episode.construction_seed, spec.theory, spec.options, episode.public.episode_id
     )
+    expected.validate(episode)
 
 
 def check_phase(book, machine):

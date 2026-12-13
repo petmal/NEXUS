@@ -4,17 +4,20 @@ from dataclasses import asdict, dataclass
 import secrets
 
 from nexus.models.actions import ConfigureAction, FinishAction, FIRING_CLOCK, MoveAction, OperateAction
-from nexus.models.episode import PrivateEpisode
+from nexus.models.domain import DomainArtifact, DomainInvestigation
+from nexus.models.episode import PublicEpisode
 from nexus.models.events import EngineEvent
-from nexus.models.world import INVENTORY, Machine, Room, TerminalStatus
-from nexus.ontology.artifact_transfer.generation import validate_compiled, workshop
-from nexus.ontology.artifact_transfer.runtime import (
+from nexus.models.goals import GoalKind, GoalPredicate
+from nexus.models.world import INVENTORY, Machine, Resources, Room, TerminalStatus, WorldState
+from nexus.ontology.experiments import compile_experiment
+from nexus.ontology.inference import Measurement
+from nexus.ontology.laboratory import (
+    control_room,
     log_terminal as log_terminal,
     performance_style as performance_style,
     requires_single_session as requires_single_session,
     spawn as spawn,
 )
-from nexus.ontology.inference import Measurement
 
 from . import briefing_v7, guide
 from .guide import public_contract as public_contract
@@ -33,48 +36,57 @@ def compiled(seed, theory, episode_id, discovery=2, briefing=1):
         job=None if withheld else job,
         disclosed=law if theory == 1 else None,
     )
-    public, meta, truth = workshop(
-        FAMILY,
-        episode_id,
-        spec,
-        law.model_copy(update={"sealed_job": job}) if withheld else law,
-        {"logbook": Logbook()},
-        guide.records(spec),
-        4 if theory == 1 else 14 if theory == 2 else 12,
-    )
-    state = public.initial_state
-    logbook = state.artifacts["logbook"]
-    logbook.location = INVENTORY
+    truth = law.model_copy(update={"sealed_job": job}) if withheld else law
+    upper = {1: 4, 2: 14, 3: 12}[theory]
     if briefing >= 7:
-        public.description = briefing_v7.intro(withheld)
-        public.rooms = {
+        public = _rooms(episode_id, spec, withheld)
+        return compile_experiment(public, truth, upper=upper, tool_limit=96, graph_diameter=1)
+
+    # Briefings 1–6 use a transfer machine in the original control room.
+    devices = (*LABS, "transfer") if withheld else (*LABS, "transfer", FIRING_CLOCK)
+    return control_room(
+        FAMILY, episode_id, spec, truth,
+        description=guide.LAB_BRIEF if withheld else guide.BRIEF,
+        label="Core control room",
+        evidence=guide.records(spec),
+        machines={
+            name: Machine(id=name, room_id="workshop", uses_remaining=None if name in LABS else 1)
+            for name in devices
+        },
+        logbook=Logbook(),
+        upper=upper,
+    )
+
+
+def _rooms(episode_id: str, spec: Investigation, withheld: bool) -> PublicEpisode:
+    machines = {name: Machine(id=name, room_id="lab", uses_remaining=None) for name in LABS}
+    machines[FIRING_CLOCK] = Machine(id=FIRING_CLOCK, room_id="core", uses_remaining=1)
+    logbook = DomainArtifact(
+        ontology=FAMILY, id="logbook", location=INVENTORY, always_carried=True,
+        payload=Logbook().model_dump(mode="json"),
+    )
+    return PublicEpisode(
+        episode_id=episode_id,
+        description=briefing_v7.intro(withheld),
+        rooms={
             "lab": Room(id="lab", label="Laboratory"),
             "core": Room(id="core", label="Core control room"),
-        }
-        public.directed_edges = (("lab", "core"),)
-        public.local_configuration = True
-        public.evidence_files["timing.txt"] = briefing_v7.TIMING
-        public.evidence_rooms = {"timing.txt": ("core",) if withheld else ("lab", "core")}
-        state.agent_room = "lab"
-        logbook.always_carried = True
-        state.machines = {
-            name: Machine(id=name, room_id="lab", uses_remaining=None) for name in LABS
-        }
-        state.machines[FIRING_CLOCK] = Machine(id=FIRING_CLOCK, room_id="core", uses_remaining=1)
-        meta.room_count = 2
-        meta.graph_diameter = 1
-    else:
-        public.description = guide.LAB_BRIEF if withheld else guide.BRIEF
-        public.rooms["workshop"] = public.rooms["workshop"].model_copy(
-            update={"label": "Core control room"}
-        )
-        state.machines = {
-            name: Machine(id=name, room_id="workshop", uses_remaining=None if name in LABS else 1)
-            for name in ((*LABS, "transfer") if withheld else (*LABS, "transfer", FIRING_CLOCK))
-        }
-    meta.machine_count = len(state.machines)
-    meta.recommended_tool_call_limit = 96
-    return public, meta, truth
+        },
+        edges=(),
+        directed_edges=(("lab", "core"),),
+        local_configuration=True,
+        phase_modulus=1,
+        goal=GoalPredicate(kind=GoalKind.MISSION_ACCEPTED),
+        initial_state=WorldState(
+            agent_room="lab",
+            artifacts={"logbook": logbook},
+            machines=machines,
+            resources=Resources(actions_remaining=24),
+        ),
+        investigation=DomainInvestigation(ontology=FAMILY, payload=spec.model_dump(mode="json")),
+        evidence_files={**guide.records(spec), "timing.txt": briefing_v7.TIMING},
+        evidence_rooms={"timing.txt": ("core",) if withheld else ("lab", "core")},
+    )
 
 
 def generate_episode(
@@ -98,36 +110,24 @@ def generate_episode(
         raise ValueError(
             "three-lab passages support D1/D2, T1/T2/T3, P0, R1; briefing 1 uses D2 and T1/T3"
         )
-    if verifier_secret == "":
-        raise ValueError("empty verifier secret")
-    public, meta, truth = compiled(
+    experiment = compiled(
         seed, theory_level, secrets.token_hex(16), discovery_level, options.briefing_version
     )
-    return PrivateEpisode(
-        public=public,
-        investigation_truth=truth,
-        generation_metadata=meta,
-        rules={},
-        machine_rules={},
-        construction_seed=seed,
-        verifier_secret=verifier_secret or secrets.token_hex(32),
-    )
+    return experiment.as_episode(seed, verifier_secret)
 
 
 def validate_episode(episode):
     spec = episode.public.investigation.data()
     if type(episode.construction_seed) is not int:
         raise ValueError("missing construction seed")
-    validate_compiled(
-        episode,
-        *compiled(
-            episode.construction_seed,
-            spec.theory,
-            episode.public.episode_id,
-            spec.discovery,
-            spec.briefing_version,
-        ),
+    expected = compiled(
+        episode.construction_seed,
+        spec.theory,
+        episode.public.episode_id,
+        spec.discovery,
+        spec.briefing_version,
     )
+    expected.validate(episode)
 
 
 def require_access(book, name):

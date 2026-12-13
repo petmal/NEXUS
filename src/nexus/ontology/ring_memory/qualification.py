@@ -5,7 +5,7 @@ import json
 from math import floor
 
 from nexus.models.actions import ConfigureAction, FinishAction, OperateAction
-from nexus.ontology.artifact_transfer.qualification import certify
+from nexus.ontology.certification import certify
 from nexus.protocol.decision_metrics import assess_evidence
 from . import laws
 from .runtime import belief, measurement, result_of

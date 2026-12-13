@@ -3,7 +3,7 @@
 from typing import Literal
 from pydantic import Field
 
-from nexus.ontology.artifact_transfer.schema import Payload
+from nexus.ontology.payloads import Payload
 from .physics import Job, MultiChargeJob, MultiChargeLayout
 
 FAMILY = "three-lab-passage-v1"

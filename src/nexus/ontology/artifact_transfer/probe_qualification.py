@@ -4,13 +4,13 @@ from itertools import product
 import json
 
 from nexus.models.actions import ConfigureAction, FinishAction, OperateAction, TakeAction
+from nexus.ontology.certification import certify
 from nexus.ontology.inference import Measurement
 from nexus.protocol.decision_metrics import assess_evidence
 
 from .composed_laws import DIES
 from .probe_schema import Assembly
 from .probe_workshop import BLANKS, ProbeBelief, belief, measurement, reading
-from .qualification import certify
 
 
 class ProbePlanner:

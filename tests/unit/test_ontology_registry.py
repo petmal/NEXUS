@@ -130,3 +130,62 @@ def test_standalone_action_contracts_work_before_an_episode_is_selected():
     contract = BUILTINS["model-revision-v1"].action_reference()
     assert "assistance" not in contract["ontology"]
     assert "recoverable while actions remain" not in contract["ontology"]["contract"]
+
+
+def test_laboratory_packages_do_not_load_press_rules():
+    script = """
+from importlib import import_module
+import sys
+from nexus.ontology.catalog import BUILTINS
+
+for family in (
+    "ring-core-v1", "mixed-pulse-core-v1", "ring-memory-core-v1",
+    "coupled-cassette-core-v1", "three-lab-passage-v1",
+):
+    definition = BUILTINS[family]
+    assert definition.schemas["investigation"]
+    definition.runtime()
+    for module, name in (definition.generator, definition.qualifier):
+        assert callable(getattr(import_module(module), name))
+assert "nexus.ontology.artifact_transfer" not in sys.modules
+"""
+    subprocess.run([sys.executable, "-c", script], check=True)
+
+
+@pytest.mark.parametrize("family, options, rooms, budget", [
+    ("artifact-transfer-v1", {}, 1, 24),
+    ("artifact-transfer-v4", {}, 1, 24),
+    ("workshop-bond-v1", {}, 1, 24),
+    ("ring-core-v1", {}, 1, 64),
+    ("mixed-pulse-core-v1", {}, 1, 48),
+    ("ring-memory-core-v1", {}, 1, 24),
+    ("coupled-cassette-core-v1", {}, 1, 24),
+    ("three-lab-passage-v1", {"briefing_version": 6}, 1, 24),
+    ("three-lab-passage-v1", {"briefing_version": 7}, 2, 24),
+])
+def test_experiment_metadata_matches_the_installed_world(family, options, rooms, budget):
+    episode = generate_episode(
+        1797, axis_version=2, science_family=family, discovery_level=1 if family == "artifact-transfer-v1" else 2,
+        theory_level=3, planning_level=0, resource_pressure=1, ontology_options=options,
+    )
+    state = episode.public.initial_state
+    meta = episode.generation_metadata
+    assert meta.scenario_family_id == family
+    assert meta.room_count == len(episode.public.rooms) == rooms
+    assert meta.machine_count == len(state.machines)
+    assert meta.action_budget == state.resources.actions_remaining == budget
+    assert meta.investigation_certificate["action_budget"] == budget
+    assert meta.resource_allowance == budget - meta.guaranteed_policy_action_count
+    if "logbook" in state.artifacts:
+        assert "press" not in state.machines
+        assert state.artifacts["logbook"].always_carried == (rooms == 2)
+
+
+@pytest.mark.parametrize("definition", BUILTINS.values(), ids=lambda entry: entry.family)
+def test_registered_entry_points_resolve(definition):
+    from importlib import import_module
+
+    for target in (definition.generator, definition.qualifier, definition.options_schema):
+        if target is not None:
+            module, name = target
+            assert callable(getattr(import_module(module), name))

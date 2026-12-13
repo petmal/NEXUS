@@ -1,6 +1,6 @@
 from typing import Literal
 from pydantic import Field, StrictBool
-from nexus.ontology.artifact_transfer.schema import Payload
+from nexus.ontology.payloads import Payload
 
 FAMILY = "ring-memory-core-v1"
 Pair = tuple[int, int]

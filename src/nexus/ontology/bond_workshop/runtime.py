@@ -7,9 +7,8 @@ from pathlib import Path
 import secrets
 
 from nexus.models.actions import action_contract
-from nexus.models.episode import PrivateEpisode
 from nexus.models.world import INVENTORY, TerminalStatus
-from nexus.ontology.artifact_transfer.generation import validate_compiled, workshop
+from nexus.ontology.artifact_transfer.generation import workshop
 from nexus.ontology.artifact_transfer.runtime import (
     log_terminal as log_terminal,
     mission_machine as mission_machine,
@@ -94,7 +93,7 @@ def compiled(seed, theory, episode_id, manual_version=2):
             "facility.txt": guide.orientation(),
             "press.json": json.dumps(guide.manual(spec, COUPONS), indent=2),
         }
-    public, meta, truth = workshop(
+    return workshop(
         FAMILY,
         episode_id,
         spec,
@@ -102,11 +101,10 @@ def compiled(seed, theory, episode_id, manual_version=2):
         pieces,
         records,
         4 if theory == 1 else 10,
+        description=brief,
+        press_settings=(0, 0, 0),
+        press_uses=4,
     )
-    public.description = brief
-    press = public.initial_state.machines["press"]
-    press.settings, press.uses_remaining = (0, 0, 0), 4
-    return public, meta, truth
 
 
 def generate_episode(
@@ -116,33 +114,21 @@ def generate_episode(
     axes = (discovery_level, theory_level, planning_level, resource_pressure)
     if any(type(n) is not int for n in (seed, *axes)) or axes not in ((2, 1, 0, 1), (2, 3, 0, 1)):
         raise ValueError("bond workshop supports D2, T1/T3, P0, R1")
-    if verifier_secret == "":
-        raise ValueError("verifier secret must not be empty")
-    public, meta, truth = compiled(seed, theory_level, secrets.token_hex(16), options.manual_version)
-    return PrivateEpisode(
-        public=public,
-        generation_metadata=meta,
-        investigation_truth=truth,
-        construction_seed=seed,
-        rules={},
-        machine_rules={},
-        verifier_secret=verifier_secret or secrets.token_hex(32),
-    )
+    experiment = compiled(seed, theory_level, secrets.token_hex(16), options.manual_version)
+    return experiment.as_episode(seed, verifier_secret)
 
 
 def validate_episode(episode):
     if type(episode.construction_seed) is not int:
         raise ValueError("the bond workshop requires its construction seed")
     spec = episode.public.investigation.data()
-    validate_compiled(
-        episode,
-        *compiled(
-            episode.construction_seed,
-            spec.theory,
-            episode.public.episode_id,
-            spec.manual_version,
-        ),
+    expected = compiled(
+        episode.construction_seed,
+        spec.theory,
+        episode.public.episode_id,
+        spec.manual_version,
     )
+    expected.validate(episode)
 
 
 def configure(episode, state, action):

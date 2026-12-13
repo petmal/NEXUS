@@ -10,13 +10,13 @@ from nexus.models.actions import (
     ProbeAction,
     TakeAction,
 )
+from nexus.ontology.certification import certify
 from nexus.ontology.inference import Measurement
 from nexus.protocol.decision_metrics import assess_evidence
 
 from .adaptive_laws import LAWS, MOUNTED_LAWS, ExperimentSearch, PressBelief
 from .adaptive_runtime import belief, measurement
 from .adaptive_schema import Layout, Law
-from .qualification import certify
 
 
 def decisions(spec, trace):

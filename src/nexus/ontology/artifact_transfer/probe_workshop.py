@@ -4,8 +4,6 @@ import json
 import secrets
 from typing import NamedTuple
 
-from nexus.models.episode import PrivateEpisode
-
 from . import runtime as shared
 from .composed_laws import DIES
 from .composed_schema import Piece
@@ -14,7 +12,7 @@ from .composed_workshop import (
     measurement_features as measurement_features,
 )
 from .composed_workshop import public_contract as two_row_contract
-from .generation import validate_compiled, workshop
+from .generation import workshop
 from .laws import Belief
 from .probe_schema import FAMILY, Assembly, GenerationOptions, Investigation
 from .runtime import (
@@ -162,18 +160,8 @@ def generate_episode(
     axes = discovery_level, theory_level, planning_level, resource_pressure
     if any(type(n) is not int for n in (seed, *axes)) or axes[:3] not in ((2, 1, 0), (2, 3, 0)):
         raise ValueError("two-blank press supports D2, T1/T3, P0, R1/R2")
-    if verifier_secret == "":
-        raise ValueError("verifier secret must not be empty")
-    public, meta, truth = compiled(seed, theory_level, secrets.token_hex(16), options, pressure=resource_pressure)
-    return PrivateEpisode(
-        public=public,
-        rules={},
-        machine_rules={},
-        construction_seed=seed,
-        investigation_truth=truth,
-        generation_metadata=meta,
-        verifier_secret=verifier_secret or secrets.token_hex(32),
-    )
+    experiment = compiled(seed, theory_level, secrets.token_hex(16), options, pressure=resource_pressure)
+    return experiment.as_episode(seed, verifier_secret)
 
 
 def validate_episode(episode):
@@ -181,15 +169,13 @@ def validate_episode(episode):
         raise ValueError("two-blank press needs its construction seed")
     certificate = episode.generation_metadata.investigation_certificate or {}
     options = GenerationOptions(probe_catalogue=certificate.get("probe_catalogue", "pilot"))
-    validate_compiled(
-        episode,
-        *compiled(
-            episode.construction_seed,
-            episode.public.investigation.data().theory,
-            episode.public.episode_id,
-            options, pressure=episode.generation_metadata.resource_pressure,
-        ),
+    expected = compiled(
+        episode.construction_seed,
+        episode.public.investigation.data().theory,
+        episode.public.episode_id,
+        options, pressure=episode.generation_metadata.resource_pressure,
     )
+    expected.validate(episode)
 
 
 def transform(artifact, machine, episode, instrument_settings=None):

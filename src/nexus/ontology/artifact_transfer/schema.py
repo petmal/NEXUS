@@ -1,16 +1,13 @@
 """Public specimen records, bounded law grammar and generation options."""
 
-from typing import Annotated, Literal
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
+from pydantic import Field, StrictBool
+
+from nexus.ontology.payloads import Cell, Payload
 
 FAMILY = "artifact-transfer-v1"
-Cell = Annotated[StrictInt, Field(ge=0, le=4)]
 Marks = tuple[Cell, Cell]
-
-
-class Payload(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
 
 
 class Law(Payload):

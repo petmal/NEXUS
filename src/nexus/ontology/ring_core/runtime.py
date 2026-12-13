@@ -4,14 +4,15 @@ import secrets
 from dataclasses import dataclass
 
 from nexus.models.actions import ConfigureAction, FinishAction, OperateAction, action_contract
-from nexus.models.episode import PrivateEpisode
 from nexus.models.world import INVENTORY, Machine, TerminalStatus
-from nexus.ontology.artifact_transfer.generation import validate_compiled, workshop
-from nexus.ontology.artifact_transfer.runtime import (
-    log_terminal as log_terminal, performance_style as performance_style,
-    requires_single_session as requires_single_session, spawn as spawn,
-)
 from nexus.ontology.inference import Measurement
+from nexus.ontology.laboratory import (
+    control_room,
+    log_terminal as log_terminal,
+    performance_style as performance_style,
+    requires_single_session as requires_single_session,
+    spawn as spawn,
+)
 
 from . import guide
 from .laws import INSTALLATIONS, LABS, RANGES, controls, experiment, jobs, stabilized, winning_mask
@@ -27,26 +28,24 @@ def compiled(seed, theory, options, episode_id):
     known_job = job if options.timing == "first" else None
     spec = Investigation(theory=theory, options=options, job=known_job,
                          disclosed=law if theory == 1 else None)
-    public, meta, truth = workshop(
-        FAMILY, episode_id, spec, Truth(installed=law, job=job), {"logbook": Logbook(job=known_job)},
-        guide.records(spec), 4 if theory == 1 else 18,
-    )
-    public.description = guide.BRIEF
-    public.rooms["workshop"] = public.rooms["workshop"].model_copy(update={"label": "Facility control room"})
-    state = public.initial_state
-    state.artifacts["logbook"].location = INVENTORY
-    defaults = {k: tuple(r.start for r in rs) for k, rs in RANGES.items()}
+    defaults = {name: tuple(r.start for r in ranges) for name, ranges in RANGES.items()}
     defaults.update(transfer=None, core=(0,) * (len(job.tiles) + 1))
-    state.machines = {k: Machine(id=k, room_id="workshop", settings=v,
-                                 uses_remaining=1 if k in ("transfer", "core") else None)
-                      for k, v in defaults.items()}
-    state.resources.actions_remaining = BUDGET
-    meta.machine_count = len(defaults)
-    meta.action_budget = BUDGET
-    meta.resource_allowance = BUDGET - meta.guaranteed_policy_action_count
-    meta.recommended_tool_call_limit = 96
-    meta.investigation_certificate["action_budget"] = BUDGET
-    return public, meta, truth
+    machines = {
+        name: Machine(
+            id=name, room_id="workshop", settings=settings,
+            uses_remaining=1 if name in ("transfer", "core") else None,
+        )
+        for name, settings in defaults.items()
+    }
+    return control_room(
+        FAMILY, episode_id, spec, Truth(installed=law, job=job),
+        description=guide.BRIEF,
+        evidence=guide.records(spec),
+        machines=machines,
+        logbook=Logbook(job=known_job),
+        upper=4 if theory == 1 else 18,
+        budget=BUDGET,
+    )
 
 
 def generate_episode(seed, *, discovery_level, theory_level, planning_level, resource_pressure,
@@ -54,20 +53,18 @@ def generate_episode(seed, *, discovery_level, theory_level, planning_level, res
     axes = (discovery_level, theory_level, planning_level, resource_pressure)
     if any(type(i) is not int for i in (seed, *axes)) or axes not in ((2, 1, 0, 1), (2, 3, 0, 1)):
         raise ValueError("ring core supports D2, T1/T3, P0, R1")
-    if verifier_secret == "":
-        raise ValueError("empty verifier secret")
-    public, meta, truth = compiled(seed, theory_level, options, secrets.token_hex(16))
-    return PrivateEpisode(public=public, investigation_truth=truth, generation_metadata=meta,
-                          rules={}, machine_rules={}, construction_seed=seed,
-                          verifier_secret=verifier_secret or secrets.token_hex(32))
+    experiment = compiled(seed, theory_level, options, secrets.token_hex(16))
+    return experiment.as_episode(seed, verifier_secret)
 
 
 def validate_episode(episode):
     spec = episode.public.investigation.data()
     if type(episode.construction_seed) is not int:
         raise ValueError("missing ring-core construction seed")
-    validate_compiled(episode, *compiled(episode.construction_seed, spec.theory, spec.options,
-                                         episode.public.episode_id))
+    expected = compiled(
+        episode.construction_seed, spec.theory, spec.options, episode.public.episode_id
+    )
+    expected.validate(episode)
 
 
 def require_access(phase, machine):

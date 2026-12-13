@@ -5,16 +5,15 @@ from dataclasses import dataclass
 import secrets
 
 from nexus.models.actions import FinishAction, OperateAction, action_contract
-from nexus.models.episode import PrivateEpisode
 from nexus.models.world import INVENTORY, Machine, TerminalStatus
-from nexus.ontology.artifact_transfer.generation import validate_compiled, workshop
-from nexus.ontology.artifact_transfer.runtime import (
+from nexus.ontology.inference import Measurement
+from nexus.ontology.laboratory import (
+    control_room,
     log_terminal as log_terminal,
     performance_style as performance_style,
     requires_single_session as requires_single_session,
     spawn as spawn,
 )
-from nexus.ontology.inference import Measurement
 
 from . import guide, guide_v1, laws
 from .schema import FAMILY, Investigation, Logbook
@@ -28,22 +27,18 @@ def compiled(seed, theory, options, episode_id, *, briefing_version=2):
     )
     manual = guide_v1 if briefing_version == 1 else guide
     upper = 3 + len(job.services) + (8 if theory == 3 else 0)
-    public, meta, truth = workshop(
-        FAMILY, episode_id, spec, law, {"logbook": Logbook()}, manual.records(spec), upper
-    )
-    public.description = manual.BRIEF
-    public.rooms["workshop"] = public.rooms["workshop"].model_copy(
-        update={"label": "Facility control room"}
-    )
-    state = public.initial_state
-    state.artifacts["logbook"].location = INVENTORY
-    state.machines = {
+    machines = {
         name: Machine(id=name, room_id="workshop", uses_remaining=uses)
         for name, uses in (("bench", laws.CASSETTES), ("transfer", 1), ("core", 1))
     }
-    meta.machine_count = len(state.machines)
-    meta.recommended_tool_call_limit = 96
-    return public, meta, truth
+    return control_room(
+        FAMILY, episode_id, spec, law,
+        description=manual.BRIEF,
+        evidence=manual.records(spec),
+        machines=machines,
+        logbook=Logbook(),
+        upper=upper,
+    )
 
 
 def generate_episode(
@@ -59,31 +54,19 @@ def generate_episode(
     axes = (discovery_level, theory_level, planning_level, resource_pressure)
     if any(type(i) is not int for i in (seed, *axes)) or axes not in ((2, 1, 0, 1), (2, 3, 0, 1)):
         raise ValueError("ring-memory core supports D2, T1/T3, P0, R1")
-    if verifier_secret == "":
-        raise ValueError("empty verifier secret")
-    public, meta, truth = compiled(seed, theory_level, options, secrets.token_hex(16))
-    return PrivateEpisode(
-        public=public,
-        investigation_truth=truth,
-        generation_metadata=meta,
-        rules={},
-        machine_rules={},
-        construction_seed=seed,
-        verifier_secret=verifier_secret or secrets.token_hex(32),
-    )
+    experiment = compiled(seed, theory_level, options, secrets.token_hex(16))
+    return experiment.as_episode(seed, verifier_secret)
 
 
 def validate_episode(episode):
     spec = episode.public.investigation.data()
     if type(episode.construction_seed) is not int:
         raise ValueError("missing ring-memory construction seed")
-    validate_compiled(
-        episode,
-        *compiled(
-            episode.construction_seed, spec.theory, spec.options, episode.public.episode_id,
-            briefing_version=spec.briefing_version,
-        ),
+    expected = compiled(
+        episode.construction_seed, spec.theory, spec.options, episode.public.episode_id,
+        briefing_version=spec.briefing_version,
     )
+    expected.validate(episode)
 
 
 def access(phase, machine):

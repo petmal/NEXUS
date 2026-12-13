@@ -2,7 +2,7 @@ from typing import Literal
 
 from pydantic import StrictBool
 
-from nexus.ontology.artifact_transfer.schema import Payload
+from nexus.ontology.payloads import Payload
 from nexus.ontology.ring_memory.schema import Law as RingLaw
 
 FAMILY = "coupled-cassette-core-v1"
