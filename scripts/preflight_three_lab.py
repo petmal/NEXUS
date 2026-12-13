@@ -26,13 +26,14 @@ from nexus.ontology.three_lab.physics import COILS, LAWS
 from nexus.ontology.three_lab.qualification import ALL, qualify
 from nexus.ontology.three_lab.schema import FAMILY
 from nexus.protocol.session import Session
-from nexus.ontology.three_lab.runtime import operate
+from nexus.ontology.three_lab.runtime import handoff, operate
 from nexus.models.actions import ConfigureAction
 from nexus.ontology.three_lab.qualification import CALIBRATION_READINGS
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 RECIPE = "three-lab-passage-pilot-matrix.json"
 MULTICHARGE_CELLS = {
+    "three-lab-rooms": [(1797, 1, 1), (1819, 2, 2), (1797, 3, 1), (1797, 3, 2)],
     "three-lab-multicharge": [(1797, 1, 1), (1819, 2, 2), (1797, 3, 1), (1797, 3, 2)],
     "three-lab-multicharge-followup": [(1797, 3, 2), (1819, 3, 1), (1819, 3, 2)],
     "three-lab-multicharge-effort": [(1797, 3, 2), (1819, 3, 2)],
@@ -269,17 +270,20 @@ def multicharge_preflight(matrix, stage="three-lab-multicharge"):
     profiles = json.loads((DOCS / recipe["profile_matrix"]).read_bytes())["models"]
     profile = profiles["haiku"]
     disclosure = stage == "three-lab-multicharge-disclosure"
-    current = disclosure or stage == "three-lab-multicharge-retest"
+    rooms = stage == "three-lab-rooms"
+    retest = disclosure or stage == "three-lab-multicharge-retest"
+    current = rooms or retest
+    timing = guide.rooms.TIMING if rooms else guide.current.TIMING
     if disclosure:
         arms = {
             f"{model}-t{t}-d{d}": dict(model=model, effort="medium", theory_level=t, discovery_level=d)
             for t, d in ((2, 2), (3, 1)) for model in ("haiku", "opus")
         }
-    elif current or stage == "three-lab-multicharge-effort":
+    elif retest or stage == "three-lab-multicharge-effort":
         arms = {
             f"{model}-{effort}": dict(model=model, effort=effort)
             for model in ("haiku", "opus") for effort in ("medium", "xhigh")
-            if current or (model, effort) != ("haiku", "medium")
+            if retest or (model, effort) != ("haiku", "medium")
         }
     else:
         arms = {}
@@ -300,7 +304,7 @@ def multicharge_preflight(matrix, stage="three-lab-multicharge"):
     version = recipe["briefing_version"]
     task_version = recipe.get("task_version", recipe["version"])
     panel_version = "v2" if stage == "three-lab-multicharge" else "v1"
-    check(version == (6 if current else 5) and recipe["family"] == FAMILY
+    check(version == (7 if rooms else 6 if retest else 5) and recipe["family"] == FAMILY
           and recipe["version"] == f"{stage}-{panel_version}"
           and task_version == (recipe["version"] if current else "three-lab-multicharge-v2"),
           "wrong briefing or matrix version")
@@ -353,8 +357,14 @@ def multicharge_preflight(matrix, stage="three-lab-multicharge"):
             "wrong law disclosure",
         )
         check("packet_count" in player.evidence("controls.txt"), "capture count missing in labs")
-        check("at least three actions after transfer" in player.evidence("facility.txt"),
-              "minimum remaining cost missing in labs")
+        brief = player.evidence("facility.txt")
+        if rooms:
+            check("move core" in brief and "at least three more" in brief,
+                  "missing one-way route or action warning")
+            check(player.observe().exits == ("core",) and player.observe().carried_artifacts[0].always_carried,
+                  "missing airlock or personal logbook")
+        else:
+            check("at least three actions after transfer" in brief, "minimum remaining cost missing in labs")
         if d == 2:
             check("firing-clock" not in initial.model_dump_json()
                   and all("inlet" not in player.evidence(name) for name in initial.evidence_files),
@@ -364,7 +374,7 @@ def multicharge_preflight(matrix, stage="three-lab-multicharge"):
                   "unexpected clues in the starting logbook")
             if d == 1:
                 check(json.loads(player.evidence("job.json")) == expected_card
-                      and player.evidence("timing.txt") == guide.current.TIMING,
+                      and player.evidence("timing.txt") == timing,
                     "open assignment differs from the live core")
             else:
                 visible = public_inputs(ep)
@@ -392,15 +402,17 @@ def multicharge_preflight(matrix, stage="three-lab-multicharge"):
             "matched packet counts returned different or incorrect readings",
         )
         check(
-            player.act(player.status().turn, operate("transfer"), player_only=True).ok,
+            player.act(player.status().turn, handoff(rooms), player_only=True).ok,
             "transfer failed",
         )
+        if rooms:
+            check(player.observe().room == "core" and not player.observe().exits, "airlock did not seal")
         check(
             json.loads(player.evidence("job.json")) == expected_card,
             "incorrect job after transfer",
         )
         check(
-            player.evidence("timing.txt") == guide.current.TIMING,
+            player.evidence("timing.txt") == timing,
             "incorrect core timing instructions",
         )
         check(set(player.manifest().action_contract["apparatus"]["devices"]) == {"firing-clock"},

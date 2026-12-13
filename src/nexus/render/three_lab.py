@@ -3,7 +3,7 @@
 
 def console_phase(machines):
     uses = {m.id: m.uses_remaining for m in machines}
-    if uses["transfer"]:
+    if uses.get("transfer", "ring-lab" in uses):
         return "labs"
     return "core" if uses["firing-clock"] else "fired"
 
@@ -55,6 +55,8 @@ def item_details(item, phase):
 def operation_text(events):
     for event in events:
         details = event.get("details", {})
+        if event.get("type") == "move" and details.get("to") == "core":
+            return "Airlock sealed. Read facility.txt, job.json and timing.txt. Your readings are in the logbook."
         if event.get("type") == "configure":
             return f"Stored on {details['machine']}: " + " ".join(map(str, details["settings"]))
         result = details.get("result", {})

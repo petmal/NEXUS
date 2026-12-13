@@ -127,6 +127,9 @@ def action_result(public, action, events, message, *, already_collapsed=False):
         from nexus.presentation.laboratory import configured
         message = configured(family, action.machine) or message
     for event in events:
+        if family == "three-lab-passage-v1" and event["type"] == "work_order":
+            # The replay uses the disclosed job. Players get the same card through evidence.
+            event["details"] = {"file": "job.json"}
         result = event["details"].get("result")
         if not isinstance(result, dict) or "ontology" not in result:
             continue

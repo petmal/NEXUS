@@ -1,11 +1,12 @@
 """One-way handoff from three experimental benches to a single live run."""
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 import secrets
 
-from nexus.models.actions import ConfigureAction, FinishAction, FIRING_CLOCK, OperateAction
+from nexus.models.actions import ConfigureAction, FinishAction, FIRING_CLOCK, MoveAction, OperateAction
 from nexus.models.episode import PrivateEpisode
-from nexus.models.world import INVENTORY, Machine, TerminalStatus
+from nexus.models.events import EngineEvent
+from nexus.models.world import INVENTORY, Machine, Room, TerminalStatus
 from nexus.ontology.artifact_transfer.generation import validate_compiled, workshop
 from nexus.ontology.artifact_transfer.runtime import (
     log_terminal as log_terminal,
@@ -15,7 +16,7 @@ from nexus.ontology.artifact_transfer.runtime import (
 )
 from nexus.ontology.inference import Measurement
 
-from . import guide
+from . import briefing_v7, guide
 from .guide import public_contract as public_contract
 from .guide import player_context as player_context
 from .installation import LABS, fire, measure, select, winners
@@ -41,16 +42,36 @@ def compiled(seed, theory, episode_id, discovery=2, briefing=1):
         guide.records(spec),
         4 if theory == 1 else 14 if theory == 2 else 12,
     )
-    public.description = guide.LAB_BRIEF if withheld else guide.BRIEF
-    public.rooms["workshop"] = public.rooms["workshop"].model_copy(
-        update={"label": "Core control room"}
-    )
     state = public.initial_state
-    state.artifacts["logbook"].location = INVENTORY
-    state.machines = {
-        name: Machine(id=name, room_id="workshop", uses_remaining=None if name in LABS else 1)
-        for name in ((*LABS, "transfer") if withheld else (*LABS, "transfer", FIRING_CLOCK))
-    }
+    logbook = state.artifacts["logbook"]
+    logbook.location = INVENTORY
+    if briefing >= 7:
+        public.description = briefing_v7.intro(withheld)
+        public.rooms = {
+            "lab": Room(id="lab", label="Laboratory"),
+            "core": Room(id="core", label="Core control room"),
+        }
+        public.directed_edges = (("lab", "core"),)
+        public.local_configuration = True
+        public.evidence_files["timing.txt"] = briefing_v7.TIMING
+        public.evidence_rooms = {"timing.txt": ("core",) if withheld else ("lab", "core")}
+        state.agent_room = "lab"
+        logbook.always_carried = True
+        state.machines = {
+            name: Machine(id=name, room_id="lab", uses_remaining=None) for name in LABS
+        }
+        state.machines[FIRING_CLOCK] = Machine(id=FIRING_CLOCK, room_id="core", uses_remaining=1)
+        meta.room_count = 2
+        meta.graph_diameter = 1
+    else:
+        public.description = guide.LAB_BRIEF if withheld else guide.BRIEF
+        public.rooms["workshop"] = public.rooms["workshop"].model_copy(
+            update={"label": "Core control room"}
+        )
+        state.machines = {
+            name: Machine(id=name, room_id="workshop", uses_remaining=None if name in LABS else 1)
+            for name in ((*LABS, "transfer") if withheld else (*LABS, "transfer", FIRING_CLOCK))
+        }
     meta.machine_count = len(state.machines)
     meta.recommended_tool_call_limit = 96
     return public, meta, truth
@@ -134,14 +155,16 @@ def validate_probe(spec, artifact):
     raise ValueError("use configure, then operate a lab with the carried logbook")
 
 
+def open_core(book, job):
+    return book.model_copy(update={"phase": "core", "priming_shot": (), "core_job": job})
+
+
 def transform(artifact, machine, episode, instrument_settings=None):
     book = artifact.data()
     law = episode.investigation_truth.data()
     require_access(book, machine)
     if machine == "transfer":
-        result = book.model_copy(
-            update={"phase": "core", "priming_shot": (), "core_job": law.sealed_job}
-        )
+        result = open_core(book, law.sealed_job)
     elif instrument_settings is None:
         raise ValueError(f"configure {machine} before operating it")
     elif machine == FIRING_CLOCK:
@@ -173,6 +196,19 @@ def transform(artifact, machine, episode, instrument_settings=None):
             update={"readings": (*book.readings, reading), "priming_shot": prime}
         )
     return artifact.model_copy(update={"payload": result.model_dump(mode="json")})
+
+
+def enter_room(episode, state, origin):
+    """Cross the airlock and release any sealed work order in the same turn."""
+    item = state.artifacts["logbook"]
+    book = item.data()
+    if (origin, state.agent_room, book.phase) != ("lab", "core", "labs"):
+        raise ValueError("the airlock only leads from the lab to the core")
+    job = episode.investigation_truth.data().sealed_job
+    item.payload = open_core(book, job).model_dump(mode="json")
+    if job is None:
+        return ()
+    return (EngineEvent(type="work_order", details={"job": guide.card(job, briefing_version=7)}),)
 
 
 def apply_handoff(state, machine, artifact):
@@ -209,7 +245,7 @@ def termination_reason(spec, state, trace):
 
 
 def mission_room(spec):
-    return "workshop"
+    return "core" if spec.data().briefing_version >= 7 else "workshop"
 
 
 def mission_machine(spec):
@@ -220,9 +256,19 @@ def operate(name):
     return OperateAction(machine=name, artifact="logbook")
 
 
-def commit(clocks):
+def handoff(rooms):
+    return MoveAction(target="core") if rooms else operate("transfer")
+
+
+def is_handoff(action):
+    return (action.type == "move" and action.target == "core") or (
+        action.type == "operate" and action.machine == "transfer"
+    )
+
+
+def commit(clocks, *, rooms=False):
     return (
-        operate("transfer"),
+        handoff(rooms),
         ConfigureAction(machine=FIRING_CLOCK, settings=clocks),
         operate(FIRING_CLOCK),
         FinishAction(),
@@ -235,7 +281,7 @@ def expected(episode):
 
 
 def physical_plan(episode):
-    return commit(expected(episode))
+    return commit(expected(episode), rooms=bool(episode.public.directed_edges))
 
 
 def result_of(record):
@@ -243,6 +289,10 @@ def result_of(record):
 
 
 def measurement(record):
+    if record.action.type == "move":
+        for event in record.events:
+            if event.type == "work_order":
+                return Measurement("transfer", asdict(guide.job_from_card(event.details["job"])))
     if record.action.type == "operate" and record.action.machine in LABS:
         return Measurement(
             record.action.machine, result_of(record)["readings"][-1], calibration=True

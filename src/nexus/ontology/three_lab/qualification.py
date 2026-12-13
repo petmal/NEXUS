@@ -135,7 +135,8 @@ def public_policy(player):
             if "result" in e["details"]
         )
         prior.observe(Measurement(machine, reading))
-    act(runtime.operate("transfer"))
+    rooms = any(r["type"] == "move" for r in manifest.action_contract["reference"])
+    act(runtime.handoff(rooms))
     if job is None:
         prior.reveal(guide.job_from_card(json.loads(player.evidence("job.json"))))
     for action in runtime.commit(min(prior.common_decisions()))[1:]:
@@ -148,7 +149,7 @@ def decisions(spec, trace):
     experiments, handoff, commit = [], None, None
     for record in trace:
         item = runtime.measurement(record)
-        if record.action.type == "operate" and record.action.machine == "transfer":
+        if runtime.is_handoff(record.action):
             before = prior.counts()[0]
             if item is not None:
                 prior.observe(item)

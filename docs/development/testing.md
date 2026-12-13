@@ -37,7 +37,7 @@ local investigation.
 | `planning` | Planning/resources, coordination, interference and structural costs; planning, coordination, interference and comparison preflight/task exports |
 | `interfaces` | CLI/console, public device help, frozen presentations, HTTP/JSONL, retries and integration tests; seven legacy/scientific generate/qualify/solve/replay CLI scenarios |
 | `evaluation` | Metrics, audit, admission, matrix exports, packaged launchers/readouts and CI guards; cross-axis and fresh-world qualification/task exports; standalone operator entry points |
-| `container-scientific` | Image CLI and Python, legacy and scientific generation, and preflights for repair, difficulty, structural, budget, transfer/Astra, artifact transfer, three-lab retest and disclosure, history, staged, assembly, discovery, coupled-memory, stateful and revision |
+| `container-scientific` | Image CLI and Python, legacy and scientific generation, and preflights for repair, difficulty, structural, budget, transfer/Astra, artifact transfer, three-lab retest, disclosure and room panels, history, staged, assembly, discovery, coupled-memory, stateful and revision |
 | `container-planning` | Planning/coordination/interference/comparison image preflights; all planning rows, coordination core/spatial/slack, comparison core/slack, original interference row 01 through real services and receipt validators |
 | `container-panels` | Persistent mounts and audit survival after container removal; cross-axis/fresh-world image qualification; all coordination/interference/cross-axis/capability/fresh packaged launcher suites; six cross-axis and four fresh-world service suites |
 

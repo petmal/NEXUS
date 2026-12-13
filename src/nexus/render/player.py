@@ -16,6 +16,8 @@ def render_player(observation: Observation, *, console: Console | None = None, f
         from nexus.render.three_lab import console_phase
         three_lab_phase = console_phase(observation.visible_machines)
     if three_lab_phase is not None:
+        if observation.exits:
+            console.print("One-way exit: move core closes all labs permanently.", markup=False)
         console.print(f"Actions left: {remaining}", markup=False)
     else:
         console.print(

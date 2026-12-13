@@ -26,6 +26,8 @@ The **ring lab** measures travel time on a track the player assembles. A previou
 
 The current family is `three-lab-passage-v1`. At T1 the player receives the equations and constants. T2 withholds six constants. T3 withholds the equations as well. At D1 the work order is visible from the start. At D2 the player knows the facility needs stabilizing and sees the work order only after a one-way transfer. The logbook retains the readings. The tested configuration uses P0, R1 and 24 actions shared between investigation and execution.
 
+New games use [briefing 7](research/three-lab-passage-pilot.md#briefing-7). All three benches share a laboratory. The player enters the core through a one-way airlock and always carries the logbook. The recorded screens below used earlier briefings with a transfer switch. The room change preserves the reference solutions. Its effect on model behaviour remains unmeasured.
+
 ## What repeated across screens
 
 | Test | Observed behaviour | What it tells us |

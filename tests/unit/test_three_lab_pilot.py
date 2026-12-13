@@ -253,7 +253,7 @@ def smoke_episode(t, d, seed=583, **options):
         theory_level=t,
         planning_level=0,
         resource_pressure=1,
-        ontology_options=options,
+        ontology_options={"briefing_version": 6, **options},
     )
 
 

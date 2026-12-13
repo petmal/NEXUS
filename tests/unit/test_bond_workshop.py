@@ -189,6 +189,8 @@ def test_packaged_model_profile_and_stage(tmp_path):
      [8, 8, 8], "coupled-cassette-summary"),
     ("coupled-cassette", "coupled-cassette-pilot", "preflight_coupled_cassette", "nexus-artifact-transfer-v2-coupled-cassette",
      [3], "coupled-cassette-summary"),
+    ("three-lab-rooms", "three-lab-rooms", "preflight_three_lab", "nexus-three-lab-rooms-v1",
+     [1, 1, 1, 1], "three-lab-rooms-summary"),
     ("three-lab-multicharge", "three-lab-multicharge", "preflight_three_lab", "nexus-three-lab-multicharge-v2",
      [1, 1, 1, 1], "three-lab-multicharge-summary"),
     ("three-lab-multicharge-followup", "three-lab-multicharge-followup", "preflight_three_lab",
@@ -405,7 +407,7 @@ else:
             for cell in cells.values():
                 assert cell["harness"] == "Error" and cell["capture_count_pair_tested"] is None
         return
-    if stage in ("three-lab-opus-smoke", "three-lab-multicharge"):
+    if stage in ("three-lab-opus-smoke", "three-lab-multicharge", "three-lab-rooms"):
         assert summary["tasks"] == sum(counts)
         assert all(cell["harness"] == "Error" and cell["readings"] is None for cell in summary["cells"].values())
         return
