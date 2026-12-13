@@ -30,11 +30,32 @@ class PublicEpisode(BaseModel):
     description: str
     rooms: dict[str, Room]
     edges: tuple[tuple[str, str], ...]
+    directed_edges: tuple[tuple[str, str], ...] = Field(default=(), exclude_if=lambda v: not v)
+    local_configuration: bool = Field(default=False, strict=True, exclude_if=lambda v: not v)
     phase_modulus: int = Field(default=4, ge=1)
     initial_state: WorldState
     goal: GoalPredicate
     evidence_files: dict[str, str] = Field(default_factory=dict)
+    evidence_rooms: dict[str, tuple[str, ...]] = Field(default_factory=dict, exclude_if=lambda v: not v)
     investigation: InvestigationSpec | NetworkSpec | DomainInvestigation | None = Field(default=None, exclude_if=lambda v: v is None)
+
+    def exits(self, room: str) -> tuple[str, ...]:
+        """Outgoing destinations shared by movement, maps and path search."""
+        adjacent = {b if room == a else a for a, b in self.edges if room in (a, b)}
+        adjacent.update(b for a, b in self.directed_edges if room == a)
+        return tuple(sorted(adjacent))
+
+    def evidence_in(self, room: str) -> dict[str, str]:
+        """Unscoped records are global. A scoped record requires a listed room."""
+        return {
+            name: content for name, content in self.evidence_files.items()
+            if self.has_evidence(name, room)
+        }
+
+    def has_evidence(self, name: str, room: str) -> bool:
+        return name in self.evidence_files and (
+            name not in self.evidence_rooms or room in self.evidence_rooms[name]
+        )
 
     @model_validator(mode="after")
     def validate_world(self) -> "PublicEpisode":
@@ -49,9 +70,18 @@ class PublicEpisode(BaseModel):
                 raise ValueError("evidence filenames must be safe, nonempty basenames")
         if self.initial_state.agent_room not in self.rooms:
             raise ValueError("agent starts in unknown room")
-        for left, right in self.edges:
+        for name, locations in self.evidence_rooms.items():
+            if name not in self.evidence_files or not locations or set(locations) - self.rooms.keys():
+                raise ValueError(f"invalid evidence rooms for {name!r}")
+        for left, right in (*self.edges, *self.directed_edges):
             if left not in self.rooms or right not in self.rooms or left == right:
                 raise ValueError(f"invalid edge {(left, right)!r}")
+        if self.directed_edges:
+            pairs = {frozenset(edge) for edge in self.edges}
+            for edge in self.directed_edges:
+                if frozenset(edge) in pairs:
+                    raise ValueError(f"duplicate or conflicting directed edge {edge!r}")
+                pairs.add(frozenset(edge))
         room_ids = set(self.rooms)
         for artifact in self.initial_state.artifacts.values():
             if artifact.location != "@inventory" and artifact.location not in room_ids:
@@ -121,7 +151,7 @@ class PlayerManifest(BaseModel):
             presentation_version=episode.presentation_version,
             description=description(episode),
             goal=episode.goal,
-            evidence_files=tuple(sorted(episode.evidence_files)),
+            evidence_files=tuple(sorted(episode.evidence_in(episode.initial_state.agent_room))),
             action_contract=controls,
         )
 

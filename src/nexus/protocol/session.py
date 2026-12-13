@@ -186,7 +186,13 @@ class Session:
             if public.investigation is not None:
                 from nexus.ontology.catalog import runtime_for
                 if project := getattr(runtime_for(public.investigation), "player_context", None):
-                    return project(public, self.state)
+                    public = project(public, self.state)
+            if public.evidence_rooms:
+                # Restrict the detached view after any phase-specific projection.
+                public = public.model_copy(update={
+                    "evidence_files": public.evidence_in(self.state.agent_room),
+                    "evidence_rooms": {},
+                })
             return public
 
     def manifest(self):

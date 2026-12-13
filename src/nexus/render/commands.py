@@ -73,7 +73,7 @@ def candidates(before_cursor, actions, files, view, *, devices=(), schema=None):
     elif context == ["take"]:
         choices = [x.id for x in (*view.visible_artifacts, *view.visible_stocks)]
     elif context == ["drop"]:
-        choices = [x.id for x in view.carried_artifacts]
+        choices = [x.id for x in view.carried_artifacts if not x.always_carried]
     return sorted({s for s in choices if s.startswith(prefix)})
 
 

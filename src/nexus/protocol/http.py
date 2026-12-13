@@ -101,6 +101,17 @@ def create_app(episode: PrivateEpisode) -> FastAPI:
             "observation": session.observe().model_dump(mode="json", exclude_none=True),
         }
 
+    @app.get("/sessions/{session_id}/manifest")
+    def session_manifest(session_id: str):
+        return store.get(session_id).manifest().model_dump(mode="json")
+
+    @app.get("/sessions/{session_id}/evidence/{filename}", response_class=PlainTextResponse)
+    def session_evidence(session_id: str, filename: str):
+        try:
+            return store.get(session_id).evidence(filename)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="evidence file not found") from exc
+
     @app.get("/sessions/{session_id}/observe")
     def observe_session(session_id: str):
         return store.get(session_id).observe().model_dump(mode="json", exclude_none=True)

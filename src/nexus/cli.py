@@ -424,8 +424,11 @@ def _play(episode, *, debug_private=False, audit_dir=None):
                     console.print("Type help for valid actions.")
                     continue
                 response = session.act(session.state.turn, action, player_only=True)
-                if (response.ok and laboratory == "three-lab-passage-v1" and action.type == "operate"
-                        and action.machine in ("transfer", "firing-clock")):
+                if response.ok and (
+                    (action.type == "move" and episode.public.evidence_rooms)
+                    or (laboratory == "three-lab-passage-v1" and action.type == "operate"
+                        and action.machine in ("transfer", "firing-clock"))
+                ):
                     manifest = session.manifest()
                     actions = tuple(item["type"] for item in manifest.action_contract["reference"])
                     apparatus = manifest.action_contract.get("apparatus", manifest.action_contract.get("ontology", {}))

@@ -107,18 +107,15 @@ class _MacroChoice:
 class _MovementOracle:
     """Deterministic shortest room paths for one immutable episode topology."""
 
-    def __init__(self, rooms: tuple[str, ...], edges: tuple[tuple[str, str], ...]) -> None:
+    def __init__(self, adjacency: tuple[tuple[str, tuple[str, ...]], ...]) -> None:
         self._paths: dict[tuple[str, str], tuple[MoveAction, ...]] = {}
-        adjacent_rooms: dict[str, list[str]] = {room: [] for room in rooms}
-        for left, right in edges:
-            adjacent_rooms[left].append(right)
-            adjacent_rooms[right].append(left)
-        for source in rooms:
+        adjacent_rooms = dict(adjacency)
+        for source in adjacent_rooms:
             parents: dict[str, str | None] = {source: None}
             frontier: deque[str] = deque([source])
             while frontier:
                 room = frontier.popleft()
-                for adjacent in sorted(adjacent_rooms[room]):
+                for adjacent in adjacent_rooms[room]:
                     if adjacent in parents:
                         continue
                     parents[adjacent] = room
@@ -143,13 +140,13 @@ class _MovementOracle:
 
 
 @lru_cache(maxsize=32)
-def _movement_for_topology(rooms, edges) -> _MovementOracle:
-    return _MovementOracle(rooms, edges)
+def _movement_for_topology(adjacency) -> _MovementOracle:
+    return _MovementOracle(adjacency)
 
 
 def _movement_for(episode: PrivateEpisode) -> _MovementOracle:
     return _movement_for_topology(
-        tuple(sorted(episode.public.rooms)), tuple(sorted(episode.public.edges)),
+        tuple((name, episode.public.exits(name)) for name in sorted(episode.public.rooms)),
     )
 
 
@@ -206,6 +203,7 @@ def _policy_semantic_key(
             for room_id, room in sorted(episode.public.rooms.items())
         },
         "edges": sorted(tuple(edge) for edge in episode.public.edges),
+        "directed_edges": sorted(episode.public.directed_edges),
         "phase_modulus": episode.public.phase_modulus,
         "initial_state": state,
         "goal": episode.public.goal.model_dump(mode="json"),
@@ -347,6 +345,8 @@ def _macro_choices(
 
     goal_rooms = goal_location_rooms(episode.public.goal, episode.public.rooms)
     for artifact in sorted(state.artifacts.values(), key=lambda item: item.id):
+        if artifact.always_carried:
+            continue
         if artifact.location != INVENTORY:
             route = movement.route(state.agent_room, artifact.location)
             if route is not None:
@@ -402,12 +402,13 @@ def _apply_route(
     search_budget: int,
 ) -> WorldState | None:
     # Every caller supplies a shortest path from the immutable movement oracle.
-    # Movement changes only room, turn and budget; it never advances phase or
+    # Legacy movement changes only room, turn and budget; it never advances phase or
     # changes an artifact. Normalize the path-cost fields once, without replaying
     # and deep-copying each intermediate move. Shared artifacts/machines are
     # read-only here; the subsequent engine interaction copies before mutation.
     # Keep ordinary engine handling for terminal/budget boundary cases.
-    if (state.terminal_status == TerminalStatus.ACTIVE
+    if (episode.public.investigation is None
+            and state.terminal_status == TerminalStatus.ACTIVE
             and len(route) < state.resources.actions_remaining):
         return state.model_copy(update={
             "agent_room": route[-1].target if route else state.agent_room,
