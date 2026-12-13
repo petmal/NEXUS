@@ -1,5 +1,7 @@
 # Sealed multi-charge core with hidden equations · Briefing 6 retest
 
+The [completed disclosure screen](three-lab-multicharge-disclosure-results.md) pairs the four medium-effort plays below with eight new sessions. The [executive summary](../three-lab-core.md) covers the full series.
+
 **The models explored more broadly and still lost.** In six of seven matched sessions that reached the core under both briefings, the new experiments ruled out more of the simulator’s candidate laws before the job was revealed. No session won. Five of the six scored attempts left the orbital interaction undetermined. A separate check shows why even a uniquely identified catalogue entry can leave a T3 player with a genuine extrapolation problem.
 
 ## Scope and results

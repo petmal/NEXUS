@@ -8,8 +8,9 @@ for you to discover.
 
 One visit might ask you to calibrate a controller. Another might require a
 replacement cartridge, treatment of a seal specimen, or coordinated changes to
-several registers. The available apparatus lets you work on the problem; the
-exit interlock checks the completed result. Knowing whether a result is acceptable
+several registers. In the [three-lab core](play-guide.md#three-labs-and-a-live-core),
+you may have to leave the labs before the facility reveals the work order.
+The exit interlock checks the completed result. Knowing whether a result is acceptable
 does not make the interlock a source of explanations or solution hints. Its exact
 feedback is stated in the mission's records.
 
@@ -34,6 +35,7 @@ The world tells you what its terms mean. Copy the exact IDs when issuing actions
 | Exit seal / interlock | The lock that grants clearance after a successful mission. |
 | `seal`, `seal-i`, `carrier` | Object IDs used in some missions. These are portable parts, not the exit door. A carrier holds a constructed device. |
 | Cartridge / compensator | A programmed component / a device or treatment that supplies the correction required by the mission. |
+| Logbook | A record of your lab readings that stays with you when you transfer to core controls. |
 | Register / excitation / residual | A state value / an input setting / the mismatch defined by the local records. |
 | Phase, charge, orientation, pulse | Local state labels or controls. Their definitions come from this world's records. |
 

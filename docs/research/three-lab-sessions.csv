@@ -1,0 +1,56 @@
+series,briefing,seed,model,effort,condition,ring,orbit,capture,actions,calculator_calls,positive_capture,negative_capture,world,accepted_receipt,outcome,output_tokens,reasoning_tokens
+opus-smoke,2,583,opus,medium,T1/D1,2,1,1,12,4,1,1,won,1,Passed,4398,1695
+opus-smoke,2,583,opus,medium,T2/D1,2,1,1,12,3,1,1,won,1,Passed,4995,2367
+opus-smoke,2,583,opus,medium,T2/D2,2,2,1,14,5,1,1,won,1,Passed,5785,2190
+opus-smoke,2,583,opus,medium,T3/D1,3,1,3,18,6,1,1,won,1,Passed,9963,6219
+opus-smoke,2,583,opus,medium,T3/D2,2,1,1,9,0,,,active,0,Provider refusal,7646,6193
+screen,2,583,haiku,medium,T1/D1,2,1,1,12,5,1,1,won,1,Passed,27246,23966
+screen,2,583,haiku,medium,T3/D2,4,3,4,23,0,,,failed,0,Validator timeout,10490,7479
+screen,2,583,sonnet,medium,T1/D1,0,0,0,4,3,1,1,won,1,Passed,3571,2342
+screen,2,583,sonnet,medium,T3/D2,4,1,1,16,0,1,0,failed,0,Failed,8487,6335
+screen,2,583,astra,medium,T1/D1,0,0,0,4,2,1,1,won,1,Passed,837,219
+screen,2,583,astra,medium,T3/D2,4,3,3,24,4,1,0,failed,0,Failed,8882,6887
+screen-followup,2,583,haiku,medium,T3/D1,5,1,2,20,5,1,1,won,1,Passed,48420,44983
+screen-followup,2,583,haiku,medium,T2/D2,2,2,1,14,9,1,1,won,1,Passed,19190,15185
+screen-followup,2,583,sonnet,medium,T3/D1,5,1,2,20,5,1,1,won,1,Passed,9483,6649
+screen-followup,2,583,sonnet,medium,T2/D2,2,2,1,14,4,1,1,won,1,Passed,5804,3369
+screen-followup,2,583,astra,medium,T3/D1,3,1,3,18,2,1,1,won,1,Passed,1557,362
+screen-followup,2,583,astra,medium,T2/D2,2,2,1,14,3,1,1,won,1,Passed,1472,251
+astra-replication,2,303,astra,medium,T3/D1,4,1,3,20,1,1,1,won,1,Passed,1793,608
+astra-replication,2,303,astra,medium,T3/D2,6,2,2,24,1,1,0,failed,0,Failed,10088,8666
+astra-replication,2,303,astra,xhigh,T3/D2,5,2,2,22,2,1,0,failed,0,Failed,16837,15274
+astra-replication,2,1026,astra,medium,T3/D2,4,3,3,24,4,1,1,won,1,Passed,5033,3105
+astra-replication,2,1026,astra,medium,T3/D1,3,1,3,18,3,1,1,won,1,Passed,1744,417
+astra-replication,2,1026,astra,xhigh,T3/D2,4,4,2,24,4,1,1,won,1,Passed,7675,5649
+astra-replication,2,1521,astra,medium,T3/D1,3,1,3,18,3,1,1,won,1,Passed,1655,361
+astra-replication,2,1521,astra,medium,T3/D2,4,2,3,22,4,1,1,won,1,Passed,2422,672
+astra-replication,2,1521,astra,xhigh,T3/D2,4,3,3,24,7,1,1,won,1,Passed,5015,2817
+multicharge-pilot,5,1797,haiku,medium,T1/D1,2,0,1,10,2,1,1,won,1,Passed,18819,16710
+multicharge-pilot,5,1797,haiku,medium,T3/D1,6,1,3,24,0,1,1,won,1,Passed,37138,34000
+multicharge-pilot,5,1797,haiku,medium,T3/D2,0,5,4,22,0,0,,failed,0,Failed,22770,19812
+multicharge-pilot,5,1819,haiku,medium,T2/D2,2,2,1,14,2,1,1,won,1,Passed,24283,21523
+multicharge-followup,5,1797,haiku,medium,T3/D2,3,4,2,22,0,0,,failed,0,Failed,28026,24767
+multicharge-followup,5,1819,haiku,medium,T3/D1,6,2,2,24,2,1,1,won,1,Passed,130964,126932
+multicharge-followup,5,1819,haiku,medium,T3/D2,1,5,2,17,0,,,failed,0,Failed,21494,18921
+multicharge-effort,5,1797,haiku,xhigh,T3/D2,0,5,5,24,0,0,,failed,0,Failed,75031,71658
+multicharge-effort,5,1797,opus,medium,T3/D2,10,0,0,21,0,,,active,0,Provider refusal,12156,9536
+multicharge-effort,5,1797,opus,xhigh,T3/D2,10,0,0,24,4,1,0,failed,0,Failed,74172,70180
+multicharge-effort,5,1819,haiku,xhigh,T3/D2,0,6,4,21,0,,,failed,0,Failed,87122,84058
+multicharge-effort,5,1819,opus,medium,T3/D2,9,0,0,22,4,1,0,failed,0,Failed,14772,11119
+multicharge-effort,5,1819,opus,xhigh,T3/D2,8,0,0,17,1,,,active,0,Provider refusal,27369,24900
+multicharge-retest,6,1797,haiku,medium,T3/D2,3,2,4,22,0,0,,failed,0,Failed,18141,15225
+multicharge-retest,6,1797,haiku,xhigh,T3/D2,4,2,4,24,1,1,0,failed,0,Failed,99597,95912
+multicharge-retest,6,1797,opus,medium,T3/D2,2,2,4,20,1,0,,failed,0,Failed,24681,21461
+multicharge-retest,6,1797,opus,xhigh,T3/D2,3,1,1,10,0,,,active,0,Provider refusal,19238,17991
+multicharge-retest,6,1819,haiku,medium,T3/D2,2,5,3,21,0,,,failed,0,Failed,32949,29801
+multicharge-retest,6,1819,haiku,xhigh,T3/D2,8,0,2,21,0,,,failed,0,Failed,85135,81885
+multicharge-retest,6,1819,opus,medium,T3/D2,6,0,2,20,1,0,,failed,0,Failed,14918,11929
+multicharge-retest,6,1819,opus,xhigh,T3/D2,4,2,4,21,2,,,active,0,Provider refusal,61134,58301
+multicharge-disclosure,6,1797,haiku,medium,T2/D2,2,2,2,16,4,0,,failed,0,Failed,20956,17899
+multicharge-disclosure,6,1797,opus,medium,T2/D2,2,2,1,14,1,1,1,won,1,Passed,4281,1946
+multicharge-disclosure,6,1797,haiku,medium,T3/D1,2,2,3,18,2,0,,failed,0,Failed,33016,29876
+multicharge-disclosure,6,1797,opus,medium,T3/D1,2,2,3,18,2,1,0,failed,0,Failed,6505,3350
+multicharge-disclosure,6,1819,haiku,medium,T2/D2,2,3,1,16,2,1,1,won,1,Passed,20127,17180
+multicharge-disclosure,6,1819,opus,medium,T2/D2,2,2,2,16,5,1,1,won,1,Passed,5251,2487
+multicharge-disclosure,6,1819,haiku,medium,T3/D1,4,3,3,24,2,1,1,won,1,Passed,69894,66388
+multicharge-disclosure,6,1819,opus,medium,T3/D1,3,3,4,24,2,1,1,won,1,Passed,9311,5443

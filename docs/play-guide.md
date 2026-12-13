@@ -25,7 +25,7 @@ apparatus, and actions remaining. It does not show unseen objects elsewhere.
 | `evidence filename` | Read a listed file, such as `theory.json` |
 | `log` | Review this session’s actions and the readings they returned, in order |
 | `help` | Show this world’s commands and JSON examples |
-| `help DEVICE` | In Repair and Model Revision, explain one device’s settings, targets and action effects |
+| `help DEVICE` | In Repair, Model Revision and the three-lab core, explain one device’s settings and effects |
 | `quit` | Stop this local session |
 
 These commands do not spend an environment action. File names and object IDs
@@ -110,12 +110,13 @@ Researchers should connect evaluated players through the restricted service.
 Quitting does not save a resumable session; use an audit export to preserve its
 history. [Evaluation guide](evaluation-guide.md).
 
-## Two different laboratories to try next
+## More worlds to try
 
-Both use the same console commands, editing, history and Tab completion. Read
+These worlds share console commands, editing, history and Tab completion.
+Use a new output directory for each generated world. To replay it from the
+start, repeat only the `play` command. In repair and routing, read
 `evidence apparatus.txt` for the instruments and `evidence theory.json` for the
-rules. Use a new output directory for each generated world. To replay it from
-the start, repeat only the `play` command.
+rules. The [three-lab core](#three-labs-and-a-live-core) has its own briefing.
 
 ### Compositional repair: experiment on surveys, treat the seal
 
@@ -206,3 +207,39 @@ The archive contains trusted measurements. If you choose a setup that supplies
 a provisional model, treat it as an explanation to investigate, not another law
 or an already installed cartridge. The command above supplies the principles
 without that provisional explanation. Read `apparatus.txt` for the controls.
+
+### Three labs and a live core
+
+Stabilize the core in one live run. Two packets of charge orbit together.
+You choose when to launch a positive marker and a negative marker along a fixed
+track. Each must reach the opening of its matching packet at the track end.
+The first capture immediately changes how fast both packets move.
+
+Start with this short, single-coil job. You can see the work order and all
+equations and constants from the start. You have 24 actions.
+
+```bash
+uv run --frozen --no-dev nexus generate ../nexus-core-play --axis-version 2 \
+  --science-family three-lab-passage-v1 --seed 1776 \
+  --theory-level 1 --discovery-level 1 --planning-level 0 --resource-pressure 1
+uv run --frozen --no-dev nexus play ../nexus-core-play/private.json
+```
+
+Start with `evidence facility.txt`. Read `job.json` for the installation,
+`timing.txt` for the capture rules and `calibration.txt` for the supplied
+theory. Use `evidence` before each filename. The ring lab times trips along
+a test track, the orbit lab times one full turn and the capture lab measures
+motion after a marker joins a packet. See `evidence controls.txt` or
+`help ring-lab` for the controls. The console includes an exact calculator
+(`calc 1/2 + 1/3`). Your logbook is already in your inventory.
+
+**Transfer permanently closes the labs.** Reserve at least four actions
+for transfer, setting the clock, firing and `finish`. Use
+`operate transfer logbook` when ready. Your readings stay with you.
+Reread `evidence facility.txt` for the live controls. Both launch times
+use the same clock. You can revise them until you fire.
+
+For another visit, generate into a new directory. Keep discovery at 1 and
+change theory to 2 to measure the constants, or to 3 to work without
+equations. Discovery 2 seals the work order until transfer. Use a fresh
+seed if you want the job to be a surprise.
