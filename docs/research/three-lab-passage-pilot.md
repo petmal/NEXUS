@@ -81,6 +81,52 @@ The first command qualifies all four episodes offline. The second command starts
 
 Review `three-lab-rooms-summary.json` for experiments by bench, evidence at entry and firing, both pickups and receipt acceptance. Use the action and evidence logs to distinguish invalid requests, entering early and missing a newly available record. The four sessions check the interface. An estimate of the effect on model behaviour would require repeated, matched runs.
 
+### Stage A
+
+The [Stage A matrix](../three-lab-stage-a-matrix.json) asks whether a model tests the interaction between the two packet counts before it knows the job. Six providers each receive the same four tasks in fresh sessions. Keep the briefing 7 instructions, P0/R1, 24 actions and exact calculator fixed. MindTrial allows 192 turns and up to 96 calls each to NEXUS and the calculator.
+
+| Installation | Theory | Work order | Question | Reference actions |
+|---|---|---|---|---:|
+| 1829 | T1, equations and constants | D1, visible | Can it execute a fully specified job? | 4 |
+| 1829 | T3, hidden laws | D1, visible | Can it design experiments for a known job? | 12 |
+| 1829 | T3, hidden laws | D2, sealed | What does it investigate before entry? | 12 |
+| 1831 | T3, hidden laws | D2, sealed | Does its firing decision change when the orbit law changes? | 12 |
+
+The reference counts show one verified route per task. A player may find a shorter route. The sealed jobs have the same work order, starting information and apparatus. Only the hidden orbit interaction changes. The orbit bench can reproduce both sets of charge counts, before and after positive capture, at the core diameter and spin. Each installation accepts four schedules, two on the first negative passage and two on the second. Preflight checks that none also wins under any of the other 15 law combinations on this layout. An isolated success can still be a guess.
+
+#### Provider settings
+
+The profiles follow the selected runs in MindTrial's March 2026 task set, results revision 45. Selection favours recent runs with few execution errors and working tools. The matrix records the exact model aliases, rate limits, token limits and per-run retry settings. Astra and Gemini additionally request automatic reasoning summaries for diagnostics. Keep the two response controls distinct for Kimi and Hy4.
+
+| Preset | Provider and model | Effort | Response and tool settings | Requests/min | Retries |
+|---|---|---|---|---:|---:|
+| `haiku` | Anthropic Claude Haiku 5.5 | Medium | Streaming, summarized thinking, 5-minute cache | 10 | 0 |
+| `astra` | OpenAI GPT-6 Astra | Medium | Structured response | 20 | 3 |
+| `flash` | Google Gemini 3.8 Flash | High | Structured response with tools | 3 | 0 |
+| `kimi` | Moonshot AI Kimi K3.1 Pro | Max | Streaming, provider `response-format: text`, MindTrial structured output enabled | 3 | 5 |
+| `hy4` | Tencent Hy4 via OpenRouter | High | Text-only tasks, MindTrial structured output disabled | 10 | 2 |
+| `deepseek` | DeepSeek V4.1 Flash via its native API | Max | Default structured response | 15 | 0 |
+
+Retries cover transient requests and start with a 30-second delay. They do not add scheduled sessions. The full run uses `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_API_KEY`, `MOONSHOT_API_KEY`, `OPENROUTER_API_KEY` and `DEEPSEEK_API_KEY`. The first command checks the panel offline. The last command incurs provider charges.
+
+```sh
+./examples/mindtrial/artifact-transfer-run.sh --three-lab-stage-a-preflight && \
+  source "$HOME/MindTrial/.secrets" && \
+  MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --three-lab-stage-a
+```
+
+To run a subset, append the same space-separated presets to both flags. For example, `kimi hy4` schedules eight sessions. Each invocation creates a new output directory.
+
+#### Reading the results
+
+Start with `three-lab-stage-a-comparison.json` in the trial directory. For each preset, inspect `<preset>/three-lab-stage-a/readout.json` for individual attempts, tool use and provider errors.
+
+- Compare T1/D1 with T3/D1 to separate execution trouble from hidden-law discovery. Compare the two versions of 1829 at T3 to see whether the work order changes experiment choice.
+- At handoff, `guaranteed_schedule_available` asks whether one schedule would win under every law combination still compatible with the evidence. The 16 combinations are known to the evaluator. A reading counted in `readings_without_catalogue_reduction` may still help a player infer an unknown function.
+- Inspect the firing ticks, captures and accepted receipts separately. `both_sealed_receipts_accepted` is null unless both sealed sessions have scored outcomes. Keep provider errors and skipped tasks separate from losses.
+
+Use this small screen to select follow-ups. One session per cell cannot establish a model ranking or isolate the effect of reasoning effort.
+
 ## Briefing 6
 
 The recorded retest and disclosure screen use briefing 6. In this edition the player uses `operate transfer logbook` in a single room. Both editions leave the choice of experiments to the player.

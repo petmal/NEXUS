@@ -33,6 +33,7 @@ from nexus.ontology.three_lab.qualification import CALIBRATION_READINGS
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 RECIPE = "three-lab-passage-pilot-matrix.json"
 MULTICHARGE_CELLS = {
+    "three-lab-stage-a": [(1829, 1, 1), (1829, 3, 1), (1829, 3, 2), (1831, 3, 2)],
     "three-lab-rooms": [(1797, 1, 1), (1819, 2, 2), (1797, 3, 1), (1797, 3, 2)],
     "three-lab-multicharge": [(1797, 1, 1), (1819, 2, 2), (1797, 3, 1), (1797, 3, 2)],
     "three-lab-multicharge-followup": [(1797, 3, 2), (1819, 3, 1), (1819, 3, 2)],
@@ -263,14 +264,42 @@ def smoke_preflight(matrix):
     }
 
 
+def verify_stage_a_pair():
+    """Check the sealed pair against all sixteen mechanisms on the same track."""
+    (job, first), (other, second) = [
+        select(seed, multi_charge=True, show_period=False) for seed in (1829, 1831)
+    ]
+    check(job == other and first.orbit != second.orbit
+          and first.model_copy(update={"orbit": second.orbit}) == second,
+          "the matched cores must differ only in the orbit law")
+    for positive in (job.positive_count, job.positive_count + 1):
+        orbit = (positive, job.count, job.diameter, job.spin)
+        check(all(lo <= x <= hi for x, (_, lo, hi, _) in zip(orbit, guide.PARAMS["orbit-lab"], strict=True)),
+              "orbit outside the lab range")
+    schedules = {law: winners(job, law) for law in ALL}
+    for law in (first, second):
+        clocks = schedules[law]
+        check(sorted(fire(job, law, pair).negative_passage for pair in clocks) == [1, 1, 2, 2],
+              "unbalanced Stage A solutions")
+        check(all(not clocks & other_clocks for rival, other_clocks in schedules.items() if rival != law),
+              "a competing law shares a winning schedule")
+
+
 def multicharge_preflight(matrix, stage="three-lab-multicharge"):
     expected = MULTICHARGE_CELLS[stage]
     recipe = json.loads((DOCS / f"{stage}-matrix.json").read_bytes())
     check(all(matrix.get(k) == v for k, v in recipe.items()), "wrong multi-charge recipe")
-    profiles = json.loads((DOCS / recipe["profile_matrix"]).read_bytes())["models"]
+    stage_a = stage == "three-lab-stage-a"
+    if stage_a:
+        profiles = recipe["models"]
+        check(recipe["default_models"] == list(profiles) ==
+              ["haiku", "astra", "flash", "kimi", "hy4", "deepseek"], "wrong Stage A roster")
+        verify_stage_a_pair()
+    else:
+        profiles = json.loads((DOCS / recipe["profile_matrix"]).read_bytes())["models"]
     profile = profiles["haiku"]
     disclosure = stage == "three-lab-multicharge-disclosure"
-    rooms = stage == "three-lab-rooms"
+    rooms = stage == "three-lab-rooms" or stage_a
     retest = disclosure or stage == "three-lab-multicharge-retest"
     current = rooms or retest
     timing = guide.rooms.TIMING if rooms else guide.current.TIMING
@@ -299,7 +328,7 @@ def multicharge_preflight(matrix, stage="three-lab-multicharge"):
             }
         check(matrix["models"] == expected_models and matrix["default_models"] == list(expected_models),
               "wrong model or effort profile")
-    else:
+    elif not stage_a:
         check(matrix["models"] == {"haiku": profile}, "wrong Haiku profile")
     version = recipe["briefing_version"]
     task_version = recipe.get("task_version", recipe["version"])
@@ -423,6 +452,8 @@ def multicharge_preflight(matrix, stage="three-lab-multicharge"):
                   and set(book) == {"readings"}, "extra information at handoff")
         result = qualify(ep)
         check(result.passed, str(result.errors))
+        if stage_a:
+            check(ep.generation_metadata.action_budget == 24, "wrong Stage A action budget")
         reports.append(
             {
                 "id": ident,
@@ -433,6 +464,12 @@ def multicharge_preflight(matrix, stage="three-lab-multicharge"):
                 "verified_receipt_actions": result.metrics["actions"],
             }
         )
+    if stage_a:
+        return {
+            "version": recipe["version"], "cases": reports, "profiles": profiles,
+            "new_sessions_full_screen": len(rows) * len(profiles),
+            "sealed_pair_disjoint": True, "winning_schedules_per_installation": 4,
+        }
     check({r["positive_count"] for r in reports} == {2, 3}, "missing starting count")
     if arms:
         # Each disclosure cell runs at one effort on both models.

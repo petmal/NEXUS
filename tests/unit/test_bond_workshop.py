@@ -191,6 +191,8 @@ def test_packaged_model_profile_and_stage(tmp_path):
      [3], "coupled-cassette-summary"),
     ("three-lab-rooms", "three-lab-rooms", "preflight_three_lab", "nexus-three-lab-rooms-v1",
      [1, 1, 1, 1], "three-lab-rooms-summary"),
+    ("three-lab-stage-a", "three-lab-stage-a", "preflight_three_lab", "nexus-three-lab-stage-a-v1",
+     [1, 1, 1, 1], "three-lab-stage-a-comparison"),
     ("three-lab-multicharge", "three-lab-multicharge", "preflight_three_lab", "nexus-three-lab-multicharge-v2",
      [1, 1, 1, 1], "three-lab-multicharge-summary"),
     ("three-lab-multicharge-followup", "three-lab-multicharge-followup", "preflight_three_lab",
@@ -309,6 +311,17 @@ else:
             "OUTPUT_ROOT": str(out),
         },
     )
+    if stage == "three-lab-stage-a":
+        summary = json.loads(next(out.glob(f"*/{summary_file}.json")).read_bytes())
+        assert (summary["scheduled_new_tasks"], summary["reported_new_tasks"]) == (24, 24)
+        assert set(summary["jobs"]) == {"1829/T1/D1", "1829/T3/D1", "1829/T3/D2", "1831/T3/D2"}
+        assert summary["both_sealed_receipts_accepted"] == dict.fromkeys(summary["profiles"])
+        for cells in summary["jobs"].values():
+            assert len(cells) == 6
+            for cell in cells.values():
+                assert cell["harness"] == "Error" and cell["guaranteed_schedule_available"] is None
+                assert cell["readings_without_catalogue_reduction"] is None
+        return
     if stage == "three-lab-multicharge-disclosure":
         summary = json.loads(next(out.glob(f"*/{summary_file}.json")).read_bytes())
         assert (summary["scheduled_new_tasks"], summary["reported_new_tasks"]) == (8, 8)

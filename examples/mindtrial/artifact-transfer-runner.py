@@ -35,6 +35,7 @@ PASSAGE_SCREENS = {
     "three-lab-model-screen-followup-v1": "three-lab-screen-followup",
 }
 MULTICHARGE_STAGES = {
+    "three-lab-stage-a-v1": "three-lab-stage-a",
     "three-lab-rooms-v1": "three-lab-rooms",
     "three-lab-multicharge-v2": "three-lab-multicharge",
     "three-lab-multicharge-followup-v1": "three-lab-multicharge-followup",
@@ -43,6 +44,7 @@ MULTICHARGE_STAGES = {
     "three-lab-multicharge-disclosure-v1": "three-lab-multicharge-disclosure",
 }
 MULTICHARGE_COMPARISONS = (
+    "three-lab-stage-a",
     "three-lab-multicharge-effort", "three-lab-multicharge-retest", "three-lab-multicharge-disclosure",
 )
 PASSAGE_STAGES = {
@@ -335,7 +337,9 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
         provider = config["config"]["providers"][0]
         provider["name"] = profile.pop("provider")
         label = "workshop screen"
-        if stage in MULTICHARGE_STAGES.values():
+        if stage == "three-lab-stage-a":
+            label = "three-lab Stage A"
+        elif stage in MULTICHARGE_STAGES.values():
             label = "three-lab multi-charge"
             if stage in MULTICHARGE_COMPARISONS:
                 label += f" ({profile['model-parameters']['effort']})"
@@ -478,6 +482,18 @@ def summarize(directory):
                     )
                 ):
                     raise ValueError(f"{selected[0]['stage']} profile mismatch for {record['Task']}")
+                if selected[0]["stage"] == "three-lab-stage-a":
+                    # MindTrial omits false flags and may omit a zero-retry policy.
+                    retry = trial_run.get("retry-policy", trial_provider["retry-policy"])
+                    observed = actual.get("RetryPolicy") or {}
+                    if (
+                        actual.get("TextOnly", False) != trial_run.get("text-only", False)
+                        or actual.get("MaxRequestsPerMinute") != trial_run["max-requests-per-minute"]
+                        or observed.get("MaxRetryAttempts", 0) != retry["max-retry-attempts"]
+                        or (retry["max-retry-attempts"]
+                            and observed.get("InitialDelaySeconds") != retry["initial-delay-seconds"])
+                    ):
+                        raise ValueError(f"Stage A run settings mismatch for {record['Task']}")
             name = record["Task"]
             if name not in planned or name in rows:
                 raise ValueError(f"unexpected or duplicate result {name}")
@@ -1317,6 +1333,7 @@ def main():
     disclosure.add_argument("directory", type=Path)
     disclosure.add_argument("baseline", type=Path)
     sub.add_parser("compare-three-lab-astra").add_argument("directory", type=Path)
+    sub.add_parser("compare-three-lab-stage-a").add_argument("directory", type=Path)
     prep = sub.add_parser("prepare")
     prep.add_argument("directory", type=Path)
     prep.add_argument("model")
@@ -1355,6 +1372,9 @@ def main():
     elif args.action == "compare-three-lab-astra":
         write(args.directory / "three-lab-astra-comparison.json",
               passages()["astra_comparison"](args.directory))
+    elif args.action == "compare-three-lab-stage-a":
+        write(args.directory / "three-lab-stage-a-comparison.json",
+              passages()["stage_a_comparison"](args.directory))
     elif args.action == "expand":
         print(json.dumps(panel(args.recipe), indent=2))
     elif args.action == "select-lookahead":

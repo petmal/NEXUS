@@ -51,6 +51,7 @@ docs/*
 !docs/three-lab-multicharge-retest-matrix.json
 !docs/three-lab-multicharge-disclosure-matrix.json
 !docs/three-lab-rooms-matrix.json
+!docs/three-lab-stage-a-matrix.json
 !docs/mixed-pulse-matrix.json
 !docs/ring-memory-pilot-matrix.json
 !docs/coupled-cassette-pilot-matrix.json

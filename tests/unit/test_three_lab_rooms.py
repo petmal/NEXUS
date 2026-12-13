@@ -232,3 +232,118 @@ def test_generated_model_tasks_can_move_but_cannot_drop_or_preview(tmp_path):
     for verb in ("take", "drop", "probe"):
         assert not validator.is_valid({"request": {"operation": "action", "action": {"type": verb}}})
     assert not any(term in tool["description"] for term in ("firing-clock", "inlet", "transfer"))
+
+
+def test_stage_a_preserves_the_six_mindtrial_profiles_and_identical_tasks(tmp_path):
+    host = runpy.run_path(str(ROOT / "examples/mindtrial/artifact-transfer-runner.py"))
+    stage = "three-lab-stage-a"
+    recipe = ROOT / f"docs/{stage}-matrix.json"
+    expected = {
+        # Provider, model, effort, rate, transient retries from MindTrial v45.
+        "haiku": ("anthropic", "claude-haiku-5-5", "medium", 10, 0),
+        "astra": ("openai", "gpt-6-astra", "medium", 20, 3),
+        "flash": ("google", "gemini-3.8-flash", "high", 3, 0),
+        "kimi": ("moonshotai", "kimi-k3.1-pro", "max", 3, 5),
+        "hy4": ("openrouter", "tencent/hy4", "high", 10, 2),
+        "deepseek": ("deepseek", "deepseek-flash", "max", 15, 0),
+    }
+    assert list(host["schedule"](recipe, stage, ["all"])) == [
+        (name, stage, stage, 4) for name in expected
+    ]
+    assert list(host["schedule"](recipe, stage, ["hy4"])) == [("hy4", stage, stage, 4)]
+    suites = set()
+    params = {}
+    for name, settings in expected.items():
+        directory = tmp_path / name
+        host["prepare"](directory, name, stage, "image", recipe)
+        suites.add((directory / "tasks.yaml").read_bytes())
+        config = json.loads((directory / "config.yaml").read_bytes())["config"]
+        (provider,) = config["providers"]
+        (run,) = provider["runs"]
+        retry = run.get("retry-policy", provider["retry-policy"])
+        params[name] = options = run["model-parameters"]
+        effort, = (options[k] for k in ("effort", "thinking-level", "reasoning-effort") if k in options)
+        assert (provider["name"], run["model"], effort, run["max-requests-per-minute"],
+                retry["max-retry-attempts"]) == settings
+        assert retry["initial-delay-seconds"] == 30
+        assert run.get("disable-structured-output", False) == (name == "hy4")
+        assert run.get("text-only", False) == (name == "hy4")
+        assert [tool["name"] for tool in config["tools"]] == ["nexus", "calculator"]
+    assert params["haiku"]["prompt-cache-ttl"] == "5m"
+    assert params["haiku"]["thinking-display"] == "summarized"
+    assert params["haiku"]["stream"] and params["kimi"]["stream"]
+    assert params["astra"]["text-response-format"] is False
+    assert params["flash"]["text-response-format-with-tools"] is False
+    assert params["kimi"]["response-format"] == "text"
+    assert "response-format" not in params["hy4"]
+    assert params["hy4"]["max-completion-tokens"] == 64000
+    assert params["haiku"]["max-tokens"] == params["deepseek"]["max-tokens"] == 65536
+    assert params["kimi"]["max-completion-tokens"] == 65536
+    (suite,) = suites
+    tasks = json.loads(suite)["task-config"]["tasks"]
+    assert len({t["name"] for t in tasks}) == 4
+    assert len({t["prompt"] for t in tasks}) == 1
+    inputs = [t["tool-selector"]["service-inputs"]["nexus"] for t in tasks]
+    assert [(int(i["seed"]), i["theory-level"], i["discovery-level"]) for i in inputs] == [
+        (1829, 1, 1), (1829, 3, 1), (1829, 3, 2), (1831, 3, 2)
+    ]
+
+
+def test_stage_a_keeps_the_two_sealed_jobs_separate_and_checks_receipts(tmp_path):
+    host = runpy.run_path(str(ROOT / "examples/mindtrial/artifact-transfer-runner.py"))
+    stage = "three-lab-stage-a"
+    recipe = ROOT / f"docs/{stage}-matrix.json"
+    directory = tmp_path / "hy4" / stage
+    matrix = host["panel"](recipe)
+    host["prepare"](directory, "hy4", stage, "image", recipe)
+    (tmp_path / "revision.txt").write_text("offline")
+    (tmp_path / "matrix.json").write_text(json.dumps(matrix))
+    (tmp_path / "schedule.tsv").write_text(f"hy4\t{stage}\t{stage}\t4\n")
+    compare = host["passages"]()["stage_a_comparison"]
+    assert compare(tmp_path)["both_sealed_receipts_accepted"] == {"hy4": None}
+    results, logs, audits = [], [], {}
+    run_config = {
+        "Model": "tencent/hy4", "MaxRequestsPerMinute": 10, "TextOnly": True,
+        "DisableStructuredOutput": True,
+        "RetryPolicy": {"MaxRetryAttempts": 2, "InitialDelaySeconds": 30},
+        "ModelParameters": matrix["models"]["hy4"]["model-parameters"],
+    }
+    for index, planned in enumerate(matrix["rows"]):
+        episode = game(planned["discovery_level"], seed=planned["seed"], t=planned["theory_level"])
+        session = Session(episode)
+        service = f"mindtrial-service-{index}"
+        audit = directory / "private-audits" / service
+        recorder = AuditRecorder(session, audit)
+        assert public_policy(session).victory_code
+        recorder.close()
+        audits[service] = read_attempt(audit)
+        logs.append(f'[trace{index}] service nexus: created service container "{service}"')
+        results.append({
+            "Provider": "openrouter", "Task": planned["id"], "TraceID": f"trace{index}",
+            "Kind": "Passed", "RunConfig": run_config,
+            "Details": {"Validation": {"Title": "Valid victory code"}},
+        })
+    (directory / "verified-attempts.json").write_text(json.dumps(audits))
+    (directory / "mindtrial.log").write_text("\n".join(logs))
+    records = directory / "mindtrial.json"
+    records.write_text(json.dumps({"Results": {"openrouter": results}}))
+    rows = host["summarize"](directory)
+    path = directory / "readout.json"
+    report = compare(tmp_path)
+    assert report["both_sealed_receipts_accepted"] == {"hy4": True}
+    first, second = (report["jobs"][f"{s}/T3/D2"]["hy4"] for s in (1829, 1831))
+    assert first["launch_ticks"] != second["launch_ticks"]
+    assert all(c["guaranteed_schedule_available"] and c["mixed_orbit_tested"]
+               and c["ring_follower_tested"] for c in (first, second))
+    for outcome, verdict in (("Failed", False), ("Error", None), ("Skipped", None)):
+        rows[second["task_id"]].update(harness=outcome, receipt_accepted=False)
+        path.write_text(json.dumps(rows))
+        assert compare(tmp_path)["both_sealed_receipts_accepted"] == {"hy4": verdict}
+    rows[second["task_id"]]["trace_id"] = rows[first["task_id"]]["trace_id"]
+    path.write_text(json.dumps(rows))
+    with pytest.raises(ValueError, match="fresh traces"):
+        compare(tmp_path)
+    run_config["TextOnly"] = False
+    records.write_text(json.dumps({"Results": {"openrouter": results}}))
+    with pytest.raises(ValueError, match="run settings mismatch"):
+        host["summarize"](directory)
