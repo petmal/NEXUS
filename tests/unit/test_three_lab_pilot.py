@@ -860,6 +860,54 @@ def test_multicharge_retest_only_exposes_the_sealed_tools_and_keeps_history_sepa
         host["passages"]()["effort_comparison"](tmp_path, tmp_path / baseline.name)
 
 
+def test_disclosure_screen_changes_one_dimension_per_pair_and_reuses_medium_controls(tmp_path):
+    host = runpy.run_path(str(ROOT / "examples/mindtrial/artifact-transfer-runner.py"))
+    stage = "three-lab-multicharge-disclosure"
+    recipe = ROOT / "docs" / f"{stage}-matrix.json"
+    matrix = host["panel"](recipe)
+    presets = ["haiku-t2-d2", "opus-t2-d2", "haiku-t3-d1", "opus-t3-d1"]
+    assert list(host["schedule"](recipe, stage, ["all"])) == [(p, stage, stage, 2) for p in presets]
+    assert list(host["schedule"](recipe, stage, presets[:2])) == [(p, stage, stage, 2) for p in presets[:2]]
+    for invalid in (["haiku-xhigh"], [presets[0], presets[0]]):
+        with pytest.raises(ValueError):
+            list(host["schedule"](recipe, stage, invalid))
+    controls = "three-lab-multicharge-retest"
+    for model in ("haiku", "opus"):
+        previous = tmp_path / model
+        host["prepare"](previous, f"{model}-medium", controls, "image", recipe.with_name(f"{controls}-matrix.json"))
+        original = json.loads((previous / "config.yaml").read_bytes())["config"]
+        sealed = json.loads((previous / "tasks.yaml").read_bytes())["task-config"]
+        for t, d in ((2, 2), (3, 1)):
+            preset = f"{model}-t{t}-d{d}"
+            dest = tmp_path / preset
+            host["prepare"](dest, preset, stage, "image", recipe)
+            cfg = json.loads((dest / "config.yaml").read_bytes())["config"]
+            assert cfg["providers"] == original["providers"] and cfg["tools"] == original["tools"]
+            suite = json.loads((dest / "tasks.yaml").read_bytes())["task-config"]
+            assert {**suite, "tasks": []} == {**sealed, "tasks": []}
+            for task, prior in zip(suite["tasks"], sealed["tasks"], strict=True):
+                assert task["name"] != prior["name"] and task["prompt"] == prior["prompt"]
+                args = task["tool-selector"]["service-inputs"]["nexus"]
+                baseline = prior["tool-selector"]["service-inputs"]["nexus"]
+                assert args == {**baseline, "theory-level": t, "discovery-level": d}
+
+    (tmp_path / "matrix.json").write_text(json.dumps(matrix))
+    (tmp_path / "revision.txt").write_text("fixture")
+    (tmp_path / "schedule.tsv").write_text(f"opus-t3-d1\t{stage}\t{stage}\t2\n")
+    baseline = ROOT / "docs/research/three-lab-multicharge-retest-results.json"
+    compare = host["passages"]()["disclosure_comparison"]
+    report = compare(tmp_path, baseline)
+    assert (report["scheduled_new_tasks"], report["reported_new_tasks"]) == (2, 0)
+    assert report["jobs"]["1797"] == {"opus-t3-d1": None}
+    assert report["sealed_t3_jobs"]["1819"]["opus-medium"]["launch_ticks"] == [18, 25]
+    history = json.loads(baseline.read_bytes())
+    history["jobs"]["1797"]["opus-medium"] = history["jobs"]["1819"]["opus-medium"]
+    wrong = tmp_path / "wrong.json"
+    wrong.write_text(json.dumps(history))
+    with pytest.raises(ValueError, match="sealed T3 control"):
+        compare(tmp_path, wrong)
+
+
 def test_multicharge_effort_split_run_checks_history_and_preserves_missing_data(tmp_path):
     host = runpy.run_path(str(ROOT / "examples/mindtrial/artifact-transfer-runner.py"))
     stage = "three-lab-multicharge-effort"

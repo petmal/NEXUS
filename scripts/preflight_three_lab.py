@@ -22,7 +22,7 @@ from nexus.ontology.three_lab.installation import (
     select,
     winners,
 )
-from nexus.ontology.three_lab.physics import LAWS
+from nexus.ontology.three_lab.physics import COILS, LAWS
 from nexus.ontology.three_lab.qualification import ALL, qualify
 from nexus.ontology.three_lab.schema import FAMILY
 from nexus.protocol.session import Session
@@ -37,6 +37,9 @@ MULTICHARGE_CELLS = {
     "three-lab-multicharge-followup": [(1797, 3, 2), (1819, 3, 1), (1819, 3, 2)],
     "three-lab-multicharge-effort": [(1797, 3, 2), (1819, 3, 2)],
     "three-lab-multicharge-retest": [(1797, 3, 2), (1819, 3, 2)],
+    "three-lab-multicharge-disclosure": [
+        (1797, 2, 2), (1819, 2, 2), (1797, 3, 1), (1819, 3, 1),
+    ],
 }
 SCREEN_CELLS = {
     "three-lab-screen": [(1, 1), (3, 2)],
@@ -207,7 +210,10 @@ def preflight(matrix):
 def fit_calibration(player):
     """Solve the six symbolic coefficients directly from five player-visible elapsed times."""
     values = []
+    capture = player.manifest().action_contract["apparatus"]["devices"]["capture-lab"]
     for machine, settings in CALIBRATION_READINGS:
+        if machine == "capture-lab" and "packet_count" in capture["settings"]["order"]:
+            settings = (*settings, 1)
         for act in (ConfigureAction(machine=machine, settings=settings), operate(machine)):
             reply = player.act(player.status().turn, act, player_only=True)
             check(reply.ok, reply.message)
@@ -262,21 +268,30 @@ def multicharge_preflight(matrix, stage="three-lab-multicharge"):
     check(all(matrix.get(k) == v for k, v in recipe.items()), "wrong multi-charge recipe")
     profiles = json.loads((DOCS / recipe["profile_matrix"]).read_bytes())["models"]
     profile = profiles["haiku"]
-    retest = stage == "three-lab-multicharge-retest"
-    effort_screen = retest or stage == "three-lab-multicharge-effort"
-    if effort_screen:
+    disclosure = stage == "three-lab-multicharge-disclosure"
+    current = disclosure or stage == "three-lab-multicharge-retest"
+    if disclosure:
+        arms = {
+            f"{model}-t{t}-d{d}": dict(model=model, effort="medium", theory_level=t, discovery_level=d)
+            for t, d in ((2, 2), (3, 1)) for model in ("haiku", "opus")
+        }
+    elif current or stage == "three-lab-multicharge-effort":
+        arms = {
+            f"{model}-{effort}": dict(model=model, effort=effort)
+            for model in ("haiku", "opus") for effort in ("medium", "xhigh")
+            if current or (model, effort) != ("haiku", "medium")
+        }
+    else:
+        arms = {}
+    if arms:
+        check(recipe["arms"] == arms, "wrong multi-charge arms")
         expected_models = {}
-        arms = [("haiku", "xhigh"), ("opus", "medium"), ("opus", "xhigh")]
-        if retest:
-            arms.insert(0, ("haiku", "medium"))
-        for family, effort in arms:
-            name = f"{family}-{effort}"
-            check(recipe["arms"][name] == {"model": family, "effort": effort}, "wrong effort arm")
+        for name, arm in arms.items():
             # Match the archived Haiku setup in every respect except model and effort.
             expected_models[name] = {
                 **profile,
-                "model": f"claude-{family}-5-5",
-                "model-parameters": {**profile["model-parameters"], "effort": effort},
+                "model": f"claude-{arm['model']}-5-5",
+                "model-parameters": {**profile["model-parameters"], "effort": arm["effort"]},
             }
         check(matrix["models"] == expected_models and matrix["default_models"] == list(expected_models),
               "wrong model or effort profile")
@@ -285,9 +300,9 @@ def multicharge_preflight(matrix, stage="three-lab-multicharge"):
     version = recipe["briefing_version"]
     task_version = recipe.get("task_version", recipe["version"])
     panel_version = "v2" if stage == "three-lab-multicharge" else "v1"
-    check(version == (6 if retest else 5) and recipe["family"] == FAMILY
+    check(version == (6 if current else 5) and recipe["family"] == FAMILY
           and recipe["version"] == f"{stage}-{panel_version}"
-          and task_version == (recipe["version"] if retest else "three-lab-multicharge-v2"),
+          and task_version == (recipe["version"] if current else "three-lab-multicharge-v2"),
           "wrong briefing or matrix version")
     check(
         [(c["seed"], c["theory_level"], c["discovery_level"]) for c in recipe["cells"]]
@@ -297,6 +312,7 @@ def multicharge_preflight(matrix, stage="three-lab-multicharge"):
     rows = matrix["rows"]
     check(len(rows) == len({r["id"] for r in rows}) == len(expected), "wrong multi-charge task count")
     reports = []
+    sealed_inputs = {}
     for row, cell in zip(rows, recipe["cells"], strict=True):
         seed, t, d = (cell[k] for k in ("seed", "theory_level", "discovery_level"))
         ident = "TP-" + sha256(f"{task_version}/{seed}/{t}/{d}".encode()).hexdigest()[:12]
@@ -313,7 +329,8 @@ def multicharge_preflight(matrix, stage="three-lab-multicharge"):
             },
             "multi-charge task differs from the frozen cell",
         )
-        job, law = select(seed, multi_charge=True, show_period=not retest)
+        job, law = select(seed, multi_charge=True, show_period=not current)
+        expected_card = json.loads(json.dumps(guide.card(job, briefing_version=version)))
         ep = generate_episode(
             seed,
             axis_version=2,
@@ -342,9 +359,19 @@ def multicharge_preflight(matrix, stage="three-lab-multicharge"):
             check("firing-clock" not in initial.model_dump_json()
                   and all("inlet" not in player.evidence(name) for name in initial.evidence_files),
                   "core details leaked before transfer")
-        if retest:
+        if current:
             check(player.observe().carried_artifacts[0].payload == {"readings": []},
                   "unexpected clues in the starting logbook")
+            if d == 1:
+                check(json.loads(player.evidence("job.json")) == expected_card
+                      and player.evidence("timing.txt") == guide.current.TIMING,
+                    "open assignment differs from the live core")
+            else:
+                visible = public_inputs(ep)
+                check(sealed_inputs.setdefault(t, visible) == visible, "sealed installation leaked")
+            if t == 2:
+                params = (*COILS[law.exchange], F(law.retention, 8), 12, law.orbit, law.capture)
+                check(fit_calibration(Session(ep)) == params, "cannot recover the installed constants")
         readings = []
         for count in (1, 3):
             settings = (1, 1, 1, 2, count)
@@ -369,8 +396,7 @@ def multicharge_preflight(matrix, stage="three-lab-multicharge"):
             "transfer failed",
         )
         check(
-            json.loads(player.evidence("job.json"))
-            == json.loads(json.dumps(guide.card(job, briefing_version=version))),
+            json.loads(player.evidence("job.json")) == expected_card,
             "incorrect job after transfer",
         )
         check(
@@ -379,7 +405,7 @@ def multicharge_preflight(matrix, stage="three-lab-multicharge"):
         )
         check(set(player.manifest().action_contract["apparatus"]["devices"]) == {"firing-clock"},
               "inactive devices advertised after transfer")
-        if retest:
+        if current:
             check("starting_period_ticks" not in player.evidence("job.json")
                   and player.observe().carried_artifacts[0].payload == book
                   and set(book) == {"readings"}, "extra information at handoff")
@@ -396,10 +422,12 @@ def multicharge_preflight(matrix, stage="three-lab-multicharge"):
             }
         )
     check({r["positive_count"] for r in reports} == {2, 3}, "missing starting count")
-    if effort_screen:
+    if arms:
+        # Each disclosure cell runs at one effort on both models.
+        sessions = len(rows) * (2 if disclosure else len(arms))
         return {
             "version": recipe["version"], "cases": reports, "profiles": expected_models,
-            "new_sessions_full_screen": len(rows) * len(expected_models),
+            "new_sessions_full_screen": sessions,
         }
     return {"version": recipe["version"], "model": profile["model"], "cases": reports}
 
@@ -487,8 +515,6 @@ def astra_preflight(matrix):
 
 
 def verify_smoke_jobs(rows, parent, stage, events=None):
-    from nexus.ontology.three_lab.physics import COILS
-
     seed = parent["seed"]
     job, law = select(seed)
     check(
@@ -595,7 +621,7 @@ if __name__ == "__main__":
     parser.add_argument("--astra", action="store_true", help="verify the fresh matched Astra jobs")
     parser.add_argument(
         "--multicharge", nargs="?", const="three-lab-multicharge", choices=MULTICHARGE_CELLS,
-        help="verify the selected briefing 5 model tasks",
+        help="verify the selected multi-charge model tasks",
     )
     parser.add_argument(
         "--screen", nargs="?", const="three-lab-screen", choices=SCREEN_CELLS,

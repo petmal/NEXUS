@@ -77,7 +77,35 @@ Briefings 4–6 draw directly from 127 setups (2,032 installations), including t
 uv run --frozen --python 3.14.7 python scripts/qualify_three_lab_multicharge.py
 ```
 
+## Briefing 6 disclosure screen
+
+This [eight-session matrix](../three-lab-multicharge-disclosure-matrix.json) compares each new condition to the same model's [recorded T3/D2 results](three-lab-multicharge-retest-results.md) on jobs 1797 and 1819. Each comparison changes one disclosure. Both models run at medium effort with the same 24 actions, prompt, exact calculator and zero provider retries. Every new attempt starts a fresh session. The work order omits the starting period throughout.
+
+| Order | Batch | Equations | Work order | Jobs |
+|---:|---|---|---|---|
+| 1 | `haiku-t2-d2` | Supplied, constants unknown | Sealed | 1797, 1819 |
+| 2 | `opus-t2-d2` | Supplied, constants unknown | Sealed | 1797, 1819 |
+| 3 | `haiku-t3-d1` | Hidden | Visible from the start | 1797, 1819 |
+| 4 | `opus-t3-d1` | Hidden | Visible from the start | 1797, 1819 |
+
+```sh
+./examples/mindtrial/artifact-transfer-run.sh --three-lab-multicharge-disclosure-preflight && \
+  source "$HOME/MindTrial/.secrets" && \
+  MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --three-lab-multicharge-disclosure
+```
+
+To run a subset, append the same batch names to both commands. Preflight verifies the historical controls, disclosure timing, reference victories and recovery of the six T2 constants from five lab readings. It makes no provider calls. Each live invocation writes a new directory. Retain the whole directory privately for replay.
+
+The top-level `three-lab-multicharge-disclosure-comparison.json` groups new observations under `jobs` by seed and batch. A scheduled batch without a readout stays null. The four recorded medium controls appear separately under `sealed_t3_jobs`. The runner never resubmits them. Count provider errors, unfinished games, incorrect firings, verified receipts and accepted answers separately.
+
+- **T2/D2 versus T3/D2** tests whether giving the equations changes calibration and prediction while the assignment stays sealed. Check the recovered constants, evidence at transfer and arrival calculations.
+- **T3/D1 versus T3/D2** tests whether seeing the task changes which experiments the model designs. Compare follower conditions, orbit trials varying both counts and capture measurements. On 1797 both relevant orbital counts are measurable. On 1819 the positive count rises to four, [beyond the orbit bench](three-lab-multicharge-retest-results.md#extrapolation-on-job-1819).
+
+Use the historical controls for both comparisons. Comparing the new conditions directly changes two factors. With one session per cell on two previously failed jobs, interpret differences as case studies.
+
 ## Sealed briefing 6 retest
+
+The [recorded results](three-lab-multicharge-retest-results.md) cover all eight sessions, including two provider refusals. The following instructions reproduce the earlier panel.
 
 The [retest matrix](../three-lab-multicharge-retest-matrix.json) asks whether the two models still choose different experiments when the logbook shows only measurements. Each profile plays both jobs once, in fresh sessions. T3 supplies no equations. D2 keeps the assignment and the work order sealed until transfer.
 

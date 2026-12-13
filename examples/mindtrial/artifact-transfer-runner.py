@@ -39,7 +39,11 @@ MULTICHARGE_STAGES = {
     "three-lab-multicharge-followup-v1": "three-lab-multicharge-followup",
     "three-lab-multicharge-effort-v1": "three-lab-multicharge-effort",
     "three-lab-multicharge-retest-v1": "three-lab-multicharge-retest",
+    "three-lab-multicharge-disclosure-v1": "three-lab-multicharge-disclosure",
 }
+MULTICHARGE_COMPARISONS = (
+    "three-lab-multicharge-effort", "three-lab-multicharge-retest", "three-lab-multicharge-disclosure",
+)
 PASSAGE_STAGES = {
     "three-lab": "three-lab-passage-pilot-v1",
     **{stage: version for version, stage in MULTICHARGE_STAGES.items()},
@@ -255,6 +259,8 @@ def select_lookahead(recipe, task_ids):
 
 
 def stage_rows(matrix, stage, preset):
+    if stage in MULTICHARGE_COMPARISONS:
+        return passages()["comparison_rows"](matrix, stage, preset)
     rows = [r for r in matrix["rows"] if r["stage"] == stage]
     if stage == "three-lab-astra":
         levels = matrix["arms"][preset]["discovery_levels"]
@@ -316,7 +322,7 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
         label = "workshop screen"
         if stage in MULTICHARGE_STAGES.values():
             label = "three-lab multi-charge"
-            if stage in ("three-lab-multicharge-effort", "three-lab-multicharge-retest"):
+            if stage in MULTICHARGE_COMPARISONS:
                 label += f" ({profile['model-parameters']['effort']})"
         elif stage == "three-lab-astra":
             label = f"three-lab replication ({profile['model-parameters']['reasoning-effort']})"
@@ -557,7 +563,7 @@ def summarize(directory):
                         tools_used = error.get("ToolUsage", tools_used)
                     rows[name]["calculator_calls"] = ((tools_used.get("calculator") or {}).get("CallCount", 0)
                                                       if isinstance(tools_used, dict) else None)
-                if planned[name]["stage"] in ("three-lab-multicharge-effort", "three-lab-multicharge-retest"):
+                if planned[name]["stage"] in MULTICHARGE_COMPARISONS:
                     rows[name].update(
                         input_tokens=usage.get("InputTokens"),
                         nexus_calls=(tools_used.get("nexus") or {}).get("CallCount", 0)
@@ -1295,6 +1301,9 @@ def main():
     effort = sub.add_parser("compare-three-lab-effort")
     effort.add_argument("directory", type=Path)
     effort.add_argument("baseline", type=Path)
+    disclosure = sub.add_parser("compare-three-lab-disclosure")
+    disclosure.add_argument("directory", type=Path)
+    disclosure.add_argument("baseline", type=Path)
     sub.add_parser("compare-three-lab-astra").add_argument("directory", type=Path)
     prep = sub.add_parser("prepare")
     prep.add_argument("directory", type=Path)
@@ -1329,8 +1338,9 @@ def main():
         report = passages()["screen_comparison"](args.directory, args.baseline)
         stage = PASSAGE_SCREENS[report["version"]]
         write(args.directory / f"{stage}-comparison.json", report)
-    elif args.action == "compare-three-lab-effort":
-        report = passages()["effort_comparison"](args.directory, args.baseline)
+    elif args.action in ("compare-three-lab-effort", "compare-three-lab-disclosure"):
+        comparison = "disclosure_comparison" if args.action.endswith("-disclosure") else "effort_comparison"
+        report = passages()[comparison](args.directory, args.baseline)
         stage = MULTICHARGE_STAGES[report["version"]]
         write(args.directory / f"{stage}-comparison.json", report)
     elif args.action == "compare-three-lab-astra":
