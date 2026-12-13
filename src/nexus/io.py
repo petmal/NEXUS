@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import tempfile
+from collections.abc import Iterable
 from pathlib import Path
 
 from nexus.models.episode import PlayerManifest, PrivateEpisode, PublicEpisode
@@ -70,9 +71,10 @@ def save_trace(records: list[TraceRecord], path: Path) -> None:
             handle.write(record.model_dump_json() + "\n")
 
 
+def parse_trace(lines: Iterable[str]) -> list[TraceRecord]:
+    return [TraceRecord.model_validate(json.loads(line)) for line in lines if line.strip()]
+
+
 def load_trace(path: Path) -> list[TraceRecord]:
-    records: list[TraceRecord] = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if line.strip():
-            records.append(TraceRecord.model_validate(json.loads(line)))
-    return records
+    with path.open(encoding="utf-8") as handle:
+        return parse_trace(handle)

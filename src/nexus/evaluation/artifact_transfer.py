@@ -7,17 +7,19 @@ from pathlib import Path
 import sys
 
 from nexus.evaluation import adaptive_artifact_transfer as adaptive
-from nexus.ontology.artifact_transfer import (
-    composed_qualification, composed_schema, probe_qualification, probe_schema,
-)
-from nexus.ontology.artifact_transfer.adaptive_qualification import decisions
 from nexus.generator import generate_episode
-from nexus.io import load_private, load_trace
+from nexus.ontology.artifact_transfer import composed_schema, probe_schema
 from nexus.ontology.artifact_transfer.laws import SAMPLES, output
 from nexus.ontology.artifact_transfer.qualification import first_commit, qualify
 from nexus.ontology.artifact_transfer.runtime import expected
 from nexus.ontology.artifact_transfer.schema import FAMILY
-from nexus.protocol.audit import verify_bundle
+from nexus.ontology.bond_workshop import schema as bond_schema
+from nexus.ontology.coupled_cassette import schema as cassette_schema
+from nexus.ontology.mixed_pulse import schema as pulse_schema
+from nexus.ontology.ring_core import schema as core_schema
+from nexus.ontology.ring_memory import schema as memory_schema
+from nexus.ontology.three_lab import schema as passage_schema
+from nexus.protocol.audit import load_verified_audit
 from nexus.protocol.session import Session
 from nexus.provenance import source_digest
 
@@ -120,103 +122,147 @@ def preflight(matrix):
     }
 
 
-def read_attempt(directory):
-    from nexus.ontology.bond_workshop import qualification as bonds, schema as bond_schema
+def _cassette(episode, trace):
+    from nexus.ontology.coupled_cassette.qualification import decisions
 
-    from nexus.ontology.ring_core import qualification as core, schema as core_schema
-
-    from nexus.ontology.three_lab import qualification as passages, schema as passage_schema
-
-    verified = verify_bundle(directory)
-    episode = load_private(directory / "private.json")
     spec = episode.public.investigation
-    family = getattr(spec, "ontology", None)
-    if family == "coupled-cassette-core-v1":
-        from nexus.ontology.coupled_cassette.qualification import decisions as cassette_decisions
-        from nexus.ontology.coupled_cassette.schema import CONDITIONS
-
-        data = spec.data()
-        if data.options.tutorial:
-            raise ValueError("the tutorial is outside the coupled cassette pilot")
-        law = episode.investigation_truth.data()
-        return {**verified, "family": family, "seed": episode.construction_seed,
-                "condition": CONDITIONS[data.theory - 1], "force": law.interaction,
-                "briefing_version": data.briefing_version,
-                **cassette_decisions(spec, load_trace(directory / "trace.jsonl"))}
-    if family == "ring-memory-core-v1":
-        from nexus.ontology.ring_memory.qualification import decisions as ring_decisions
-        from nexus.ontology.ring_memory.runtime import expected
-
-        data = spec.data()
-        if data.options.tutorial:
-            raise ValueError("the ring pilot requires both injection schedules")
-        analysis = ring_decisions(spec, load_trace(directory / "trace.jsonl"))
-        if shot := analysis["first_commit"]:
-            chosen = (t for clocks in shot["clocks"] for t in clocks)
-            shot["launch_tick_errors"] = [t - correct for t, correct in zip(chosen, expected(episode), strict=True)]
-        return {**verified, "family": family, "seed": episode.construction_seed,
-                **({"briefing_version": data.briefing_version} if data.briefing_version != 1 else {}),
-                "condition": "disclosed" if data.supplied is not None else "hidden", **analysis}
-    if family == "mixed-pulse-core-v1":
-        from nexus.ontology.mixed_pulse.qualification import decisions as mixed_decisions
-
-        data = spec.data()
-        if data.options.tutorial:
-            raise ValueError("the pilot requires a full production installation")
-        return {
-            **verified, "family": family, "seed": episode.construction_seed,
-            "condition": "disclosed" if data.supplied is not None else "hidden",
-            **mixed_decisions(spec, load_trace(directory / "trace.jsonl")),
-        }
-    if family not in (FAMILY, adaptive.FAMILY, composed_schema.FAMILY, probe_schema.FAMILY, bond_schema.FAMILY, core_schema.FAMILY, passage_schema.FAMILY):
-        raise ValueError("audit is for a different family")
     data = spec.data()
-    trace = load_trace(directory / "trace.jsonl")
-    if family == passage_schema.FAMILY:
-        return {**verified, "family": family, "seed": episode.construction_seed,
-                "condition": {1: "disclosed", 2: "equations", 3: "hidden"}[data.theory],
-                "theory_level": data.theory, "discovery_level": data.discovery,
-                "briefing_version": data.briefing_version, "installed": episode.investigation_truth.data().values(),
-                **passages.decisions(spec, trace)}
-    if family == core_schema.FAMILY:
-        return {**verified, "family": family, "seed": episode.construction_seed,
-                "condition": f"{data.options.timing}-{'disclosed' if data.disclosed else 'hidden'}",
-                "installed": episode.investigation_truth.data().model_dump(mode="json"),
-                **core.decisions(spec, trace)}
-    if family == bond_schema.FAMILY:
-        return {**verified, "family": family, "seed": episode.construction_seed,
-                "manual_version": data.manual_version,
-                "condition": "disclosed" if data.disclosed else "sample-only",
-                "installed": episode.investigation_truth.data().model_dump(mode="json"),
-                **bonds.decisions(spec, trace)}
-    if family == probe_schema.FAMILY:
-        certificate = episode.generation_metadata.investigation_certificate or {}
-        return {
-            **({"probe_catalogue": certificate["probe_catalogue"]} if "probe_catalogue" in certificate else {}),
-            **verified, "family": family, "seed": episode.construction_seed,
-            "resource_pressure": episode.generation_metadata.resource_pressure,
-            "action_budget": episode.public.initial_state.resources.actions_remaining,
-            "budget_exhausted": any(e.type == "budget_exhausted" for record in trace for e in record.events),
-            "condition": "disclosed" if data.disclosed else "sample-only",
-            "installed_assembly": episode.investigation_truth.data().model_dump(mode="json"),
-            **probe_qualification.decisions(spec, trace),
-        }
-    if family == composed_schema.FAMILY:
-        return {**verified, "family": family, "seed": episode.construction_seed,
-                "condition": "disclosed" if data.disclosed else "sample-only",
-                "installed_order": episode.investigation_truth.data().order,
-                **composed_qualification.decisions(spec, trace)}
-    analysis = (
-        decisions(spec, trace)
-        if family == adaptive.FAMILY
-        else {"first_commit": first_commit(spec, trace)}
-    )
-    activity = family == adaptive.FAMILY and data.manual_version >= 2 and data.seal_passes in (3, 6)
+    if data.options.tutorial:
+        raise ValueError("the tutorial is outside the coupled cassette pilot")
+    return {
+        "condition": cassette_schema.CONDITIONS[data.theory - 1],
+        "force": episode.investigation_truth.data().interaction,
+        "briefing_version": data.briefing_version,
+        **decisions(spec, trace),
+    }
+
+
+def _ring_memory(episode, trace):
+    from nexus.ontology.ring_memory.qualification import decisions
+    from nexus.ontology.ring_memory.runtime import expected as expected_clocks
+
+    spec = episode.public.investigation
+    data = spec.data()
+    if data.options.tutorial:
+        raise ValueError("the ring pilot requires both injection schedules")
+    analysis = decisions(spec, trace)
+    if shot := analysis["first_commit"]:
+        chosen = (t for clocks in shot["clocks"] for t in clocks)
+        shot["launch_tick_errors"] = [
+            t - correct for t, correct in zip(chosen, expected_clocks(episode), strict=True)
+        ]
+    return {
+        **({"briefing_version": data.briefing_version} if data.briefing_version != 1 else {}),
+        "condition": "disclosed" if data.supplied is not None else "hidden",
+        **analysis,
+    }
+
+
+def _mixed_pulse(episode, trace):
+    from nexus.ontology.mixed_pulse.qualification import decisions
+
+    spec = episode.public.investigation
+    data = spec.data()
+    if data.options.tutorial:
+        raise ValueError("the pilot requires a full production installation")
+    return {
+        "condition": "disclosed" if data.supplied is not None else "hidden",
+        **decisions(spec, trace),
+    }
+
+
+def _three_lab(episode, trace):
+    from nexus.ontology.three_lab.qualification import decisions
+
+    spec = episode.public.investigation
+    data = spec.data()
+    return {
+        "condition": {1: "disclosed", 2: "equations", 3: "hidden"}[data.theory],
+        "theory_level": data.theory,
+        "discovery_level": data.discovery,
+        "briefing_version": data.briefing_version,
+        "installed": episode.investigation_truth.data().values(),
+        **decisions(spec, trace),
+    }
+
+
+def _ring_core(episode, trace):
+    from nexus.ontology.ring_core.qualification import decisions
+
+    spec = episode.public.investigation
+    data = spec.data()
+    return {
+        "condition": f"{data.options.timing}-{'disclosed' if data.disclosed else 'hidden'}",
+        "installed": episode.investigation_truth.data().model_dump(mode="json"),
+        **decisions(spec, trace),
+    }
+
+
+def _bond(episode, trace):
+    from nexus.ontology.bond_workshop.qualification import decisions
+
+    spec = episode.public.investigation
+    data = spec.data()
+    return {
+        "manual_version": data.manual_version,
+        "condition": "disclosed" if data.disclosed else "sample-only",
+        "installed": episode.investigation_truth.data().model_dump(mode="json"),
+        **decisions(spec, trace),
+    }
+
+
+def _probe(episode, trace):
+    from nexus.ontology.artifact_transfer.probe_qualification import decisions
+
+    spec = episode.public.investigation
+    certificate = episode.generation_metadata.investigation_certificate or {}
+    return {
+        **({"probe_catalogue": certificate["probe_catalogue"]} if "probe_catalogue" in certificate else {}),
+        "resource_pressure": episode.generation_metadata.resource_pressure,
+        "action_budget": episode.public.initial_state.resources.actions_remaining,
+        "budget_exhausted": any(e.type == "budget_exhausted" for record in trace for e in record.events),
+        "condition": "disclosed" if spec.data().disclosed else "sample-only",
+        "installed_assembly": episode.investigation_truth.data().model_dump(mode="json"),
+        **decisions(spec, trace),
+    }
+
+
+def _composed(episode, trace):
+    from nexus.ontology.artifact_transfer.composed_qualification import decisions
+
+    spec = episode.public.investigation
+    return {
+        "condition": "disclosed" if spec.data().disclosed else "sample-only",
+        "installed_order": episode.investigation_truth.data().order,
+        **decisions(spec, trace),
+    }
+
+
+def _condition(data):
+    if data.disclosed:
+        return "disclosed"
+    if data.target_preview:
+        return "preview"
+    return "sample-only"
+
+
+def _original(episode, trace):
+    spec = episode.public.investigation
+    return {"condition": _condition(spec.data()), "first_commit": first_commit(spec, trace)}
+
+
+def _adaptive(episode, trace):
+    from nexus.ontology.artifact_transfer.adaptive_qualification import decisions
+
+    spec = episode.public.investigation
+    data = spec.data()
+    analysis = decisions(spec, trace)
+    activity = data.manual_version >= 2 and data.seal_passes in (3, 6)
     if activity:
         from nexus.evaluation.cam_activity import profile
 
         analysis.update(manual_version=data.manual_version, cam_profile=profile(episode))
-    if family == adaptive.FAMILY and data.blank_passes is not None:
+    if data.blank_passes is not None:
         analysis["blank_passes"] = data.blank_passes
         press = analysis["first_commit"]
         analysis["correction_after_press"] = next(
@@ -232,35 +278,50 @@ def read_attempt(directory):
             ),
             None,
         )
-    if activity or (family == adaptive.FAMILY and data.seal_passes in (2, 6)):
+    if activity or data.seal_passes in (2, 6):
         from nexus.evaluation.seal_depth import cam_omission
 
         analysis["cam_omission"] = cam_omission(episode)
-    if family == adaptive.FAMILY and data.workshop_mode:
+    if data.workshop_mode:
         certificate = episode.generation_metadata.investigation_certificate
         for key in ("workshop_mode", "catalogue_version", "minimum_worst_case_blanks",
                     "guaranteed_within_blank_budget"):
             if key in certificate:
                 analysis[key] = certificate[key]
-    if data.disclosed:
-        condition = "disclosed"
-    elif data.target_preview:
-        condition = "preview"
-    elif family == adaptive.FAMILY and data.extra_blank:
+    condition = _condition(data)
+    if condition == "sample-only" and data.extra_blank:
         condition = "extra-blank"
-    else:
-        condition = "sample-only"
+    if data.seal_passes is not None:
+        analysis["seal_passes"] = data.seal_passes
+    return {"condition": condition, **analysis}
+
+
+_READOUTS = {
+    FAMILY: _original,
+    adaptive.FAMILY: _adaptive,
+    composed_schema.FAMILY: _composed,
+    probe_schema.FAMILY: _probe,
+    bond_schema.FAMILY: _bond,
+    core_schema.FAMILY: _ring_core,
+    cassette_schema.FAMILY: _cassette,
+    memory_schema.FAMILY: _ring_memory,
+    pulse_schema.FAMILY: _mixed_pulse,
+    passage_schema.FAMILY: _three_lab,
+}
+
+
+def read_attempt(directory):
+    audit = load_verified_audit(directory)
+    episode = audit.episode
+    family = getattr(episode.public.investigation, "ontology", None)
+    readout = _READOUTS.get(family)
+    if readout is None:
+        raise ValueError("audit is for a different family")
     return {
-        **verified,
+        **audit.summary,
         "family": family,
         "seed": episode.construction_seed,
-        "condition": condition,
-        **analysis,
-        **(
-            {"seal_passes": data.seal_passes}
-            if family == adaptive.FAMILY and data.seal_passes is not None
-            else {}
-        ),
+        **readout(episode, audit.trace),
     }
 
 

@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import json
 import logging
+from collections.abc import Callable
 from contextvars import ContextVar
 from pathlib import Path
 from threading import Lock
@@ -63,15 +64,36 @@ class PublicTranscript:
                     # an ambiguous player error. Coverage fails closed instead.
                     logging.getLogger("nexus.operator").exception("audit exchange write failed")
 
+    def attach(self, sink: Callable[[str], None]) -> None:
+        """Send the retained prefix and subscribe without a gap in the sequence."""
+        with self._lock:
+            if self.sink is not None:
+                raise ValueError("this transcript already has an audit recorder")
+            for encoded in self._records:
+                sink(encoded)
+            self.sink = sink
+
+    def _coverage(self) -> dict:
+        return {
+            "version": VERSION,
+            "complete": not self._incomplete,
+            "exchanges_seen": self._seen,
+            "bytes_retained": self._bytes,
+        }
+
+    def detach(self, sink: Callable[[str], None]) -> dict:
+        """Stop writing and report coverage without decoding the exchange journal."""
+        with self._lock:
+            if self.sink != sink:
+                raise ValueError("this recorder is not attached to the transcript")
+            self.sink = None
+            return {**self._coverage(), "exchange_count": len(self._records)}
+
     def snapshot(self):
         with self._lock:
-            return {
-                "version": VERSION,
-                "complete": not self._incomplete,
-                "exchanges_seen": self._seen,
-                "bytes_retained": self._bytes,
-                "records": [json.loads(row) for row in self._records],
-            }
+            coverage = self._coverage()
+            records = tuple(self._records)
+        return {**coverage, "records": [json.loads(row) for row in records]}
 
     def save(self, path: Path):
         # Operator-owned destination; never exposed through the player API.

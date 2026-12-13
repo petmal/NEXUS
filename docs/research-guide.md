@@ -157,6 +157,13 @@ performance, evidence witnesses and physical continuation costs from that trace.
 protocol-conflict counts need the public transcript, so they are explicitly listed
 in `unverified_outcome_fields`, along with assistance and provider/receipt-validation
 metadata. Their presence in a bundle does not certify them.
+For an offline readout, `nexus.protocol.audit.load_verified_audit(directory)`
+returns the verified summary and the exact episode and trace used in replay.
+Keep that object private. It contains the verifier secret. Use `verify_bundle`
+when you only need the summary. Exchange order and coverage are checked one
+JSONL record at a time. The workshop and laboratory readouts select their
+analysis by registered family ID and reject unsupported families.
+
 Metric reconstruction uses the recorded compiled world and its declared reference
 bounds. It does not rerun the whole world-qualification search:
 `world_qualification_rechecked` remains false. Use

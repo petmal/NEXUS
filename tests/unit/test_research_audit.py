@@ -454,3 +454,81 @@ def test_imported_turn_offset_is_not_spent_actions(tmp_path):
     rewrite_outcome(root, outcome)
     with pytest.raises(ValueError, match="actions_used"):
         verify_bundle(root)
+
+
+def test_transcript_prefix_and_live_tail_are_recorded_once_without_decoding(tmp_path, monkeypatch):
+    session = Session(legacy())
+    session.manifest()
+    session.observe()
+    transcript = session.public_transcript
+    expected_prefix = transcript.snapshot()["records"]
+
+    def unexpected_snapshot():
+        pytest.fail("recording a journal should not decode every retained response")
+
+    monkeypatch.setattr(transcript, "snapshot", unexpected_snapshot)
+    recorder = AuditRecorder(session, tmp_path / "audit")
+    with pytest.raises(ValueError, match="already has"):
+        AuditRecorder(session, tmp_path / "conflicting")
+    session.status()
+    recorder.close()
+    session.observe()
+    rows = (recorder.directory / "exchanges.jsonl").read_text().splitlines()
+    assert [json.loads(row) for row in rows[:-1]] == expected_prefix
+    assert json.loads(rows[-1])["sequence"] == 3
+    assert verify_bundle(recorder.directory)["exchange_count"] == 3
+
+
+@pytest.mark.parametrize("sequences", [(1, 1), (2, 1), (1, 3), (1, True)])
+def test_exchange_sequence_must_be_strict_and_bounded(tmp_path, sequences):
+    root = tmp_path / "audit"
+    session = Session(legacy())
+    recorder = AuditRecorder(session, root)
+    session.observe()
+    session.status()
+    recorder.close()
+    rows = "".join(json.dumps({"sequence": n}) + "\n" for n in sequences)
+    replace_audit_file(root, "exchanges.jsonl", rows)
+    with pytest.raises(ValueError, match="exchange sequence"):
+        verify_bundle(root)
+
+
+def test_readout_uses_the_verified_inputs_and_streams_exchanges(tmp_path, monkeypatch):
+    from collections import Counter
+    from pathlib import Path
+
+    from nexus.evaluation.artifact_transfer import make_episode, read_attempt
+    from nexus.protocol.audit import load_verified_audit
+
+    root = tmp_path / "audit"
+    session = Session(make_episode(7, "sample-only"))
+    recorder = AuditRecorder(session, root)
+    session.manifest()
+    session.act(0, TakeAction(artifact="seal"))
+    recorder.close()
+
+    verified = load_verified_audit(root)
+    assert verified.summary == verify_bundle(root)
+    assert verified.episode.verifier_secret not in repr(verified)
+    assert verified.episode.verifier_secret not in json.dumps(verified.summary)
+
+    reads = Counter()
+    original = Path.open
+
+    def track_file(path, *args, **kwargs):
+        if path.parent == root:
+            reads[path.name] += 1
+        return original(path, *args, **kwargs)
+
+    def unexpected_buffer(path):
+        pytest.fail(f"read the entire exchange log at once: {path}")
+
+    raw = Path.read_bytes
+    monkeypatch.setattr(Path, "open", track_file)
+    monkeypatch.setattr(
+        Path, "read_bytes",
+        lambda path: unexpected_buffer(path) if path == root / "exchanges.jsonl" else raw(path),
+    )
+    row = read_attempt(root)
+    assert row["seed"] == 7 and row["accepted_actions"] == 1
+    assert reads == {path.name: 1 for path in root.iterdir()}
