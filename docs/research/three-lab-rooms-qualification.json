@@ -1,0 +1,35 @@
+{
+  "briefings": [
+    6,
+    7
+  ],
+  "first_passage_schedules": 1642,
+  "installations": 2032,
+  "later_passage_schedules": 8193,
+  "layouts": 127,
+  "matched_reference_pairs": 12192,
+  "matched_winning_schedules_across_installations": 9835,
+  "reference_action_counts_per_briefing": {
+    "T1/D1": {
+      "4": 2032
+    },
+    "T1/D2": {
+      "4": 2032
+    },
+    "T2/D1": {
+      "14": 2032
+    },
+    "T2/D2": {
+      "14": 2032
+    },
+    "T3/D1": {
+      "10": 414,
+      "12": 1618
+    },
+    "T3/D2": {
+      "12": 2032
+    }
+  },
+  "schedules_and_passages_sha256": "a6aecfdd3367e550bb5803e66be44a779db7b8fe3cb3297fce558ab129a41f60",
+  "verified_receipts_and_replays": 24384
+}

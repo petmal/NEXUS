@@ -75,18 +75,31 @@ def ontologies_command(as_json: bool = typer.Option(False, "--json")) -> None:
 def _print_action_reference(*, scientific: bool = False, resonant: bool = False, contract=None) -> None:
     from nexus.models.actions import action_contract
 
+    reference = (contract or action_contract(scientific=scientific, resonant=resonant))["reference"]
+    verbs = {item["type"] for item in reference}
+    if "take" not in verbs and "drop" not in verbs and "probe" not in verbs:
+        # Keep personal-equipment commands copyable even on a narrow terminal.
+        console.rule("NEXUS actions")
+        for item in reference:
+            console.print(item["description"], markup=False)
+            example = json.dumps(item["example"])
+            if len(example) > console.width:
+                example = json.dumps(item["example"], indent=2)
+            console.print(example, markup=False, highlight=False)
+        return
+
     table = Table(title="NEXUS actions")
     table.add_column("action")
     table.add_column("meaning")
     table.add_column("example", overflow="fold")
-    for item in (contract or action_contract(scientific=scientific, resonant=resonant))["reference"]:
+    for item in reference:
         table.add_row(
             str(item["type"]),
             str(item["description"]),
             Text(json.dumps(item["example"]), overflow="fold"),
         )
     console.print(table)
-    if not contract or any(item["type"] == "move" for item in contract["reference"]):
+    if not contract or "move" in verbs:
         console.print(
             "Carried artifacts move with you. A machine can only operate/probe a carried artifact "
             "while you are in the machine's room."

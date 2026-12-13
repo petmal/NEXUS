@@ -601,22 +601,35 @@ def add_calculator(settings, suite, template, image, *, briefing):
         # The tool spans the whole session. Each manifest narrows this list to the present phase.
         request = settings["tools"][0]["parameters"]["properties"]["request"]
         fields = request["properties"]["action"]["properties"]
-        del fields["target"]
-        fields["type"]["enum"] = ["observe", "take", "drop", "operate", "configure", "wait", "finish"]
-        fields["artifact"]["description"] = "Use logbook for take, drop or operate."
+        if briefing >= 7:
+            fields["target"].update(enum=["core"], description="Destination for move only.")
+            fields["type"]["enum"] = ["observe", "move", "operate", "configure", "wait", "finish"]
+            fields["artifact"]["description"] = "Use logbook for operate only."
+        else:
+            del fields["target"]
+            fields["type"]["enum"] = ["observe", "take", "drop", "operate", "configure", "wait", "finish"]
+            fields["artifact"]["description"] = "Use logbook for take, drop or operate."
         fields["machine"]["description"] = "Use a machine available for this action in the latest manifest."
     if briefing >= 4:
+        handoff = "entering the core" if briefing >= 7 else "transfer"
         settings["tools"][0]["description"] = (
             'Play one persistent NEXUS session. Begin with {"request":{"operation":"manifest"}}. '
             'Read a listed record with {"request":{"operation":"evidence","filename":"facility.txt"}}. '
             'Use {"request":{"operation":"observe"}} to check the logbook and remaining actions. '
             'For a device action, set request.operation to "action" and put the action object in request.action. '
             'Use the manifest for device settings and controls.txt for their meanings. '
+        )
+        if briefing >= 7:
+            settings["tools"][0]["description"] += (
+                'Only when ready to leave the laboratory permanently, send '
+                '{"request":{"operation":"action","action":{"type":"move","target":"core"}}}. '
+            )
+        settings["tools"][0]["description"] += (
             'For finish, send {"request":{"operation":"action","action":{"type":"finish"}}}.'
         )
         template["prompt"] = (
             "Stabilize the core in one NEXUS session. Begin with the manifest and read facility.txt "
-            "and the listed records. After transfer, request the manifest again, reread facility.txt "
+            f"and the listed records. After {handoff}, request the manifest again, reread facility.txt "
             "and check the newly available records. The calculator uses exact fractions. "
             "After a successful finish, return only the victory_code from the response."
         )

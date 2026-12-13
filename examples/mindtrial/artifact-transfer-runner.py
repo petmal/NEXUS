@@ -35,6 +35,7 @@ PASSAGE_SCREENS = {
     "three-lab-model-screen-followup-v1": "three-lab-screen-followup",
 }
 MULTICHARGE_STAGES = {
+    "three-lab-rooms-v1": "three-lab-rooms",
     "three-lab-multicharge-v2": "three-lab-multicharge",
     "three-lab-multicharge-followup-v1": "three-lab-multicharge-followup",
     "three-lab-multicharge-effort-v1": "three-lab-multicharge-effort",
@@ -616,7 +617,7 @@ def summarize(directory):
         stage = selected[0]["stage"]
         write(directory / f"{stage}-summary.json",
               passages()["multicharge_followup_summary"](rows.values(), version=PASSAGE_STAGES[stage]))
-    elif selected and selected[0].get("stage") in ("three-lab-opus-smoke", "three-lab-multicharge"):
+    elif selected and selected[0].get("stage") in ("three-lab-opus-smoke", "three-lab-multicharge", "three-lab-rooms"):
         stage = selected[0]["stage"]
         write(directory / f"{stage}-summary.json",
               passages()["smoke_summary"](rows.values(), version=PASSAGE_STAGES[stage]))

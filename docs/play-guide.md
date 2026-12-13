@@ -231,15 +231,17 @@ theory. Use `evidence` before each filename. The ring lab times trips along
 a test track, the orbit lab times one full turn and the capture lab measures
 motion after a marker joins a packet. See `evidence controls.txt` or
 `help ring-lab` for the controls. The console includes an exact calculator
-(`calc 1/2 + 1/3`). Your logbook is already in your inventory.
+(`calc 1/2 + 1/3`). You always carry the logbook. It keeps the readings
+from your experiments.
 
-**Transfer permanently closes the labs.** Reserve at least four actions
-for transfer, setting the clock, firing and `finish`. Use
-`operate transfer logbook` when ready. Your readings stay with you.
-Reread `evidence facility.txt` for the live controls. Both launch times
-use the same clock. You can revise them until you fire.
+**The airlock is one-way.** The three benches share the laboratory.
+When ready, use `move core` to enter the core control room. The airlock
+seals behind you. Leave at least four actions for the move, setting the
+clock, firing and `finish`. Reread `evidence facility.txt` inside.
+Use `help firing-clock` for the settings. Both launch times use the same
+clock. You can revise them until you fire.
 
 For another visit, generate into a new directory. Keep discovery at 1 and
 change theory to 2 to measure the constants, or to 3 to work without
-equations. Discovery 2 seals the work order until transfer. Use a fresh
+equations. Discovery 2 seals the work order until you enter the core. Use a fresh
 seed if you want the job to be a surprise.

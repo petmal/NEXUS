@@ -13,6 +13,7 @@ from nexus.presentation.devices import (
     configuration,
 )
 from . import briefing_v5 as current
+from . import briefing_v7 as rooms
 from .installation import LABS, LIFETIME
 from .physics import COILS, TRACK_SEGMENTS, Job, MultiChargeJob, MultiChargeLayout
 from .schema import FAMILY
@@ -281,6 +282,8 @@ def device_description(name, labs_only, briefing_version):
         if name == "capture-lab":
             return current.CAPTURE
         if name == FIRING_CLOCK:
+            if briefing_version >= 7:
+                return "Store two absolute launch ticks in the core. Operating fires the single live run."
             return "After transfer, store two absolute launch ticks. Operating fires the single live run."
         if name == "transfer":
             return "Close the labs permanently. Keep the logbook and read facility.txt again."
@@ -289,16 +292,25 @@ def device_description(name, labs_only, briefing_version):
     return DESCRIPTIONS[name]
 
 
-def devices(labs_only, briefing_version, phase="labs"):
-    result = {}
+def listed_devices(labs_only, briefing_version, phase):
     for name in DESCRIPTIONS:
+        if briefing_version >= 7 and (name == "transfer" or (phase == "labs" and name == FIRING_CLOCK)):
+            continue
         if labs_only and name == FIRING_CLOCK:
             continue
+        yield name
+
+
+def devices(labs_only, briefing_version, phase="labs"):
+    result = {}
+    for name in listed_devices(labs_only, briefing_version, phase):
         description = device_description(name, labs_only, briefing_version)
         if phase == "fired" or (phase == "core" and name != FIRING_CLOCK):
             continue
         bench = name in LABS
         availability = "while the labs are open" if bench or name == "transfer" else "after transfer"
+        if briefing_version >= 7:
+            availability = "in the lab" if bench else "in the core"
         targets = f"Operate {name} with the carried logbook {availability}."
         effect, returned = {
             "transfer": (
@@ -377,9 +389,7 @@ def control_text(labs_only, briefing_version, phase="labs"):
         "artifact set to logbook."
         + ("" if labs_only else " The firing clock stays idle until operated.")
     ]
-    for name in DESCRIPTIONS:
-        if labs_only and name == FIRING_CLOCK:
-            continue
+    for name in listed_devices(labs_only, briefing_version, phase):
         if phase != "labs" and name == "transfer":
             continue
         archived = phase == "fired" or (phase == "core" and name in LABS)
@@ -418,20 +428,23 @@ def records(spec):
             "controls.txt": control_text(sealed, spec.briefing_version, phase),
             "calibration.txt": sheet,
         }
-        if sealed:
-            parts = (current.ASSIGNMENT, current.SEALED_GLOSSARY, current.LABS)
-        else:
+        if not sealed:
             files["job.json"] = json.dumps(card(spec.job, briefing_version=spec.briefing_version), indent=2)
-            files["timing.txt"] = current.TIMING
+            files["timing.txt"] = rooms.TIMING if spec.briefing_version >= 7 else current.TIMING
             if spec.discovery == 2 and spec.briefing_version == 5:
                 files["controls.txt"] += "\n\n" + current.LOGBOOK_KEYS
-            if phase == "fired":
-                parts = (fired_text(spec),)
-            else:
-                intro = "YOUR JOB" if phase == "labs" else "YOUR CORE TASK"
-                console = current.LABS if phase == "labs" else current.CORE
-                job_text = current.job_description(show_period=spec.briefing_version == 5)
-                parts = (intro + "\n" + job_text, console, current.CLOCK)
+        if spec.briefing_version >= 7:
+            files["facility.txt"] = rooms.facility(sealed, phase)
+            return files
+        if sealed:
+            parts = (current.ASSIGNMENT, current.SEALED_GLOSSARY, current.LABS)
+        elif phase == "fired":
+            parts = (fired_text(spec),)
+        else:
+            intro = "YOUR JOB" if phase == "labs" else "YOUR CORE TASK"
+            console = current.LABS if phase == "labs" else current.CORE
+            job_text = current.job_description(show_period=spec.briefing_version == 5)
+            parts = (intro + "\n" + job_text, console, current.CLOCK)
         files["facility.txt"] = "\n\n".join(parts)
         return files
     if spec.job is None:
@@ -490,11 +503,13 @@ def _phase_schema(schema, refs, phase):
         properties = definition["properties"]
         if "type" not in definition.setdefault("required", []):
             definition["required"].append("type")
+        if verb == "move":
+            properties["target"]["const"] = "core"
         if "artifact" in properties:
             properties["artifact"]["const"] = "logbook"
         if "machine" in properties:
             machines = [FIRING_CLOCK] if phase == "core" else list(LABS)
-            if verb == "operate" and phase == "labs":
+            if verb == "operate" and phase == "labs" and "move" not in refs:
                 machines.append("transfer")
             properties["machine"]["enum"] = machines
 
@@ -502,7 +517,7 @@ def _phase_schema(schema, refs, phase):
 def public_contract(spec):
     investigation = spec.data() if spec is not None else None
     labs_only = investigation is not None and investigation.job is None
-    version = investigation.briefing_version if investigation else 1
+    version = investigation.briefing_version if investigation else 7
     phase = investigation.console_phase if investigation else "labs"
     clock = phase == "core" if version >= 6 else not labs_only
     contract = action_contract(scientific=True, firing_clock=clock)
@@ -545,6 +560,20 @@ def public_contract(spec):
     if version >= 6:
         if phase == "core":
             mission = "The labs are closed. Read facility.txt, job.json and timing.txt for the live run."
+        if version >= 7:
+            del refs["take"], refs["drop"]
+            if not labs_only:
+                refs["finish"]["description"] = "Submit the run. Both captures must succeed."
+            if phase == "core":
+                refs["operate"]["description"] = "Fire once at the stored launch times."
+            if phase == "labs":
+                mission = rooms.intro(labs_only)
+                refs["move"] = {
+                    "type": "move",
+                    "description": rooms.ENTRY + " Reserve three actions after entry.",
+                    "example": {"type": "move", "target": "core"},
+                }
+                refs["operate"]["description"] = "Run a configured bench and record the reading in the logbook."
         _phase_schema(contract["schema"], refs, phase)
     return {
         **contract,

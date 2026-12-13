@@ -22,12 +22,12 @@ class Installation(Payload):
 
 
 class Options(Payload):
-    briefing_version: Literal[1, 2, 3, 4, 5, 6] = 6
+    briefing_version: Literal[1, 2, 3, 4, 5, 6, 7] = 7
 
 
 class Investigation(Payload):
     experimental: Literal[True] = True
-    briefing_version: Literal[1, 2, 3, 4, 5, 6] = 1
+    briefing_version: Literal[1, 2, 3, 4, 5, 6, 7] = 1
     # Set only on the player projection after the one-way transfer.
     console_phase: Literal["labs", "core", "fired"] = Field(default="labs", exclude_if=lambda v: v == "labs")
     discovery: Literal[1, 2] = 2

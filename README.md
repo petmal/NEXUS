@@ -2,7 +2,7 @@
 
 **Can a model figure out how a machine works, then use it to get out?**
 
-NEXUS is a free, MIT-licensed framework for testing reasoning in small, interactive worlds. Inside a sealed facility, you might calibrate a controller, repair a component, build a replacement or stabilize the core. Some worlds disclose the laws. Others give you instruments to discover them. In the three-lab core, the assignment can stay sealed until you finish experimenting.
+NEXUS is a free, MIT-licensed framework for testing reasoning in small, interactive worlds. Inside a sealed facility, you might calibrate a controller, repair a component, build a replacement or stabilize the core. Some worlds disclose the laws. Others give you instruments to discover them. In the three-lab world, you can experiment until you enter the core through a one-way airlock. The assignment can stay sealed until then.
 
 You can play, send a model in, or run the same puzzle twice with one condition changed. The engine checks the actual world state when the player calls `finish`. A win earns a verifiable receipt; a replay shows the actions that got there. No model judge is needed.
 

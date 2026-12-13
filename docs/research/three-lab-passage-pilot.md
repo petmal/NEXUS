@@ -26,11 +26,64 @@ For a one-coil job with two charges already in the positive packet, use the foll
 
 Start with `evidence facility.txt`. The two packets orbit the same center in the same direction, half a turn apart. At tick zero the front of the positive inlet is at the track end. It returns there one full turn later. The job card gives the full source-to-inlet distance (`track_length`), launch speeds, diameter, spin and initial packet counts. The timing sheet defines the starting conditions and the edges of each opening.
 
-Use `help ring-lab`, `help orbit-lab`, `help capture-lab` or `help firing-clock` for the ordered parameters of one device. Use `calc` for exact arithmetic.
+In the laboratory, use `help ring-lab`, `help orbit-lab` or `help capture-lab`. Use `calc` for exact arithmetic. After entering the core, use `help firing-clock`.
+
+## Briefing 7
+
+New episodes and the four terminal samples use this edition. The earlier matrices continue to select their recorded editions.
+
+**The lab and core are separate rooms.** One action, `move core`, takes the player through a one-way airlock. All three benches stay in the lab. The firing clock is in the core. The player always carries the logbook. Entering keeps every reading and ends any prepared ring experiment. There is no extra action to pick up equipment or confirm the move. The 24 actions still include entry, configuration, firing and `finish`.
+
+In D1 the player can read the work order and timing rules in either room. In D2 they become available only inside the core. Read the manifest and `facility.txt` again after moving. The timing sheet now explains which edge reaches the track end first and exactly when the opening closes.
+
+### Offline comparison
+
+[Reproduce the comparison](../../scripts/qualify_three_lab_rooms.py) · [Counts and schedule digest](three-lab-rooms-qualification.json)
+
+```sh
+uv run --frozen --python 3.14.7 python scripts/qualify_three_lab_rooms.py --workers 4
+```
+
+Briefings 6 and 7 use the same 127 layouts and 16 combinations of laws. All 9,835 winning schedules counted across the 2,032 installations agree with the separate pickup calculation. Of these, 1,642 catch the first negative passage and 8,193 catch a later one. These are counts of accepted launch pairs across installations. They do not measure how many installations require a late pickup.
+
+Across the six theory and discovery combinations we compared 12,192 pairs of reference plays. Both versions gave the same experimental readings, compatible installations at handoff, firing decisions, capture results and action counts. All 24,384 reference runs produced a verified receipt and replayed successfully. Each receipt was checked against its own episode.
+
+| Theory | D1, open work order | D2, sealed work order |
+|---|---|---|
+| T1 | 4 actions on all jobs | 4 actions on all jobs |
+| T2 | 14 on all jobs | 14 on all jobs |
+| T3 | 10 on 414 jobs and 12 on 1,618 | 12 on all jobs |
+
+These are costs of a reference policy that knows the finite family of laws. It calibrates the supplied equations at T2. At T3 it can stop as soon as the remaining possibilities agree on a winning choice. A player exploring unknown functions may use different experiments. The comparison tests the change to navigation and disclosure. It gives no estimate of model success.
+
+### Optional model check
+
+The [room matrix](../three-lab-rooms-matrix.json) uses the original four multi-charge pilot cells with new task IDs and Haiku 5.5 medium. Each row starts a fresh session. The calculator, action budget and physical installations are unchanged. The tool accepts `move` with `target` set to `core` and the current manifest lists the available devices.
+
+| Installation | Theory | Discovery | Purpose |
+|---|---|---|---|
+| 1797 | T1 | D1 | Check entry and live controls with the full theory |
+| 1819 | T2 | D2 | Check calibration before entry |
+| 1797 | T3 | D1 | Explore with the work order visible |
+| 1797 | T3 | D2 | Explore before seeing the same work order |
+
+The first command qualifies all four episodes offline. The second command starts a paid run with a configured MindTrial checkout.
+
+```sh
+./examples/mindtrial/artifact-transfer-run.sh --three-lab-rooms-preflight
+```
+
+```sh
+./examples/mindtrial/artifact-transfer-run.sh --three-lab-rooms-preflight && \
+  source "$HOME/MindTrial/.secrets" && \
+  MINDTRIAL_DIR="$HOME/MindTrial" ./examples/mindtrial/artifact-transfer-run.sh --three-lab-rooms
+```
+
+Review `three-lab-rooms-summary.json` for experiments by bench, evidence at entry and firing, both pickups and receipt acceptance. Use the action and evidence logs to distinguish invalid requests, entering early and missing a newly available record. The four sessions check the interface. An estimate of the effect on model behaviour would require repeated, matched runs.
 
 ## Briefing 6
 
-New episodes and the short terminal samples use briefing 6. The recorded trial matrices still select their original briefings. Both the terminal and the service keep the work order sealed in D2 until the one-way transfer. The player decides which experiments to run.
+The recorded retest and disclosure screen use briefing 6. In this edition the player uses `operate transfer logbook` in a single room. Both editions leave the choice of experiments to the player.
 
 - The logbook starts with an empty list of readings. Each entry gives the instrument, settings and elapsed ticks, or a null time for a diversion. Only a follower reading includes the settings of the fresh marker that prepared the coils. The readings survive transfer.
 - The work order appears in `job.json`. The packets start in steady motion and the coils are fresh. The initial period follows from the installed orbit law and the initial conditions. The card no longer supplies this measurement.
@@ -73,7 +126,7 @@ Four readings suffice in the worst case for a player who knows the finite family
 
 Offline reference play verified victory and replay on all 2,032 installations at each combination of T1–T3 and D1–D2 under briefing 6 (12,192 cases). The reference policy uses at most 4 actions at T1, 14 at T2 and 12 at T3. These are upper bounds. T2 explicitly calibrates the symbolic constants. The [initial multi-charge pilot](three-lab-multicharge-results.md) used briefing 5. The [retest](three-lab-multicharge-retest-results.md) and [disclosure screen](three-lab-multicharge-disclosure-results.md) used briefing 6.
 
-Briefings 4–6 draw directly from 127 setups (2,032 installations), including the original 111. The following command repeats the grid search and compares every accepted clock pair on the additions with the runtime. [Multi-charge catalogue](../../src/nexus/ontology/three_lab/multi-charge-catalogue.json)
+Briefings 4–7 draw directly from 127 setups (2,032 installations), including the original 111. The following command repeats the grid search and compares every accepted clock pair on the additions with the runtime. [Multi-charge catalogue](../../src/nexus/ontology/three_lab/multi-charge-catalogue.json)
 
 ```sh
 uv run --frozen --python 3.14.7 python scripts/qualify_three_lab_multicharge.py
