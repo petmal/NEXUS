@@ -112,6 +112,9 @@ def project_artifact(public, item):
     ):
         book = item["payload"]
         item["payload"] = {"readings": book["readings"]}
+        if progress := book.get("progress"):
+            item["payload"]["progress"] = progress
+            item["payload"]["ring_ready"] = bool(book["priming_shot"])
         for reading in book["readings"]:
             if not reading["preparation"]:
                 del reading["preparation"]
@@ -130,6 +133,11 @@ def action_result(public, action, events, message, *, already_collapsed=False):
         if family == "three-lab-passage-v1" and event["type"] == "work_order":
             # The replay uses the disclosed job. Players get the same card through evidence.
             event["details"] = {"file": "job.json"}
+        if family == "three-lab-passage-v1" and public.investigation.payload.get("extension"):
+            if event["type"] == "move":
+                message = "Read the updated manifest and facility.txt."
+            elif event["type"] == "deadline_expired":
+                message = "The entry or stabilization deadline expired."
         result = event["details"].get("result")
         if not isinstance(result, dict) or "ontology" not in result:
             continue
@@ -137,6 +145,12 @@ def action_result(public, action, events, message, *, already_collapsed=False):
         result.pop("version", None)
         if outcome := project_artifact(public, result):
             event["details"]["outcome"] = outcome
+        if (family == "three-lab-passage-v1" and event["details"].get("machine") == "firing-clock"
+                and (progress := result["payload"].get("progress"))):
+            if not progress["forecast"]:
+                event["details"]["outcome"] = progress["runs"][-1].copy()
+            message = ("Trials closed. Use finish." if progress["stage"] == "complete" else
+                       "Read the updated manifest and facility.txt.")
         if family in {"compositional-repair-v1", "model-revision-v1"} and action.type in ("probe", "operate"):
             from nexus.presentation.laboratory import result_message
             if public.presentation_version in LABORATORY_VERSIONS:

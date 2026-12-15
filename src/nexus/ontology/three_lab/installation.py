@@ -67,7 +67,7 @@ def measure(law, machine, settings, preparation=()):
     return ring_reading(law.exchange, law.retention, slots, 1, speed, 2 * sign - 1, drift, prior)
 
 
-def pickup(job, law, path, start, gap):
+def pickup(job, law, path, start, gap, negative_width=INLET_LENGTH):
     positive = start + path.positive_time
     negative = start + gap + path.negative_time
     period = job.period_for(law.orbit)
@@ -85,7 +85,7 @@ def pickup(job, law, path, start, gap):
             path.impact,
             job.positive_count,
         )
-        lap = passage(offset, negative - positive, new_speed, job.circumference, INLET_LENGTH)
+        lap = passage(offset, negative - positive, new_speed, job.circumference, negative_width)
     return positive, negative, hit, lap
 
 

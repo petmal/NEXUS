@@ -361,6 +361,7 @@ def _play(episode, *, debug_private=False, audit_dir=None):
         laboratory = (getattr(episode.public.investigation, "ontology", None)
                       if manifest.presentation_version in LABORATORY_VERSIONS else None)
         three_lab = laboratory == "three-lab-passage-v1"
+        linked = three_lab and bool(episode.public.investigation.payload.get("extension"))
         console.print(manifest.description, markup=False)
         console.print("Read the mission and evidence, make a plan, then use finish to claim success.")
         console.print("Evidence files: " + ", ".join(manifest.evidence_files), markup=False)
@@ -445,6 +446,7 @@ def _play(episode, *, debug_private=False, audit_dir=None):
                 response = session.act(session.state.turn, action, player_only=True)
                 if response.ok and (
                     (action.type == "move" and episode.public.evidence_rooms)
+                    or (linked and action.type in ("move", "operate"))
                     or (three_lab and _three_lab_transition(action))
                 ):
                     manifest = session.manifest()
@@ -455,7 +457,7 @@ def _play(episode, *, debug_private=False, audit_dir=None):
                     summary = None
                     if three_lab:
                         from nexus.render.three_lab import operation_text
-                        summary = operation_text(response.events)
+                        summary = operation_text(response.events, linked=linked)
                     if summary is None:
                         console.print_json(data=list(response.events))
                     else:

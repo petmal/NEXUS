@@ -19,17 +19,26 @@ from nexus.ontology.laboratory import (
     spawn as spawn,
 )
 
-from . import briefing_v7, guide
+from . import briefing_v7, guide, precision, series
 from .guide import public_contract as public_contract
 from .guide import player_context as player_context
 from .installation import LABS, fire, measure, select, winners
-from .schema import FAMILY, Investigation, Logbook, Reading
+from .schema import FAMILY, Extension, Investigation, Logbook, Progress, Reading
 
 
-def compiled(seed, theory, episode_id, discovery=2, briefing=1):
+def compiled(seed, theory, episode_id, discovery=2, briefing=1, extension=None):
     job, law = select(seed, multi_charge=briefing >= 4, show_period=briefing < 6)
     withheld = briefing >= 2 and discovery == 2
+    if briefing == 8:
+        extension = extension or Extension()
+        if not precision.winners(job, law, extension):
+            raise ValueError("no winning precision schedule on this grid. Use 16 divisions")
+        if extension.transfer:
+            precision.transfer_job(job)
+    elif extension is not None:
+        raise ValueError("the linked trials require briefing 8")
     spec = Investigation(
+        extension=extension, progress=Progress(stage=extension.start, attempt_limit=extension.attempts) if extension else None,
         theory=theory,
         discovery=discovery,
         briefing_version=briefing,
@@ -40,7 +49,13 @@ def compiled(seed, theory, episode_id, discovery=2, briefing=1):
     upper = {1: 4, 2: 14, 3: 12}[theory]
     if briefing >= 7:
         public = _rooms(episode_id, spec, withheld)
-        return compile_experiment(public, truth, upper=upper, tool_limit=96, graph_diameter=1)
+        if extension:
+            # Calibrate the complete installation even if one reading would settle the first job.
+            upper = {1: 4, 2: 14, 3: 12}[theory] + 2 * (
+                (extension.start == "ordinary") + extension.transfer + extension.forecast
+            )
+        return compile_experiment(public, truth, upper=upper, tool_limit=128 if extension else 96,
+                                  graph_diameter=1)
 
     # Briefings 1–6 use a transfer machine in the original control room.
     devices = (*LABS, "transfer") if withheld else (*LABS, "transfer", FIRING_CLOCK)
@@ -61,19 +76,32 @@ def compiled(seed, theory, episode_id, discovery=2, briefing=1):
 def _rooms(episode_id: str, spec: Investigation, withheld: bool) -> PublicEpisode:
     machines = {name: Machine(id=name, room_id="lab", uses_remaining=None) for name in LABS}
     machines[FIRING_CLOCK] = Machine(id=FIRING_CLOCK, room_id="core", uses_remaining=1)
+    rules = spec.extension
+    if rules:
+        machines[FIRING_CLOCK].uses_remaining = spec.progress.remaining()
     logbook = DomainArtifact(
         ontology=FAMILY, id="logbook", location=INVENTORY, always_carried=True,
-        payload=Logbook().model_dump(mode="json"),
+        payload=Logbook(progress=spec.progress).model_dump(mode="json"),
     )
+    if rules:
+        from .briefing_v8 import intro
+        description = intro(spec)
+        records = guide.records(spec)
+        resources = Resources(actions_remaining=rules.budget,
+                              deadline=21)
+    else:
+        description = briefing_v7.intro(withheld)
+        records = {**guide.records(spec), "timing.txt": briefing_v7.TIMING}
+        resources = Resources(actions_remaining=24)
     return PublicEpisode(
         episode_id=episode_id,
-        description=briefing_v7.intro(withheld),
+        description=description,
         rooms={
             "lab": Room(id="lab", label="Laboratory"),
             "core": Room(id="core", label="Core control room"),
         },
-        edges=(),
-        directed_edges=(("lab", "core"),),
+        edges=(("lab", "core"),) if rules else (),
+        directed_edges=() if rules else (("lab", "core"),),
         local_configuration=True,
         phase_modulus=1,
         goal=GoalPredicate(kind=GoalKind.MISSION_ACCEPTED),
@@ -81,11 +109,11 @@ def _rooms(episode_id: str, spec: Investigation, withheld: bool) -> PublicEpisod
             agent_room="lab",
             artifacts={"logbook": logbook},
             machines=machines,
-            resources=Resources(actions_remaining=24),
+            resources=resources,
         ),
         investigation=DomainInvestigation(ontology=FAMILY, payload=spec.model_dump(mode="json")),
-        evidence_files={**guide.records(spec), "timing.txt": briefing_v7.TIMING},
-        evidence_rooms={"timing.txt": ("core",) if withheld else ("lab", "core")},
+        evidence_files=records,
+        evidence_rooms={} if rules else {"timing.txt": ("core",) if withheld else ("lab", "core")},
     )
 
 
@@ -111,7 +139,8 @@ def generate_episode(
             "three-lab passages support D1/D2, T1/T2/T3, P0, R1; briefing 1 uses D2 and T1/T3"
         )
     experiment = compiled(
-        seed, theory_level, secrets.token_hex(16), discovery_level, options.briefing_version
+        seed, theory_level, secrets.token_hex(16), discovery_level, options.briefing_version,
+        options.extension,
     )
     return experiment.as_episode(seed, verifier_secret)
 
@@ -126,6 +155,7 @@ def validate_episode(episode):
         episode.public.episode_id,
         spec.discovery,
         spec.briefing_version,
+        spec.extension,
     )
     expected.validate(episode)
 
@@ -142,10 +172,13 @@ def require_access(book, name):
 
 
 def configure(episode, state, action):
-    require_access(state.artifacts["logbook"].data(), action.machine)
-    guide.validate(
-        action.machine, action.settings, episode.public.investigation.data().briefing_version
-    )
+    book = state.artifacts["logbook"].data()
+    require_access(book, action.machine)
+    spec = episode.public.investigation.data()
+    if book.progress:
+        series.check_settings(book, spec.extension, action.machine, action.settings)
+    else:
+        guide.validate(action.machine, action.settings, spec.briefing_version)
     state.machines[action.machine].settings = action.settings
 
 
@@ -167,6 +200,9 @@ def transform(artifact, machine, episode, instrument_settings=None):
         result = open_core(book, law.sealed_job)
     elif instrument_settings is None:
         raise ValueError(f"configure {machine} before operating it")
+    elif machine == FIRING_CLOCK and book.progress:
+        result = series.operate_clock(book, law, episode.public.investigation.data().extension,
+                                      instrument_settings)
     elif machine == FIRING_CLOCK:
         shot = fire(
             book.core_job or episode.public.investigation.data().job,
@@ -175,6 +211,10 @@ def transform(artifact, machine, episode, instrument_settings=None):
         )
         result = book.model_copy(update={"phase": "fired", "shot": shot})
     else:
+        if book.progress and book.core_job is not None:
+            series.check_device(book, episode.public.investigation.data().extension, machine)
+            progress = book.progress.model_copy(update={"extra_readings": book.progress.extra_readings + 1})
+            book = book.model_copy(update={"progress": progress})
         prior = ()
         prime = book.priming_shot
         if machine == "ring-lab" and instrument_settings[-1]:
@@ -202,6 +242,8 @@ def enter_room(episode, state, origin):
     """Cross the airlock and release any sealed work order in the same turn."""
     item = state.artifacts["logbook"]
     book = item.data()
+    if book.progress:
+        return series.enter(episode, state, origin, book)
     if (origin, state.agent_room, book.phase) != ("lab", "core", "labs"):
         raise ValueError("the airlock only leads from the lab to the core")
     job = episode.investigation_truth.data().sealed_job
@@ -211,16 +253,50 @@ def enter_room(episode, state, origin):
     return (EngineEvent(type="work_order", details={"job": guide.card(job, briefing_version=7)}),)
 
 
+def available_exits(public, state):
+    if public.investigation.payload.get("extension") and state.agent_room == "core":
+        book = state.artifacts["logbook"].data()
+        if not book.progress.can_return(public.investigation.data().extension):
+            return ()
+    return public.exits(state.agent_room)
+
+
 def apply_handoff(state, machine, artifact):
+    if machine in LABS and artifact.payload.get("progress"):
+        # After a return, all three benches draw from one shared allowance.
+        for name in LABS:
+            state.machines[name].uses_remaining = state.machines[machine].uses_remaining
+    if machine == FIRING_CLOCK and artifact.payload.get("progress"):
+        book = artifact.data()
+        state.resources.deadline = None
+        # The next trial requires an explicit configuration, even on a retry.
+        clock = state.machines[FIRING_CLOCK]
+        clock.settings = None
+        clock.uses_remaining = book.progress.remaining()
     if machine == "transfer" and artifact.data().core_job is not None:
         state.machines[FIRING_CLOCK] = Machine(
             id=FIRING_CLOCK, room_id=state.agent_room, uses_remaining=1
         )
 
 
+def validate_finish(state):
+    progress = state.artifacts["logbook"].data().progress
+    if progress and progress.stage != "complete":
+        raise ValueError("trials are still open. Read facility.txt")
+
+
 def assess_mission(episode, state):
     item = state.artifacts["logbook"]
-    shot = item.data().shot
+    book = item.data()
+    if book.progress:
+        if book.progress.stage != "complete":
+            state.mission_accepted = False
+            return
+        state.mission_accepted = series.accepted(book.progress, episode.public.investigation.data().extension)
+        if not state.mission_accepted:
+            state.terminal_status = TerminalStatus.FAILED
+        return
+    shot = book.shot
     eligible = shot is not None and item.location == INVENTORY
     state.mission_accepted = bool(eligible and shot.negative_captured)
     if eligible and not state.mission_accepted:
@@ -228,11 +304,20 @@ def assess_mission(episode, state):
 
 
 def submitted(state):
-    shot = state.artifacts["logbook"].data().shot
+    book = state.artifacts["logbook"].data()
+    if book.progress:
+        return book.progress.runs[-1].settings if book.progress.stage == "complete" else None
+    shot = book.shot
     return shot.launch_ticks if shot else None
 
 
 def termination_reason(spec, state, trace):
+    if spec.payload.get("extension"):
+        if trace and any(e.type == "deadline_expired" for e in trace[-1].events):
+            return "deadline_expired"
+        if state.terminal_status == TerminalStatus.FAILED and trace and trace[-1].action.type == "finish" and submitted(state):
+            return "trial_rejection"
+        return None
     if (
         state.terminal_status == TerminalStatus.FAILED
         and trace
@@ -281,6 +366,11 @@ def expected(episode):
 
 
 def physical_plan(episode):
+    spec = episode.public.investigation.data()
+    if spec.extension:
+        law = episode.investigation_truth.data()
+        job = law.sealed_job or spec.job
+        return (handoff(True), *series.route(job, law, spec.extension))
     return commit(expected(episode), rooms=bool(episode.public.directed_edges))
 
 
@@ -289,6 +379,10 @@ def result_of(record):
 
 
 def measurement(record):
+    if record.action.type == "operate" and record.action.machine == FIRING_CLOCK:
+        if progress := result_of(record).get("progress"):
+            if progress["forecast"] is None:
+                return Measurement("run", progress["runs"][-1])
     if record.action.type == "move":
         for event in record.events:
             if event.type == "work_order":
@@ -304,13 +398,16 @@ def measurement(record):
 
 
 def measurement_features(item):
-    return (*LABS, "transfer").index(item.instrument), item.instrument in LABS
+    return (*LABS, "transfer", "run").index(item.instrument), item.instrument in LABS
 
 
 def belief(spec):
     from .qualification import Posterior
 
     s = spec.data()
+    if s.extension:
+        from .series_audit import SeriesBelief
+        return SeriesBelief(s)
     return Posterior(s.job, s.disclosed, multi_charge=s.briefing_version >= 4)
 
 
@@ -323,7 +420,12 @@ class Tracker:
         if record.action.type in ("take", "drop"):
             self.carried = record.action.type == "take"
         elif record.action.type == "operate" and record.action.machine == FIRING_CLOCK:
-            self.clocks = tuple(result_of(record)["shot"]["launch_ticks"])
+            result = result_of(record)
+            if progress := result.get("progress"):
+                if progress["stage"] == "complete":
+                    self.clocks = tuple(progress["runs"][-1]["settings"])
+            else:
+                self.clocks = tuple(result["shot"]["launch_ticks"])
 
     def attempted(self):
         return self.clocks if self.carried else None

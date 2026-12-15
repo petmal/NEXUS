@@ -33,6 +33,10 @@ def _fail_if_exhausted(state: WorldState, events: list[EngineEvent]) -> None:
     if state.resources.actions_remaining == 0 and state.terminal_status == TerminalStatus.ACTIVE:
         state.terminal_status = TerminalStatus.FAILED
         events.append(EngineEvent(type="budget_exhausted"))
+    elif (state.resources.deadline is not None and state.turn >= state.resources.deadline
+          and state.terminal_status == TerminalStatus.ACTIVE):
+        state.terminal_status = TerminalStatus.FAILED
+        events.append(EngineEvent(type="deadline_expired"))
 
 
 def step(state: WorldState, action: Action, episode: PrivateEpisode) -> StepResult:
@@ -182,7 +186,10 @@ def step(state: WorldState, action: Action, episode: PrivateEpisode) -> StepResu
         elif isinstance(action, FinishAction):
             _consume_action(next_state)
             if episode.public.investigation is not None:
-                runtime_for(episode.public.investigation).assess_mission(episode, next_state)
+                runtime = runtime_for(episode.public.investigation)
+                if validate := getattr(runtime, "validate_finish", None):
+                    validate(next_state)
+                runtime.assess_mission(episode, next_state)
             if evaluate_goal(episode.public.goal, next_state):
                 next_state.terminal_status = TerminalStatus.WON
                 code = victory_receipt(episode)

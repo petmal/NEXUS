@@ -74,6 +74,8 @@ class Machine(BaseModel):
 
 class Resources(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    # A checkpoint must be cleared by this inclusive turn, independently of total cost.
+    deadline: int | None = Field(default=None, ge=1, strict=True, exclude_if=lambda v: v is None)
 
     actions_remaining: int | None = Field(ge=0)
 

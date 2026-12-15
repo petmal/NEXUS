@@ -1,0 +1,19 @@
+{
+  "version": "three-lab-precision-v1",
+  "family": "three-lab-passage-v1",
+  "briefing_version": 8,
+  "profile_matrix": "three-lab-stage-a-matrix.json",
+  "default_models": ["astra", "flash", "kimi", "hy4"],
+  "extension": {
+    "start": "ordinary", "divisions": 8, "negative_width": "3/8", "attempts": 2,
+    "readings": 3, "access": "always", "transfer": true, "forecast": false
+  },
+  "cells": [
+    {"seed": 1909, "theory_level": 3, "discovery_level": 1, "arm": "return"},
+    {"seed": 1989, "theory_level": 2, "discovery_level": 2, "arm": "equations", "extension": {"forecast": true}},
+    {"seed": 1909, "theory_level": 3, "discovery_level": 1, "arm": "retry", "extension": {"access": "never"}},
+    {"seed": 1909, "theory_level": 3, "discovery_level": 1, "arm": "wide", "extension": {"negative_width": "3/2"}},
+    {"seed": 1989, "theory_level": 3, "discovery_level": 2, "arm": "sealed", "extension": {"forecast": true}},
+    {"seed": 1909, "theory_level": 3, "discovery_level": 1, "arm": "standalone", "extension": {"start": "precision"}}
+  ]
+}

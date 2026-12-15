@@ -17,7 +17,10 @@ def render_player(observation: Observation, *, console: Console | None = None, f
         three_lab_phase = console_phase(observation.visible_machines)
     if three_lab_phase is not None:
         if observation.exits:
-            console.print("One-way exit: move core closes all labs permanently.", markup=False)
+            if any(a.payload.get("progress") for a in observation.carried_artifacts if a.id == "logbook"):
+                console.print("Exit: move " + observation.exits[0], markup=False)
+            else:
+                console.print("One-way exit: move core closes all labs permanently.", markup=False)
         console.print(f"Actions left: {remaining}", markup=False)
     else:
         console.print(

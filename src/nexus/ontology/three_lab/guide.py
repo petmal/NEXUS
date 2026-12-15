@@ -381,7 +381,7 @@ def devices(labs_only, briefing_version, phase="labs"):
     return result
 
 
-def control_text(labs_only, briefing_version, phase="labs"):
+def control_text(labs_only, briefing_version, phase="labs", *, benches_only=False):
     sections = [current.CONTROL_INTRO] if briefing_version >= 5 else [
         "USING THE CONSOLE\nIn terminal play, 'configure NAME values...' stores a setting. "
         "'operate NAME logbook' runs the named device. In the service, send a configure action "
@@ -390,11 +390,14 @@ def control_text(labs_only, briefing_version, phase="labs"):
         + ("" if labs_only else " The firing clock stays idle until operated.")
     ]
     for name in listed_devices(labs_only, briefing_version, phase):
+        if benches_only and name not in LABS:
+            continue
         if phase != "labs" and name == "transfer":
             continue
         archived = phase == "fired" or (phase == "core" and name in LABS)
         description = device_description(name, labs_only, briefing_version)
-        lines = [name.upper() + (" (closed)" if archived else ""), description]
+        label = " (recorded settings)" if benches_only else " (closed)"
+        lines = [name.upper() + (label if archived else ""), description]
         params = parameters(name, briefing_version)
         if params:
             prefix = "Recorded settings" if archived else "configure " + name
@@ -416,6 +419,9 @@ def fired_text(spec):
 
 
 def records(spec):
+    if spec.extension:
+        from . import briefing_v8
+        return briefing_v8.records(spec)
     sheet = (
         calibration(spec.disclosed)
         if spec.briefing_version == 1
@@ -469,6 +475,16 @@ def player_context(public, state):
     """Only a work order already delivered to the player can open the records."""
     spec = public.investigation.data()
     book = state.artifacts["logbook"].data()
+    if spec.extension:
+        from . import briefing_v8
+        shown = spec.model_copy(update={"job": book.core_job or spec.job,
+                                        "console_phase": book.phase, "progress": book.progress})
+        return public.model_copy(update={
+            "investigation": public.investigation.model_copy(
+                update={"payload": shown.model_dump(mode="json")}),
+            "description": briefing_v8.intro(shown),
+            "evidence_files": briefing_v8.records(shown),
+        })
     if spec.briefing_version == 1 or book.phase == "labs":
         return public
     shown = spec.model_copy(update={"job": book.core_job or spec.job})
@@ -504,7 +520,7 @@ def _phase_schema(schema, refs, phase):
         if "type" not in definition.setdefault("required", []):
             definition["required"].append("type")
         if verb == "move":
-            properties["target"]["const"] = "core"
+            properties["target"]["const"] = refs[verb]["example"]["target"]
         if "artifact" in properties:
             properties["artifact"]["const"] = "logbook"
         if "machine" in properties:
@@ -516,6 +532,9 @@ def _phase_schema(schema, refs, phase):
 
 def public_contract(spec):
     investigation = spec.data() if spec is not None else None
+    if investigation and investigation.extension:
+        from . import briefing_v8
+        return briefing_v8.contract(investigation)
     labs_only = investigation is not None and investigation.job is None
     version = investigation.briefing_version if investigation else 7
     phase = investigation.console_phase if investigation else "labs"

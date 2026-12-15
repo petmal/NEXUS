@@ -5,17 +5,21 @@ Prepare to stabilize the core. Your task and the core settings are sealed until 
 
 
 def job_description(*, show_period):
-    reference = ", at starting_period_ticks" if show_period else ""
     scope = "" if show_period else " The same laws apply even outside the labs' setting ranges."
-    return f"""Choose two launch times to stabilize the core in one run. A marker is one moving charge. A packet contains one or more charges of the same sign. Each packet must capture the marker of its own sign, positive first.
+    return f"""Choose two launch times to stabilize the core in one run. {track_and_orbit(show_period)}
+
+Read timing.txt for the exact arrival rules and calibration.txt for any supplied equations.{scope}"""
+
+
+def track_and_orbit(show_period=False):
+    reference = ", at starting_period_ticks" if show_period else ""
+    return f"""A marker is one moving charge. A packet contains one or more charges of the same sign. Each packet must capture the marker of its own sign, positive first.
 
 THE TRACK
 Both markers follow one fixed track. The track has four slots. Each occupied slot holds a coil, a ring the markers pass through. Read job.json for the track, launch speeds and initial orbit.
 
 THE ORBIT
-Two packets move in the same direction, half a turn apart on the same circular path. Each has an inlet, an opening that can receive a marker at the track end. Time is measured in ticks. At tick zero the front of the positive inlet is at the track end. Its first return opens one full turn later{reference}. The positive marker must arrive during that opening. Capture changes both packets' speed immediately. The negative marker can arrive on any later passage of its inlet.
-
-Read timing.txt for the exact arrival rules and calibration.txt for any supplied equations.{scope}"""
+Two packets move in the same direction, half a turn apart on the same circular path. Each has an inlet, an opening that can receive a marker at the track end. Time is measured in ticks. At tick zero the front of the positive inlet is at the track end. Its first return opens one full turn later{reference}. The positive marker must arrive during that opening. Capture changes both packets' speed immediately. The negative marker can arrive on any later passage of its inlet."""
 
 
 LABS = """YOUR LABS

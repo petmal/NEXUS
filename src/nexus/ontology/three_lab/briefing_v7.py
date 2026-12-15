@@ -46,19 +46,24 @@ def facility(sealed, phase):
     return "\n\n".join(("YOUR JOB\n" + task, LABS if phase == "labs" else CORE, CLOCK))
 
 
-TIMING = """TRACK AND CLOCK
-Operating the firing clock starts the simulation at tick zero. Waiting never advances it. POS and NEG are absolute whole ticks on the same clock. POS is nonnegative. Launch the negative marker 1 through 32 ticks after POS, inclusive. It may arrive later.
+CLOCK_RULES = """TRACK AND CLOCK
+Operating the firing clock starts the simulation at tick zero. Waiting never advances it. POS and NEG are absolute whole ticks on the same clock. POS is nonnegative. Launch the negative marker 1 through 32 ticks after POS, inclusive. It may arrive later."""
 
-Four slots divide the track into five equal segments. Slot 1 is one segment from the source. Slot 4 is one segment from the track end. Speed is distance per tick. Markers coast at constant speed between coils, through empty slots and on to the track end. They can pass each other without interacting.
+
+def arrival_rules(widths="The back edge follows 3/2 distance units behind it and closes the inlet."):
+    return f"""Four slots divide the track into five equal segments. Slot 1 is one segment from the source. Slot 4 is one segment from the track end. Speed is distance per tick. Markers coast at constant speed between coils, through empty slots and on to the track end. They can pass each other without interacting.
 
 No marker has passed through a core coil or been captured before tick zero. Each coil starts fresh and acts at a point. Only a crossing changes that coil. Crossings occur in arrival order, positive first on an exact tie.
 
 ORBIT AND INLETS
 The packets start in a steady orbit. The period is the time for one turn. The circumference is eight times the diameter. Steady orbital speed is circumference divided by period.
 
-The front edges of the two inlets stay half a turn apart. The front edge reaches the track end first, opening the inlet. The back edge follows 3/2 distance units behind it and closes the inlet. Arrival exactly at the front counts. Arrival exactly at the back misses. At tick zero the positive inlet is just opening. Its next opening, one full turn later, is the required first return.
+The front edges of the two inlets stay half a turn apart. The front edge reaches the track end first, opening the inlet. {widths} Arrival exactly at the front counts. Arrival exactly at the back misses. At tick zero the positive inlet is just opening. Its next opening, one full turn later, is the required first return.
 
 POSITIVE CAPTURE
 At capture the positive packet gains one charge. Both packets keep their positions. Spin and orbit diameter stay fixed. From that instant both coast at a new constant speed equal to the steady orbital speed for the updated counts plus the speed gain from capture.
 
 The gain is the change in packet speed under the capture lab rule. The marker speed is its speed at the track end. For this rule, packet_speed is the steady speed for the updated counts and packet_count is the positive count just before capture. The negative marker must arrive after positive capture, during any opening of its own inlet."""
+
+
+TIMING = CLOCK_RULES + "\n\n" + arrival_rules()

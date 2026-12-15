@@ -285,7 +285,40 @@ def verify_stage_a_pair():
               "a competing law shares a winning schedule")
 
 
+def precision_preflight(matrix):
+    recipe = json.loads((DOCS / "three-lab-precision-matrix.json").read_bytes())
+    check(all(matrix.get(k) == v for k, v in recipe.items()), "wrong precision recipe")
+    profiles = json.loads((DOCS / "three-lab-stage-a-matrix.json").read_bytes())["models"]
+    check(matrix["models"] == {m: profiles[m] for m in recipe["default_models"]}, "wrong profile")
+    reports, initial = {}, {}
+    for row, cell in zip(matrix["rows"], recipe["cells"], strict=True):
+        arm = cell["arm"]
+        seed, t, d = (cell[k] for k in ("seed", "theory_level", "discovery_level"))
+        tag = f"three-lab-precision-v1/{arm}/{seed}/{t}/{d}"
+        ident = "TP-" + sha256(tag.encode()).hexdigest()[:12]
+        rules = {**recipe["extension"], **cell.get("extension", {})}
+        check(ident not in reports and row == {
+            **cell, "extension": rules, "id": ident, "family": FAMILY, "repeat": 1,
+            "stage": "three-lab-precision", "briefing_version": 8,
+            "condition": {2: "equations", 3: "hidden"}[t],
+        }, "precision task differs from the frozen cell")
+        episode = generate_episode(
+            seed, axis_version=2, science_family=FAMILY, discovery_level=d, theory_level=t,
+            planning_level=0, resource_pressure=1,
+            ontology_options={"briefing_version": 8, "extension": rules},
+        )
+        initial[arm] = public_inputs(episode)
+        check(("job.json" in initial[arm][1]) == (d == 1), "wrong initial disclosure")
+        report = qualify(episode)
+        check(report.passed, f"precision policy failed for {arm}")
+        reports[ident] = {"checks": report.checks, "actions": report.metrics["actions"]}
+    check(initial["return"] == initial["retry"] == initial["wide"], "ordinary conditions differ")
+    return {"version": matrix["version"], "reference_runs": reports}
+
+
 def multicharge_preflight(matrix, stage="three-lab-multicharge"):
+    if stage == "three-lab-precision":
+        return precision_preflight(matrix)
     expected = MULTICHARGE_CELLS[stage]
     recipe = json.loads((DOCS / f"{stage}-matrix.json").read_bytes())
     check(all(matrix.get(k) == v for k, v in recipe.items()), "wrong multi-charge recipe")
@@ -669,7 +702,7 @@ if __name__ == "__main__":
     )
     parser.add_argument("--astra", action="store_true", help="verify the fresh matched Astra jobs")
     parser.add_argument(
-        "--multicharge", nargs="?", const="three-lab-multicharge", choices=MULTICHARGE_CELLS,
+        "--multicharge", nargs="?", const="three-lab-multicharge", choices=(*MULTICHARGE_CELLS, "three-lab-precision"),
         help="verify the selected multi-charge model tasks",
     )
     parser.add_argument(
