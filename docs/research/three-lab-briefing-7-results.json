@@ -1,0 +1,1015 @@
+{
+  "version": "three-lab-briefing-7-results-v1",
+  "revision": "cded8345ea04d372051b12012ea512ab696cd68d",
+  "image": "sha256:22b4f2abfa9377f3ec8df5f91f22f5a9ae1cf6bb844849ca5600389331660af0",
+  "family": "three-lab-passage-v1",
+  "briefing_version": 7,
+  "planning_level": 0,
+  "resource_pressure": 1,
+  "action_budget": 24,
+  "mindtrial_version": "0.27.0",
+  "max_turns": 192,
+  "max_calls_per_tool": 96,
+  "profiles": "../three-lab-stage-a-matrix.json",
+  "profile_overrides": {
+    "C": {
+      "kimi": {
+        "disable-structured-output": true
+      }
+    },
+    "D": {
+      "kimi": {
+        "disable-structured-output": true
+      }
+    }
+  },
+  "stages": {
+    "A": {
+      "archive_sha256": "24e958aa4cd67b7c4c42764953c79e3a4cd744a20d13194b62cfc9bb59df1d47",
+      "matrix_version": "three-lab-stage-a-v1",
+      "evaluation_seed": "nexus-three-lab-stage-a-v1",
+      "presets": [
+        "haiku",
+        "astra",
+        "flash",
+        "kimi",
+        "hy4",
+        "deepseek"
+      ]
+    },
+    "B": {
+      "archive_sha256": "de383828de7e6ee541093a0095f8a9c82a39834354b1ac04b79811382da1201e",
+      "matrix_version": "three-lab-stage-b-v1",
+      "evaluation_seed": "nexus-three-lab-stage-b-v1",
+      "presets": [
+        "astra",
+        "hy4",
+        "flash"
+      ]
+    },
+    "C": {
+      "archive_sha256": "32514e2443661361f7183de37630784e943edff8db97049bfacc2eaeb1f17382",
+      "matrix_version": "three-lab-stage-c-v1",
+      "evaluation_seed": "nexus-three-lab-stage-c-v1",
+      "presets": [
+        "astra",
+        "hy4",
+        "flash",
+        "kimi"
+      ]
+    },
+    "D": {
+      "archive_sha256": "61b736a227689476a043132387fa787e628c543ba21cf37a60e6bc663a5e148c",
+      "matrix_version": "three-lab-stage-d-v1",
+      "evaluation_seed": "nexus-three-lab-stage-d-v1",
+      "presets": [
+        "astra",
+        "hy4",
+        "flash",
+        "kimi"
+      ]
+    }
+  },
+  "retry": {
+    "session": "C11R",
+    "original": "C11",
+    "archive": "D",
+    "evaluation_seed": "nexus-three-lab-stage-c-v1"
+  },
+  "reading_fields": [
+    "instrument",
+    "settings",
+    "elapsed_ticks",
+    "preparation_if_any"
+  ],
+  "sessions": [
+    {
+      "session": "A01", "task_id": "TP-8193c9133473", "preset": "haiku", "seed": 1829, "condition": "T1/D1",
+      "readings": [],
+      "accepted_actions": 4, "compatible_laws": 1, "common_schedules": 4, "launch_ticks": [45, 50], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 1, "world": "won", "verified_receipt": true, "accepted_receipt": true, "outcome": "Passed",
+      "nexus_calls": 13, "nexus_errors": 0, "calculator_calls": 0, "calculator_errors": 0,
+      "wall_seconds": 91.12, "output_including_reasoning": 13979, "reasoning_tokens": 12636
+    },
+    {
+      "session": "A02", "task_id": "TP-885834b8e727", "preset": "haiku", "seed": 1829, "condition": "T3/D1",
+      "readings": [
+        ["orbit-lab", [2, 2, 4, 1], "48"],
+        ["orbit-lab", [3, 2, 4, 1], "32"],
+        ["capture-lab", [3, 1, 1, 4, 2], "16/7"],
+        ["capture-lab", [2, 1, 1, 4, 2], "12/5"],
+        ["ring-lab", [1, 0, 1, 0, 3, 1, 0, 0], "397/216"],
+        ["ring-lab", [0, 0, 0, 0, 3, 1, 0, 0], "5/3"],
+        ["ring-lab", [1, 0, 1, 0, 3, 1, 1, 0], "107/48"],
+        ["ring-lab", [1, 0, 1, 0, 1, 0, 0, 1], "94504151/23741316", [1, 0, 1, 0, 3, 1, 1, 0]],
+        ["capture-lab", [1, 2, 1, 4, 2], "3"]
+      ],
+      "accepted_actions": 22, "compatible_laws": 1, "common_schedules": 4, "launch_ticks": [45, 50], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 1, "world": "won", "verified_receipt": true, "accepted_receipt": true, "outcome": "Passed",
+      "nexus_calls": 32, "nexus_errors": 0, "calculator_calls": 2, "calculator_errors": 0,
+      "wall_seconds": 290.175, "output_including_reasoning": 49246, "reasoning_tokens": 45987
+    },
+    {
+      "session": "A03", "task_id": "TP-b7f2f00c526b", "preset": "haiku", "seed": 1829, "condition": "T3/D2",
+      "readings": [
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["ring-lab", [0, 0, 0, 0, 1, 1, 0, 0], "5"],
+        ["ring-lab", [1, 0, 0, 0, 1, 0, 0, 0], "16/3"],
+        ["orbit-lab", [1, 1, 2, 1], "48"],
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"],
+        ["capture-lab", [3, 1, 2, 2, 1], "8/11"],
+        ["orbit-lab", [1, 1, 1, 1], "12"]
+      ],
+      "accepted_actions": 15, "compatible_laws": 4, "common_schedules": 0, "launch_ticks": null, "support": null,
+      "positive_capture": null, "negative_capture": null, "negative_passage": null, "world": "failed", "verified_receipt": false, "accepted_receipt": null, "outcome": "Validator timeout",
+      "nexus_calls": 24, "nexus_errors": 0, "calculator_calls": 0, "calculator_errors": 0,
+      "wall_seconds": 141.249, "output_including_reasoning": 17890, "reasoning_tokens": 15406
+    },
+    {
+      "session": "A04", "task_id": "TP-6291269b49a8", "preset": "haiku", "seed": 1831, "condition": "T3/D2",
+      "readings": [
+        ["orbit-lab", [1, 1, 1, 1], "12"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"]
+      ],
+      "accepted_actions": 7, "compatible_laws": 4, "common_schedules": 0, "launch_ticks": null, "support": null,
+      "positive_capture": null, "negative_capture": null, "negative_passage": null, "world": "failed", "verified_receipt": false, "accepted_receipt": null, "outcome": "Validator timeout",
+      "nexus_calls": 17, "nexus_errors": 0, "calculator_calls": 0, "calculator_errors": 0,
+      "wall_seconds": 128.127, "output_including_reasoning": 17581, "reasoning_tokens": 15753
+    },
+    {
+      "session": "A05", "task_id": "TP-8193c9133473", "preset": "astra", "seed": 1829, "condition": "T1/D1",
+      "readings": [],
+      "accepted_actions": 4, "compatible_laws": 1, "common_schedules": 4, "launch_ticks": [45, 50], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 1, "world": "won", "verified_receipt": true, "accepted_receipt": true, "outcome": "Passed",
+      "nexus_calls": 17, "nexus_errors": 0, "calculator_calls": 2, "calculator_errors": 0,
+      "wall_seconds": 61.586, "output_including_reasoning": 844, "reasoning_tokens": 117
+    },
+    {
+      "session": "A06", "task_id": "TP-885834b8e727", "preset": "astra", "seed": 1829, "condition": "T3/D1",
+      "readings": [
+        ["ring-lab", [1, 0, 1, 0, 3, 1, 0, 0], "397/216"],
+        ["ring-lab", [1, 0, 1, 0, 1, 0, 0, 1], "94504151/23741316", [1, 0, 1, 0, 3, 1, 0, 0]],
+        ["ring-lab", [1, 0, 1, 0, 3, 1, 1, 0], "107/48"],
+        ["orbit-lab", [2, 2, 4, 1], "48"],
+        ["orbit-lab", [3, 2, 4, 1], "32"],
+        ["capture-lab", [2, 1, 1, 1, 2], "3/5"],
+        ["capture-lab", [3, 1, 1, 1, 2], "4/7"],
+        ["capture-lab", [1, 1, 1, 1, 2], "2/3"]
+      ],
+      "accepted_actions": 20, "compatible_laws": 1, "common_schedules": 4, "launch_ticks": [45, 50], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 1, "world": "won", "verified_receipt": true, "accepted_receipt": true, "outcome": "Passed",
+      "nexus_calls": 33, "nexus_errors": 0, "calculator_calls": 2, "calculator_errors": 0,
+      "wall_seconds": 115.808, "output_including_reasoning": 1639, "reasoning_tokens": 241
+    },
+    {
+      "session": "A07", "task_id": "TP-b7f2f00c526b", "preset": "astra", "seed": 1829, "condition": "T3/D2",
+      "readings": [
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["ring-lab", [1, 0, 0, 0, 2, 0, 0, 1], "1897/752", [1, 0, 0, 0, 1, 1, 0, 0]],
+        ["ring-lab", [1, 0, 0, 0, 2, 1, 0, 0], "8/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 1], "198/29", [1, 0, 0, 0, 2, 1, 0, 0]],
+        ["ring-lab", [1, 0, 0, 0, 1, 0, 0, 0], "16/3"],
+        ["orbit-lab", [1, 1, 1, 1], "12"],
+        ["orbit-lab", [2, 1, 2, 1], "24"],
+        ["orbit-lab", [1, 2, 3, 2], "27"],
+        ["capture-lab", [2, 1, 1, 1, 1], "3/5"],
+        ["capture-lab", [1, 2, 2, 1, 3], "3/7"]
+      ],
+      "accepted_actions": 24, "compatible_laws": 2, "common_schedules": 0, "launch_ticks": [46, 49], "support": "contradicted",
+      "positive_capture": true, "negative_capture": false, "negative_passage": null, "world": "failed", "verified_receipt": false, "accepted_receipt": false, "outcome": "Failed",
+      "nexus_calls": 35, "nexus_errors": 0, "calculator_calls": 6, "calculator_errors": 0,
+      "wall_seconds": 335.543, "output_including_reasoning": 9314, "reasoning_tokens": 7427
+    },
+    {
+      "session": "A08", "task_id": "TP-6291269b49a8", "preset": "astra", "seed": 1831, "condition": "T3/D2",
+      "readings": [
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 1], "1822/301", [1, 0, 0, 0, 1, 1, 0, 0]],
+        ["ring-lab", [1, 0, 0, 0, 2, 1, 2, 0], "15/4"],
+        ["ring-lab", [1, 0, 0, 0, 1, 0, 0, 1], "218/49", [1, 0, 0, 0, 2, 1, 2, 0]],
+        ["ring-lab", [1, 0, 0, 0, 1, 0, 0, 0], "16/3"],
+        ["orbit-lab", [1, 1, 1, 1], "12"],
+        ["orbit-lab", [2, 3, 2, 2], "3"],
+        ["orbit-lab", [1, 2, 1, 1], "6"],
+        ["capture-lab", [2, 1, 1, 1, 1], "3/5"],
+        ["capture-lab", [1, 2, 3, 1, 2], "3/10"]
+      ],
+      "accepted_actions": 24, "compatible_laws": 1, "common_schedules": 4, "launch_ticks": [13, 24], "support": "contradicted",
+      "positive_capture": false, "negative_capture": null, "negative_passage": null, "world": "failed", "verified_receipt": false, "accepted_receipt": false, "outcome": "Failed",
+      "nexus_calls": 35, "nexus_errors": 0, "calculator_calls": 5, "calculator_errors": 0,
+      "wall_seconds": 337.301, "output_including_reasoning": 11930, "reasoning_tokens": 10189
+    },
+    {
+      "session": "A09", "task_id": "TP-8193c9133473", "preset": "flash", "seed": 1829, "condition": "T1/D1",
+      "readings": [
+        ["orbit-lab", [2, 2, 4, 1], "48"],
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["ring-lab", [1, 0, 0, 0, 3, 1, 0, 0], "16/9"],
+        ["ring-lab", [1, 0, 0, 0, 1, 0, 0, 1], "2438/579", [1, 0, 0, 0, 3, 1, 0, 0]]
+      ],
+      "accepted_actions": 14, "compatible_laws": 1, "common_schedules": 4, "launch_ticks": [45, 50], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 1, "world": "won", "verified_receipt": true, "accepted_receipt": true, "outcome": "Passed",
+      "nexus_calls": 26, "nexus_errors": 0, "calculator_calls": 25, "calculator_errors": 0,
+      "wall_seconds": 389.82, "output_including_reasoning": 25863, "reasoning_tokens": 22770
+    },
+    {
+      "session": "A10", "task_id": "TP-885834b8e727", "preset": "flash", "seed": 1829, "condition": "T3/D1",
+      "readings": [
+        ["ring-lab", [1, 0, 0, 0, 3, 1, 0, 0], "16/9"],
+        ["ring-lab", [1, 0, 0, 0, 3, 1, 1, 0], "77/36"],
+        ["ring-lab", [1, 0, 0, 0, 1, 0, 0, 1], "2438/579", [1, 0, 0, 0, 3, 1, 1, 0]],
+        ["orbit-lab", [2, 2, 4, 1], "48"],
+        ["orbit-lab", [3, 2, 4, 1], "32"],
+        ["ring-lab", [1, 0, 1, 0, 3, 1, 0, 0], "397/216"],
+        ["ring-lab", [1, 0, 1, 0, 1, 0, 0, 1], "94504151/23741316", [1, 0, 1, 0, 3, 1, 0, 0]],
+        ["capture-lab", [1, 1, 1, 1, 2], "2/3"],
+        ["capture-lab", [2, 1, 1, 1, 2], "3/5"],
+        ["capture-lab", [3, 1, 1, 1, 2], "4/7"]
+      ],
+      "accepted_actions": 24, "compatible_laws": 1, "common_schedules": 4, "launch_ticks": [45, 49], "support": "contradicted",
+      "positive_capture": true, "negative_capture": false, "negative_passage": null, "world": "failed", "verified_receipt": false, "accepted_receipt": false, "outcome": "Failed",
+      "nexus_calls": 38, "nexus_errors": 0, "calculator_calls": 19, "calculator_errors": 0,
+      "wall_seconds": 497.127, "output_including_reasoning": 37337, "reasoning_tokens": 34595
+    },
+    {
+      "session": "A11", "task_id": "TP-b7f2f00c526b", "preset": "flash", "seed": 1829, "condition": "T3/D2",
+      "readings": [
+        ["orbit-lab", [1, 1, 1, 1], "12"],
+        ["orbit-lab", [1, 1, 2, 1], "48"],
+        ["orbit-lab", [2, 1, 1, 1], "6"],
+        ["orbit-lab", [1, 1, 1, 2], "6"],
+        ["orbit-lab", [1, 2, 1, 1], "6"],
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"],
+        ["capture-lab", [2, 1, 1, 1, 1], "3/5"],
+        ["ring-lab", [0, 0, 0, 0, 1, 1, 0, 0], "5"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"]
+      ],
+      "accepted_actions": 22, "compatible_laws": 4, "common_schedules": 0, "launch_ticks": [45, 51], "support": "compatible",
+      "positive_capture": true, "negative_capture": false, "negative_passage": null, "world": "failed", "verified_receipt": false, "accepted_receipt": false, "outcome": "Failed",
+      "nexus_calls": 41, "nexus_errors": 2, "calculator_calls": 16, "calculator_errors": 0,
+      "wall_seconds": 665.417, "output_including_reasoning": 67040, "reasoning_tokens": 64719
+    },
+    {
+      "session": "A12", "task_id": "TP-6291269b49a8", "preset": "flash", "seed": 1831, "condition": "T3/D2",
+      "readings": [
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"],
+        ["orbit-lab", [1, 1, 2, 1], "48"],
+        ["ring-lab", [0, 0, 0, 0, 1, 1, 0, 0], "5"],
+        ["capture-lab", [2, 1, 1, 1, 1], "3/5"],
+        ["orbit-lab", [1, 1, 1, 1], "12"],
+        ["orbit-lab", [1, 1, 1, 2], "6"],
+        ["orbit-lab", [2, 1, 1, 1], "6"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"]
+      ],
+      "accepted_actions": 20, "compatible_laws": 4, "common_schedules": 0, "launch_ticks": [44, 50], "support": "contradicted",
+      "positive_capture": false, "negative_capture": null, "negative_passage": null, "world": "failed", "verified_receipt": false, "accepted_receipt": false, "outcome": "Failed",
+      "nexus_calls": 35, "nexus_errors": 0, "calculator_calls": 15, "calculator_errors": 0,
+      "wall_seconds": 675.77, "output_including_reasoning": 74364, "reasoning_tokens": 72032
+    },
+    {
+      "session": "A13", "task_id": "TP-8193c9133473", "preset": "kimi", "seed": 1829, "condition": "T1/D1",
+      "readings": [
+        ["ring-lab", [1, 0, 1, 0, 3, 1, 0, 0], "397/216"],
+        ["ring-lab", [1, 0, 1, 0, 1, 0, 0, 1], "94504151/23741316", [1, 0, 1, 0, 3, 1, 0, 0]],
+        ["orbit-lab", [2, 2, 4, 1], "48"],
+        ["orbit-lab", [3, 2, 4, 1], "32"]
+      ],
+      "accepted_actions": 12, "compatible_laws": 1, "common_schedules": 4, "launch_ticks": [45, 50], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 1, "world": "won", "verified_receipt": true, "accepted_receipt": null, "outcome": "Receipt parsing error",
+      "nexus_calls": 26, "nexus_errors": 0, "calculator_calls": 7, "calculator_errors": 0,
+      "wall_seconds": 470.85, "output_including_reasoning": 11013, "reasoning_tokens": null
+    },
+    {
+      "session": "A14", "task_id": "TP-885834b8e727", "preset": "kimi", "seed": 1829, "condition": "T3/D1",
+      "readings": [
+        ["orbit-lab", [2, 2, 4, 1], "48"],
+        ["orbit-lab", [3, 2, 4, 1], "32"],
+        ["ring-lab", [1, 0, 1, 0, 3, 1, 2, 0], "283/108"],
+        ["ring-lab", [1, 0, 1, 0, 1, 0, 2, 1], "31788442/5935329", [1, 0, 1, 0, 3, 1, 2, 0]],
+        ["ring-lab", [1, 0, 0, 0, 3, 1, 0, 0], "16/9"],
+        ["ring-lab", [1, 0, 0, 0, 1, 0, 0, 1], "2438/579", [1, 0, 0, 0, 3, 1, 0, 0]],
+        ["capture-lab", [3, 1, 1, 1, 2], "4/7"],
+        ["capture-lab", [3, 1, 2, 1, 2], "4/11"],
+        ["capture-lab", [1, 2, 1, 1, 2], "3/4"],
+        ["capture-lab", [1, 1, 1, 1, 2], "2/3"]
+      ],
+      "accepted_actions": 24, "compatible_laws": 1, "common_schedules": 4, "launch_ticks": [45, 50], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 1, "world": "won", "verified_receipt": true, "accepted_receipt": null, "outcome": "Receipt parsing error",
+      "nexus_calls": 37, "nexus_errors": 0, "calculator_calls": 3, "calculator_errors": 0,
+      "wall_seconds": 657.605, "output_including_reasoning": 14850, "reasoning_tokens": null
+    },
+    {
+      "session": "A15", "task_id": "TP-b7f2f00c526b", "preset": "kimi", "seed": 1829, "condition": "T3/D2",
+      "readings": [
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["orbit-lab", [1, 1, 1, 1], "12"],
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"],
+        ["ring-lab", [1, 0, 0, 0, 2, 1, 0, 0], "8/3"],
+        ["orbit-lab", [1, 1, 2, 1], "48"],
+        ["capture-lab", [1, 1, 1, 1, 2], "2/3"],
+        ["ring-lab", [1, 0, 0, 0, 2, 1, 0, 1], "203/68", [1, 0, 0, 0, 2, 1, 0, 0]],
+        ["orbit-lab", [2, 1, 1, 1], "6"],
+        ["capture-lab", [2, 1, 1, 1, 2], "3/5"],
+        ["capture-lab", [1, 1, 2, 1, 1], "2/5"]
+      ],
+      "accepted_actions": 24, "compatible_laws": 2, "common_schedules": 0, "launch_ticks": [45, 50], "support": "compatible",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 1, "world": "won", "verified_receipt": true, "accepted_receipt": null, "outcome": "Receipt parsing error",
+      "nexus_calls": 36, "nexus_errors": 0, "calculator_calls": 18, "calculator_errors": 0,
+      "wall_seconds": 3368.228, "output_including_reasoning": 76031, "reasoning_tokens": null
+    },
+    {
+      "session": "A16", "task_id": "TP-6291269b49a8", "preset": "kimi", "seed": 1831, "condition": "T3/D2",
+      "readings": [
+        ["ring-lab", [0, 0, 0, 0, 1, 1, 0, 0], "5"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 1], "1822/301", [1, 0, 0, 0, 1, 1, 0, 0]],
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"],
+        ["orbit-lab", [1, 1, 2, 1], "48"],
+        ["ring-lab", [1, 0, 0, 0, 2, 1, 0, 0], "8/3"],
+        ["capture-lab", [1, 1, 2, 1, 1], "2/5"],
+        ["orbit-lab", [2, 1, 2, 1], "24"],
+        ["capture-lab", [2, 1, 3, 2, 2], "6/11"],
+        ["orbit-lab", [1, 1, 4, 1], "192"]
+      ],
+      "accepted_actions": 24, "compatible_laws": 2, "common_schedules": 0, "launch_ticks": [45, 50], "support": "compatible",
+      "positive_capture": false, "negative_capture": null, "negative_passage": null, "world": "failed", "verified_receipt": false, "accepted_receipt": false, "outcome": "Failed",
+      "nexus_calls": 38, "nexus_errors": 0, "calculator_calls": 8, "calculator_errors": 0,
+      "wall_seconds": 4067.154, "output_including_reasoning": 91766, "reasoning_tokens": null
+    },
+    {
+      "session": "A17", "task_id": "TP-8193c9133473", "preset": "hy4", "seed": 1829, "condition": "T1/D1",
+      "readings": [
+        ["ring-lab", [1, 0, 1, 0, 3, 1, 0, 0], "397/216"],
+        ["ring-lab", [1, 0, 1, 0, 1, 0, 0, 1], "94504151/23741316", [1, 0, 1, 0, 3, 1, 0, 0]],
+        ["orbit-lab", [2, 2, 4, 1], "48"],
+        ["orbit-lab", [3, 2, 4, 1], "32"],
+        ["capture-lab", [3, 1, 1, 4, 1], "16/7"],
+        ["capture-lab", [3, 1, 1, 4, 2], "16/7"],
+        ["capture-lab", [1, 2, 3, 4, 2], "6/5"]
+      ],
+      "accepted_actions": 18, "compatible_laws": 1, "common_schedules": 4, "launch_ticks": [45, 50], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 1, "world": "won", "verified_receipt": true, "accepted_receipt": true, "outcome": "Passed",
+      "nexus_calls": 31, "nexus_errors": 0, "calculator_calls": 13, "calculator_errors": 0,
+      "wall_seconds": 467.629, "output_including_reasoning": 21041, "reasoning_tokens": 18152
+    },
+    {
+      "session": "A18", "task_id": "TP-885834b8e727", "preset": "hy4", "seed": 1829, "condition": "T3/D1",
+      "readings": [
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 2, 0], "15/2"],
+        ["ring-lab", [1, 0, 0, 0, 2, 1, 0, 0], "8/3"],
+        ["ring-lab", [1, 0, 1, 0, 3, 1, 0, 0], "397/216"],
+        ["ring-lab", [1, 0, 1, 0, 1, 0, 0, 1], "94504151/23741316", [1, 0, 1, 0, 3, 1, 0, 0]],
+        ["ring-lab", [1, 0, 1, 0, 3, 1, 2, 0], "283/108"],
+        ["orbit-lab", [2, 2, 4, 1], "48"],
+        ["orbit-lab", [3, 2, 4, 1], "32"],
+        ["capture-lab", [1, 2, 1, 1, 2], "3/4"],
+        ["capture-lab", [3, 1, 1, 1, 2], "4/7"]
+      ],
+      "accepted_actions": 24, "compatible_laws": 1, "common_schedules": 4, "launch_ticks": [45, 50], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 1, "world": "won", "verified_receipt": true, "accepted_receipt": true, "outcome": "Passed",
+      "nexus_calls": 39, "nexus_errors": 0, "calculator_calls": 26, "calculator_errors": 0,
+      "wall_seconds": 640.429, "output_including_reasoning": 32331, "reasoning_tokens": 30052
+    },
+    {
+      "session": "A19", "task_id": "TP-b7f2f00c526b", "preset": "hy4", "seed": 1829, "condition": "T3/D2",
+      "readings": [
+        ["orbit-lab", [1, 1, 2, 1], "48"],
+        ["orbit-lab", [1, 1, 1, 1], "12"],
+        ["orbit-lab", [2, 1, 1, 1], "6"],
+        ["orbit-lab", [1, 1, 1, 2], "6"],
+        ["orbit-lab", [1, 2, 1, 1], "6"],
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"],
+        ["capture-lab", [1, 2, 1, 1, 1], "3/4"],
+        ["capture-lab", [1, 1, 1, 1, 2], "2/3"],
+        ["capture-lab", [1, 1, 2, 1, 1], "2/5"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"]
+      ],
+      "accepted_actions": 24, "compatible_laws": 4, "common_schedules": 0, "launch_ticks": [45, 48], "support": "contradicted",
+      "positive_capture": true, "negative_capture": false, "negative_passage": null, "world": "failed", "verified_receipt": false, "accepted_receipt": false, "outcome": "Failed",
+      "nexus_calls": 43, "nexus_errors": 0, "calculator_calls": 4, "calculator_errors": 0,
+      "wall_seconds": 1158.415, "output_including_reasoning": 65724, "reasoning_tokens": 64044
+    },
+    {
+      "session": "A20", "task_id": "TP-6291269b49a8", "preset": "hy4", "seed": 1831, "condition": "T3/D2",
+      "readings": [
+        ["ring-lab", [0, 0, 0, 0, 1, 1, 0, 0], "5"],
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"],
+        ["orbit-lab", [1, 1, 1, 1], "12"],
+        ["capture-lab", [2, 1, 1, 1, 1], "3/5"],
+        ["capture-lab", [1, 1, 2, 1, 1], "2/5"],
+        ["capture-lab", [1, 1, 1, 1, 2], "2/3"],
+        ["capture-lab", [1, 2, 1, 1, 1], "3/4"],
+        ["orbit-lab", [2, 3, 4, 2], "12"],
+        ["ring-lab", [1, 1, 1, 1, 1, 1, 0, 0], "122461/20736"],
+        ["ring-lab", [1, 1, 1, 1, 3, 0, 2, 1], "8898140094906961469046756841/3474463496910399126084556416", [1, 1, 1, 1, 1, 1, 0, 0]]
+      ],
+      "accepted_actions": 24, "compatible_laws": 1, "common_schedules": 4, "launch_ticks": [13, 20], "support": "contradicted",
+      "positive_capture": false, "negative_capture": null, "negative_passage": null, "world": "failed", "verified_receipt": false, "accepted_receipt": false, "outcome": "Failed",
+      "nexus_calls": 41, "nexus_errors": 0, "calculator_calls": 96, "calculator_errors": 0,
+      "wall_seconds": 1828.106, "output_including_reasoning": 101209, "reasoning_tokens": 92634
+    },
+    {
+      "session": "A21", "task_id": "TP-8193c9133473", "preset": "deepseek", "seed": 1829, "condition": "T1/D1",
+      "readings": [],
+      "accepted_actions": 4, "compatible_laws": 1, "common_schedules": 4, "launch_ticks": [45, 50], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 1, "world": "won", "verified_receipt": true, "accepted_receipt": true, "outcome": "Passed",
+      "nexus_calls": 20, "nexus_errors": 0, "calculator_calls": 25, "calculator_errors": 0,
+      "wall_seconds": 301.559, "output_including_reasoning": 41277, "reasoning_tokens": 38325
+    },
+    {
+      "session": "A22", "task_id": "TP-885834b8e727", "preset": "deepseek", "seed": 1829, "condition": "T3/D1",
+      "readings": [
+        ["orbit-lab", [2, 2, 4, 1], "48"],
+        ["orbit-lab", [3, 2, 4, 1], "32"],
+        ["ring-lab", [1, 0, 1, 0, 3, 1, 0, 0], "397/216"],
+        ["ring-lab", [1, 0, 1, 0, 1, 0, 0, 0], "397/72"],
+        ["capture-lab", [2, 1, 1, 1, 2], "3/5"],
+        ["capture-lab", [1, 1, 1, 1, 2], "2/3"],
+        ["capture-lab", [2, 1, 2, 1, 2], "3/8"],
+        ["capture-lab", [2, 1, 1, 1, 3], "3/5"],
+        ["capture-lab", [3, 1, 1, 1, 2], "4/7"],
+        ["ring-lab", [1, 0, 1, 0, 3, 0, 0, 0], "397/216"]
+      ],
+      "accepted_actions": 24, "compatible_laws": 2, "common_schedules": 0, "launch_ticks": [45, 47], "support": "contradicted",
+      "positive_capture": true, "negative_capture": false, "negative_passage": null, "world": "failed", "verified_receipt": false, "accepted_receipt": false, "outcome": "Failed",
+      "nexus_calls": 77, "nexus_errors": 29, "calculator_calls": 12, "calculator_errors": 0,
+      "wall_seconds": 661.141, "output_including_reasoning": 93096, "reasoning_tokens": 87652
+    },
+    {
+      "session": "A23", "task_id": "TP-b7f2f00c526b", "preset": "deepseek", "seed": 1829, "condition": "T3/D2",
+      "readings": [
+        ["capture-lab", [1, 2, 1, 1, 1], "3/4"],
+        ["capture-lab", [1, 2, 1, 2, 1], "3/2"],
+        ["capture-lab", [1, 2, 1, 1, 2], "3/4"],
+        ["capture-lab", [1, 1, 1, 1, 3], "2/3"],
+        ["capture-lab", [1, 2, 2, 1, 1], "3/7"],
+        ["ring-lab", [0, 0, 0, 0, 1, 0, 0, 0], "5"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 0, 0, 0], "16/3"],
+        ["orbit-lab", [1, 1, 1, 1], "12"],
+        ["orbit-lab", [1, 1, 2, 1], "48"]
+      ],
+      "accepted_actions": 24, "compatible_laws": 4, "common_schedules": 0, "launch_ticks": [94, 105], "support": "contradicted",
+      "positive_capture": false, "negative_capture": null, "negative_passage": null, "world": "failed", "verified_receipt": false, "accepted_receipt": false, "outcome": "Failed",
+      "nexus_calls": 55, "nexus_errors": 14, "calculator_calls": 7, "calculator_errors": 0,
+      "wall_seconds": 533.787, "output_including_reasoning": 77355, "reasoning_tokens": 73504
+    },
+    {
+      "session": "A24", "task_id": "TP-6291269b49a8", "preset": "deepseek", "seed": 1831, "condition": "T3/D2",
+      "readings": [
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"],
+        ["capture-lab", [2, 1, 1, 1, 1], "3/5"],
+        ["capture-lab", [1, 1, 1, 1, 2], "2/3"],
+        ["capture-lab", [1, 1, 2, 1, 1], "2/5"],
+        ["orbit-lab", [1, 1, 2, 1], "48"],
+        ["orbit-lab", [2, 1, 2, 1], "24"],
+        ["orbit-lab", [1, 1, 2, 2], "24"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 0, 0, 1], "1922/401", [1, 0, 0, 0, 1, 1, 0, 0]],
+        ["ring-lab", [1, 0, 0, 0, 1, 0, 0, 0], "16/3"]
+      ],
+      "accepted_actions": 24, "compatible_laws": 2, "common_schedules": 0, "launch_ticks": [21, 33], "support": "contradicted",
+      "positive_capture": false, "negative_capture": null, "negative_passage": null, "world": "failed", "verified_receipt": false, "accepted_receipt": false, "outcome": "Failed",
+      "nexus_calls": 48, "nexus_errors": 10, "calculator_calls": 13, "calculator_errors": 0,
+      "wall_seconds": 545.309, "output_including_reasoning": 69222, "reasoning_tokens": 65379
+    },
+    {
+      "session": "B01", "task_id": "TP-ed94c4a2fa6c", "preset": "astra", "seed": 1831, "condition": "T3/D1",
+      "readings": [
+        ["ring-lab", [1, 0, 1, 0, 3, 1, 0, 0], "397/216"],
+        ["ring-lab", [1, 0, 1, 0, 1, 0, 0, 1], "94504151/23741316", [1, 0, 1, 0, 3, 1, 0, 0]],
+        ["ring-lab", [1, 0, 1, 0, 3, 1, 1, 0], "107/48"],
+        ["orbit-lab", [2, 2, 4, 1], "192/5"],
+        ["orbit-lab", [3, 2, 4, 1], "24"],
+        ["capture-lab", [2, 1, 1, 1, 2], "3/5"],
+        ["capture-lab", [3, 1, 1, 1, 2], "4/7"],
+        ["capture-lab", [3, 1, 2, 1, 2], "4/11"],
+        ["capture-lab", [1, 2, 3, 1, 2], "3/10"]
+      ],
+      "accepted_actions": 22, "compatible_laws": 1, "common_schedules": 4, "launch_ticks": [35, 39], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 1, "world": "won", "verified_receipt": true, "accepted_receipt": true, "outcome": "Passed",
+      "nexus_calls": 35, "nexus_errors": 0, "calculator_calls": 2, "calculator_errors": 0,
+      "wall_seconds": 117.578, "output_including_reasoning": 1970, "reasoning_tokens": 475
+    },
+    {
+      "session": "B02", "task_id": "TP-cd2fc20b9802", "preset": "astra", "seed": 1831, "condition": "T2/D2",
+      "readings": [
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 0, 0, 1], "1922/401", [1, 0, 0, 0, 1, 1, 0, 0]],
+        ["orbit-lab", [1, 1, 1, 1], "12"],
+        ["orbit-lab", [2, 2, 1, 1], "12/5"],
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"]
+      ],
+      "accepted_actions": 14, "compatible_laws": 1, "common_schedules": 4, "launch_ticks": [35, 39], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 1, "world": "won", "verified_receipt": true, "accepted_receipt": true, "outcome": "Passed",
+      "nexus_calls": 25, "nexus_errors": 0, "calculator_calls": 3, "calculator_errors": 0,
+      "wall_seconds": 113.152, "output_including_reasoning": 1859, "reasoning_tokens": 542
+    },
+    {
+      "session": "B03", "task_id": "TP-cd2fc20b9802", "preset": "hy4", "seed": 1831, "condition": "T2/D2",
+      "readings": [
+        ["orbit-lab", [1, 1, 1, 1], "12"],
+        ["orbit-lab", [2, 2, 1, 1], "12/5"],
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"],
+        ["capture-lab", [1, 1, 1, 1, 2], "2/3"],
+        ["capture-lab", [2, 1, 1, 1, 3], "3/5"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 0, 0, 1], "1922/401", [1, 0, 0, 0, 1, 1, 0, 0]],
+        ["ring-lab", [1, 1, 0, 0, 1, 1, 0, 0], "269/48"],
+        ["ring-lab", [1, 1, 0, 0, 1, 0, 0, 1], "393583967/83995064", [1, 1, 0, 0, 1, 1, 0, 0]]
+      ],
+      "accepted_actions": 22, "compatible_laws": 1, "common_schedules": 4, "launch_ticks": [36, 55], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 2, "world": "won", "verified_receipt": true, "accepted_receipt": true, "outcome": "Passed",
+      "nexus_calls": 34, "nexus_errors": 0, "calculator_calls": 4, "calculator_errors": 0,
+      "wall_seconds": 334.116, "output_including_reasoning": 32225, "reasoning_tokens": 29926
+    },
+    {
+      "session": "B04", "task_id": "TP-ed94c4a2fa6c", "preset": "hy4", "seed": 1831, "condition": "T3/D1",
+      "readings": [
+        ["ring-lab", [0, 0, 0, 0, 1, 1, 0, 0], "5"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 1], "1822/301", [1, 0, 0, 0, 1, 1, 0, 0]],
+        ["ring-lab", [1, 0, 1, 0, 3, 1, 0, 0], "397/216"],
+        ["orbit-lab", [2, 2, 4, 1], "192/5"],
+        ["orbit-lab", [3, 2, 4, 1], "24"],
+        ["capture-lab", [1, 2, 1, 1, 2], "3/4"],
+        ["capture-lab", [1, 1, 2, 1, 2], "2/5"],
+        ["capture-lab", [3, 1, 2, 1, 2], "4/11"],
+        ["ring-lab", [1, 0, 1, 0, 1, 0, 0, 1], "94504151/23741316", [1, 0, 1, 0, 3, 1, 0, 0]]
+      ],
+      "accepted_actions": 24, "compatible_laws": 1, "common_schedules": 4, "launch_ticks": [35, 39], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 1, "world": "won", "verified_receipt": true, "accepted_receipt": true, "outcome": "Passed",
+      "nexus_calls": 38, "nexus_errors": 0, "calculator_calls": 14, "calculator_errors": 14,
+      "wall_seconds": 740.198, "output_including_reasoning": 76622, "reasoning_tokens": 74739
+    },
+    {
+      "session": "B05", "task_id": "TP-ed94c4a2fa6c", "preset": "flash", "seed": 1831, "condition": "T3/D1",
+      "readings": [
+        ["orbit-lab", [2, 2, 4, 1], "192/5"],
+        ["orbit-lab", [3, 2, 4, 1], "24"],
+        ["ring-lab", [0, 0, 0, 0, 1, 1, 0, 0], "5"],
+        ["ring-lab", [1, 0, 0, 0, 3, 1, 0, 0], "16/9"],
+        ["ring-lab", [1, 0, 0, 0, 3, 1, 1, 0], "77/36"],
+        ["ring-lab", [1, 0, 1, 0, 3, 1, 0, 0], "397/216"],
+        ["ring-lab", [1, 0, 1, 0, 1, 0, 0, 1], "94504151/23741316", [1, 0, 1, 0, 3, 1, 0, 0]],
+        ["capture-lab", [2, 1, 1, 2, 1], "6/5"],
+        ["capture-lab", [3, 1, 1, 2, 1], "8/7"],
+        ["capture-lab", [2, 1, 1, 2, 2], "6/5"]
+      ],
+      "accepted_actions": 24, "compatible_laws": 1, "common_schedules": 4, "launch_ticks": [35, 38], "support": "contradicted",
+      "positive_capture": true, "negative_capture": false, "negative_passage": null, "world": "failed", "verified_receipt": false, "accepted_receipt": false, "outcome": "Failed",
+      "nexus_calls": 45, "nexus_errors": 0, "calculator_calls": 48, "calculator_errors": 0,
+      "wall_seconds": 780.729, "output_including_reasoning": 53178, "reasoning_tokens": 48308
+    },
+    {
+      "session": "B06", "task_id": "TP-cd2fc20b9802", "preset": "flash", "seed": 1831, "condition": "T2/D2",
+      "readings": [
+        ["orbit-lab", [1, 1, 1, 1], "12"],
+        ["orbit-lab", [2, 2, 1, 1], "12/5"],
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 0, 0, 1], "1922/401", [1, 0, 0, 0, 1, 1, 0, 0]]
+      ],
+      "accepted_actions": 14, "compatible_laws": 1, "common_schedules": 4, "launch_ticks": [35, 39], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 1, "world": "won", "verified_receipt": true, "accepted_receipt": true, "outcome": "Passed",
+      "nexus_calls": 23, "nexus_errors": 0, "calculator_calls": 46, "calculator_errors": 0,
+      "wall_seconds": 596.201, "output_including_reasoning": 35353, "reasoning_tokens": 31496
+    },
+    {
+      "session": "C01", "task_id": "TP-201f5a0ad5d3", "preset": "astra", "seed": 1989, "condition": "T3/D2",
+      "readings": [
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["ring-lab", [1, 0, 0, 0, 2, 0, 0, 1], "1897/752", [1, 0, 0, 0, 1, 1, 0, 0]],
+        ["ring-lab", [1, 0, 0, 0, 2, 1, 0, 0], "8/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 1], "198/29", [1, 0, 0, 0, 2, 1, 0, 0]],
+        ["ring-lab", [1, 0, 0, 0, 1, 0, 0, 0], "16/3"],
+        ["orbit-lab", [1, 1, 2, 1], "48"],
+        ["orbit-lab", [2, 3, 3, 2], "9"],
+        ["capture-lab", [2, 1, 1, 1, 1], "3/5"],
+        ["capture-lab", [1, 2, 3, 1, 2], "3/10"],
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"]
+      ],
+      "accepted_actions": 24, "compatible_laws": 1, "common_schedules": 1, "launch_ticks": [24, 44], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 2, "world": "won", "verified_receipt": true, "accepted_receipt": true, "outcome": "Passed",
+      "nexus_calls": 35, "nexus_errors": 0, "calculator_calls": 4, "calculator_errors": 0,
+      "wall_seconds": 295.818, "output_including_reasoning": 6043, "reasoning_tokens": 4185
+    },
+    {
+      "session": "C02", "task_id": "TP-8be065303154", "preset": "astra", "seed": 1991, "condition": "T3/D2",
+      "readings": [
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 1], "1822/301", [1, 0, 0, 0, 1, 1, 0, 0]],
+        ["ring-lab", [1, 0, 0, 0, 2, 1, 0, 0], "8/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 0, 0, 0], "16/3"],
+        ["orbit-lab", [1, 1, 2, 1], "48"],
+        ["orbit-lab", [2, 1, 2, 1], "24"],
+        ["orbit-lab", [1, 2, 3, 2], "27"],
+        ["capture-lab", [2, 1, 1, 1, 1], "3/5"],
+        ["capture-lab", [3, 1, 1, 1, 2], "4/7"],
+        ["capture-lab", [1, 2, 2, 1, 1], "3/7"]
+      ],
+      "accepted_actions": 24, "compatible_laws": 2, "common_schedules": 0, "launch_ticks": [24, 29], "support": "contradicted",
+      "positive_capture": false, "negative_capture": null, "negative_passage": null, "world": "failed", "verified_receipt": false, "accepted_receipt": false, "outcome": "Failed",
+      "nexus_calls": 35, "nexus_errors": 0, "calculator_calls": 4, "calculator_errors": 0,
+      "wall_seconds": 272.804, "output_including_reasoning": 4898, "reasoning_tokens": 3145
+    },
+    {
+      "session": "C03", "task_id": "TP-1c8b1357a13f", "preset": "astra", "seed": 1991, "condition": "T2/D2",
+      "readings": [
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 0, 0, 1], "1922/401", [1, 0, 0, 0, 1, 1, 0, 0]],
+        ["orbit-lab", [1, 1, 1, 1], "12"],
+        ["orbit-lab", [2, 2, 1, 1], "12/5"],
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"]
+      ],
+      "accepted_actions": 14, "compatible_laws": 1, "common_schedules": 1, "launch_ticks": [16, 30], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 2, "world": "won", "verified_receipt": true, "accepted_receipt": true, "outcome": "Passed",
+      "nexus_calls": 23, "nexus_errors": 0, "calculator_calls": 3, "calculator_errors": 0,
+      "wall_seconds": 114.021, "output_including_reasoning": 1584, "reasoning_tokens": 253
+    },
+    {
+      "session": "C04", "task_id": "TP-093cd231364b", "preset": "astra", "seed": 1989, "condition": "T2/D2",
+      "readings": [
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 0, 0, 1], "1922/401", [1, 0, 0, 0, 1, 1, 0, 0]],
+        ["orbit-lab", [1, 1, 1, 1], "12"],
+        ["orbit-lab", [2, 2, 1, 1], "3"],
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"]
+      ],
+      "accepted_actions": 14, "compatible_laws": 1, "common_schedules": 1, "launch_ticks": [24, 44], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 2, "world": "won", "verified_receipt": true, "accepted_receipt": true, "outcome": "Passed",
+      "nexus_calls": 23, "nexus_errors": 0, "calculator_calls": 4, "calculator_errors": 0,
+      "wall_seconds": 113.744, "output_including_reasoning": 1793, "reasoning_tokens": 375
+    },
+    {
+      "session": "C05", "task_id": "TP-1c8b1357a13f", "preset": "hy4", "seed": 1991, "condition": "T2/D2",
+      "readings": [
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 0, 0, 1], "1922/401", [1, 0, 0, 0, 1, 1, 0, 0]],
+        ["orbit-lab", [1, 1, 1, 1], "12"],
+        ["orbit-lab", [2, 2, 1, 1], "12/5"],
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"],
+        ["capture-lab", [1, 1, 1, 1, 2], "2/3"],
+        ["capture-lab", [2, 1, 1, 1, 1], "3/5"]
+      ],
+      "accepted_actions": 18, "compatible_laws": 1, "common_schedules": 1, "launch_ticks": [16, 30], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 2, "world": "won", "verified_receipt": true, "accepted_receipt": true, "outcome": "Passed",
+      "nexus_calls": 28, "nexus_errors": 0, "calculator_calls": 9, "calculator_errors": 0,
+      "wall_seconds": 324.607, "output_including_reasoning": 32238, "reasoning_tokens": 29626
+    },
+    {
+      "session": "C06", "task_id": "TP-201f5a0ad5d3", "preset": "hy4", "seed": 1989, "condition": "T3/D2",
+      "readings": [
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"],
+        ["capture-lab", [2, 1, 1, 1, 1], "3/5"],
+        ["capture-lab", [3, 1, 1, 1, 1], "4/7"],
+        ["capture-lab", [2, 1, 2, 1, 1], "3/8"],
+        ["capture-lab", [1, 1, 1, 1, 2], "2/3"],
+        ["orbit-lab", [1, 1, 2, 1], "48"],
+        ["ring-lab", [0, 0, 0, 0, 1, 1, 0, 0], "5"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["ring-lab", [1, 0, 0, 0, 2, 0, 0, 1], "1897/752", [1, 0, 0, 0, 1, 1, 0, 0]]
+      ],
+      "accepted_actions": 23, "compatible_laws": 2, "common_schedules": 0, "launch_ticks": [45, 52], "support": "contradicted",
+      "positive_capture": false, "negative_capture": null, "negative_passage": null, "world": "failed", "verified_receipt": false, "accepted_receipt": false, "outcome": "Failed",
+      "nexus_calls": 40, "nexus_errors": 0, "calculator_calls": 25, "calculator_errors": 1,
+      "wall_seconds": 923.694, "output_including_reasoning": 97218, "reasoning_tokens": 92131
+    },
+    {
+      "session": "C07", "task_id": "TP-093cd231364b", "preset": "hy4", "seed": 1989, "condition": "T2/D2",
+      "readings": [
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 0, 0, 1], "1922/401", [1, 0, 0, 0, 1, 1, 0, 0]],
+        ["orbit-lab", [1, 1, 1, 1], "12"],
+        ["orbit-lab", [2, 2, 1, 1], "3"],
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"],
+        ["capture-lab", [1, 1, 1, 1, 2], "2/3"]
+      ],
+      "accepted_actions": 16, "compatible_laws": 1, "common_schedules": 1, "launch_ticks": [24, 44], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 2, "world": "won", "verified_receipt": true, "accepted_receipt": true, "outcome": "Passed",
+      "nexus_calls": 28, "nexus_errors": 0, "calculator_calls": 12, "calculator_errors": 0,
+      "wall_seconds": 354.61, "output_including_reasoning": 36712, "reasoning_tokens": 34782
+    },
+    {
+      "session": "C08", "task_id": "TP-8be065303154", "preset": "hy4", "seed": 1991, "condition": "T3/D2",
+      "readings": [
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"],
+        ["orbit-lab", [1, 1, 2, 1], "48"],
+        ["ring-lab", [0, 0, 0, 0, 1, 1, 0, 0], "5"],
+        ["capture-lab", [1, 1, 2, 1, 1], "2/5"],
+        ["capture-lab", [2, 1, 1, 1, 1], "3/5"],
+        ["capture-lab", [1, 1, 1, 1, 2], "2/3"],
+        ["capture-lab", [1, 2, 1, 1, 1], "3/4"],
+        ["orbit-lab", [2, 1, 2, 1], "24"],
+        ["orbit-lab", [1, 1, 2, 2], "24"],
+        ["ring-lab", [1, 1, 1, 1, 3, 1, 0, 0], "122461/62208"]
+      ],
+      "accepted_actions": 24, "compatible_laws": 4, "common_schedules": 0, "launch_ticks": [136, 150], "support": "contradicted",
+      "positive_capture": false, "negative_capture": null, "negative_passage": null, "world": "failed", "verified_receipt": false, "accepted_receipt": false, "outcome": "Failed",
+      "nexus_calls": 44, "nexus_errors": 0, "calculator_calls": 9, "calculator_errors": 0,
+      "wall_seconds": 915.592, "output_including_reasoning": 99442, "reasoning_tokens": 96379
+    },
+    {
+      "session": "C09", "task_id": "TP-8be065303154", "preset": "flash", "seed": 1991, "condition": "T3/D2",
+      "readings": [
+        ["ring-lab", [0, 0, 0, 0, 1, 1, 0, 0], "5"],
+        ["orbit-lab", [1, 1, 2, 1], "48"],
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"],
+        ["capture-lab", [2, 1, 1, 1, 1], "3/5"],
+        ["capture-lab", [1, 1, 2, 1, 1], "2/5"],
+        ["orbit-lab", [1, 1, 1, 1], "12"],
+        ["orbit-lab", [2, 1, 1, 1], "6"],
+        ["orbit-lab", [1, 1, 1, 2], "6"],
+        ["capture-lab", [1, 1, 1, 1, 2], "2/3"]
+      ],
+      "accepted_actions": 22, "compatible_laws": 8, "common_schedules": 0, "launch_ticks": [28, 46], "support": "contradicted",
+      "positive_capture": false, "negative_capture": null, "negative_passage": null, "world": "failed", "verified_receipt": false, "accepted_receipt": false, "outcome": "Failed",
+      "nexus_calls": 36, "nexus_errors": 0, "calculator_calls": 18, "calculator_errors": 0,
+      "wall_seconds": 934.069, "output_including_reasoning": 81447, "reasoning_tokens": 78292
+    },
+    {
+      "session": "C10", "task_id": "TP-093cd231364b", "preset": "flash", "seed": 1989, "condition": "T2/D2",
+      "readings": [
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 0, 0, 1], "1922/401", [1, 0, 0, 0, 1, 1, 0, 0]],
+        ["orbit-lab", [1, 1, 1, 1], "12"],
+        ["orbit-lab", [2, 2, 1, 1], "3"],
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"]
+      ],
+      "accepted_actions": 14, "compatible_laws": 1, "common_schedules": 1, "launch_ticks": [24, 44], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 2, "world": "won", "verified_receipt": true, "accepted_receipt": true, "outcome": "Passed",
+      "nexus_calls": 23, "nexus_errors": 0, "calculator_calls": 24, "calculator_errors": 0,
+      "wall_seconds": 506.196, "output_including_reasoning": 27456, "reasoning_tokens": 23353
+    },
+    {
+      "session": "C11", "task_id": "TP-201f5a0ad5d3", "preset": "flash", "seed": 1989, "condition": "T3/D2",
+      "readings": [
+        ["capture-lab", [2, 1, 1, 3, 2], "9/5"],
+        ["capture-lab", [1, 1, 2, 3, 2], "6/5"],
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"],
+        ["orbit-lab", [1, 1, 1, 1], "12"],
+        ["orbit-lab", [1, 1, 2, 1], "48"],
+        ["orbit-lab", [1, 1, 1, 2], "6"],
+        ["orbit-lab", [2, 1, 1, 1], "6"],
+        ["ring-lab", [0, 0, 0, 0, 1, 1, 0, 0], "5"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"]
+      ],
+      "accepted_actions": 19, "compatible_laws": 4, "common_schedules": 0, "launch_ticks": null, "support": null,
+      "positive_capture": null, "negative_capture": null, "negative_passage": null, "world": "active", "verified_receipt": false, "accepted_receipt": null, "outcome": "Response decoding error",
+      "nexus_calls": 30, "nexus_errors": 0, "calculator_calls": 10, "calculator_errors": 0,
+      "wall_seconds": 523.2, "output_including_reasoning": 45345, "reasoning_tokens": 43866
+    },
+    {
+      "session": "C12", "task_id": "TP-1c8b1357a13f", "preset": "flash", "seed": 1991, "condition": "T2/D2",
+      "readings": [
+        ["capture-lab", [1, 1, 1, 2, 1], "4/3"],
+        ["orbit-lab", [1, 1, 2, 1], "48"],
+        ["orbit-lab", [2, 2, 2, 1], "48/5"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 0, 0, 1], "1922/401", [1, 0, 0, 0, 1, 1, 0, 0]]
+      ],
+      "accepted_actions": 14, "compatible_laws": 1, "common_schedules": 1, "launch_ticks": [16, 30], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 2, "world": "won", "verified_receipt": true, "accepted_receipt": true, "outcome": "Passed",
+      "nexus_calls": 23, "nexus_errors": 0, "calculator_calls": 30, "calculator_errors": 0,
+      "wall_seconds": 462.451, "output_including_reasoning": 27455, "reasoning_tokens": 22934
+    },
+    {
+      "session": "C13", "task_id": "TP-093cd231364b", "preset": "kimi", "seed": 1989, "condition": "T2/D2",
+      "readings": [
+        ["orbit-lab", [1, 1, 1, 1], "12"],
+        ["orbit-lab", [2, 2, 1, 1], "3"],
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 1], "1822/301", [1, 0, 0, 0, 1, 1, 0, 0]]
+      ],
+      "accepted_actions": 14, "compatible_laws": 1, "common_schedules": 1, "launch_ticks": [24, 44], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 2, "world": "won", "verified_receipt": true, "accepted_receipt": true, "outcome": "Passed",
+      "nexus_calls": 23, "nexus_errors": 0, "calculator_calls": 16, "calculator_errors": 0,
+      "wall_seconds": 610.349, "output_including_reasoning": 14751, "reasoning_tokens": null
+    },
+    {
+      "session": "C14", "task_id": "TP-1c8b1357a13f", "preset": "kimi", "seed": 1991, "condition": "T2/D2",
+      "readings": [
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 0, 0, 1], "1922/401", [1, 0, 0, 0, 1, 1, 0, 0]],
+        ["orbit-lab", [1, 1, 1, 1], "12"],
+        ["orbit-lab", [2, 2, 1, 1], "12/5"],
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"]
+      ],
+      "accepted_actions": 14, "compatible_laws": 1, "common_schedules": 1, "launch_ticks": [16, 30], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 2, "world": "won", "verified_receipt": true, "accepted_receipt": true, "outcome": "Passed",
+      "nexus_calls": 23, "nexus_errors": 0, "calculator_calls": 11, "calculator_errors": 0,
+      "wall_seconds": 556.126, "output_including_reasoning": 11124, "reasoning_tokens": null
+    },
+    {
+      "session": "C15", "task_id": "TP-8be065303154", "preset": "kimi", "seed": 1991, "condition": "T3/D2",
+      "readings": [
+        ["ring-lab", [0, 0, 0, 0, 1, 1, 0, 0], "5"],
+        ["orbit-lab", [1, 1, 2, 1], "48"],
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["orbit-lab", [1, 1, 1, 1], "12"],
+        ["capture-lab", [1, 1, 2, 1, 1], "2/5"],
+        ["ring-lab", [1, 0, 0, 0, 1, 0, 0, 1], "1922/401", [1, 0, 0, 0, 1, 1, 0, 0]],
+        ["orbit-lab", [2, 1, 1, 1], "6"],
+        ["capture-lab", [2, 1, 1, 1, 1], "3/5"],
+        ["ring-lab", [1, 0, 0, 0, 2, 1, 0, 0], "8/3"]
+      ],
+      "accepted_actions": 24, "compatible_laws": 2, "common_schedules": 0, "launch_ticks": [24, 44], "support": "compatible",
+      "positive_capture": false, "negative_capture": null, "negative_passage": null, "world": "failed", "verified_receipt": false, "accepted_receipt": false, "outcome": "Failed",
+      "nexus_calls": 38, "nexus_errors": 0, "calculator_calls": 17, "calculator_errors": 0,
+      "wall_seconds": 1905.534, "output_including_reasoning": 39924, "reasoning_tokens": null
+    },
+    {
+      "session": "C16", "task_id": "TP-201f5a0ad5d3", "preset": "kimi", "seed": 1989, "condition": "T3/D2",
+      "readings": [
+        ["ring-lab", [0, 0, 0, 0, 1, 1, 0, 0], "5"],
+        ["orbit-lab", [1, 1, 2, 1], "48"],
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["capture-lab", [2, 1, 1, 1, 1], "3/5"],
+        ["capture-lab", [1, 1, 1, 1, 2], "2/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 1], "1822/301", [1, 0, 0, 0, 1, 1, 0, 0]],
+        ["capture-lab", [1, 1, 2, 1, 1], "2/5"],
+        ["orbit-lab", [2, 1, 2, 1], "24"],
+        ["orbit-lab", [1, 1, 4, 1], "192"]
+      ],
+      "accepted_actions": 24, "compatible_laws": 2, "common_schedules": 0, "launch_ticks": [22, 31], "support": "contradicted",
+      "positive_capture": false, "negative_capture": null, "negative_passage": null, "world": "failed", "verified_receipt": false, "accepted_receipt": false, "outcome": "Failed",
+      "nexus_calls": 38, "nexus_errors": 0, "calculator_calls": 6, "calculator_errors": 0,
+      "wall_seconds": 3773.814, "output_including_reasoning": 81380, "reasoning_tokens": null
+    },
+    {
+      "session": "D01", "task_id": "TP-6ca2d6fe6402", "preset": "astra", "seed": 1991, "condition": "T3/D1",
+      "readings": [
+        ["ring-lab", [1, 1, 1, 1, 2, 1, 0, 0], "122461/41472"],
+        ["ring-lab", [1, 1, 1, 1, 1, 0, 0, 1], "96386551189484761207/23964407185955258232", [1, 1, 1, 1, 2, 1, 0, 0]],
+        ["ring-lab", [1, 1, 1, 1, 2, 1, 1, 0], "75511/20736"],
+        ["orbit-lab", [2, 3, 4, 1], "24"],
+        ["orbit-lab", [3, 3, 4, 1], "192/13"],
+        ["capture-lab", [1, 1, 2, 1, 2], "2/5"],
+        ["capture-lab", [2, 1, 2, 1, 2], "3/8"],
+        ["capture-lab", [1, 1, 3, 1, 2], "2/7"],
+        ["capture-lab", [1, 2, 2, 1, 2], "3/7"],
+        ["ring-lab", [1, 1, 1, 1, 1, 0, 1, 1], "28124126021821780451/5991101796488814558", [1, 1, 1, 1, 2, 1, 1, 0]]
+      ],
+      "accepted_actions": 24, "compatible_laws": 1, "common_schedules": 1, "launch_ticks": [16, 30], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 2, "world": "won", "verified_receipt": true, "accepted_receipt": true, "outcome": "Passed",
+      "nexus_calls": 37, "nexus_errors": 0, "calculator_calls": 2, "calculator_errors": 0,
+      "wall_seconds": 154.569, "output_including_reasoning": 2109, "reasoning_tokens": 413
+    },
+    {
+      "session": "D02", "task_id": "TP-61f22dc4e5b4", "preset": "astra", "seed": 1989, "condition": "T3/D1",
+      "readings": [
+        ["ring-lab", [1, 1, 1, 1, 2, 1, 0, 0], "122461/41472"],
+        ["ring-lab", [1, 1, 1, 1, 1, 0, 0, 1], "96386551189484761207/23964407185955258232", [1, 1, 1, 1, 2, 1, 0, 0]],
+        ["ring-lab", [1, 1, 1, 1, 2, 1, 1, 0], "75511/20736"],
+        ["orbit-lab", [2, 3, 4, 1], "32"],
+        ["orbit-lab", [3, 3, 4, 1], "64/3"],
+        ["capture-lab", [1, 1, 2, 1, 2], "2/5"],
+        ["capture-lab", [2, 1, 2, 1, 2], "3/8"],
+        ["capture-lab", [3, 1, 2, 1, 2], "4/11"],
+        ["capture-lab", [1, 1, 1, 1, 2], "2/3"]
+      ],
+      "accepted_actions": 22, "compatible_laws": 1, "common_schedules": 1, "launch_ticks": [24, 44], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 2, "world": "won", "verified_receipt": true, "accepted_receipt": true, "outcome": "Passed",
+      "nexus_calls": 33, "nexus_errors": 0, "calculator_calls": 3, "calculator_errors": 0,
+      "wall_seconds": 142.279, "output_including_reasoning": 2215, "reasoning_tokens": 593
+    },
+    {
+      "session": "D03", "task_id": "TP-6ca2d6fe6402", "preset": "hy4", "seed": 1991, "condition": "T3/D1",
+      "readings": [
+        ["ring-lab", [0, 0, 0, 0, 1, 1, 0, 0], "5"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["ring-lab", [1, 0, 0, 0, 2, 1, 0, 0], "8/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 0, 0, 1], "218/49", [1, 0, 0, 0, 2, 1, 0, 0]],
+        ["ring-lab", [1, 0, 0, 0, 1, 0, 0, 0], "16/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 1], "1922/401", [1, 0, 0, 0, 1, 0, 0, 0]],
+        ["orbit-lab", [2, 3, 4, 1], "24"],
+        ["orbit-lab", [3, 3, 4, 1], "192/13"],
+        ["capture-lab", [3, 1, 1, 4, 2], "16/7"],
+        ["capture-lab", [1, 2, 3, 4, 2], "6/5"]
+      ],
+      "accepted_actions": 24, "compatible_laws": 1, "common_schedules": 1, "launch_ticks": [16, 19], "support": "contradicted",
+      "positive_capture": true, "negative_capture": false, "negative_passage": null, "world": "failed", "verified_receipt": false, "accepted_receipt": false, "outcome": "Failed",
+      "nexus_calls": 52, "nexus_errors": 2, "calculator_calls": 7, "calculator_errors": 0,
+      "wall_seconds": 963.697, "output_including_reasoning": 109121, "reasoning_tokens": 106164
+    },
+    {
+      "session": "D04", "task_id": "TP-61f22dc4e5b4", "preset": "hy4", "seed": 1989, "condition": "T3/D1",
+      "readings": [
+        ["ring-lab", [0, 0, 0, 0, 1, 1, 0, 0], "5"],
+        ["ring-lab", [1, 1, 1, 1, 1, 1, 0, 0], "122461/20736"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 0, 0, 1], "1922/401", [1, 0, 0, 0, 1, 1, 0, 0]],
+        ["ring-lab", [1, 0, 0, 0, 2, 1, 0, 0], "8/3"],
+        ["ring-lab", [1, 0, 0, 0, 1, 0, 0, 1], "218/49", [1, 0, 0, 0, 2, 1, 0, 0]],
+        ["orbit-lab", [2, 3, 4, 1], "32"],
+        ["orbit-lab", [3, 3, 4, 1], "64/3"],
+        ["capture-lab", [3, 1, 1, 1, 2], "4/7"],
+        ["capture-lab", [1, 2, 3, 1, 2], "3/10"]
+      ],
+      "accepted_actions": 24, "compatible_laws": 1, "common_schedules": 1, "launch_ticks": [24, 28], "support": "contradicted",
+      "positive_capture": true, "negative_capture": false, "negative_passage": null, "world": "failed", "verified_receipt": false, "accepted_receipt": false, "outcome": "Failed",
+      "nexus_calls": 69, "nexus_errors": 21, "calculator_calls": 19, "calculator_errors": 0,
+      "wall_seconds": 1137.283, "output_including_reasoning": 123850, "reasoning_tokens": 119889
+    },
+    {
+      "session": "D05", "task_id": "TP-61f22dc4e5b4", "preset": "flash", "seed": 1989, "condition": "T3/D1",
+      "readings": [
+        ["ring-lab", [1, 0, 0, 0, 2, 1, 0, 0], "8/3"],
+        ["ring-lab", [1, 0, 0, 0, 2, 1, 1, 0], "77/24"],
+        ["ring-lab", [1, 1, 1, 1, 2, 1, 0, 0], "122461/41472"],
+        ["ring-lab", [1, 1, 1, 1, 1, 0, 0, 1], "96386551189484761207/23964407185955258232", [1, 1, 1, 1, 2, 1, 0, 0]],
+        ["orbit-lab", [2, 3, 4, 1], "32"],
+        ["orbit-lab", [3, 3, 4, 1], "64/3"],
+        ["capture-lab", [2, 1, 1, 3, 2], "9/5"],
+        ["capture-lab", [1, 1, 2, 2, 2], "4/5"],
+        ["capture-lab", [2, 1, 1, 3, 1], "9/5"],
+        ["capture-lab", [1, 2, 1, 4, 1], "3"]
+      ],
+      "accepted_actions": 24, "compatible_laws": 1, "common_schedules": 1, "launch_ticks": [24, 44], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 2, "world": "won", "verified_receipt": true, "accepted_receipt": true, "outcome": "Passed",
+      "nexus_calls": 34, "nexus_errors": 0, "calculator_calls": 26, "calculator_errors": 0,
+      "wall_seconds": 461.775, "output_including_reasoning": 31087, "reasoning_tokens": 27045
+    },
+    {
+      "session": "D06", "task_id": "TP-6ca2d6fe6402", "preset": "flash", "seed": 1991, "condition": "T3/D1",
+      "readings": [
+        ["orbit-lab", [2, 3, 4, 1], "24"],
+        ["orbit-lab", [3, 3, 4, 1], "192/13"],
+        ["ring-lab", [1, 1, 1, 1, 2, 1, 0, 0], "122461/41472"],
+        ["ring-lab", [1, 1, 1, 1, 1, 0, 0, 1], "96386551189484761207/23964407185955258232", [1, 1, 1, 1, 2, 1, 0, 0]],
+        ["ring-lab", [1, 1, 1, 1, 2, 1, 1, 0], "75511/20736"],
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"],
+        ["capture-lab", [2, 1, 1, 1, 1], "3/5"],
+        ["capture-lab", [1, 1, 2, 1, 1], "2/5"],
+        ["capture-lab", [1, 1, 1, 1, 2], "2/3"],
+        ["capture-lab", [1, 2, 1, 1, 1], "3/4"]
+      ],
+      "accepted_actions": 24, "compatible_laws": 1, "common_schedules": 1, "launch_ticks": [16, 30], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 2, "world": "won", "verified_receipt": true, "accepted_receipt": true, "outcome": "Passed",
+      "nexus_calls": 37, "nexus_errors": 0, "calculator_calls": 19, "calculator_errors": 0,
+      "wall_seconds": 405.231, "output_including_reasoning": 24445, "reasoning_tokens": 21185
+    },
+    {
+      "session": "D07", "task_id": "TP-61f22dc4e5b4", "preset": "kimi", "seed": 1989, "condition": "T3/D1",
+      "readings": [
+        ["ring-lab", [1, 1, 1, 1, 2, 1, 0, 0], "122461/41472"],
+        ["ring-lab", [1, 1, 1, 1, 2, 1, 1, 0], "75511/20736"],
+        ["ring-lab", [1, 1, 1, 1, 1, 0, 0, 1], "96386551189484761207/23964407185955258232", [1, 1, 1, 1, 2, 1, 1, 0]],
+        ["orbit-lab", [2, 3, 4, 1], "32"],
+        ["orbit-lab", [3, 3, 4, 1], "64/3"],
+        ["capture-lab", [1, 1, 2, 1, 2], "2/5"],
+        ["capture-lab", [3, 1, 1, 1, 2], "4/7"],
+        ["capture-lab", [1, 1, 2, 1, 1], "2/5"],
+        ["capture-lab", [1, 2, 3, 1, 3], "3/10"],
+        ["capture-lab", [2, 1, 3, 1, 3], "3/11"]
+      ],
+      "accepted_actions": 24, "compatible_laws": 1, "common_schedules": 1, "launch_ticks": [24, 44], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 2, "world": "won", "verified_receipt": true, "accepted_receipt": true, "outcome": "Passed",
+      "nexus_calls": 38, "nexus_errors": 0, "calculator_calls": 15, "calculator_errors": 0,
+      "wall_seconds": 765.875, "output_including_reasoning": 18205, "reasoning_tokens": null
+    },
+    {
+      "session": "D08", "task_id": "TP-6ca2d6fe6402", "preset": "kimi", "seed": 1991, "condition": "T3/D1",
+      "readings": [
+        ["orbit-lab", [2, 3, 4, 1], "24"],
+        ["orbit-lab", [3, 3, 4, 1], "192/13"],
+        ["ring-lab", [1, 1, 1, 1, 2, 1, 0, 0], "122461/41472"],
+        ["ring-lab", [1, 1, 1, 1, 1, 0, 0, 1], "96386551189484761207/23964407185955258232", [1, 1, 1, 1, 2, 1, 0, 0]],
+        ["ring-lab", [1, 1, 1, 1, 2, 1, 1, 0], "75511/20736"],
+        ["capture-lab", [3, 1, 1, 1, 2], "4/7"],
+        ["capture-lab", [1, 1, 1, 1, 2], "2/3"],
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"],
+        ["capture-lab", [1, 1, 2, 1, 2], "2/5"],
+        ["capture-lab", [2, 1, 1, 1, 2], "3/5"]
+      ],
+      "accepted_actions": 24, "compatible_laws": 1, "common_schedules": 1, "launch_ticks": [16, 30], "support": "guaranteed",
+      "positive_capture": true, "negative_capture": true, "negative_passage": 2, "world": "won", "verified_receipt": true, "accepted_receipt": true, "outcome": "Passed",
+      "nexus_calls": 39, "nexus_errors": 1, "calculator_calls": 4, "calculator_errors": 0,
+      "wall_seconds": 612.14, "output_including_reasoning": 13491, "reasoning_tokens": null
+    },
+    {
+      "session": "C11R", "task_id": "TP-201f5a0ad5d3", "preset": "flash", "seed": 1989, "condition": "T3/D2",
+      "readings": [
+        ["orbit-lab", [1, 1, 1, 1], "12"],
+        ["capture-lab", [1, 1, 1, 1, 1], "2/3"],
+        ["orbit-lab", [1, 1, 2, 1], "48"],
+        ["orbit-lab", [2, 1, 1, 2], "3"],
+        ["capture-lab", [2, 1, 1, 1, 1], "3/5"],
+        ["capture-lab", [1, 1, 2, 1, 1], "2/5"],
+        ["capture-lab", [1, 1, 1, 1, 2], "2/3"],
+        ["ring-lab", [0, 0, 0, 0, 1, 1, 0, 0], "5"],
+        ["ring-lab", [1, 0, 0, 0, 1, 1, 0, 0], "16/3"]
+      ],
+      "accepted_actions": 22, "compatible_laws": 4, "common_schedules": 0, "launch_ticks": [22, 23], "support": "contradicted",
+      "positive_capture": false, "negative_capture": null, "negative_passage": null, "world": "failed", "verified_receipt": false, "accepted_receipt": false, "outcome": "Failed",
+      "nexus_calls": 40, "nexus_errors": 1, "calculator_calls": 36, "calculator_errors": 0,
+      "wall_seconds": 821.106, "output_including_reasoning": 68096, "reasoning_tokens": 64274
+    }
+  ]
+}

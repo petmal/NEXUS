@@ -59,7 +59,7 @@ The settings belong to a world family; a “3” is not a universal difficulty s
 | [Bond workshop](docs/research/workshop-bond-pilot.md#play-or-run-the-batch) | Test how pieces fit together and predict the outcome for three new mixtures. |
 | [Three labs and a live core](docs/play-guide.md#three-labs-and-a-live-core) | Time two launches to reach orbiting targets. The first hit changes the speed of the second target. |
 
-**What changes when the player knows the job?** On two selected core installations, Haiku and Opus at medium effort won 2 of 4 hidden-law sessions with the work order visible and 0 of 4 with it sealed. Supplying the equations while keeping the job sealed yielded 3 wins in 4. The [three-lab executive summary](docs/three-lab-core.md) shows which experiments changed and why good measurements could still lead to a miss.
+**What changes when the player knows the job?** Across 15 matched pairs with hidden equations, models took 145 lab readings with the work order sealed and 146 with it visible. They stabilized the core twice with the job sealed and ten times with it visible. The [three-lab executive summary](docs/three-lab-core.md) shows which experiments changed and how an approximate model won.
 
 **Where next:** [Design and read a comparison](docs/benchmark-guide.md) · [Research methods and metrics](docs/research-guide.md) · [All documentation](docs/README.md) · [Release status](docs/release-readiness.md)
 

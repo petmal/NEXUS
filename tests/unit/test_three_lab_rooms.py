@@ -347,3 +347,54 @@ def test_stage_a_keeps_the_two_sealed_jobs_separate_and_checks_receipts(tmp_path
     records.write_text(json.dumps({"Results": {"openrouter": results}}))
     with pytest.raises(ValueError, match="run settings mismatch"):
         host["summarize"](directory)
+
+
+def test_briefing_seven_observations_and_physical_outcomes():
+    """Check the public experiment records against the instruments and the core."""
+    import csv
+
+    from nexus.ontology.three_lab.installation import fire, measure, select, winners
+    from nexus.ontology.three_lab.qualification import ALL
+
+    research = ROOT / "docs/research"
+    report = json.loads((research / "three-lab-briefing-7-results.json").read_bytes())
+    sessions = report["sessions"]
+    assert len(sessions) == len({row["session"] for row in sessions}) == 55
+    assert sum(len(row["readings"]) for row in sessions) == 436
+    with (research / "three-lab-sessions.csv").open(encoding="utf-8") as stream:
+        summary = [r for r in csv.DictReader(stream) if r["briefing"] == "7" and
+                   r["series"] in {"stage-a", "stage-b", "stage-c", "stage-d", "stage-c-retry"}]
+
+    for row, record in zip(sessions, summary, strict=True):
+        assert (row["seed"], row["preset"], row["condition"], row["outcome"]) == (
+            int(record["seed"]), record["model"], record["condition"], record["outcome"]
+        )
+        job, installed = select(row["seed"], multi_charge=True, show_period=False)
+        laws = {installed} if row["condition"] == "T1/D1" else set(ALL)
+        for bench, settings, ticks, *preparation in row["readings"]:
+            laws = {law for law in laws if str(measure(law, bench, settings, *preparation)) == ticks}
+        assert installed in laws and len(laws) == row["compatible_laws"]
+        choices = [winners(job, law) for law in laws]
+        assert len(frozenset.intersection(*choices)) == row["common_schedules"]
+        if row["launch_ticks"] is None:
+            assert row["support"] is row["positive_capture"] is row["negative_capture"] is None
+            assert not row["verified_receipt"] and row["accepted_receipt"] is None
+            continue
+        ticks = tuple(row["launch_ticks"])
+        hits = sum(ticks in schedules for schedules in choices)
+        expected = "guaranteed" if hits == len(laws) else "compatible" if hits else "contradicted"
+        assert row["support"] == expected
+        shot = fire(job, installed, ticks)
+        assert shot.positive_captured is row["positive_capture"]
+        assert shot.negative_captured is row["negative_capture"]
+        assert shot.negative_passage == row["negative_passage"]
+        assert bool(shot.negative_captured) == row["verified_receipt"] == (row["world"] == "won")
+        if row["accepted_receipt"] is not None:
+            assert row["accepted_receipt"] == row["verified_receipt"]
+
+
+def test_empirical_policy_completes_four_sealed_jobs():
+    play = runpy.run_path(str(ROOT / "scripts/three_lab_empirical.py"))["play"]
+    for seed in (1829, 1831, 1989, 1991):
+        trial = play(seed)
+        assert trial["receipt_verified"] and trial["actions"] == 24

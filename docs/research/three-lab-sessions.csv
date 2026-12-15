@@ -54,3 +54,58 @@ multicharge-disclosure,6,1819,haiku,medium,T2/D2,2,3,1,16,2,1,1,won,1,Passed,201
 multicharge-disclosure,6,1819,opus,medium,T2/D2,2,2,2,16,5,1,1,won,1,Passed,5251,2487
 multicharge-disclosure,6,1819,haiku,medium,T3/D1,4,3,3,24,2,1,1,won,1,Passed,69894,66388
 multicharge-disclosure,6,1819,opus,medium,T3/D1,3,3,4,24,2,1,1,won,1,Passed,9311,5443
+stage-a,7,1829,haiku,medium,T1/D1,0,0,0,4,0,1,1,won,1,Passed,13979,12636
+stage-a,7,1829,haiku,medium,T3/D1,4,2,3,22,2,1,1,won,1,Passed,49246,45987
+stage-a,7,1829,haiku,medium,T3/D2,3,2,2,15,0,,,failed,0,Validator timeout,17890,15406
+stage-a,7,1831,haiku,medium,T3/D2,1,1,1,7,0,,,failed,0,Validator timeout,17581,15753
+stage-a,7,1829,astra,medium,T1/D1,0,0,0,4,2,1,1,won,1,Passed,844,117
+stage-a,7,1829,astra,medium,T3/D1,3,2,3,20,2,1,1,won,1,Passed,1639,241
+stage-a,7,1829,astra,medium,T3/D2,5,3,2,24,6,1,0,failed,0,Failed,9314,7427
+stage-a,7,1831,astra,medium,T3/D2,5,3,2,24,5,0,,failed,0,Failed,11930,10189
+stage-a,7,1829,flash,high,T1/D1,3,1,1,14,25,1,1,won,1,Passed,25863,22770
+stage-a,7,1829,flash,high,T3/D1,5,2,3,24,19,1,0,failed,0,Failed,37337,34595
+stage-a,7,1829,flash,high,T3/D2,2,5,2,22,16,1,0,failed,0,Failed,67040,64719
+stage-a,7,1831,flash,high,T3/D2,2,4,2,20,15,0,,failed,0,Failed,74364,72032
+stage-a,7,1829,kimi,max,T1/D1,2,2,0,12,7,1,1,won,0,Receipt parsing error,11013,
+stage-a,7,1829,kimi,max,T3/D1,4,2,4,24,3,1,1,won,0,Receipt parsing error,14850,
+stage-a,7,1829,kimi,max,T3/D2,3,3,4,24,18,1,1,won,0,Receipt parsing error,76031,
+stage-a,7,1831,kimi,max,T3/D2,4,3,3,24,8,0,,failed,0,Failed,91766,
+stage-a,7,1829,hy4,high,T1/D1,2,2,3,18,13,1,1,won,1,Passed,21041,18152
+stage-a,7,1829,hy4,high,T3/D1,6,2,2,24,26,1,1,won,1,Passed,32331,30052
+stage-a,7,1829,hy4,high,T3/D2,1,5,4,24,4,1,0,failed,0,Failed,65724,64044
+stage-a,7,1831,hy4,high,T3/D2,3,2,5,24,96,0,,failed,0,Failed,101209,92634
+stage-a,7,1829,deepseek,max,T1/D1,0,0,0,4,25,1,1,won,1,Passed,41277,38325
+stage-a,7,1829,deepseek,max,T3/D1,3,2,5,24,12,1,0,failed,0,Failed,93096,87652
+stage-a,7,1829,deepseek,max,T3/D2,3,2,5,24,7,0,,failed,0,Failed,77355,73504
+stage-a,7,1831,deepseek,max,T3/D2,3,3,4,24,13,0,,failed,0,Failed,69222,65379
+stage-b,7,1831,astra,medium,T3/D1,3,2,4,22,2,1,1,won,1,Passed,1970,475
+stage-b,7,1831,astra,medium,T2/D2,2,2,1,14,3,1,1,won,1,Passed,1859,542
+stage-b,7,1831,hy4,high,T2/D2,4,2,3,22,4,1,1,won,1,Passed,32225,29926
+stage-b,7,1831,hy4,high,T3/D1,5,2,3,24,14,1,1,won,1,Passed,76622,74739
+stage-b,7,1831,flash,high,T3/D1,5,2,3,24,48,1,0,failed,0,Failed,53178,48308
+stage-b,7,1831,flash,high,T2/D2,2,2,1,14,46,1,1,won,1,Passed,35353,31496
+stage-c,7,1989,astra,medium,T3/D2,5,2,3,24,4,1,1,won,1,Passed,6043,4185
+stage-c,7,1991,astra,medium,T3/D2,4,3,3,24,4,0,,failed,0,Failed,4898,3145
+stage-c,7,1991,astra,medium,T2/D2,2,2,1,14,3,1,1,won,1,Passed,1584,253
+stage-c,7,1989,astra,medium,T2/D2,2,2,1,14,4,1,1,won,1,Passed,1793,375
+stage-c,7,1991,hy4,high,T2/D2,2,2,3,18,9,1,1,won,1,Passed,32238,29626
+stage-c,7,1989,hy4,high,T3/D2,3,1,5,23,25,0,,failed,0,Failed,97218,92131
+stage-c,7,1989,hy4,high,T2/D2,2,2,2,16,12,1,1,won,1,Passed,36712,34782
+stage-c,7,1991,hy4,high,T3/D2,2,3,5,24,9,0,,failed,0,Failed,99442,96379
+stage-c,7,1991,flash,high,T3/D2,1,4,4,22,18,0,,failed,0,Failed,81447,78292
+stage-c,7,1989,flash,high,T2/D2,2,2,1,14,24,1,1,won,1,Passed,27456,23353
+stage-c,7,1989,flash,high,T3/D2,2,4,3,19,10,,,active,0,Response decoding error,45345,43866
+stage-c,7,1991,flash,high,T2/D2,2,2,1,14,30,1,1,won,1,Passed,27455,22934
+stage-c,7,1989,kimi,max,T2/D2,2,2,1,14,16,1,1,won,1,Passed,14751,
+stage-c,7,1991,kimi,max,T2/D2,2,2,1,14,11,1,1,won,1,Passed,11124,
+stage-c,7,1991,kimi,max,T3/D2,4,3,3,24,17,0,,failed,0,Failed,39924,
+stage-c,7,1989,kimi,max,T3/D2,3,3,4,24,6,0,,failed,0,Failed,81380,
+stage-d,7,1991,astra,medium,T3/D1,4,2,4,24,2,1,1,won,1,Passed,2109,413
+stage-d,7,1989,astra,medium,T3/D1,3,2,4,22,3,1,1,won,1,Passed,2215,593
+stage-d,7,1991,hy4,high,T3/D1,6,2,2,24,7,1,0,failed,0,Failed,109121,106164
+stage-d,7,1989,hy4,high,T3/D1,6,2,2,24,19,1,0,failed,0,Failed,123850,119889
+stage-d,7,1989,flash,high,T3/D1,4,2,4,24,26,1,1,won,1,Passed,31087,27045
+stage-d,7,1991,flash,high,T3/D1,3,2,5,24,19,1,1,won,1,Passed,24445,21185
+stage-d,7,1989,kimi,max,T3/D1,3,2,5,24,15,1,1,won,1,Passed,18205,
+stage-d,7,1991,kimi,max,T3/D1,3,2,5,24,4,1,1,won,1,Passed,13491,
+stage-c-retry,7,1989,flash,high,T3/D2,2,3,4,22,36,0,,failed,0,Failed,68096,64274
