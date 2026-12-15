@@ -254,6 +254,19 @@ Use this command for a full shift with a visible work order and hidden laws.
 ./examples/mindtrial/artifact-transfer-run.sh --play-three-lab-shift
 ```
 
+For the same shift with equation forms revealed (T2/D1), use this command
+instead. Read `evidence calibration.txt` to see the equations. Use the lab
+to determine the constants.
+
+```bash
+game=$(mktemp -d) &&
+uv run --frozen --python 3.14.7 nexus generate "$game" \
+  --axis-version 2 --science-family three-lab-passage-v1 --seed 1909 \
+  --theory-level 2 --discovery-level 1 --planning-level 0 --resource-pressure 1 \
+  --ontology-options '{"briefing_version":9,"extension":{"forecast":true}}' >/dev/null &&
+uv run --frozen --python 3.14.7 nexus play "$game/private.json"
+```
+
 Start in the laboratory. Read `evidence facility.txt`, `evidence job.json`
 and `evidence timing.txt`. Both packets must capture their own markers in
 the same pulse, positive first. Enter with `move core` by action 21.

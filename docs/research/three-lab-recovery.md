@@ -2,7 +2,7 @@
 
 [Play without spoilers](../play-guide.md#restore-power-to-nexus) · [Pilot evidence](three-lab-precision-results.md) · [Main matrix](../three-lab-recovery-matrix.json) · [Hy4 canary](../three-lab-recovery-canary-matrix.json)
 
-Both players who missed the first precision attempt in the pilot had already spent all three extra readings. One corrected the timing from feedback alone. We still need an observation of what a player does when a miss opens the lab.
+Both players who missed the first precision attempt in the pilot had already spent all three extra readings. One corrected the timing from feedback alone. In the [Hy4 canary](#hy4-canary-results), both players returned to the lab after a miss and one recovered. The matched comparison asks how often players recover under each access policy.
 
 ## What the player sees
 
@@ -20,7 +20,15 @@ A working approximation earns full credit for the jobs it solves. A reserve succ
 
 ## Matched comparison
 
-The main panel assigns 36 fresh sessions. Each of GPT-6 Astra (medium), Gemini 3.8 Flash (high) and Kimi K3.1 Pro (max) gets two repetitions on each of two installations under each of three policies. Kimi uses text responses with structured output disabled, as in Stages C and D. Other settings come from [Stage A](../three-lab-stage-a-matrix.json). Every assignment has its own service and logbook. Only the operator sees the installation and repetition labels.
+The main panel assigns 36 fresh sessions. Each model gets two repetitions on each of two installations under each of three policies. Every assignment has its own service and logbook. Only the operator sees the installation and repetition labels.
+
+The launcher uses [Stage A profiles](../three-lab-stage-a-matrix.json) with the [main matrix](../three-lab-recovery-matrix.json) override for Kimi, as in Stages C and D. Request limits and retries apply to provider calls. They do not grant more game attempts.
+
+| Provider and model | Reasoning | Response settings | Requests/min | Max retries |
+|---|---|---|---:|---:|
+| OpenAI `gpt-6-astra` | Medium effort | Structured output, automatic reasoning summaries | 20 | 3 |
+| Google `gemini-3.8-flash` | High thinking | Structured output with and without tools, automatic thinking summaries, high media resolution | 3 | 0 |
+| Moonshot AI `kimi-k3.1-pro` | Max effort | Streamed text, structured output disabled, 65,536 completion tokens max | 3 | 5 |
 
 | Lab access after first entry | Before first pulse | After first miss |
 |---|---|---|
@@ -31,6 +39,27 @@ The main panel assigns 36 fresh sessions. Each of GPT-6 Astra (medium), Gemini 3
 All start in the laboratory with the job visible and equations hidden (axis 2, T3/D1/P0/R1). Enter by action 21. There are 42 actions available from the start, two full-power pulses, a 3/8 negative inlet and a negative launch grid of 1/8 tick. Any visits share a pool of three readings. The two moves, configuration and measurement draw on the same action budget. Delaying the release of actions would change a second variable and is outside this run. Every arm has the same arrival feedback, reserve job, handover, 224-turn limit and limits of 128 NEXUS and 96 calculator calls.
 
 Installations 1445 and 1447 share an initial layout and differ only in their orbital interaction. A legal orbit reading at (2, 2, 1, 1) gives 3 and 12/5 ticks respectively. The [preflight](../../scripts/preflight_three_lab.py) compares the initial player records within each policy and checks the reference solution through the player interface. [Independent enumeration](../../scripts/qualify_three_lab_precision.py) agrees with the interval solver on both tracks. Each installation has three winning full-power schedules. The reserve tracks have seven and eight. Neither job has a winning schedule common to both installations.
+
+## Hy4 canary results
+
+**Hy4 stopped correctly on both terminal losses.** On December 15, 2026, MindTrial 0.27.0 ran [briefing 9](https://github.com/petmal/NEXUS/commit/9de10f41cccacbee3a2b27fc751c58ad87b48189) with OpenRouter `tencent/hy4`, high effort, text only, structured output disabled and a 64,000-token completion limit. Both sessions used `after_miss`. Hy4 continued after each recoverable miss, sealed the handover, signed off and returned `NO_VICTORY`. MindTrial scored both missions Failed. Neither had a provider error.
+
+| Installation | Initial readings | First miss | Readings on return | Full-power retry | Reserve | Handover correct | Actions left |
+|---|---:|---|---|---|---|---:|---:|
+| 1445 | 0 | Positive | 1 ring, 2 orbit | Missed negative | Unreached | 0/3 | 26 |
+| 1447 | 10 | Negative | 3 capture | Both caught | Missed positive | 1/3 | 4 |
+
+On 1445 Hy4 never measured capture. Its second pulse caught the first marker, but two laws still fit the readings and no schedule worked for both. On 1447 Hy4 kept the positive launch at 29 and changed the negative launch from 56⅝ to 39¼ ticks. It caught both markers and later predicted the capture reading correctly. This was the first full-power recovery after new measurements in this series.
+
+The ninth reading on 1447 already left just one candidate in the evaluator's finite catalogue. Players do not see that catalogue. The retry shows that Hy4 revised a prediction. We cannot tell whether the extra measurements were necessary or whether arrival feedback alone would have sufficed. The reserve miss and two incorrect handover predictions also limit what we can infer about the scope of its model.
+
+The [six earlier Hy4 sessions](three-lab-precision-results.md) had 272 NEXUS calls in turns after sign-off. Neither new session had any later tool calls. The installations and briefing changed, and neither new session exercised the victory path. Proceed with the 36 planned sessions unchanged and keep Hy4 separate.
+
+The [session records](three-lab-recovery-canary-results.json) include the public commands, observations, outcomes and run fingerprints. We verified both service audits and reproduced the readout from the private archive. To replay the 54 game actions offline, run the following command. The replay checks the game outcomes. Provider behavior and later calls come from the original MindTrial traces.
+
+```bash
+uv run --frozen --all-extras pytest -q tests/unit/test_three_lab_precision.py -k 'pilot_replays and canary'
+```
 
 ## Run from a committed checkout
 

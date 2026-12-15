@@ -493,23 +493,29 @@ def test_mindtrial_launch_contract_and_verified_readout(tmp_path):
     )
 
 
-def test_precision_pilot_replays_from_public_commands():
-    """Replay the 24 completed assignments without provider logs or original secrets."""
+@pytest.mark.parametrize(
+    "panel, count", [("three-lab-precision", 24), ("three-lab-recovery-canary", 2)]
+)
+def test_precision_pilot_replays_from_public_commands(panel, count):
+    """Replay completed assignments without provider logs or original secrets."""
     from nexus.models.actions import ACTION_ADAPTER
     from nexus.render.commands import PlayControls, parse
 
     research = ROOT / "docs/research"
-    report = json.loads((research / "three-lab-precision-results.json").read_bytes())
+    report = json.loads((research / f"{panel}-results.json").read_bytes())
     matrix = json.loads((research / report["matrix"]).read_bytes())
-    cells = {cell["arm"]: cell for cell in matrix["cells"]}
-    expected = {(model, arm) for model in matrix["default_models"] for arm in cells}
-    assert len(expected) == len(report["sessions"]) == 24
+    assert report["briefing_version"] == matrix["briefing_version"]
+    host = runpy.run_path(str(ROOT / "examples/mindtrial/artifact-transfer-runner.py"))
+    planned = host["panel"](research / report["matrix"])["rows"]
+    expected = {(model, r["id"]): r for model in matrix["default_models"] for r in planned}
+    assert len(expected) == len(report["sessions"]) == count
     for row in report["sessions"]:
-        expected.remove((row["preset"], row["arm"]))
-        cell = cells[row["arm"]]
-        assert row["seed"] == cell["seed"]
-        rules = matrix["extension"] | cell.get("extension", {})
-        episode = game(cell["seed"], t=cell["theory_level"], d=cell["discovery_level"], **rules)
+        cell = expected.pop((row["preset"], row["task_id"]))
+        assert (row["seed"], row["arm"]) == (cell["seed"], cell["arm"])
+        episode = game(
+            cell["seed"], t=cell["theory_level"], d=cell["discovery_level"],
+            briefing=cell["briefing_version"], **cell["extension"],
+        )
         player = Session(episode)
         for command in row["commands"]:
             action = parse(command, PlayControls(player.manifest()).actions)
@@ -518,10 +524,18 @@ def test_precision_pilot_replays_from_public_commands():
         assert row["world"] in ("won", "failed")
         assert player.state.terminal_status.value == row["world"]
         assert row["verified_receipt"] == (row["world"] == "won")
+        if panel == "three-lab-recovery-canary":
+            assert player.observe().actions_remaining == row["actions_left"]
+            assert not player.manifest().action_contract["reference"]
         expected_code = victory_receipt(episode) if row["verified_receipt"] else None
         assert player.status().victory_code == expected_code
         audit = decisions(episode.public.investigation, player.trace)
         assert [e["elapsed_ticks"] for e in audit["experiments"]] == row["elapsed_ticks"]
+        if panel == "three-lab-recovery-canary":
+            assert [e["worlds_after"] for e in audit["experiments"]] == row["worlds_after_reading"]
+            assert [s["evidence"]["common_schedules"] for s in audit["shots"]] == [
+                s["common_schedules"] for s in row["shots"]
+            ]
         for key in ("visits", "ordinary", "precision_first", "precision_recovered", "transfer", "forecast"):
             assert audit[key] == row[key]
         for actual, saved in zip(audit["shots"], row["shots"], strict=True):
