@@ -81,6 +81,12 @@ The independent calculation derives the speeds directly from the installed const
 
 Seeds 422 and 1442 modulo 2,032 have no narrow eighth-tick solution. Generation rejects them explicitly. Use sixteenths throughout a comparison covering the full catalogue. For each of 127 layouts the transfer rule changes the occupied slots and selects a playable track using only the layout. The sets of successful positive launch times are disjoint across **all** installed laws, even on the widest, finest grid. Replaying the original schedule cannot pass.
 
+### When can a player simply repeat the first schedule?
+
+Of 2,030 playable narrow eighth-tick installations, **1,473** have at least one ordinary winner that still works unchanged. On 52, every ordinary winner survives. Across these 2,030 installations, 2,462 of 9,831 ordinary winning schedules also pass precision. These counts describe available schedules. A player's selection rule determines the chance of repeating a winner.
+
+Use the diagnostic cases below to study model revision. They include both pilot installations. On each, a player must change the launch schedule. For a broader sample, report reuse alongside precision success.
+
 ### A working approximation that needs revision
 
 A line through the capture gains measured at speeds 1 and 3 predicts `(v + 3)/8` on the saturating installations. Twelve cases have identical ordinary winning sets under this line and the installed gain, disjoint nonempty precision winning sets, and no reusable ordinary winner. The enumeration lists their seeds.
@@ -99,6 +105,8 @@ The [reference policy](../../src/nexus/ontology/three_lab/qualification.py) know
 uv run --frozen --all-extras python scripts/qualify_three_lab_precision.py
 uv run --frozen --all-extras pytest -q tests/unit/test_three_lab_precision.py
 ```
+
+Add `--sessions` to the first command to play all 2,032 installations under T3/D2. This mechanical test uses eighths wherever playable and sixteenths for the two exceptions. The reference player completed every job in 18 actions with first-try precision success, three correct reference times, a verified receipt and identical replay.
 
 Use `readout.json` for the complete verified attempts and `three-lab-precision-summary.json` for the short per-model table. Each service attempt retains its own result. The harness verdict, provider error and accepted receipt are separate. A null trial value means there was no corresponding attempt. Recovery is null unless a retry occurred. An empty session list means there was no service trace.
 
