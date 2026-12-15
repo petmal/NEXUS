@@ -1,6 +1,6 @@
 # Three labs and a live core firing
 
-[Executive summary](../three-lab-core.md) · [Terminal play without a model harness](../play-guide.md#three-labs-and-a-live-core) · [Results across screens](three-lab-sessions.csv)
+[Executive summary](../three-lab-core.md) · [Terminal play without a model harness](../play-guide.md#three-labs-and-a-live-core) · [Stages A–D](three-lab-briefing-7-results.md) · [Results across screens](three-lab-sessions.csv)
 
 Two charged markers travel down a fixed track to meet two orbiting packets. The player chooses the positive and negative emission ticks. A positive capture immediately changes the packets' speed. The negative marker can meet its packet on the first or any subsequent passage. The source can hold the second marker for up to 32 ticks after the first emission. The inlet has a fixed length of 1.5 distance units. The original [passage qualification](three-lab-passage-qualification.md) selected 111 setups. Briefing 4 adds 16 setups with multi-charge positive packets.
 
@@ -126,6 +126,18 @@ Start with `three-lab-stage-a-comparison.json` in the trial directory. For each 
 - Inspect the firing ticks, captures and accepted receipts separately. `both_sealed_receipts_accepted` is null unless both sealed sessions have scored outcomes. Keep provider errors and skipped tasks separate from losses.
 
 Use this small screen to select follow-ups. One session per cell cannot establish a model ranking or isolate the effect of reasoning effort.
+
+### Follow-up sessions
+
+The [briefing 7 report](three-lab-briefing-7-results.md) covers the 24 Stage A sessions above and 30 original follow-ups. The Stage A command reproduces the initial recipe, including the Kimi response settings that led to three receipt parsing errors. Use the [recorded profiles and results](three-lab-briefing-7-results.json) to distinguish the later settings.
+
+| Stage | Presets | Installations | Conditions | Sessions |
+|---|---|---|---|---:|
+| B | Astra, Hy4, Flash | 1831 | T3/D1 and T2/D2 | 6 |
+| C | Astra, Hy4, Flash, Kimi | 1989, 1991 | T3/D2 and T2/D2 | 16 |
+| D | Same four | 1989, 1991 | T3/D1 | 8 |
+
+Separate launchers ran B through D at the same NEXUS revision with the same budget and tools. C and D kept Kimi's provider text format and disabled structured output at the MindTrial run level. The D archive also contains a fresh repeat of C11 with the original Flash settings. Keep that retry separate when comparing the original sessions.
 
 ## Briefing 6
 

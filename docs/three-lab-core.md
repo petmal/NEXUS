@@ -1,12 +1,28 @@
 # Three labs and a live core
 
-[Play a short job](play-guide.md#three-labs-and-a-live-core) · [Run a model comparison](research/three-lab-passage-pilot.md) · [Final screen](research/three-lab-multicharge-disclosure-results.md) · [Session data](research/three-lab-sessions.csv)
+[Play a short job](play-guide.md#three-labs-and-a-live-core) · [Run a model comparison](research/three-lab-passage-pilot.md) · [Stages A–D](research/three-lab-briefing-7-results.md) · [Session data](research/three-lab-sessions.csv)
 
 ## Executive summary
 
-**The hardest decision was often what to measure before leaving the labs.** When models knew the equations, they chose experiments to isolate the unknown constants. When they knew the task, they built smaller versions of the parts they would need. Without either guide, they sometimes made precise predictions about one instrument while leaving another effect untested. Once they saw the assignment, the labs were closed.
+**The hardest decision was often what to measure before leaving the labs.** When models knew the equation forms, they chose experiments to isolate the unknown constants. When they knew the task, they built smaller versions of the parts they would need. Without either guide, they sometimes made precise predictions about one instrument while leaving another effect untested. Once they saw the assignment, the labs were closed.
 
-The clearest comparison comes from the latest two multi-charge jobs. Haiku 5.5 and Opus 5.5 each played both at medium effort. We changed one disclosure at a time from the same four sealed, hidden-law controls.
+In [briefing 7](research/three-lab-briefing-7-results.md), 15 pairs of hidden-law games matched the same model and installation with a shot in each condition. The models made almost the same number of measurements. Knowing the job changed which states they measured.
+
+| Across 15 matched pairs | Sealed job | Visible job |
+|---|---:|---:|
+| Lab readings | 145 | 146 |
+| Measured both live orbital states | 0 | 15 |
+| Evidence supported a winning schedule | 3 | 14 |
+| First marker caught | 5 | 15 |
+| Both markers caught and receipt verified | 2 | 10 |
+
+All five remaining visible-job misses involved timing the second marker. On two four-coil installations, Astra, Gemini Flash and Kimi measured a follower through all four coils and solved both jobs. Hy4 used single-coil tests and missed both second pickups. On one it arrived just 0.0295 ticks too early. Supplying the equation forms gave another route to success. In the 11 briefing 7 calibration sessions, all with the job sealed, every model won.
+
+Kimi won both hidden-law games on 1829. The paired counts include those physical wins even though the harness could not parse the receipts. Counting only pairs with two MindTrial scores gives one accepted win with the job sealed and nine with it visible in 14 pairs. The [full results](research/three-lab-briefing-7-results.md) keep the Flash retry separate.
+
+### Earlier disclosure comparison
+
+In briefing 6 Haiku 5.5 and Opus 5.5 each played two multi-charge jobs at medium effort. We changed one disclosure at a time from the same four sealed, hidden-law controls.
 
 | What the player knew before leaving | Lab readings across four plays | Evidence supported a winning schedule | Accepted wins |
 |---|---:|---:|---:|
@@ -26,7 +42,7 @@ The **ring lab** measures travel time on a track the player assembles. A previou
 
 The current family is `three-lab-passage-v1`. At T1 the player receives the equations and constants. T2 withholds six constants. T3 withholds the equations as well. At D1 the work order is visible from the start. At D2 the player knows the facility needs stabilizing and sees the work order only after a one-way transfer. The logbook retains the readings. The tested configuration uses P0, R1 and 24 actions shared between investigation and execution.
 
-New games use [briefing 7](research/three-lab-passage-pilot.md#briefing-7). All three benches share a laboratory. The player enters the core through a one-way airlock and always carries the logbook. The recorded screens below used earlier briefings with a transfer switch. The room change preserves the reference solutions. Its effect on model behaviour remains unmeasured.
+New games use [briefing 7](research/three-lab-passage-pilot.md#briefing-7). All three benches share a laboratory. The player enters the core through a one-way airlock and always carries the logbook. The screens before Stage A used a transfer switch. The room change preserves the reference solutions. The later screens changed jobs and models as well, so they cannot isolate the effect of the airlock.
 
 ## What repeated across screens
 
@@ -42,6 +58,8 @@ The models often varied one input at a time. That strategy works well when the s
 
 ### What a win establishes
 
+On [job 1989](research/three-lab-briefing-7-results.md#can-a-useful-approximation-win), Astra's sealed-job calculation underestimated the second flight time by about 2.5%. Its launch still worked. A separate empirical controller won all four selected briefing 7 jobs with ten readings per job. Across the full catalogue, it picked a winning schedule in 1,813 of 2,032 worlds and got the entire set of winning schedules right in 965. A useful prediction deserves credit even when the fitted law has a limited range.
+
 On [job 1521](research/three-lab-astra-replication-results.md#what-transferred-on-the-two-successful-sealed-jobs) Astra's medium-effort summary proposed the installed orbit equation **before** the work order opened. Its subsequent calculation used the correct period on the new assignment and correctly propagated the second marker through three used coils. A prediction made before the reveal is particularly useful evidence of learning.
 
 On job 1819 the positive packet grows from three charges to four. The orbit bench stops at three. With the job visible and the equations hidden, Haiku and Opus held the other settings fixed and measured three periods. Converting periods to speeds revealed equal increments. Extending that sequence one more step gave the correct speed. Both chose the same successful launch times.
@@ -52,23 +70,24 @@ This is useful evidence of transfer. It leaves the full theory underdetermined. 
 
 - **Choose the condition for the question.** T1/D1 checks execution, T2/D2 tests calibration without a known application, T3/D1 tests task-directed investigation, and T3/D2 tests how players allocate experiments before they know what will matter.
 - **Record the handoff and both captures.** Separate an untested effect, a wrong prediction despite informative readings, a timing error, and a submission problem. A provider refusal has no demonstrated cause in these records.
-- **Check efficiency on matched work.** Across the eight new sessions Haiku used 131,343 reported reasoning tokens and Opus 13,226. They won two and three jobs respectively out of four. On the same successful hidden-law extrapolation both used ten readings and 24 actions. Haiku used 66,388 reasoning tokens and Opus 5,443. These are per-run observations. Provider accounting, prices and model tiers differ.
+- **Check efficiency on matched work.** Across the eight briefing 6 disclosure follow-ups Haiku used 131,343 reported reasoning tokens and Opus 13,226. They won two and three jobs respectively out of four. On the same successful hidden-law extrapolation both used ten readings and 24 actions. Haiku used 66,388 reasoning tokens and Opus 5,443. These are per-run observations. Provider accounting, prices and model tiers differ.
 - **Separate extrapolation from experimentally decidable questions.** Keep the out-of-range cases labelled. To test discovery of a particular law, require an available experiment that discriminates between plausible alternatives and a job on which they require different actions. Test a clearer description of when the inlet opens separately from changes to the physics.
 
 ## Scope and evidence
 
-The [session table](research/three-lab-sessions.csv) covers **55 distinct recorded plays** on six selected installations across briefings 2, 5 and 6. It counts the historical Opus controls once, keeps fresh repeats and excludes offline reference plays. The records contain 29 accepted victories, 20 scored failures, five provider refusals and one validator timeout. The timeout followed a game with no firing. Every physical win earned an accepted receipt.
+The [session table](research/three-lab-sessions.csv) covers **110 distinct plays on ten selected installations**. Briefings 2, 5 and 6 account for 55 plays, with historical Opus controls counted once. Briefing 7 adds 54 original sessions and one separate Flash retry. Offline reference plays are excluded. Of the 60 physical wins, 57 received MindTrial credit. The three others returned correct receipts that failed parsing.
 
-| Condition | Accepted | Scored failures | Provider refusals | Validator timeouts |
-|---|---:|---:|---:|---:|
-| T1/D1 | 5 | 0 | 0 | 0 |
-| T2/D1 | 1 | 0 | 0 | 0 |
-| T2/D2 | 8 | 1 | 0 | 0 |
-| T3/D1 | 11 | 2 | 0 | 0 |
-| T3/D2 | 4 | 17 | 5 | 1 |
+| Condition | Plays | Physical wins | Accepted | Scored failures | Unscored |
+|---|---:|---:|---:|---:|---:|
+| T1/D1 | 11 | 11 | 10 | 0 | 1 |
+| T2/D1 | 1 | 1 | 1 | 0 | 0 |
+| T2/D2 | 20 | 19 | 19 | 1 | 0 |
+| T3/D1 | 30 | 23 | 22 | 7 | 1 |
+| T3/D2 | 48 | 6 | 5 | 33 | 10 |
+| **Total** | **110** | **60** | **57** | **41** | **12** |
 
-The table is an inventory. Later screens deliberately revisited difficult jobs. The models, briefings and repetitions differ by condition. All four sealed T3 wins came from Astra on two installations tested at two efforts. Haiku and Opus received the later multi-charge screen. These samples cannot establish a population success rate or a model ranking.
+Unscored sessions comprise five refusals, three validator timeouts, three receipt parsing errors and one response decoding error. The table is an inventory. Later screens deliberately revisited difficult jobs. Models, briefings and repetitions differ by condition. These samples cannot establish a population success rate or a model ranking.
 
-In the CSV, `ring`, `orbit` and `capture` count readings. Capture flags are 1 for a hit, 0 for a miss and blank when the pickup was never evaluated. Output includes reasoning tokens. The [Opus smoke](research/three-lab-opus-smoke-results.md) supplies the historical rows reused in the [first screen](research/three-lab-screen-results.md) and its follow-up. The links above give the remaining session records and calculations.
+In the CSV, `ring`, `orbit` and `capture` count readings. Capture flags are 1 for a hit, 0 for a miss and blank when the pickup was never evaluated. Use `outcome` to separate an unscored attempt from a scored failure when `accepted_receipt` is 0. Output includes reported reasoning once. A blank reasoning count means the provider did not report it. The [Opus smoke](research/three-lab-opus-smoke-results.md) supplies the historical rows reused in the [first screen](research/three-lab-screen-results.md) and its follow-up. The links above give the remaining session records and calculations.
 
-The [offline qualification](research/three-lab-passage-pilot.md#effect-of-the-initial-period) covers 127 layouts and 16 law combinations per layout, or 2,032 installations. Within the 256 multi-charge additions, briefing 6 gives 15 distinct decision structures for a visible work order. A solver who knows the catalogue needs up to four readings for a guarantee on every added layout. The best single clock choice per card without readings wins 31/256 under equal weighting. These are properties of the design. The six tested installations cover only a small part of it.
+The [offline qualification](research/three-lab-passage-pilot.md#effect-of-the-initial-period) covers 127 layouts and 16 law combinations per layout, or 2,032 installations. Within the 256 multi-charge additions, briefing 6 gives 15 distinct decision structures for a visible work order. A solver who knows the catalogue needs up to four readings for a guarantee on every added layout. The best single clock choice per card without readings wins 31/256 under equal weighting. These are properties of the design. The ten tested installations cover only a small part of it.
