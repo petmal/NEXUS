@@ -167,6 +167,70 @@ def catalogue():
     return dict(joint_measurement=dict(counts), product_control=dict(control))
 
 
+def worksheet_check():
+    """Reconstruct C01 using the two observed single-coil follower times.
+
+    Hold the first launch, packet speed and gain fixed. Only the final
+    ordinary shot was played. Narrowing the negative inlet and changing
+    the clock here are offline sensitivity checks on the same trajectory.
+    """
+    job, law = installation.select(1989, multi_charge=True, show_period=False)
+    path = installation.path_for(job, law, 1)
+    attenuation = 4 / (F(16, 3) - 1)
+    # The first follower had opposite sign, the second had the same sign.
+    low = 4 / (F(1897, 752) - F(1, 2)) - 2 * attenuation
+    high = (attenuation - 4 / (F(198, 29) - 1)) / 2
+    assert (low, high) == (F(200, 1521), F(20, 169))
+
+    def transit(coefficient):
+        positive, negative = F(2), F(1)
+        elapsed = 3 / negative
+        for _ in range(4):
+            negative = attenuation * negative + coefficient(positive) * positive
+            positive *= attenuation
+            elapsed += 3 / negative
+        return elapsed
+
+    flights = {
+        "first_constant": transit(lambda v: high),
+        "last_constant": transit(lambda v: low),
+        "linear_interpolation": transit(lambda v: low + (v - 1) * (high - low)),
+        "installed": path.negative_time,
+    }
+    assert flights["first_constant"] == F(48854242223, 4034263296)
+    assert flights["last_constant"] == F(121920034332181, 10367350391552)
+    speed = F(3, 2) + path.impact / (1 + path.impact)
+    start = 24 + path.positive_time
+    offset = start - 32
+    assert 0 <= offset < F(3, 2) and speed == F(293043, 140066)
+
+    def timings(t, divisor, width):
+        results = []
+        for i in range(25 * divisor, 56 * divisor + 1):
+            arrival = F(i, divisor) + t
+            if physics.passage(offset, arrival - start, speed, 32, width) is not None:
+                results.append(i / divisor)
+        return results
+
+    results = {}
+    for key, time in flights.items():
+        results[key] = dict(transit=float(time),
+                            standard=timings(time, 1, F(3, 2)),
+                            wide_eighths=timings(time, 8, F(3, 2)),
+                            precision=timings(time, 8, F(3, 8)))
+    actual = results["installed"]["precision"]
+    assert actual == [28.125, 43.375, 43.5]
+    assert results["linear_interpolation"]["precision"] == actual
+    assert set(results["last_constant"]["precision"]).isdisjoint(actual)
+    assert results["installed"]["standard"] == [44]
+    probe = installation.measure(law, "ring-lab", (1, 0, 0, 0, 1, 0, 0, 1),
+                                 (1, 0, 0, 0, 3, 1, 0, 0))
+    predicted = 1 + 4 / (attenuation + 3 * (2 * high - low))
+    assert (predicted, probe) == (F(664, 157), F(2438, 579))
+    return dict(negative_launches_for_pos_24=results, speed_3_linear=str(predicted),
+                speed_3_measured=str(probe))
+
+
 if __name__ == "__main__":
     trials = [play(seed) for seed in (1829, 1831, 1989, 1991)]
-    print(json.dumps({"replayed": trials, "catalogue": catalogue()}, indent=2))
+    print(json.dumps(dict(replayed=trials, catalogue=catalogue(), astra=worksheet_check()), indent=2))
