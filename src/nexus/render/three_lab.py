@@ -36,6 +36,17 @@ def item_details(item, phase):
             " | stored settings " + " ".join(map(str, settings)) if settings is not None else ""
         )
     book = obj["payload"]
+    if progress := book.get("progress"):
+        lines = [f"Trial: {progress['stage']}"]
+        lines.extend(reading_text(r) for r in book["readings"])
+        if book.get("ring_ready"):
+            lines.append("Ring prepared. Use the same occupied slots for a follower.")
+        for run in progress["runs"]:
+            lines.append(f"{run['stage']} at {run['settings'][0]}, {run['negative_launch_ticks']}  "
+                         + outcome(run))
+        if progress["forecast"]:
+            lines.append("Reference times recorded.")
+        return "\n".join(lines)
     if "phase" not in book:
         return "\n".join(map(reading_text, book["readings"])) or "No readings yet."
     lines = [
@@ -52,8 +63,10 @@ def item_details(item, phase):
     return "\n".join(lines)
 
 
-def operation_text(events):
+def operation_text(events, *, linked=False):
     for event in events:
+        if linked and event["type"] == "move":
+            return f"Entered the {event['details']['to']}. Use mission to list the current records."
         details = event.get("details", {})
         if event.get("type") == "move" and details.get("to") == "core":
             return "Airlock sealed. Read facility.txt, job.json and timing.txt. Your readings are in the logbook."
@@ -63,6 +76,13 @@ def operation_text(events):
         if result.get("id") != "logbook":
             continue
         book = result["payload"]
+        if linked and details["machine"] == "firing-clock":
+            progress = book["progress"]
+            if progress["forecast"]:
+                return "Reference times recorded."
+            run = progress["runs"][-1]
+            return (f"Arrival ticks: positive {run['positive_arrival']}, negative {run['negative_arrival']}. "
+                    f"{outcome(run)} See run.json.")
         if shot := details.get("outcome") or book.get("shot"):
             return (
                 f"Arrival ticks: positive {shot['positive_arrival']}, negative {shot['negative_arrival']}. "

@@ -9,6 +9,8 @@ if [[ $mode == --play-* ]]; then
   family=artifact-transfer-v2
   discovery=2
   case "$mode" in
+    --play-three-lab-precision)
+      family=three-lab-passage-v1; seed=1909; theory=3; discovery=1; options='{"briefing_version":8}' ;;
     --play-coupled-cassette)
       seed=0; options='{"tutorial":true}'; family=coupled-cassette-core-v1
       case ${2:-easy} in
@@ -110,7 +112,7 @@ elif [[ $kind == screen || $stage_mode == four-die* ]]; then
   elif [[ $stage_mode == mixed-pulse ]]; then
     recipe="$repo/docs/mixed-pulse-matrix.json"
     preflight=(scripts/preflight_mixed_pulse.py)
-  elif [[ $stage_mode == three-lab-multicharge* || $stage_mode == three-lab-rooms || $stage_mode == three-lab-stage-a ]]; then
+  elif [[ $stage_mode == three-lab-multicharge* || $stage_mode == three-lab-rooms || $stage_mode == three-lab-stage-a || $stage_mode == three-lab-precision ]]; then
     recipe="$repo/docs/$stage_mode-matrix.json"
     preflight=(scripts/preflight_three_lab.py --multicharge "$stage_mode")
   elif [[ $stage_mode == three-lab-astra ]]; then
@@ -217,7 +219,7 @@ git -C "$repo" diff --quiet "$rev" -- \
   scripts/preflight_mixed_pulse.py scripts/qualify_mixed_pulse.py \
   scripts/qualify_ring_memory.py 'docs/three-lab-screen*-matrix.json' \
   docs/three-lab-astra-matrix.json 'docs/three-lab-multicharge*-matrix.json' \
-  docs/three-lab-rooms-matrix.json docs/three-lab-stage-a-matrix.json docs/research/three-lab-multicharge-results.json \
+  docs/three-lab-precision-matrix.json docs/three-lab-rooms-matrix.json docs/three-lab-stage-a-matrix.json docs/research/three-lab-multicharge-results.json \
   docs/research/three-lab-multicharge-effort-results.json docs/research/three-lab-multicharge-retest-results.json \
   docs/research/three-lab-opus-smoke-results.json docs/research/three-lab-screen-results.json \
   docs/three-lab-opus-smoke-matrix.json docs/three-lab-passage-pilot-matrix.json \
@@ -298,7 +300,7 @@ while IFS=$'\t' read -r model panel stage count; do
     four-die-screen) seed=nexus-artifact-transfer-v2-four-die-confirmation ;;
     three-lab-opus-smoke|three-lab-screen*) seed=nexus-three-lab-opus-smoke-v1 ;;
     three-lab-multicharge*) seed=nexus-three-lab-multicharge-v2 ;;
-    three-lab-rooms|three-lab-stage-a) seed="nexus-$panel-v1" ;;
+    three-lab-rooms|three-lab-stage-a|three-lab-precision) seed="nexus-$panel-v1" ;;
     three-lab-astra) seed=nexus-three-lab-astra-replication-v1 ;;
     three-lab) seed=nexus-three-lab-passage-pilot-v1 ;;
     ring-memory) seed=nexus-ring-memory-pilot-v1 ;;

@@ -82,6 +82,12 @@ selection. The original workshop uses the separate `--preflight-only` command.
 The [scheduler](../examples/mindtrial/artifact-transfer-runner.py) defines the
 accepted panel names and which ones support model selection.
 
+For the [precision trials](research/three-lab-precision.md), run
+`./examples/mindtrial/artifact-transfer-run.sh --three-lab-precision-preflight`.
+This builds six tasks for each selected model and checks the reference solutions
+offline. The linked trials use briefing 8. The ordinary game still defaults to
+briefing 7.
+
 ## Use MindTrial
 
 The current tutorial and panel launcher require MindTrial v0.26.0+ for private audit mounts. The service alone gets the writable directory. Each service attempt writes a separate bundle; the provider log and result JSON stay separate. For the panel, find the parent in `manifest.json` under `private_audit_dir` or at `private-audits/<run-folder>/` beside `results/`. On SELinux, prepare that dedicated parent with a container-accessible label before running the panel. See the [mount smoke](first-model.md#test-that-the-mount-works) to test your setup without spending provider credits.

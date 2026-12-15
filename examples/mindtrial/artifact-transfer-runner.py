@@ -35,6 +35,7 @@ PASSAGE_SCREENS = {
     "three-lab-model-screen-followup-v1": "three-lab-screen-followup",
 }
 MULTICHARGE_STAGES = {
+    "three-lab-precision-v1": "three-lab-precision",
     "three-lab-stage-a-v1": "three-lab-stage-a",
     "three-lab-rooms-v1": "three-lab-rooms",
     "three-lab-multicharge-v2": "three-lab-multicharge",
@@ -339,6 +340,8 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
         label = "workshop screen"
         if stage == "three-lab-stage-a":
             label = "three-lab Stage A"
+        elif stage == "three-lab-precision":
+            label = "three-lab precision"
         elif stage in MULTICHARGE_STAGES.values():
             label = "three-lab multi-charge"
             if stage in MULTICHARGE_COMPARISONS:
@@ -425,7 +428,10 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
             inputs = task["tool-selector"]["service-inputs"]["nexus"]
             inputs["theory-level"] = row.get("theory_level", inputs["theory-level"])
             inputs["discovery-level"] = row.get("discovery_level", inputs["discovery-level"])
-            inputs["ontology-options"] = json.dumps({"briefing_version": row["briefing_version"]})
+            options = {"briefing_version": row["briefing_version"]}
+            if "extension" in row:
+                options["extension"] = row["extension"]
+            inputs["ontology-options"] = json.dumps(options)
         elif matrix.get("version") in (COMPOSITION, *PILOT_VERSIONS.values(), *PROBE_VERSIONS.values()):
             del task["tool-selector"]["service-inputs"]["nexus"]["ontology-options"]
         suite["tasks"].append(task)
@@ -482,7 +488,7 @@ def summarize(directory):
                     )
                 ):
                     raise ValueError(f"{selected[0]['stage']} profile mismatch for {record['Task']}")
-                if selected[0]["stage"] == "three-lab-stage-a":
+                if selected[0]["stage"] in ("three-lab-stage-a", "three-lab-precision"):
                     # MindTrial omits false flags and may omit a zero-retry policy.
                     retry = trial_run.get("retry-policy", trial_provider["retry-policy"])
                     observed = actual.get("RetryPolicy") or {}
@@ -493,7 +499,7 @@ def summarize(directory):
                         or (retry["max-retry-attempts"]
                             and observed.get("InitialDelaySeconds") != retry["initial-delay-seconds"])
                     ):
-                        raise ValueError(f"Stage A run settings mismatch for {record['Task']}")
+                        raise ValueError(f"Three-lab run settings mismatch for {record['Task']}")
             name = record["Task"]
             if name not in planned or name in rows:
                 raise ValueError(f"unexpected or duplicate result {name}")
@@ -524,6 +530,7 @@ def summarize(directory):
                         raise ValueError(f"briefing differs from the scheduled version for {name}")
                 if planned[name].get("stage") in PASSAGE_STAGES:
                     if (audit.get("briefing_version") != planned[name]["briefing_version"]
+                            or planned[name].get("extension") != audit.get("extension")
                             or any(audit.get(k) != planned[name][k] for k in ("theory_level", "discovery_level") if k in planned[name])):
                         raise ValueError("unexpected three-lab briefing")
                 if planned[name].get("stage") in ("ring-core", *CALCULATOR_PILOTS, *PASSAGE_STAGES):
@@ -594,7 +601,7 @@ def summarize(directory):
                         tools_used = error.get("ToolUsage", tools_used)
                     rows[name]["calculator_calls"] = ((tools_used.get("calculator") or {}).get("CallCount", 0)
                                                       if isinstance(tools_used, dict) else None)
-                if planned[name]["stage"] in MULTICHARGE_COMPARISONS:
+                if planned[name]["stage"] in (*MULTICHARGE_COMPARISONS, "three-lab-precision"):
                     rows[name].update(
                         input_tokens=usage.get("InputTokens"),
                         nexus_calls=(tools_used.get("nexus") or {}).get("CallCount", 0)
@@ -643,6 +650,8 @@ def summarize(directory):
         write(directory / f"{stage}-summary.json", calculator_pilot(stage)["summary"](rows.values()))
     elif selected and selected[0].get("stage") == "mixed-pulse":
         write(directory / "mixed-pulse-summary.json", mixed_pulse_summary(rows.values()))
+    elif selected and selected[0].get("stage") == "three-lab-precision":
+        write(directory / "three-lab-precision-summary.json", passages()["precision_summary"](rows.values()))
     elif selected and selected[0].get("stage") == "three-lab-multicharge-followup":
         stage = selected[0]["stage"]
         write(directory / f"{stage}-summary.json",

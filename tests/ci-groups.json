@@ -75,6 +75,7 @@
     "tests/unit/test_coupled_cassette.py",
     "tests/unit/test_three_lab_passages.py",
     "tests/unit/test_three_lab_pilot.py",
+    "tests/unit/test_three_lab_precision.py",
     "tests/unit/test_three_lab_rooms.py"
   ],
   "planning": [

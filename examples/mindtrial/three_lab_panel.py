@@ -53,6 +53,13 @@ def expand_multicharge(matrix, recipe, stage="three-lab-multicharge"):
         )
         for cell in matrix["cells"]
     ]
+    if stage == "three-lab-precision":
+        for row, cell in zip(rows, matrix["cells"], strict=True):
+            # Conditions on one installation get distinct opaque IDs.
+            row["arm"] = cell["arm"]
+            row["extension"] = {**matrix["extension"], **cell.get("extension", {})}
+            row["id"] = task_id(f"{matrix['version']}/{cell['arm']}", row["seed"],
+                                row["theory_level"], row["discovery_level"])
     if "models" in matrix:
         return {**matrix, "rows": rows}
     profiles = json.loads(recipe.with_name(matrix["profile_matrix"]).read_bytes())["models"]
@@ -641,7 +648,8 @@ def add_calculator(settings, suite, template, image, *, briefing):
         request = settings["tools"][0]["parameters"]["properties"]["request"]
         fields = request["properties"]["action"]["properties"]
         if briefing >= 7:
-            fields["target"].update(enum=["core"], description="Destination for move only.")
+            fields["target"].update(enum=["core", "lab"] if briefing == 8 else ["core"],
+                                    description="Destination for move only.")
             fields["type"]["enum"] = ["observe", "move", "operate", "configure", "wait", "finish"]
             fields["artifact"]["description"] = "Use logbook for operate only."
         else:
@@ -658,7 +666,13 @@ def add_calculator(settings, suite, template, image, *, briefing):
             'For a device action, set request.operation to "action" and put the action object in request.action. '
             'Use the manifest for device settings and controls.txt for their meanings. '
         )
-        if briefing >= 7:
+        if briefing == 8:
+            settings["tools"][0]["description"] += (
+                'Move only through a listed exit. To enter the core from the lab, send '
+                '{"request":{"operation":"action","action":{"type":"move","target":"core"}}}. '
+                'Read the current manifest after moving and after operating the clock. '
+            )
+        elif briefing >= 7:
             settings["tools"][0]["description"] += (
                 'Only when ready to leave the laboratory permanently, send '
                 '{"request":{"operation":"action","action":{"type":"move","target":"core"}}}. '
@@ -685,8 +699,15 @@ def add_calculator(settings, suite, template, image, *, briefing):
             "You have a NEXUS console and an exact arithmetic calculator. When the console issues a "
             "victory receipt, return its victory_code."
         )
-    suite["max-turns"] = 192
-    suite["tool-selector"]["tools"][0]["max-calls"] = 96
+    if briefing == 8:
+        template["prompt"] = (
+            "Complete the core trials in one NEXUS session. Start with the manifest and facility.txt. "
+            "After moving or operating the firing clock, refresh the manifest and read the updated "
+            "records. The calculator uses exact fractions. Use finish when the trials close. "
+            "On success return only the victory_code."
+        )
+    suite["max-turns"] = 224 if briefing == 8 else 192
+    suite["tool-selector"]["tools"][0]["max-calls"] = 128 if briefing == 8 else 96
     suite["tool-selector"]["tools"].append({"name": "calculator", "max-calls": 96})
     settings["tools"].append(
         {
@@ -712,3 +733,25 @@ def add_calculator(settings, suite, template, image, *, briefing):
             "command": ["calculate", "--request-file", "/input/worksheet.json"],
         }
     )
+
+
+def precision_summary(rows):
+    """Retain every session, including physical wins before a provider retry."""
+    cells = []
+    for row in rows:
+        sessions = []
+        for attempt in row["attempts"]:
+            sessions.append({
+                **{key: attempt[key] for key in (
+                    "episode_id", "world_status", "ordinary", "precision_first", "precision_recovered",
+                    "transfer", "forecast_correct", "receipt_verification",
+                )},
+                "visits_after_miss": sum(v["after_miss"] for v in attempt["visits"]),
+                "new_readings_on_return": sum(r["new_setting"] for r in attempt["experiments"] if r["visit"]),
+                "shots": len(attempt["shots"]),
+            })
+        cells.append({
+            **{key: row[key] for key in ("id", "arm", "seed", "harness", "provider_error", "receipt_accepted")},
+            "sessions": sessions,
+        })
+    return {"version": "three-lab-precision-summary-v1", "cells": cells}

@@ -176,13 +176,17 @@ def _three_lab(episode, trace):
 
     spec = episode.public.investigation
     data = spec.data()
+    report = decisions(spec, trace)
+    if data.extension:
+        from nexus.ontology.three_lab.series_audit import score_forecast
+        report["forecast_correct"] = score_forecast(episode.investigation_truth.data(), report["forecast"])
     return {
         "condition": {1: "disclosed", 2: "equations", 3: "hidden"}[data.theory],
         "theory_level": data.theory,
         "discovery_level": data.discovery,
         "briefing_version": data.briefing_version,
         "installed": episode.investigation_truth.data().values(),
-        **decisions(spec, trace),
+        **report,
     }
 
 

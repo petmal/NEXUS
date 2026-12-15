@@ -245,3 +245,37 @@ For another visit, generate into a new directory. Keep discovery at 1 and
 change theory to 2 to measure the constants, or to 3 to work without
 equations. Discovery 2 seals the work order until you enter the core. Use a fresh
 seed if you want the job to be a surprise.
+
+### Precision trials
+
+Use this command for a longer game with a visible order and hidden laws.
+
+```bash
+./examples/mindtrial/artifact-transfer-run.sh --play-three-lab-precision
+```
+
+Stabilize the core in one shot to unlock a precision test on the same track.
+You have 40 actions. Enter with `move core` by action 21 and operate the clock
+by action 23. Every accepted move, configuration, operation, wait and final
+submission costs one action. Readings in your logbook
+stay with you. Reading a file or using the calculator is free.
+
+After every move and shot, use `mission` and `evidence facility.txt`. The clock
+clears after each shot. Each new run starts with fresh coils and the initial
+packets on the current work order. The laws stay fixed.
+
+- **Precision** gives you two shots in total. The positive launch stays on
+  whole ticks. Use `configure firing-clock POS NEG SUB` to set the negative
+  launch at **NEG + SUB/8** ticks. Both times are absolute. The negative
+  opening is a quarter of its former length. Check `evidence timing.txt`.
+- **Returning to the lab** is optional while you have a precision shot left.
+  Use `move lab` and `move core`. You can take three extra readings across
+  all visits. Entering the core clears a prepared ring track.
+- **The second core** opens after a precision success. Read its new
+  `job.json`. You have one shot and no further experiments.
+- Use `evidence run.json` to review arrivals and captures. When the trials
+  close, use `finish`. Each earlier success stays recorded even if the final
+  trial fails. A victory receipt requires all three jobs.
+
+See the [operator guide](research/three-lab-precision.md) for other settings,
+the optional reference test and verification results. It includes spoilers.

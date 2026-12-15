@@ -118,9 +118,10 @@ def public_policy(player):
             raise ValueError(response.message)
         return response
 
+    linked = "stage" in manifest.action_contract["apparatus"]
     for machine, settings in CALIBRATION_READINGS if symbolic else REFERENCE_READINGS:
         if not symbolic and (
-            len(prior.worlds) == 1 or (job is not None and prior.common_decisions())
+            len(prior.worlds) == 1 or (not linked and job is not None and prior.common_decisions())
         ):
             break
         if not symbolic and machine == "orbit-lab" and len({w.orbit for w in prior.worlds}) == 1:
@@ -139,12 +140,43 @@ def public_policy(player):
     act(runtime.handoff(rooms))
     if job is None:
         prior.reveal(guide.job_from_card(json.loads(player.evidence("job.json"))))
-    for action in runtime.commit(min(prior.common_decisions()))[1:]:
+    if linked:
+        return finish_series(player, act, prior)
+    actions = runtime.commit(min(prior.common_decisions()))[1:]
+    for action in actions:
         receipt = act(action)
     return receipt
 
 
+def finish_series(player, act, prior):
+    """Read each job only once the player receives it. Recompute on a new track."""
+    from fractions import Fraction
+    from nexus.models.actions import FinishAction
+    from . import precision
+
+    law, = prior.worlds
+    for _ in range(5):
+        stage = player.manifest().action_contract["apparatus"]["stage"]
+        if stage == "complete":
+            return act(FinishAction())
+        if stage == "ordinary":
+            settings = min(prior.common_decisions())
+        elif stage == "forecast":
+            settings = precision.report_settings(law)
+        else:
+            job = guide.job_from_card(json.loads(player.evidence("job.json")))
+            clock = json.loads(player.evidence("clock.json"))
+            settings = min(precision.schedules(job, law, clock["divisions"],
+                                                Fraction(clock["negative_width"])))
+        act(ConfigureAction(machine=FIRING_CLOCK, settings=settings))
+        act(runtime.operate(FIRING_CLOCK))
+    raise ValueError("reference policy exceeded four trials")
+
+
 def decisions(spec, trace):
+    if spec.payload.get("extension"):
+        from . import series_audit
+        return series_audit.decisions(spec, trace)
     prior = runtime.belief(spec)
     experiments, handoff, commit = [], None, None
     for record in trace:

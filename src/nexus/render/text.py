@@ -39,13 +39,17 @@ def observation(episode: PublicEpisode, state: WorldState) -> Observation:
             key=lambda m: m.id,
         )
     )
+    exits = episode.exits(room_id)
+    if episode.investigation is not None:
+        if available := getattr(runtime_for(episode.investigation), "available_exits", None):
+            exits = available(episode, state)
     include_static_context = episode.protocol_version == "nexus-0.1"
     return Observation(
         episode_id=episode.episode_id,
         turn=state.turn,
         room=room_id,
         room_label=room_label(episode, room_id),
-        exits=episode.exits(room_id),
+        exits=exits,
         phase=state.phase,
         actions_remaining=state.resources.actions_remaining,
         visible_artifacts=visible_artifacts,

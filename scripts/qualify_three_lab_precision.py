@@ -1,0 +1,155 @@
+"""Independently enumerate every admissible delay on briefing 8's finest grid.
+
+Run with uv run python scripts/qualify_three_lab_precision.py. No provider calls.
+The oracle reads layouts and law identifiers. It does not call the production
+flight, capture, passage or interval solver to decide whether a schedule wins.
+"""
+
+from collections import defaultdict
+from fractions import Fraction as F
+from itertools import product
+import json
+from math import ceil, lcm
+from typing import NamedTuple
+
+from nexus.ontology.three_lab import installation, precision
+from nexus.ontology.three_lab.schema import Extension
+
+
+class Setup(NamedTuple):
+    positive: F
+    negative: F
+    period: F
+    circumference: int
+    updated: F
+    impact: F
+
+
+def independent(job, bits):
+    rotation, loss, interaction, saturates = bits
+    c, s = ((F(12, 13), F(5, 13)), (F(4, 5), F(3, 5)))[rotation]
+    v, u = F(job.positive), F(job.negative)
+    tp = tn = F(0)
+    for slot in range(1, 6):
+        tp += job.length / v
+        tn += job.length / u
+        if slot in job.mount:
+            # For gap one, positive arrives first or wins a tie. Delaying
+            # negative cannot change the order or either exit speed.
+            assert tp <= tn + 1
+            u = c * u + s**2 * v / (1 + loss * v / 8)
+            v *= c
+    p, n, d = job.positive_count, job.count, job.diameter
+
+    def frequency(q):
+        return F(job.spin * (q * n + interaction * (q - 1) * (n - 1)), 12 * d * d)
+
+    return Setup(tp, tn, 1 / frequency(p), 8 * d, 8 * d * frequency(p + 1), v), v / (1 + saturates * v)
+
+
+def enumerate_delays(setup, gain):
+    """Scan all whole POS and 497 legal sixteenth-tick delays via integer residues."""
+    tp, tn, period, circumference, steady, _ = setup
+    rate = steady + gain
+    per_step = rate / 16
+    # POS beyond the closing time cannot hit, even with zero flight time.
+    for pos in range(ceil(period * (1 + F(3, 2 * circumference)))):
+        x = (pos + tp) * circumference / period - circumference
+        if not 0 <= x < F(3, 2):
+            continue
+        base = (tn - tp) * rate + x - circumference // 2
+        scale = lcm(8, base.denominator, per_step.denominator)
+        start, step = int(base * scale), int(per_step * scale)
+        for i in range(16, 513):
+            travelled = start + i * step
+            if travelled < 0:
+                continue
+            lap, remainder = divmod(travelled, circumference * scale)
+            if remainder < 3 * scale // 2:
+                yield pos, 16 * pos + i, lap + 1, x, F(remainder, scale)
+
+
+def predictions(setup, gain, divisions, width):
+    """Schedules and minimum distance from an inlet edge for a fitted model."""
+    return {
+        (pos, *divmod(neg // (16 // divisions), divisions)): min(x, F(3, 2) - x, y, width - y)
+        for pos, neg, _, x, y in enumerate_delays(setup, gain)
+        if y < width and neg % (16 // divisions) == 0
+    }
+
+
+def qualify():
+    assert __debug__, "run with assertions enabled"
+    jobs = installation.catalogue(multi_charge=True, orbit=None)
+    assert len(set(jobs)) == 127
+    starts = defaultdict(set)
+    excluded, diagnostic = [], []
+    totals = defaultdict(int)
+    cases = list(product((8, 16), (F(3, 8), F(3, 2))))
+    rules = {(d, w): Extension(divisions=d, negative_width=str(w)) for d, w in cases}
+    for seed, (job, bits) in enumerate(product(jobs, product((0, 1), repeat=4))):
+        law = installation.installation(bits)
+        assert installation.select(seed, multi_charge=True, show_period=False) == (job, law)
+        setup, gain = independent(job, bits)
+        actual = installation.path_for(job, law, 1)
+        assert not actual.overtook
+        assert (actual.positive_time, actual.negative_time, actual.impact) == (
+            setup.positive,
+            setup.negative,
+            setup.impact,
+        )
+        residues = list(enumerate_delays(setup, gain))
+        ordinary = {(p, n // 16) for p, n, *_ in residues if n % 16 == 0}
+        assert ordinary and ordinary == installation.winners(job, law)
+        starts[job].update(p for p, *_ in residues)
+        for d, w in cases:
+            expected = {
+                (p, *divmod(n * d // 16, d)): lap
+                for p, n, lap, _, y in residues
+                if n * d % 16 == 0 and y < w
+            }
+            assert expected.keys() == precision.winners(job, law, rules[d, w]), (seed, d, w)
+            totals[f"{d} divisions, width {w}"] += len(expected)
+            if not expected:
+                assert d == 8 and w == F(3, 8)
+                excluded.append(seed)
+            # Replay a witness at each end through the chronological event model.
+            for timing in {min(expected), max(expected)} if expected else ():
+                run = precision.fire(job, law, "precision", timing, rules[d, w])
+                assert run.negative_passage == expected[timing]
+        if bits[-1] and 1 < setup.impact < 3:
+            # Line through the measured gains at speeds one and three.
+            line = (setup.impact + 3) / 8
+            wide = predictions(setup, line, 1, F(3, 2))
+            if {(p, n) for p, n, _ in wide} != ordinary:
+                continue
+            thin = predictions(setup, line, 8, F(3, 8))
+            exact = precision.winners(job, law, rules[8, F(3, 8)])
+            reused = {(p, n, 0) for p, n in ordinary}
+            if thin and exact and exact.isdisjoint(thin) and exact.isdisjoint(reused):
+                diagnostic.append(seed)
+    assert excluded == [422, 1442]
+    assert diagnostic == [241, 245, 515, 899, 1097, 1413, 1445, 1447, 1799, 1909, 1935, 1989]
+    for job in jobs:
+        other = precision.transfer_job(job)
+        assert other in jobs and other.mount != job.mount
+        assert starts[job].isdisjoint(starts[other])
+        assert jobs.index(other) not in {s // 16 for s in excluded}
+    identities = {
+        precision.predictions(installation.installation(bits)) for bits in product((0, 1), repeat=4)
+    }
+    assert len(identities) == 16
+    return {
+        "installations": len(jobs) * 16,
+        "winning_schedules": dict(totals),
+        "excluded_at_eighths_narrow_only": excluded,
+        "transfer_layouts_checked": len(jobs),
+        "distinct_reference_triples": len(identities),
+        "capture_line_cases": diagnostic,
+    }
+
+
+if __name__ == "__main__":
+    if not __debug__:
+        raise SystemExit("qualification requires assertions")
+    print(json.dumps(qualify(), indent=2))

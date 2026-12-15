@@ -42,7 +42,9 @@ The **ring lab** measures travel time on a track the player assembles. A previou
 
 The current family is `three-lab-passage-v1`. At T1 the player receives the equations and constants. T2 withholds six constants. T3 withholds the equations as well. At D1 the work order is visible from the start. At D2 the player knows the facility needs stabilizing and sees the work order only after a one-way transfer. The logbook retains the readings. The tested configuration uses P0, R1 and 24 actions shared between investigation and execution.
 
-New games use [briefing 7](research/three-lab-passage-pilot.md#briefing-7). All three benches share a laboratory. The player enters the core through a one-way airlock and always carries the logbook. The screens before Stage A used a transfer switch. The room change preserves the reference solutions. The later screens changed jobs and models as well, so they cannot isolate the effect of the airlock.
+New games default to [briefing 7](research/three-lab-passage-pilot.md#briefing-7). All three benches share a laboratory. The player enters the core through a one-way airlock and always carries the logbook. The screens before Stage A used a transfer switch. The room change preserves the reference solutions. The later screens changed jobs and models as well, so they cannot isolate the effect of the airlock.
+
+[Briefing 8](research/three-lab-precision.md) adds an optional precision trial and a second core with different geometry. It records the first success permanently. The player can return to the benches during precision testing, then faces the second core with no further measurements. [Play the extended game](play-guide.md#precision-trials).
 
 ## What repeated across screens
 

@@ -26,6 +26,11 @@ def certify(episode, policy, audit, *, decision_check="supported_first_press"):
         <= episode.generation_metadata.guaranteed_policy_action_count,
         "replay": replay(episode, session.trace) == session.state,
     }
+    if "shots" in decisions:
+        checks["all_firings_supported"] = all(
+            shot["correct"] and shot["evidence"]["classification"] == "guaranteed"
+            for shot in decisions["shots"]
+        )
     if "first_preparation_losing_guarantee" in decisions:
         checks["preparations_preserve_guarantee"] = (
             decisions["first_preparation_losing_guarantee"] is None
