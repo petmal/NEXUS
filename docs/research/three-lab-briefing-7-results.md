@@ -87,11 +87,11 @@ The rows sum elapsed task time in seconds and reported output tokens including r
 | Kimi | 2 | 5,679 | 1,378 | 121,304 | 31,696 |
 | **Total** | **7** | **9,021** | **4,181** | **410,352** | **293,436** |
 
-D used 28.5% fewer reported output tokens and 53.7% less summed task time. Kimi accounts for 4,301 of the 4,840 seconds saved. Lab readings went from 68 to 69, calculator calls from 83 to 69 and NEXUS calls from 266 to 305. Different rate limits and provider accounting complicate comparisons across models.
+The matched C sessions had one unsuccessful calculator call. D had none. D used 28.5% fewer reported output tokens and 53.7% less summed task time. Kimi accounts for 4,301 of the 4,840 seconds saved. Lab readings went from 68 to 69, calculator calls from 83 to 69 and NEXUS calls from 266 to 305. Different rate limits and provider accounting complicate comparisons across models.
 
 ## Can a useful approximation win?
 
-**Yes.** In C01 Astra's final pre-shot calculation used a constant effective follower coefficient of 200/1521 across the four coils. The installed coefficient varies with the speed of the preceding marker. It predicted about 11.76 ticks of negative flight, 2.5% short. Tick 44 still worked, with just 0.0415 ticks to spare before the window closed. That is a valid solution to the job. It leaves open whether the model could predict motion at a new speed.
+**Yes.** In C01 Astra's final pre-shot calculation used a constant effective follower coefficient of 200/1521 across the four coils. The installed coefficient varies with the speed of the preceding marker. It predicted about 11.76 ticks of negative flight, 2.54% short. Tick 44 still worked, with just 0.0415 ticks to spare before the window closed. That is a valid solution to the job. It leaves open whether the model could predict motion at a new speed.
 
 A [hand-designed controller](../../scripts/three_lab_empirical.py) built after C takes four ring, four orbit and two capture readings before opening the work order. It fits straight lines for the follower coefficient and capture gain, assumes a symmetric bilinear dependence of orbital frequency on the two counts and selects the schedule with the largest predicted minimum clearance. The assumptions reflect prior knowledge of the world. The predictor sees only the measurements and the revealed job.
 
@@ -102,6 +102,18 @@ uv run --frozen --python 3.14.7 python scripts/three_lab_empirical.py
 It won all four selected sealed jobs through the public interface in 24 actions each, with replay and receipt checks. In a separate offline calculation over 127 layouts and 16 law combinations each, the chosen schedule worked in **1,813/2,032** worlds. It missed in 208 and offered no schedule in 11. At least one prediction worked in 1,975 worlds, but the entire predicted set matched the true set in only 965. On 1991 it predicted both (16, 30) and (16, 42). Its clearance rule picked the first and won.
 
 Replacing the joint (2, 2) reading with (1, 2) and multiplying the individual count effects gave **936/2,032** wins. In the 256 worlds starting with multiple positive charges, the figures were 241 versus 122. This compares two specific strategies at equal cost. The catalogue reuses layouts and weights each world equally. These are feasibility calculations, separate from the provider runs.
+
+### Would a narrower window establish the exact law?
+
+The controller script also rechecks C01 offline. Hold the first launch at tick 24 and change only the negative inlet from 1.5 to 0.375 units and its clock from whole ticks to eighths. The model played only the ordinary job.
+
+| Follower model | Flight time | Predicted ordinary launches | Predicted narrow launches |
+|---|---:|---|---|
+| Astra's final constant | 11.76000 | 29, 44 | 28.375, 28.5, 43.75 |
+| Line through the two measured coefficients | 12.06276 | 44 | 28.125, 43.375, 43.5 |
+| Installed law | 12.06621 | 44 | 28.125, 43.375, 43.5 |
+
+None of the constant model's three narrow predictions work. A straight line through the two coefficients measured at leading speeds 1 and 2 recovers **all three** narrow solutions. Yet a legal single-coil experiment with a positive leader at speed 3 and a negative follower at speed 1 separates the line from the installed law. The line predicts 664/157 ticks and the bench gives 2438/579. Even perfect timing here would leave a measurable error on a new experiment.
 
 ## What to test next
 
