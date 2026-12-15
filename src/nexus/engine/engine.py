@@ -188,7 +188,7 @@ def step(state: WorldState, action: Action, episode: PrivateEpisode) -> StepResu
             if episode.public.investigation is not None:
                 runtime = runtime_for(episode.public.investigation)
                 if validate := getattr(runtime, "validate_finish", None):
-                    validate(next_state)
+                    validate(episode.public.investigation, next_state)
                 runtime.assess_mission(episode, next_state)
             if evaluate_goal(episode.public.goal, next_state):
                 next_state.terminal_status = TerminalStatus.WON

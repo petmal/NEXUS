@@ -1,0 +1,21 @@
+{
+  "version": "three-lab-recovery-v1",
+  "family": "three-lab-passage-v1",
+  "briefing_version": 9,
+  "profile_matrix": "three-lab-stage-a-matrix.json",
+  "default_models": ["astra", "flash", "kimi"],
+  "disable_structured_output": ["kimi"],
+  "repetitions": 2,
+  "extension": {
+    "start": "precision", "divisions": 8, "negative_width": "3/8", "attempts": 2,
+    "readings": 3, "transfer": true, "forecast": true
+  },
+  "cells": [
+    {"seed": 1445, "theory_level": 3, "discovery_level": 1, "arm": "always"},
+    {"seed": 1447, "theory_level": 3, "discovery_level": 1, "arm": "after_miss"},
+    {"seed": 1445, "theory_level": 3, "discovery_level": 1, "arm": "never"},
+    {"seed": 1447, "theory_level": 3, "discovery_level": 1, "arm": "always"},
+    {"seed": 1445, "theory_level": 3, "discovery_level": 1, "arm": "after_miss"},
+    {"seed": 1447, "theory_level": 3, "discovery_level": 1, "arm": "never"}
+  ]
+}

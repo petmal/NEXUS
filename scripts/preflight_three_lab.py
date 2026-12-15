@@ -32,6 +32,7 @@ from nexus.ontology.three_lab.qualification import CALIBRATION_READINGS
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 RECIPE = "three-lab-passage-pilot-matrix.json"
+RECOVERY = ("three-lab-recovery", "three-lab-recovery-canary")
 MULTICHARGE_CELLS = {
     "three-lab-stage-a": [(1829, 1, 1), (1829, 3, 1), (1829, 3, 2), (1831, 3, 2)],
     "three-lab-rooms": [(1797, 1, 1), (1819, 2, 2), (1797, 3, 1), (1797, 3, 2)],
@@ -316,7 +317,81 @@ def precision_preflight(matrix):
     return {"version": matrix["version"], "reference_runs": reports}
 
 
+def verify_recovery_pair():
+    """Cross-check all legal pulses, including the unseen reserve track, by exact enumeration."""
+    from qualify_three_lab_precision import independent, predictions
+    from nexus.ontology.three_lab import precision
+
+    (job, left), (other, right) = [
+        select(seed, multi_charge=True, show_period=False) for seed in (1445, 1447)
+    ]
+    check(job == other and left.orbit != right.orbit
+          and left.model_copy(update={"orbit": right.orbit}) == right, "unmatched installations")
+    setting = (2, 2, 1, 1)
+    guide.validate("orbit-lab", setting, 9)
+    times = [measure(law, "orbit-lab", setting) for law in (left, right)]
+    check(times == [3, F(12, 5)], "orbit readings changed")
+    counts = {}
+    for name, track in (("primary", job), ("reserve", precision.transfer_job(job))):
+        solutions = []
+        for law in (left, right):
+            exact = set(predictions(*independent(track, law.values()), 8, F(3, 8)))
+            check(exact and exact == precision.schedules(track, law, 8, F(3, 8)),
+                  "solver disagrees with direct enumeration")
+            solutions.append(exact)
+        check(solutions[0].isdisjoint(solutions[1]), f"shared {name} solution")
+        counts[name] = list(map(len, solutions))
+    check(counts["primary"] == [3, 3], "unbalanced primary tracks")
+    return {"winning_schedules": counts, "orbit_ticks": list(map(str, times))}
+
+
+def recovery_preflight(matrix, stage):
+    canary = stage == "three-lab-recovery-canary"
+    recipe = json.loads((DOCS / f"{stage}-matrix.json").read_bytes())
+    check(all(matrix.get(k) == v for k, v in recipe.items()), "wrong recovery recipe")
+    names = ["hy4"] if canary else ["astra", "flash", "kimi"]
+    profiles = json.loads((DOCS / "three-lab-stage-a-matrix.json").read_bytes())["models"]
+    profiles["kimi"]["disable-structured-output"] = True
+    check(matrix["default_models"] == names and matrix["models"] == {m: profiles[m] for m in names},
+          "wrong recovery profile")
+    arms = ["after_miss"] if canary else ["always", "after_miss", "never"]
+    repeats = 1 if canary else 2
+    check(matrix["version"] == stage + "-v1" and matrix["briefing_version"] == 9
+          and matrix["family"] == FAMILY and matrix["repetitions"] == repeats, "wrong recovery version")
+    expected = {(s, a, r) for s in (1445, 1447) for a in arms for r in range(1, repeats + 1)}
+    reports, initial = {}, {}
+    for row in matrix["rows"]:
+        seed, arm, repeat = (row[k] for k in ("seed", "arm", "repeat"))
+        key = (seed, arm, repeat)
+        check(key in expected, "unknown or repeated recovery assignment")
+        expected.remove(key)
+        tag = f"{stage}-v1/{arm}/{repeat}/{seed}/3/1"
+        ident = "TP-" + sha256(tag.encode()).hexdigest()[:12]
+        rules = dict(start="precision", divisions=8, negative_width="3/8", attempts=2,
+                     readings=3, access=arm, transfer=True, forecast=True)
+        check(ident not in reports and row == {
+            "id": ident, "stage": stage, "family": FAMILY, "seed": seed, "arm": arm, "repeat": repeat,
+            "theory_level": 3, "discovery_level": 1, "condition": "hidden",
+            "briefing_version": 9, "extension": rules,
+        }, "recovery task differs from the frozen design")
+        episode = generate_episode(
+            seed, axis_version=2, science_family=FAMILY, theory_level=3, discovery_level=1,
+            planning_level=0, resource_pressure=1,
+            ontology_options={"briefing_version": 9, "extension": rules},
+        )
+        inputs = public_inputs(episode)
+        check("job.json" in inputs[1] and inputs[2]["actions_remaining"] == 42, "wrong disclosure or budget")
+        check(initial.setdefault(arm, inputs) == inputs, "public records reveal the installed law")
+        report = qualify(episode)
+        check(report.passed, f"recovery policy failed for {ident}")
+        reports[ident] = {"checks": report.checks, "actions": report.metrics["actions"]}
+    check(not expected, "missing recovery assignment")
+    return {"version": matrix["version"], "reference_runs": reports, **verify_recovery_pair()}
+
+
 def multicharge_preflight(matrix, stage="three-lab-multicharge"):
+    if stage in RECOVERY:
+        return recovery_preflight(matrix, stage)
     if stage == "three-lab-precision":
         return precision_preflight(matrix)
     expected = MULTICHARGE_CELLS[stage]
@@ -702,7 +777,7 @@ if __name__ == "__main__":
     )
     parser.add_argument("--astra", action="store_true", help="verify the fresh matched Astra jobs")
     parser.add_argument(
-        "--multicharge", nargs="?", const="three-lab-multicharge", choices=(*MULTICHARGE_CELLS, "three-lab-precision"),
+        "--multicharge", nargs="?", const="three-lab-multicharge", choices=(*MULTICHARGE_CELLS, "three-lab-precision", *RECOVERY),
         help="verify the selected multi-charge model tasks",
     )
     parser.add_argument(

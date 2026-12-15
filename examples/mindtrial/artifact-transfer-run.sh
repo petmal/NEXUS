@@ -9,6 +9,12 @@ if [[ $mode == --play-* ]]; then
   family=artifact-transfer-v2
   discovery=2
   case "$mode" in
+    --play-three-lab-shift)
+      family=three-lab-passage-v1; seed=1909; theory=3; discovery=1
+      options='{"briefing_version":9,"extension":{"forecast":true}}' ;;
+    --play-three-lab-recovery)
+      family=three-lab-passage-v1; seed=1445; theory=3; discovery=1
+      options='{"briefing_version":9,"extension":{"start":"precision","access":"after_miss","forecast":true}}' ;;
     --play-three-lab-precision)
       family=three-lab-passage-v1; seed=1909; theory=3; discovery=1; options='{"briefing_version":8}' ;;
     --play-coupled-cassette)
@@ -45,9 +51,15 @@ if [[ $mode == --play-* ]]; then
   esac
   cd -- "$repo"
   game=$(mktemp -d "${TMPDIR:-/tmp}/nexus-seal.XXXXXXXX")
-  uv run --frozen --python 3.14.7 nexus generate "$game" --axis-version 2 \
+  generate=(uv run --frozen --python 3.14.7 nexus generate "$game" --axis-version 2 \
     --science-family "$family" --seed "$seed" --theory-level "$theory" --discovery-level "$discovery" \
-    --planning-level 0 --resource-pressure 1 --ontology-options "$options"
+    --planning-level 0 --resource-pressure 1 --ontology-options "$options")
+  if [[ $mode == --play-three-lab-shift || $mode == --play-three-lab-recovery ]]; then
+    # The generator prints operator diagnostics, including the reference action bound.
+    "${generate[@]}" >/dev/null
+  else
+    "${generate[@]}"
+  fi
   exec uv run --frozen --python 3.14.7 nexus play "$game/private.json"
 fi
 
@@ -112,7 +124,7 @@ elif [[ $kind == screen || $stage_mode == four-die* ]]; then
   elif [[ $stage_mode == mixed-pulse ]]; then
     recipe="$repo/docs/mixed-pulse-matrix.json"
     preflight=(scripts/preflight_mixed_pulse.py)
-  elif [[ $stage_mode == three-lab-multicharge* || $stage_mode == three-lab-rooms || $stage_mode == three-lab-stage-a || $stage_mode == three-lab-precision ]]; then
+  elif [[ $stage_mode == three-lab-multicharge* || $stage_mode == three-lab-rooms || $stage_mode == three-lab-stage-a || $stage_mode == three-lab-precision || $stage_mode == three-lab-recovery* ]]; then
     recipe="$repo/docs/$stage_mode-matrix.json"
     preflight=(scripts/preflight_three_lab.py --multicharge "$stage_mode")
   elif [[ $stage_mode == three-lab-astra ]]; then
@@ -219,6 +231,7 @@ git -C "$repo" diff --quiet "$rev" -- \
   scripts/preflight_mixed_pulse.py scripts/qualify_mixed_pulse.py \
   scripts/qualify_ring_memory.py 'docs/three-lab-screen*-matrix.json' \
   docs/three-lab-astra-matrix.json 'docs/three-lab-multicharge*-matrix.json' \
+  'docs/three-lab-recovery*-matrix.json' scripts/qualify_three_lab_precision.py \
   docs/three-lab-precision-matrix.json docs/three-lab-rooms-matrix.json docs/three-lab-stage-a-matrix.json docs/research/three-lab-multicharge-results.json \
   docs/research/three-lab-multicharge-effort-results.json docs/research/three-lab-multicharge-retest-results.json \
   docs/research/three-lab-opus-smoke-results.json docs/research/three-lab-screen-results.json \
@@ -300,7 +313,7 @@ while IFS=$'\t' read -r model panel stage count; do
     four-die-screen) seed=nexus-artifact-transfer-v2-four-die-confirmation ;;
     three-lab-opus-smoke|three-lab-screen*) seed=nexus-three-lab-opus-smoke-v1 ;;
     three-lab-multicharge*) seed=nexus-three-lab-multicharge-v2 ;;
-    three-lab-rooms|three-lab-stage-a|three-lab-precision) seed="nexus-$panel-v1" ;;
+    three-lab-rooms|three-lab-stage-a|three-lab-precision|three-lab-recovery*) seed="nexus-$panel-v1" ;;
     three-lab-astra) seed=nexus-three-lab-astra-replication-v1 ;;
     three-lab) seed=nexus-three-lab-passage-pilot-v1 ;;
     ring-memory) seed=nexus-ring-memory-pilot-v1 ;;

@@ -85,8 +85,14 @@ accepted panel names and which ones support model selection.
 For the [precision trials](research/three-lab-precision.md), run
 `./examples/mindtrial/artifact-transfer-run.sh --three-lab-precision-preflight`.
 This builds six tasks for each selected model and checks the reference solutions
-offline. The linked trials use briefing 8. The ordinary game still defaults to
+offline. The original pilot uses briefing 8. The ordinary game still defaults to
 briefing 7.
+
+The [recovery comparison](research/three-lab-recovery.md) uses briefing 9.
+Run `./examples/mindtrial/artifact-transfer-run.sh --three-lab-recovery-preflight`
+to check the 36 assignments for Astra, Flash and Kimi offline. Use
+`--three-lab-recovery-canary-preflight` for the separate two-session Hy4 check.
+Remove the `-preflight` suffix to launch the corresponding live run.
 
 ## Use MindTrial
 

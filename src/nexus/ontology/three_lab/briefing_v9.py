@@ -1,0 +1,128 @@
+"""Shift instructions. Keep the operator's stage identifiers out of player records."""
+
+from . import briefing_v5
+
+STAGES = {
+    "ordinary": "startup",
+    "precision": "full_power",
+    "transfer": "reserve_core",
+    "forecast": "handover",
+    "complete": "sign_off",
+}
+ACCESS = {
+    "always": "before the first full-power pulse or after a miss",
+    "before_first": "only before the first full-power pulse",
+    "after_miss": "only after a full-power miss",
+}
+SIGN_OFF = "Use 'finish' once to sign off and request exit clearance. This costs one action."
+
+
+def stage(spec):
+    return STAGES[spec.progress.stage]
+
+
+def terminal(status):
+    result = "Mission complete. Exit clearance granted." if status == "won" else "Mission failed. No victory code was issued."
+    return f"{result} The console is closed. Stop here, even if actions remain. There is no reset."
+
+
+def assignment(spec):
+    if spec.closed:
+        return terminal(spec.closed)
+    if spec.job is None:
+        return "Restore power to NEXUS. Your work order opens when you enter the core."
+    progress = spec.progress
+    if progress.stage == "ordinary":
+        return "Start the primary core. Capture both markers in one pulse by action 23."
+    if progress.stage == "precision":
+        return ("Bring the primary core to full power. Capture both markers in one pulse. "
+                f"Pulses left: {progress.remaining()}.")
+    if progress.stage == "transfer":
+        return "Start the reserve core remotely. Capture both markers in a single pulse."
+    if progress.stage == "forecast":
+        return "Complete the shift handover. Record three expected times before signing off."
+    outcome = ("All required captures succeeded." if progress.runs[-1].negative_captured
+               else "A required capture failed. No further pulses are available.")
+    return f"{outcome} {SIGN_OFF}"
+
+
+def access(progress, rules):
+    if progress.can_return(rules) or (
+        rules.access == "after_miss" and progress.remaining() > 1 and rules.readings
+    ):
+        return (f"You may revisit the lab {ACCESS[rules.access]} while pulses remain. "
+                f"Extra readings left across all visits: {rules.readings - progress.extra_readings}. "
+                "Each bench operation uses one, even if a marker is diverted.")
+    if progress.entered and progress.extra_readings == rules.readings:
+        return "No extra readings remain."
+    return "The lab locks on entry to the core." if not progress.entered else "The lab is locked."
+
+
+def facility(spec):
+    from .briefing_v8 import COSTS, LAB, REFERENCE_SETTINGS, exhausted
+
+    rules, progress = spec.extension, spec.progress
+    phase = progress.stage
+    lab = spec.console_phase == "labs"
+    parts = [assignment(spec)]
+    if spec.closed or phase == "complete":
+        return parts[0]
+    if phase == "forecast":
+        parts += [
+            "The exit interlock needs a sealed log before it can check your captures. "
+            "Leave your best predictions in ticks, even if a core failed. After your shift, "
+            "the next crew will compare them with a remote stand to check for drift. "
+            "The stand follows the same laws at settings beyond the local controls.",
+            REFERENCE_SETTINGS,
+            "The firing clock now records times. Configure it with each numerator followed by "
+            "its denominator, in the order above. Use positive integers. See controls.txt. "
+            "Use 'operate firing-clock logbook' once to seal the record, then 'finish' to sign off.",
+            COSTS,
+        ]
+        return "\n\n".join(parts)
+
+    if spec.job is None:
+        parts += [briefing_v5.SEALED_GLOSSARY, LAB]
+    else:
+        parts += [
+            briefing_v5.track_and_orbit(),
+            "Read timing.txt for the arrival rules and calibration.txt for any supplied equations. "
+            "The laws hold beyond the bench settings. Each pulse starts at tick zero with fresh "
+            "coils and the initial packets in job.json. The clock settings clear after each pulse.",
+        ]
+        if phase == "ordinary":
+            parts.append("The lab locks during startup. A successful pulse powers the fine clock "
+                         "for full operation on the same track.")
+        else:
+            if phase == "transfer":
+                parts.append("The primary core now powers the reserve line. You stay at this console. "
+                             "The airlock seals while the line is live. Its starter holds one pulse. "
+                             "Read the new job.json for the reserve track and packets. "
+                             "The same laws and fine clock apply.")
+            opening = ("A heat shield covers part of the negative inlet" if rules.negative_width == "3/8"
+                       else "The negative inlet retains its original width")
+            parts.append(f"{opening} at full power. Its opening spans {rules.negative_width} "
+                         f"distance units. Set the negative launch in steps of 1/{rules.divisions} tick.")
+            if phase == "precision":
+                parts.append(access(progress, rules))
+                if rules.transfer:
+                    parts.append("Full power connects this console to the reserve core. "
+                                 "You must then start it in one pulse with the lab locked.")
+            if rules.forecast:
+                parts.append("After the last pulse, leave three predicted times for the next crew, "
+                             "even if a core failed. Allow two actions for the handover and one to sign off.")
+        if lab and not exhausted(spec):
+            parts.append(LAB)
+    if lab:
+        limit = "" if progress.entered else " Enter by action 21, including the move, or the shift ends."
+        parts.append("Use 'move core' to enter." + limit + " Entry clears any prepared ring track. "
+                     "Read the updated manifest and facility.txt inside.")
+    else:
+        if progress.can_return(rules):
+            parts.append("Use 'move lab' to revisit the benches and 'move core' to return. "
+                         "Stored clock settings survive a visit.")
+        parts.append("See controls.txt. Configure firing-clock, then use 'operate firing-clock logbook' "
+                     "for one pulse. Check run.json, the manifest and facility.txt after each pulse. "
+                     "Use 'finish' only when asked to sign off.")
+    parts.append(f"{rules.budget} actions total. {COSTS}")
+    return "\n\n".join(parts)
