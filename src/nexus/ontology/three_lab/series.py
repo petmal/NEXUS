@@ -32,6 +32,8 @@ def enter(episode, state, origin, book):
     first_entry = book.core_job is None
     if origin == "core":
         if not book.progress.can_return(rules):
+            if spec.briefing_version == 9:
+                raise ValueError("the lab is locked. See facility.txt")
             raise ValueError("the lab is locked for this trial")
         for name in LABS:
             state.machines[name].uses_remaining = rules.readings - book.progress.extra_readings
@@ -48,7 +50,7 @@ def enter(episode, state, origin, book):
     events = []
     if first_entry and spec.job is None:
         events.append(
-            EngineEvent(type="work_order", details={"job": guide.card(book.core_job, briefing_version=8)})
+            EngineEvent(type="work_order", details={"job": guide.card(book.core_job, briefing_version=spec.briefing_version)})
         )
     return tuple(events)
 

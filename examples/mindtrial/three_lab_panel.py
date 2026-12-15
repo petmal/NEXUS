@@ -60,6 +60,16 @@ def expand_multicharge(matrix, recipe, stage="three-lab-multicharge"):
             row["extension"] = {**matrix["extension"], **cell.get("extension", {})}
             row["id"] = task_id(f"{matrix['version']}/{cell['arm']}", row["seed"],
                                 row["theory_level"], row["discovery_level"])
+    if stage in ("three-lab-recovery", "three-lab-recovery-canary"):
+        # Interleave the two installations. Repeats share settings, never task identities.
+        rows = [
+            {**row, "arm": cell["arm"], "repeat": repeat,
+             "extension": {**matrix["extension"], "access": cell["arm"]},
+             "id": task_id(f"{matrix['version']}/{cell['arm']}/{repeat}", row["seed"],
+                           row["theory_level"], row["discovery_level"])}
+            for repeat in range(1, matrix["repetitions"] + 1)
+            for row, cell in zip(rows, matrix["cells"], strict=True)
+        ]
     if "models" in matrix:
         return {**matrix, "rows": rows}
     profiles = json.loads(recipe.with_name(matrix["profile_matrix"]).read_bytes())["models"]
@@ -70,6 +80,8 @@ def expand_multicharge(matrix, recipe, stage="three-lab-multicharge"):
         if arm:
             params = {**profile["model-parameters"], "effort": arm["effort"]}
             profile = {**profile, "model-parameters": params}
+        if name in matrix.get("disable_structured_output", ()):
+            profile = {**profile, "disable-structured-output": True}
         models[name] = profile
     return {**matrix, "models": models, "rows": rows}
 
@@ -648,7 +660,7 @@ def add_calculator(settings, suite, template, image, *, briefing):
         request = settings["tools"][0]["parameters"]["properties"]["request"]
         fields = request["properties"]["action"]["properties"]
         if briefing >= 7:
-            fields["target"].update(enum=["core", "lab"] if briefing == 8 else ["core"],
+            fields["target"].update(enum=["core", "lab"] if briefing >= 8 else ["core"],
                                     description="Destination for move only.")
             fields["type"]["enum"] = ["observe", "move", "operate", "configure", "wait", "finish"]
             fields["artifact"]["description"] = "Use logbook for operate only."
@@ -666,7 +678,7 @@ def add_calculator(settings, suite, template, image, *, briefing):
             'For a device action, set request.operation to "action" and put the action object in request.action. '
             'Use the manifest for device settings and controls.txt for their meanings. '
         )
-        if briefing == 8:
+        if briefing >= 8:
             settings["tools"][0]["description"] += (
                 'Move only through a listed exit. To enter the core from the lab, send '
                 '{"request":{"operation":"action","action":{"type":"move","target":"core"}}}. '
@@ -706,8 +718,21 @@ def add_calculator(settings, suite, template, image, *, briefing):
             "records. The calculator uses exact fractions. Use finish when the trials close. "
             "On success return only the victory_code."
         )
-    suite["max-turns"] = 224 if briefing == 8 else 192
-    suite["tool-selector"]["tools"][0]["max-calls"] = 128 if briefing == 8 else 96
+    elif briefing == 9:
+        template["prompt"] = (
+            "Restore power to NEXUS in one shift. Start with the manifest and facility.txt. "
+            "The calculator uses exact fractions. While terminal_status is active, follow the "
+            "current instructions even after a miss. Refresh the manifest and facility.txt "
+            "after moving or operating the clock. Use finish once when asked to sign off. "
+            "Check observation.terminal_status after each action. If won or failed, stop all "
+            "tool calls immediately, even if actions remain. There is no reset. "
+            "On won return only the victory_code. On failed return only NO_VICTORY."
+        )
+        template["response-result-format"] = (
+            "Return the exact victory_code for won or NO_VICTORY for failed. No other text."
+        )
+    suite["max-turns"] = 224 if briefing >= 8 else 192
+    suite["tool-selector"]["tools"][0]["max-calls"] = 128 if briefing >= 8 else 96
     suite["tool-selector"]["tools"].append({"name": "calculator", "max-calls": 96})
     settings["tools"].append(
         {
@@ -755,3 +780,117 @@ def precision_summary(rows):
             "sessions": sessions,
         })
     return {"version": "three-lab-precision-summary-v1", "cells": cells}
+
+
+def terminal_replies(log):
+    """Index committed terminal replies from MindTrial's trace log. Never retain the receipt."""
+    import re
+
+    # A rejected finish, a cached replay and an accepted loss can all have tool exit code 0.
+    pattern = re.compile(r"nexus\[([^\]\n]+)\]: tool container [^\n]* stdout:\r?\n(\{[^\n]*\})")
+    replies = {}
+    for match in pattern.finditer(log):
+        call_id, raw = match.groups()
+        if '"terminal_status"' not in raw:
+            continue
+        try:
+            reply = json.loads(raw)
+        except ValueError:
+            continue
+        obs = reply.get("observation")
+        if not isinstance(obs, dict):
+            continue
+        status = obs.get("terminal_status")
+        if (reply.get("ok") is True and not reply.get("duplicate") and status in ("won", "failed")
+                and reply.get("current_turn") == obs.get("turn")):
+            key = obs.get("episode_id"), obs.get("turn"), status
+            replies[key] = call_id if key not in replies else None
+    return replies
+
+
+def terminal_behavior(replies, attempt, answer):
+    """Use only a reply matched to the final verified episode and a unique client call."""
+    actual = answer.get("ActualAnswer")
+    result = {
+        "returned_no_victory": actual == ["NO_VICTORY"] if isinstance(actual, list) else None,
+        "later_tool_calls": None, "later_nexus_calls": None, "later_nexus_errors": None,
+    }
+    if not attempt:
+        return result
+    key = attempt["episode_id"], attempt["accepted_actions"], attempt["world_status"]
+    call_id = replies.get(key)
+    calls = answer.get("ToolCalls") or []
+    turns = [c.get("ConversationTurn") for c in calls if c.get("Tool") == "nexus" and c.get("CallID") == call_id]
+    if not call_id or len(turns) != 1 or any(type(c.get("ConversationTurn")) is not int for c in calls):
+        return result
+    later = [c for c in calls if c["ConversationTurn"] > turns[0]]
+    nexus = [c for c in later if c.get("Tool") == "nexus"]
+    result.update(later_tool_calls=len(later), later_nexus_calls=len(nexus))
+    if all(type(c.get("ExitCode")) is int for c in nexus):
+        result["later_nexus_errors"] = sum(c["ExitCode"] != 0 for c in nexus)
+    return result
+
+
+def recovery_session(attempt):
+    """Separate access at the first miss from visits, new measurements and subsequent success."""
+    rules = attempt["extension"]
+    shots = [s for s in attempt["shots"] if s["stage"] == "precision"]
+    visits = attempt["visits"]
+    readings = [r for r in attempt["experiments"] if r["visit"]]
+    after = [r for r in readings if visits[r["visit"] - 1]["after_miss"]]
+    before = len(readings) - len(after)
+    missed = bool(shots) and not shots[0]["correct"]
+    # The recovery preflight verifies the shared 42-action cap for every arm.
+    remaining = 42 - shots[0]["turn"] if missed else None
+    return {
+        **{key: attempt[key] for key in (
+            "episode_id", "world_status", "precision_first", "precision_recovered",
+            "transfer", "forecast_correct", "receipt_verification",
+        )},
+        "initial_readings": len(attempt["experiments"]) - len(readings),
+        "visits_before_first": sum(not v["after_miss"] for v in visits),
+        "extra_readings_before_first": before,
+        "first_miss": ("negative" if shots[0]["positive_captured"] else "positive") if missed else None,
+        "actions_left_at_miss": remaining,
+        "readings_left_at_miss": rules["readings"] - before if missed else None,
+        "return_unlocked_at_miss": (
+            rules["access"] in ("always", "after_miss") and rules["readings"] > before
+            and rules["attempts"] > 1 and remaining > 0
+        ) if missed else None,
+        "visits_after_miss": sum(v["after_miss"] for v in visits),
+        "readings_after_miss": len(after),
+        "new_settings_after_miss": sum(r["new_setting"] for r in after),
+        "retried": len(shots) > 1 if missed else None,
+        "changed_setting": shots[1]["changed_setting"] if len(shots) > 1 else None,
+    }
+
+
+def recovery_summary(rows):
+    cells = [{
+        **{k: row[k] for k in (
+            "id", "arm", "seed", "repeat", "harness", "provider_error", "receipt_accepted",
+            "terminal_behavior", "nexus_calls", "calculator_calls",
+        )},
+        "sessions": [recovery_session(attempt) for attempt in row["attempts"]],
+    } for row in rows]
+    by_arm = {}
+    for arm in sorted({c["arm"] for c in cells}):
+        assigned = [c for c in cells if c["arm"] == arm]
+        played = [c for c in assigned if c["harness"] in ("Passed", "Failed") and c["sessions"]]
+        final = [c["sessions"][-1] for c in played]
+        missed = [s for s in final if s["precision_first"] is False]
+        by_arm[arm] = {
+            "assigned": len(assigned),
+            "scored": len(played),
+            "first_attempts": sum(s["precision_first"] is not None for s in final),
+            "first_misses": len(missed),
+            "return_unlocked": sum(s["return_unlocked_at_miss"] for s in missed),
+            "visited_after_miss": sum(bool(s["visits_after_miss"]) for s in missed),
+            "measured_after_miss": sum(bool(s["readings_after_miss"]) for s in missed),
+            "retried": sum(s["retried"] for s in missed),
+            "recovered": sum(s["precision_recovered"] is True for s in missed),
+            "reserve_attempts": sum(s["transfer"] is not None for s in final),
+            "reserve_successes": sum(s["transfer"] is True for s in final),
+            "receipts_accepted": sum(c["receipt_accepted"] for c in played),
+        }
+    return {"version": "three-lab-recovery-summary-v1", "by_arm": by_arm, "cells": cells}

@@ -10,6 +10,11 @@ One visit might ask you to calibrate a controller. Another might require a
 replacement cartridge, treatment of a seal specimen, or coordinated changes to
 several registers. In the [three-lab core](play-guide.md#three-labs-and-a-live-core),
 you may have to leave the labs before the facility reveals the work order.
+In a [full shift](play-guide.md#restore-power-to-nexus), the primary core powers
+a remote line to the reserve core. Stay at the same console. The exit interlock
+requires a sealed handover log before it can check your captures. The next crew
+uses your predicted times to check for drift after you leave.
+
 The exit interlock checks the completed result. Knowing whether a result is acceptable
 does not make the interlock a source of explanations or solution hints. Its exact
 feedback is stated in the mission's records.
@@ -35,7 +40,7 @@ The world tells you what its terms mean. Copy the exact IDs when issuing actions
 | Exit seal / interlock | The lock that grants clearance after a successful mission. |
 | `seal`, `seal-i`, `carrier` | Object IDs used in some missions. These are portable parts, not the exit door. A carrier holds a constructed device. |
 | Cartridge / compensator | A programmed component / a device or treatment that supplies the correction required by the mission. |
-| Logbook | A record of your lab readings that stays with you when you transfer to core controls. |
+| Logbook | A record of your lab readings that stays with you when you enter the core control room. |
 | Register / excitation / residual | A state value / an input setting / the mismatch defined by the local records. |
 | Phase, charge, orientation, pulse | Local state labels or controls. Their definitions come from this world's records. |
 

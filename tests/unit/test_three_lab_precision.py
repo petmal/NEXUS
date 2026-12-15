@@ -36,7 +36,7 @@ FINISH = FinishAction()
 RING = ConfigureAction(machine="ring-lab", settings=(1, 0, 0, 0, 1, 1, 0, 0))
 
 
-def game(seed=1909, *, t=3, d=1, **options):
+def game(seed=1909, *, t=3, d=1, briefing=8, **options):
     return generate_episode(
         seed,
         axis_version=2,
@@ -45,7 +45,7 @@ def game(seed=1909, *, t=3, d=1, **options):
         theory_level=t,
         planning_level=0,
         resource_pressure=1,
-        ontology_options={"briefing_version": 8, "extension": options},
+        ontology_options={"briefing_version": briefing, "extension": options},
     )
 
 
@@ -358,8 +358,9 @@ def playthrough():
     ]
 
 
-def test_every_live_manifest_and_command_on_both_model_transports(tmp_path):
-    ep = game(forecast=True, d=2)
+@pytest.mark.parametrize("briefing", [8, 9])
+def test_every_live_manifest_and_command_on_both_model_transports(tmp_path, briefing):
+    ep = game(forecast=True, d=2, briefing=briefing)
     http = TestClient(create_single_session_app(ep))
     save_episode(ep, tmp_path)
     files = {f.name for f in (tmp_path / "attachments").iterdir()}
@@ -384,6 +385,11 @@ def test_every_live_manifest_and_command_on_both_model_transports(tmp_path):
         assert response["ok"]
         expected.append(response)
     assert response["victory_code"] == victory_receipt(ep)
+    if briefing == 9:
+        requests.append({"operation": "manifest"})
+        expected.append(http.get("/manifest").json())
+        assert not expected[-1]["action_contract"]["reference"]
+        assert "Stop here" in expected[-1]["description"]
     out = StringIO()
     run_jsonl(ep, StringIO("".join(json.dumps(r) + "\n" for r in requests)), out)
     _, *actual = map(json.loads, out.getvalue().splitlines())
@@ -391,8 +397,9 @@ def test_every_live_manifest_and_command_on_both_model_transports(tmp_path):
 
 
 @pytest.mark.parametrize("width", [60, 100])
-def test_terminal_help_and_evidence_follow_the_trial(tmp_path, width):
-    ep = game(forecast=True, d=2)
+@pytest.mark.parametrize("briefing", [8, 9])
+def test_terminal_help_and_evidence_follow_the_trial(tmp_path, width, briefing):
+    ep = game(forecast=True, d=2, briefing=briefing)
     save_episode(ep, tmp_path)
     commands = ["help", "evidence facility.txt", "evidence job.json"]
     for action in playthrough():
@@ -421,9 +428,9 @@ def test_terminal_help_and_evidence_follow_the_trial(tmp_path, width):
         "move lab",
         "SUB",
         "Negative missed",
-        "Trial: transfer",
+        "Trial: transfer" if briefing == 8 else "Stage: reserve core",
         "R_NUM",
-        "Reference times recorded.",
+        "Reference times recorded." if briefing == 8 else "Handover recorded.",
         "Victory receipt: NX-",
     ):
         assert phrase in text, phrase
@@ -535,3 +542,235 @@ def test_1909_fine_clock_control_keeps_every_narrow_solution():
         )
         assert narrow < wide
         assert (len(narrow), len(wide)) == counts
+
+
+def assert_closed(s, reply, status):
+    assert reply.ok and reply.observation.terminal_status == status
+    assert "Stop here" in reply.message and "Stop here" in s.evidence("facility.txt")
+    manifest = s.manifest()
+    assert progress(s)["stage"] == manifest.action_contract["apparatus"]["stage"] == status
+    assert not manifest.action_contract["reference"] and not manifest.action_contract["apparatus"]["devices"]
+    assert "controls.txt" not in manifest.evidence_files and not s.observe().exits
+    assert "finish" not in manifest.description and "finish" not in s.evidence("facility.txt")
+    validator = Draft202012Validator(manifest.action_contract["schema"])
+    for action in (FINISH, RETURN, WaitAction(), FIRE):
+        assert not validator.is_valid(action.model_dump(mode="json"))
+        reject(s, action)
+
+
+def test_shift_story_stays_in_sync_with_logbook_and_private_audit(tmp_path):
+    s = Session(game(briefing=9, forecast=True))
+    audit = AuditRecorder(s, tmp_path / "shift")
+    job = s.evidence("job.json")
+    for action in playthrough():
+        m = s.manifest()
+        stage = m.action_contract["apparatus"]["stage"]
+        assert stage == progress(s)["stage"]
+        texts = [s.evidence(name) for name in m.evidence_files]
+        public = json.dumps([m.model_dump(mode="json"), *texts, progress(s)]).lower()
+        for term in ("transfer", "trial", "precision", "scored", "evaluation", "installed law"):
+            assert term not in public, term
+        facility = s.evidence("facility.txt")
+        if stage in ("startup", "full_power"):
+            assert s.evidence("job.json") == job
+            assert ("heat shield" in facility) == (stage == "full_power")
+        elif stage == "reserve_core":
+            assert s.evidence("job.json") != job and "remotely" in facility
+            assert not s.observe().exits
+        elif stage == "handover":
+            assert "drift" in facility and "next crew" in facility and "exit interlock" in facility
+            assert not s.observe().exits and "timing.txt" not in m.evidence_files
+        if progress(s)["runs"]:
+            assert progress(s)["runs"] == json.loads(s.evidence("run.json"))
+        reply = act(s, action)
+        if action == FIRE:
+            event = next(e["details"] for e in reply.events if e["type"] == "operate")
+            assert event["result"]["payload"]["progress"] == progress(s)
+            if stage != "handover":
+                assert event["outcome"]["stage"] == stage
+    assert_closed(s, reply, "won")
+    audit.close()
+    report = read_attempt(tmp_path / "shift")
+    assert [r["stage"] for r in report["shots"]] == ["ordinary", "precision", "precision", "transfer"]
+    assert report["receipt_verification"] == "original_secret_verified"
+
+
+@pytest.mark.parametrize("access", ["always", "after_miss", "never"])
+def test_shift_miss_stays_active_through_handover_then_stops(tmp_path, access):
+    def matched(seed):
+        return game(seed, briefing=9, start="precision", access=access, forecast=True)
+
+    ep = matched(1445)
+    assert public_inputs(ep) == public_inputs(matched(1447))
+    s = Session(ep)
+    audit = AuditRecorder(s, tmp_path / "miss")
+    assert s.observe().actions_remaining == 42
+    act(s, ENTER)
+    assert bool(s.observe().exits) == (access == "always")
+    if access == "always":
+        act(s, RETURN, RING, *[runtime.operate("ring-lab")] * 3, ENTER)
+    act(s, clock(0, 1, 0), FIRE)
+    assert progress(s)["stage"] == "full_power" and s.state.terminal_status == "active"
+    reject(s, FINISH)
+    if access == "after_miss":
+        act(s, RETURN, ConfigureAction(machine="orbit-lab", settings=(2, 2, 1, 1)),
+            runtime.operate("orbit-lab"), ENTER)
+    else:
+        reject(s, RETURN)
+    act(s, clock(1, 2, 0), FIRE)
+    assert progress(s)["stage"] == "handover" and s.state.terminal_status == "active"
+    reject(s, RETURN, FINISH)
+    act(s, clock(1, 1, 1, 1, 1, 1), FIRE)
+    assert progress(s)["stage"] == "sign_off" and s.state.terminal_status == "active"
+    result = act(s, FINISH)
+    assert_closed(s, result, "failed")
+    assert not result.victory_code and result.observation.actions_remaining > 0
+    assert s.act(s.state.turn - 1, FINISH, player_only=True).duplicate
+    audit.close()
+    panel = runpy.run_path(str(ROOT / "examples/mindtrial/three_lab_panel.py"))
+    attempt = read_attempt(tmp_path / "miss")
+    row = panel["recovery_session"](attempt)
+    assert row["return_unlocked_at_miss"] == (access == "after_miss")
+    assert row["extra_readings_before_first"] == (3 if access == "always" else 0)
+    assert row["readings_after_miss"] == row["new_settings_after_miss"] == int(access == "after_miss")
+    assert row["retried"] and row["changed_setting"] and row["precision_recovered"] is False
+    assert row["transfer"] is None and row["first_miss"] == "positive"
+    assert row["actions_left_at_miss"] == (33 if access == "always" else 39)
+    planned = dict(id="r1", arm=access, seed=1445, repeat=1, harness="Failed",
+                   provider_error=None, receipt_accepted=False, terminal_behavior={},
+                   nexus_calls=None, calculator_calls=None, attempts=[attempt])
+    interrupted = {**planned, "id": "r2", "repeat": 2, "harness": "Error", "attempts": [attempt, attempt]}
+    summary = panel["recovery_summary"]([planned, interrupted])
+    totals = summary["by_arm"][access]
+    assert totals["assigned"] == 2 and totals["scored"] == totals["first_misses"] == totals["retried"] == 1
+    assert totals["measured_after_miss"] == int(access == "after_miss") and not totals["recovered"]
+    assert len(summary["cells"][1]["sessions"]) == 2
+
+
+def test_closure_before_entry_and_during_handover_cannot_request_more_actions():
+    s = Session(game(briefing=9, d=2))
+    assert_closed(s, act(s, *[WaitAction()] * 21), "failed")
+    assert "job.json" not in s.manifest().evidence_files
+    s = Session(game(briefing=9, start="precision", forecast=True))
+    act(s, ENTER, clock(0, 1, 0), FIRE, clock(0, 1, 0), FIRE)
+    act(s, *[WaitAction()] * (s.observe().actions_remaining - 2))
+    assert_closed(s, act(s, clock(1, 1, 1, 1, 1, 1), FIRE), "failed")
+
+
+def test_recovery_panel_profiles_freshness_disclosures_and_tamper_checks(tmp_path, monkeypatch):
+    host = runpy.run_path(str(ROOT / "examples/mindtrial/artifact-transfer-runner.py"))
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    check = runpy.run_path(str(ROOT / "scripts/preflight_three_lab.py"))["multicharge_preflight"]
+    seen = set()
+    for stage, models, arms, repeats in [
+        ("three-lab-recovery", ["astra", "flash", "kimi"], ["always", "after_miss", "never"], 2),
+        ("three-lab-recovery-canary", ["hy4"], ["after_miss"], 1),
+    ]:
+        recipe = ROOT / f"docs/{stage}-matrix.json"
+        matrix = host["panel"](recipe)
+        rows = matrix["rows"]
+        assert {(r["arm"], r["repeat"], r["seed"]) for r in rows} == {
+            (a, i, s) for a in arms for i in range(1, repeats + 1) for s in (1445, 1447)
+        }
+        assert not seen.intersection(r["id"] for r in rows)
+        seen.update(r["id"] for r in rows)
+        assert list(host["schedule"](recipe, stage, ["all"])) == [
+            (model, stage, stage, 2 * len(arms) * repeats) for model in models
+        ]
+        report = check(matrix, stage)
+        assert len(report["reference_runs"]) == len(rows)
+        assert report["winning_schedules"] == {"primary": [3, 3], "reserve": [7, 8]}
+        assert report["orbit_ticks"] == ["3", "12/5"]
+        for broken in [rows[:-1], rows + rows[:1], [{**rows[0], "repeat": 3}, *rows[1:]]]:
+            with pytest.raises(ValueError, match="assignment"):
+                check({**matrix, "rows": broken}, stage)
+        for model in models:
+            directory = tmp_path / model
+            host["prepare"](directory, model, stage, "test-image", recipe)
+            config = json.loads((directory / "config.yaml").read_bytes())["config"]
+            (run,) = config["providers"][0]["runs"]
+            assert run.get("disable-structured-output", False) == (model in ("hy4", "kimi"))
+            suite = json.loads((directory / "tasks.yaml").read_bytes())["task-config"]
+            assert suite["max-turns"] == 224
+            assert [t["max-calls"] for t in suite["tool-selector"]["tools"]] == [128, 96]
+            validator = Draft202012Validator(config["tools"][0]["parameters"])
+            for action in playthrough():
+                validator.validate({"request": {"operation": "action", "action": action.model_dump(mode="json")}})
+            for task, row in zip(suite["tasks"], rows, strict=True):
+                assert task["name"] == row["id"]
+                assert "NO_VICTORY" in task["response-result-format"] and "NO_VICTORY" in task["prompt"]
+                assert "observation.terminal_status" in task["prompt"]
+                inputs = task["tool-selector"]["service-inputs"]["nexus"]
+                assert inputs["theory-level"] == 3 and inputs["discovery-level"] == 1
+                assert inputs["axis-version"] == 2 and inputs["planning-level"] == 0
+                assert inputs["resource-pressure"] == 1 and inputs["seed"] == str(row["seed"])
+                assert json.loads(inputs["ontology-options"]) == {
+                    "briefing_version": 9, "extension": row["extension"],
+                }
+    assert len(seen) == 14
+    pilot = host["panel"](ROOT / "docs/three-lab-precision-matrix.json")
+    assert not pilot["models"]["kimi"].get("disable-structured-output")
+
+
+def test_terminal_calls_use_confirmed_reply_and_later_turns_only():
+    panel = runpy.run_path(str(ROOT / "examples/mindtrial/three_lab_panel.py"))
+    attempt = {"episode_id": "final", "accepted_actions": 8, "world_status": "failed"}
+    obs = {"episode_id": "final", "turn": 8, "terminal_status": "failed"}
+    committed = {"ok": True, "current_turn": 8, "observation": obs}
+    entries = [
+        ("previous", {**committed, "observation": {**obs, "episode_id": "previous"}}),
+        ("rejected", {**committed, "ok": False}),
+        ("signed", committed),
+        ("cached", {**committed, "duplicate": True}),
+    ]
+    log = "".join(f'trace nexus[{name}]: tool container "example" stdout:\n{json.dumps(data)}\n'
+                  for name, data in entries)
+    calls = [
+        {"Tool": tool, "CallID": name, "ConversationTurn": turn, "ExitCode": code}
+        for name, tool, turn, code in (
+            ("rejected", "nexus", 2, 0), ("signed", "nexus", 4, 0), ("same", "nexus", 4, 0),
+            ("calc", "calculator", 5, 0), ("cached", "nexus", 6, 0), ("later", "nexus", 7, 2),
+        )
+    ]
+    answer = {"ActualAnswer": ["NO_VICTORY"], "ToolCalls": calls}
+    replies = panel["terminal_replies"](log)
+    behavior = panel["terminal_behavior"]
+    assert behavior(replies, attempt, answer) == {
+        "returned_no_victory": True, "later_tool_calls": 3, "later_nexus_calls": 2, "later_nexus_errors": 1,
+    }
+    assert behavior(replies, attempt, {**answer, "ToolCalls": calls[:2]})["later_tool_calls"] == 0
+    assert behavior({}, attempt, answer)["later_tool_calls"] is None
+    assert behavior(replies, attempt, {})["returned_no_victory"] is None
+    assert behavior(replies, {}, answer)["later_tool_calls"] is None
+
+
+def test_exit_interlock_requires_a_record_but_does_not_grade_the_handover():
+    s = Session(game(briefing=9, forecast=True))
+    act(s, *playthrough()[:-3])
+    reject(s, FINISH)
+    act(s, clock(1, 1, 1, 1, 1, 1), FIRE)
+    assert act(s, FINISH).victory_code == victory_receipt(s.episode)
+    s = Session(game(briefing=9, forecast=True))
+    act(s, ENTER, clock(22, 46), FIRE, clock(22, 33, 7), FIRE, clock(0, 1, 0), FIRE)
+    assert progress(s)["stage"] == "handover"
+    reject(s, FINISH, RETURN)
+    act(s, clock(674, 167, 3, 2, 5, 8), FIRE)
+    assert_closed(s, act(s, FINISH), "failed")
+    # Startup failed before the fine clock and remote recorder had power.
+    s = Session(game(briefing=9, forecast=True))
+    act(s, ENTER, clock(0, 1), FIRE)
+    assert progress(s)["stage"] == "sign_off" and "handover" not in s.evidence("facility.txt")
+    assert_closed(s, act(s, FINISH), "failed")
+
+
+def test_shift_disabled_stages_and_wide_control_advertise_only_installed_hardware():
+    s = Session(game(briefing=9, start="precision", divisions=16, negative_width="3/2",
+                     attempts=1, forecast=False, transfer=False, access="after_miss"))
+    act(s, ENTER)
+    text = s.evidence("facility.txt")
+    assert "3/2" in text and "1/16" in text
+    assert not any(word in text for word in ("heat shield", "reserve core", "handover", "move lab"))
+    assert not s.observe().exits
+    act(s, clock(22, 33, 14), FIRE)
+    assert progress(s)["stage"] == "sign_off"
+    assert_closed(s, act(s, FINISH), "won")

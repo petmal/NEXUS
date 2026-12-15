@@ -39,13 +39,13 @@ class Extension(Payload):
 
 
 class Options(Payload):
-    briefing_version: Literal[1, 2, 3, 4, 5, 6, 7, 8] = 7
+    briefing_version: Literal[1, 2, 3, 4, 5, 6, 7, 8, 9] = 7
     extension: Extension | None = None
 
     @model_validator(mode="after")
     def compatible(self):
-        if self.extension is not None and self.briefing_version != 8:
-            raise ValueError("extension requires briefing 8")
+        if self.extension is not None and self.briefing_version < 8:
+            raise ValueError("extension requires briefing 8 or 9")
         return self
 
 
@@ -86,9 +86,10 @@ class Progress(Payload):
 
 class Investigation(Payload):
     experimental: Literal[True] = True
-    briefing_version: Literal[1, 2, 3, 4, 5, 6, 7, 8] = 1
+    briefing_version: Literal[1, 2, 3, 4, 5, 6, 7, 8, 9] = 1
     extension: Extension | None = Field(default=None, exclude_if=lambda v: v is None)
     progress: Progress | None = Field(default=None, exclude_if=lambda v: v is None)
+    closed: Literal["won", "failed"] | None = Field(default=None, exclude_if=lambda v: v is None)
     # Current controls on the player projection.
     console_phase: Literal["labs", "core", "fired"] = Field(default="labs", exclude_if=lambda v: v == "labs")
     discovery: Literal[1, 2] = 2

@@ -34,7 +34,9 @@ PASSAGE_SCREENS = {
     "three-lab-model-screen-v1": "three-lab-screen",
     "three-lab-model-screen-followup-v1": "three-lab-screen-followup",
 }
+RECOVERY_STAGES = ("three-lab-recovery", "three-lab-recovery-canary")
 MULTICHARGE_STAGES = {
+    **{f"{name}-v1": name for name in RECOVERY_STAGES},
     "three-lab-precision-v1": "three-lab-precision",
     "three-lab-stage-a-v1": "three-lab-stage-a",
     "three-lab-rooms-v1": "three-lab-rooms",
@@ -340,6 +342,8 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
         label = "workshop screen"
         if stage == "three-lab-stage-a":
             label = "three-lab Stage A"
+        elif stage in RECOVERY_STAGES:
+            label = stage.replace("-", " ")
         elif stage == "three-lab-precision":
             label = "three-lab precision"
         elif stage in MULTICHARGE_STAGES.values():
@@ -465,6 +469,9 @@ def summarize(directory):
     audits = json.loads((directory / "verified-attempts.json").read_bytes())
     result_set = json.loads((directory / "mindtrial.json").read_bytes())
     log = (directory / "mindtrial.log").read_text(encoding="utf-8")
+    recovery = selected and selected[0].get("stage") in RECOVERY_STAGES
+    if recovery:
+        terminal = passages()["terminal_replies"](log)
     trial_provider = None
     if selected and selected[0].get("stage") in (*SCREEN_STAGES, *FOUR_DIE_STAGES):
         settings = json.loads((directory / "config.yaml").read_bytes())["config"]
@@ -488,7 +495,7 @@ def summarize(directory):
                     )
                 ):
                     raise ValueError(f"{selected[0]['stage']} profile mismatch for {record['Task']}")
-                if selected[0]["stage"] in ("three-lab-stage-a", "three-lab-precision"):
+                if selected[0]["stage"] in ("three-lab-stage-a", "three-lab-precision", *RECOVERY_STAGES):
                     # MindTrial omits false flags and may omit a zero-retry policy.
                     retry = trial_run.get("retry-policy", trial_provider["retry-policy"])
                     observed = actual.get("RetryPolicy") or {}
@@ -601,13 +608,16 @@ def summarize(directory):
                         tools_used = error.get("ToolUsage", tools_used)
                     rows[name]["calculator_calls"] = ((tools_used.get("calculator") or {}).get("CallCount", 0)
                                                       if isinstance(tools_used, dict) else None)
-                if planned[name]["stage"] in (*MULTICHARGE_COMPARISONS, "three-lab-precision"):
+                if planned[name]["stage"] in (*MULTICHARGE_COMPARISONS, "three-lab-precision", *RECOVERY_STAGES):
                     rows[name].update(
                         input_tokens=usage.get("InputTokens"),
                         nexus_calls=(tools_used.get("nexus") or {}).get("CallCount", 0)
                         if isinstance(tools_used, dict) else None,
                         mindtrial_duration_ns=record.get("DurationNS"),
                     )
+                if recovery:
+                    outcome = error if record["Kind"] == "Error" else answer
+                    rows[name]["terminal_behavior"] = passages()["terminal_behavior"](terminal, final, outcome)
                 rows[name]["reasoning_tokens"] = usage.get("ReasoningTokens")
                 if planned[name]["stage"] in ("composition", "bond-laws", "ring-core", *PILOT_VERSIONS, *PASSAGE_STAGES, *PROBE_VERSIONS):
                     rows[name]["output_tokens"] = usage.get("OutputTokens")
@@ -650,6 +660,9 @@ def summarize(directory):
         write(directory / f"{stage}-summary.json", calculator_pilot(stage)["summary"](rows.values()))
     elif selected and selected[0].get("stage") == "mixed-pulse":
         write(directory / "mixed-pulse-summary.json", mixed_pulse_summary(rows.values()))
+    elif recovery:
+        stage = selected[0]["stage"]
+        write(directory / f"{stage}-summary.json", passages()["recovery_summary"](rows.values()))
     elif selected and selected[0].get("stage") == "three-lab-precision":
         write(directory / "three-lab-precision-summary.json", passages()["precision_summary"](rows.values()))
     elif selected and selected[0].get("stage") == "three-lab-multicharge-followup":

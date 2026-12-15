@@ -24,7 +24,7 @@ Kimi won both hidden-law games on 1829. The paired counts include those physical
 
 In the [briefing 8 pilot](research/three-lab-precision-results.md), ten of eleven players who attempted the narrow trial solved it. On installation 1909, all seven narrow successes used the same schedule. Only two went on to solve a second core with the same laws and different geometry. One player's orbital prediction agreed with both measurements on the first job, then predicted a period of 128 ticks on the new job. The actual period was 96.
 
-One player revised its prediction after a precision miss and recovered. Both players who missed had already used their three extra readings. Whether players would return to the lab after a miss remains open. The [24 extended assignments](research/three-lab-precision-results.json) are counted separately from the earlier single-job inventory below.
+One player revised its prediction after a precision miss and recovered. Both players who missed had already used their three extra readings. The [next comparison](research/three-lab-recovery.md) asks whether players return to the lab after a miss when they still have readings available. The [24 extended assignments](research/three-lab-precision-results.json) are counted separately from the earlier single-job inventory below.
 
 ### Earlier disclosure comparison
 

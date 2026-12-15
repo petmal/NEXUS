@@ -17,10 +17,11 @@ COPY scripts/preflight_workshop_composition.py scripts/preflight_workshop_probes
 COPY scripts/preflight_four_die.py scripts/preflight_four_die_lookahead.py scripts/preflight_four_die_budget.py scripts/preflight_planning.py ./scripts/
 COPY docs/three-lab-passage-pilot-matrix.json docs/three-lab-opus-smoke-matrix.json docs/three-lab-screen-matrix.json docs/three-lab-screen-followup-matrix.json docs/three-lab-astra-matrix.json ./docs/
 COPY docs/three-lab-multicharge-matrix.json docs/three-lab-multicharge-followup-matrix.json docs/three-lab-multicharge-effort-matrix.json docs/three-lab-multicharge-retest-matrix.json ./docs/
+COPY docs/three-lab-recovery-matrix.json docs/three-lab-recovery-canary-matrix.json ./docs/
 COPY docs/three-lab-multicharge-disclosure-matrix.json docs/three-lab-rooms-matrix.json docs/three-lab-stage-a-matrix.json docs/three-lab-precision-matrix.json ./docs/
 COPY docs/mixed-pulse-matrix.json docs/ring-memory-pilot-matrix.json docs/coupled-cassette-pilot-matrix.json ./docs/
 COPY scripts/preflight_mixed_pulse.py scripts/qualify_mixed_pulse.py scripts/preflight_ring_memory.py scripts/qualify_ring_memory.py scripts/preflight_coupled_cassette.py ./scripts/
-COPY scripts/preflight_three_lab.py scripts/three_lab_physics.py scripts/qualify_three_lab_passages.py ./scripts/
+COPY scripts/preflight_three_lab.py scripts/three_lab_physics.py scripts/qualify_three_lab_passages.py scripts/qualify_three_lab_precision.py ./scripts/
 COPY docs/ring-core-matrix.json docs/workshop-bond-matrix.json ./docs/
 COPY scripts/preflight_ring_core.py scripts/preflight_workshop_bonds.py ./scripts/
 COPY scripts/preflight_coordination.py ./scripts/

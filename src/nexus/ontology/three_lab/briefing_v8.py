@@ -1,11 +1,11 @@
-"""Briefing 8. All text and controls depend only on released records and public rules."""
+"""Briefing 8 and shared controls for linked cores. Only consult released player records."""
 
 import json
 
 from nexus.models.actions import FIRING_CLOCK, action_contract
 from nexus.presentation.devices import Device, Operation, Settings, configuration, configure_example
 
-from . import briefing_v5, briefing_v7, guide
+from . import briefing_v5, briefing_v7, briefing_v9, guide
 from .installation import LABS
 
 COSTS = (
@@ -23,16 +23,20 @@ LAB = """The benches and core follow the same fixed laws. Use controls.txt for s
 - Orbit lab times one steady turn of a pair of packets.
 - Capture lab times a packet over a set distance after a marker joins it."""
 
-FORECAST = """Predict the following times in ticks. The remote test stand uses the same laws at settings outside the local controls. It will run only after you submit. Accuracy is scored separately and cannot change your captures.
-
-1. Ring. One fresh coil in slot 1. A positive leader at speed 4 reaches the detector. Time a negative follower at speed 1 from launch to the same detector. Both use extra 0.
+REFERENCE_SETTINGS = """1. Ring. One fresh coil in slot 1. A positive leader at speed 4 reaches the detector. Time a negative follower at speed 1 from launch to the same detector. Both use extra 0.
 2. Orbit. Time one turn with 4 positive charges, 2 negative charges, diameter 1 and spin 1.
-3. Capture. Time a packet over distance 1 with initial speed 1, count 1 and incoming positive marker speed 3/2.
+3. Capture. Time a packet over distance 1 with initial speed 1, count 1 and incoming positive marker speed 3/2."""
+
+FORECAST = f"""Predict the following times in ticks. The remote test stand uses the same laws at settings outside the local controls. It will run only after you submit. Accuracy is scored separately and cannot change your captures.
+
+{REFERENCE_SETTINGS}
 
 The clock is now a recorder. Enter each prediction as a positive integer numerator and denominator, in the order above. Equivalent fractions count. Use 'operate firing-clock logbook' to seal them, then finish."""
 
 
 def assignment(spec):
+    if spec.briefing_version == 9:
+        return briefing_v9.assignment(spec)
     stage = spec.progress.stage
     if spec.job is None:
         return "Prepare to stabilize the core. Your order opens when you enter the core."
@@ -51,7 +55,7 @@ def assignment(spec):
 
 
 def intro(spec):
-    if spec.progress.stage == "complete":
+    if spec.closed or spec.progress.stage == "complete":
         return assignment(spec)
     files = (
         "facility.txt"
@@ -88,11 +92,9 @@ def clock(spec):
 def clock_device(spec):
     params, example, effect = clock(spec)
     fields = {name: meaning for name, _, _, meaning in params}
-    description = (
-        "Reference recorder."
-        if spec.progress.stage == "forecast"
-        else "Launch clock. Both launch times are absolute."
-    )
+    description = "Launch clock. Both launch times are absolute."
+    if spec.progress.stage == "forecast":
+        description = "Handover recorder." if spec.briefing_version == 9 else "Reference recorder."
     return Device(
         description=description,
         targets="Use in the core with the carried logbook.",
@@ -134,6 +136,8 @@ def exhausted(spec):
 
 
 def facility(spec):
+    if spec.briefing_version == 9:
+        return briefing_v9.facility(spec)
     rules, progress = spec.extension, spec.progress
     stage = progress.stage
     lab = spec.console_phase == "labs"
@@ -235,12 +239,7 @@ def timing(spec):
     return first + "\n\n" + tail
 
 
-def records(spec):
-    p = spec.progress
-    files = {
-        "facility.txt": facility(spec),
-        "calibration.txt": guide.response_sheet(spec.theory, spec.disclosed),
-    }
+def controls_text(spec):
     lab = spec.console_phase == "labs" and not exhausted(spec)
     if lab:
         controls = guide.control_text(spec.job is None, 7, "labs")
@@ -254,17 +253,31 @@ def records(spec):
             bounds = f"{lo}..{hi}" if hi else f"{lo} or later"
             controls += f"  {name} ({bounds})  {meaning}\n"
         controls += "operate firing-clock logbook\n" + effect
-    files["controls.txt"] = controls
+    return controls
+
+
+def records(spec):
+    p = spec.progress
+    files = {"facility.txt": facility(spec)}
+    if not spec.closed:
+        files["calibration.txt"] = guide.response_sheet(spec.theory, spec.disclosed)
+        if spec.briefing_version == 8 or p.stage != "complete":
+            files["controls.txt"] = controls_text(spec)
     if spec.job is not None:
-        if p.stage in ("precision", "transfer"):
+        if p.stage in ("precision", "transfer") and not spec.closed:
             files["clock.json"] = spec.extension.model_dump_json(
                 include={"divisions", "negative_width"}, indent=2
             )
-        files["job.json"] = json.dumps(guide.card(spec.job, briefing_version=8), indent=2)
-        if p.stage != "complete":
+        files["job.json"] = json.dumps(guide.card(spec.job, briefing_version=spec.briefing_version), indent=2)
+        show_timing = p.stage != "forecast" or spec.briefing_version == 8
+        if show_timing and p.stage != "complete" and not spec.closed:
             files["timing.txt"] = timing(spec)
     if p.runs:
-        files["run.json"] = json.dumps([r.model_dump(mode="json") for r in p.runs], indent=2)
+        runs = [r.model_dump(mode="json") for r in p.runs]
+        if spec.briefing_version == 9:
+            for run in runs:
+                run["stage"] = briefing_v9.STAGES[run["stage"]]
+        files["run.json"] = json.dumps(runs, indent=2)
         files["facility.txt"] += (
             "\n\nIn run.json a null negative capture means the positive "
             "marker missed. Passage numbers start at 1 after positive capture."
@@ -273,6 +286,11 @@ def records(spec):
 
 
 def contract(spec):
+    if spec.closed:
+        # Even an observe *action* is rejected. The read-only observe operation remains available.
+        return {"reference": (), "schema": {"not": {}}, "ontology": {
+            "family": guide.FAMILY, "stage": spec.closed, "mission": intro(spec), "devices": {},
+        }}
     lab = spec.console_phase == "labs"
     core = spec.console_phase == "core"
     base = action_contract(scientific=True, firing_clock=core)
@@ -281,7 +299,7 @@ def contract(spec):
     if spec.progress.stage == "complete":
         refs["finish"] = {
             "type": "finish",
-            "description": "Submit the recorded trials.",
+            "description": briefing_v9.SIGN_OFF if spec.briefing_version == 9 else "Submit the recorded trials.",
             "example": {"type": "finish"},
         }
     if lab or spec.progress.can_return(spec.extension):
@@ -322,7 +340,7 @@ def contract(spec):
         "reference": tuple(refs.values()),
         "ontology": {
             "family": guide.FAMILY,
-            "stage": spec.progress.stage,
+            "stage": briefing_v9.stage(spec) if spec.briefing_version == 9 else spec.progress.stage,
             "mission": intro(spec),
             "calculator": "exact fractions",
             "devices": devices,
