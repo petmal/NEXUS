@@ -5,7 +5,8 @@ The oracle reads layouts and law identifiers. It does not call the production
 flight, capture, passage or interval solver to decide whether a schedule wins.
 """
 
-from collections import defaultdict
+import argparse
+from collections import Counter, defaultdict
 from fractions import Fraction as F
 from itertools import product
 import json
@@ -85,6 +86,7 @@ def qualify():
     starts = defaultdict(set)
     excluded, diagnostic = [], []
     totals = defaultdict(int)
+    reuse = Counter()
     cases = list(product((8, 16), (F(3, 8), F(3, 2))))
     rules = {(d, w): Extension(divisions=d, negative_width=str(w)) for d, w in cases}
     for seed, (job, bits) in enumerate(product(jobs, product((0, 1), repeat=4))):
@@ -117,6 +119,17 @@ def qualify():
             for timing in {min(expected), max(expected)} if expected else ():
                 run = precision.fire(job, law, "precision", timing, rules[d, w])
                 assert run.negative_passage == expected[timing]
+        exact = precision.winners(job, law, rules[8, F(3, 8)])
+        reused = {(p, n, 0) for p, n in ordinary}
+        if exact:
+            overlap = reused & exact
+            reuse.update(
+                playable=1,
+                ordinary_pairs=len(reused),
+                reusable_pairs=len(overlap),
+                some_reuse=bool(overlap),
+                all_reusable=overlap == reused,
+            )
         if bits[-1] and 1 < setup.impact < 3:
             # Line through the measured gains at speeds one and three.
             line = (setup.impact + 3) / 8
@@ -124,8 +137,6 @@ def qualify():
             if {(p, n) for p, n, _ in wide} != ordinary:
                 continue
             thin = predictions(setup, line, 8, F(3, 8))
-            exact = precision.winners(job, law, rules[8, F(3, 8)])
-            reused = {(p, n, 0) for p, n in ordinary}
             if thin and exact and exact.isdisjoint(thin) and exact.isdisjoint(reused):
                 diagnostic.append(seed)
     assert excluded == [422, 1442]
@@ -142,6 +153,7 @@ def qualify():
     return {
         "installations": len(jobs) * 16,
         "winning_schedules": dict(totals),
+        "ordinary_reuse_on_narrow_eighths": dict(reuse),
         "excluded_at_eighths_narrow_only": excluded,
         "transfer_layouts_checked": len(jobs),
         "distinct_reference_triples": len(identities),
@@ -149,7 +161,53 @@ def qualify():
     }
 
 
+def play_catalogue(excluded):
+    """Exercise the full public session, including the independently graded reference times."""
+    from nexus.engine import replay
+    from nexus.generator import generate_episode
+    from nexus.ontology.three_lab.qualification import decisions, public_policy
+    from nexus.ontology.three_lab.schema import FAMILY
+    from nexus.ontology.three_lab.series_audit import score_forecast
+    from nexus.protocol.session import Session
+    from nexus.verification.receipt import victory_receipt
+
+    turns = Counter()
+    for seed in range(2032):
+        rules = {"divisions": 16 if seed in excluded else 8, "forecast": True}
+        episode = generate_episode(
+            seed,
+            axis_version=2,
+            science_family=FAMILY,
+            discovery_level=2,
+            theory_level=3,
+            planning_level=0,
+            resource_pressure=1,
+            ontology_options={"briefing_version": 8, "extension": rules},
+        )
+        session = Session(episode)
+        result = public_policy(session)
+        assert result.victory_code == victory_receipt(episode)
+        assert result.current_turn <= episode.generation_metadata.guaranteed_policy_action_count
+        assert session.state == replay(episode, session.trace)
+        report = decisions(episode.public.investigation, session.trace)
+        assert report["ordinary"] and report["precision_first"] and report["transfer"]
+        assert all(s["evidence"]["classification"] == "guaranteed" for s in report["shots"])
+        assert all(score_forecast(episode.investigation_truth.data(), report["forecast"]).values())
+        turns[result.current_turn] += 1
+    return dict(turns)
+
+
 if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("qualification requires assertions")
-    print(json.dumps(qualify(), indent=2))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--sessions", action="store_true", help="also play all 2,032 sealed installations"
+    )
+    args = parser.parse_args()
+    report = qualify()
+    if args.sessions:
+        report["verified_sessions_by_turn_count"] = play_catalogue(
+            report["excluded_at_eighths_narrow_only"]
+        )
+    print(json.dumps(report, indent=2))

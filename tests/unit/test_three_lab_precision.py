@@ -77,6 +77,13 @@ def progress(player):
 def test_complete_precision_grid_and_each_transfer_against_independent_oracle():
     report = ORACLE["qualify"]()
     assert report["installations"] == 2032
+    assert report["ordinary_reuse_on_narrow_eighths"] == {
+        "playable": 2030,
+        "some_reuse": 1473,
+        "all_reusable": 52,
+        "ordinary_pairs": 9831,
+        "reusable_pairs": 2462,
+    }
     assert report["winning_schedules"] == {
         "8 divisions, width 3/8": 18876,
         "8 divisions, width 3/2": 75223,
