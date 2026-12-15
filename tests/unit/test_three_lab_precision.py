@@ -484,3 +484,54 @@ def test_mindtrial_launch_contract_and_verified_readout(tmp_path):
         == public_inputs(game(access="never"))
         == public_inputs(game(negative_width="3/2"))
     )
+
+
+def test_precision_pilot_replays_from_public_commands():
+    """Replay the 24 completed assignments without provider logs or original secrets."""
+    from nexus.models.actions import ACTION_ADAPTER
+    from nexus.render.commands import PlayControls, parse
+
+    research = ROOT / "docs/research"
+    report = json.loads((research / "three-lab-precision-results.json").read_bytes())
+    matrix = json.loads((research / report["matrix"]).read_bytes())
+    cells = {cell["arm"]: cell for cell in matrix["cells"]}
+    expected = {(model, arm) for model in matrix["default_models"] for arm in cells}
+    assert len(expected) == len(report["sessions"]) == 24
+    for row in report["sessions"]:
+        expected.remove((row["preset"], row["arm"]))
+        cell = cells[row["arm"]]
+        assert row["seed"] == cell["seed"]
+        rules = matrix["extension"] | cell.get("extension", {})
+        episode = game(cell["seed"], t=cell["theory_level"], d=cell["discovery_level"], **rules)
+        player = Session(episode)
+        for command in row["commands"]:
+            action = parse(command, PlayControls(player.manifest()).actions)
+            reply = player.act(player.state.turn, ACTION_ADAPTER.validate_python(action), player_only=True)
+            assert reply.ok and not reply.duplicate, (row["preset"], row["arm"], command)
+        assert row["world"] in ("won", "failed")
+        assert player.state.terminal_status.value == row["world"]
+        assert row["verified_receipt"] == (row["world"] == "won")
+        expected_code = victory_receipt(episode) if row["verified_receipt"] else None
+        assert player.status().victory_code == expected_code
+        audit = decisions(episode.public.investigation, player.trace)
+        assert [e["elapsed_ticks"] for e in audit["experiments"]] == row["elapsed_ticks"]
+        for key in ("visits", "ordinary", "precision_first", "precision_recovered", "transfer", "forecast"):
+            assert audit[key] == row[key]
+        for actual, saved in zip(audit["shots"], row["shots"], strict=True):
+            assert actual["evidence"]["compatible_laws"] == saved["compatible_laws"]
+            assert list(actual["settings"]) == saved["settings"]
+            for key in ("turn", "stage", "positive_captured", "negative_captured"):
+                assert actual[key] == saved[key]
+        law = episode.investigation_truth.data()
+        assert score_forecast(law, audit["forecast"]) == row["forecast_correct"]
+
+
+def test_1909_fine_clock_control_keeps_every_narrow_solution():
+    job, law = installation.select(1909, multi_charge=True, show_period=False)
+    for track, counts in ((job, (4, 12)), (precision.transfer_job(job), (16, 67))):
+        setup, gain = ORACLE["independent"](track, law.values())
+        narrow, wide = (
+            ORACLE["predictions"](setup, gain, 8, width).keys() for width in (F(3, 8), F(3, 2))
+        )
+        assert narrow < wide
+        assert (len(narrow), len(wide)) == counts

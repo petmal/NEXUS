@@ -1,6 +1,6 @@
 # How far does a working model travel?
 
-[Play without spoilers](../play-guide.md#precision-trials) · [Ordinary results](three-lab-briefing-7-results.md) · [Frozen pilot](../three-lab-precision-matrix.json) · [Independent check](../../scripts/qualify_three_lab_precision.py)
+[Play without spoilers](../play-guide.md#precision-trials) · [Pilot results](three-lab-precision-results.md) · [Ordinary results](three-lab-briefing-7-results.md) · [Frozen pilot](../three-lab-precision-matrix.json) · [Independent check](../../scripts/qualify_three_lab_precision.py)
 
 A player who gets both markers into the ordinary inlets has solved that job. A simple approximation can be a good scientific model within its operating range. Briefing 8 asks three further questions. Does the prediction survive a narrower opening? After a miss, does the player use the lab and recover? Can the player apply what they learned to another core?
 
@@ -56,7 +56,7 @@ Run the first command from the repository root. It checks the matrix, disclosure
 
 The ordinary player inputs for return, retry and wide are identical. All arms use fresh sessions. Compare first-shot rates before looking at recovery. Show denominators for ordinary attempts, precision entrants, first misses, retries, transfer entrants and submitted forecasts. Compare recovery between assigned access conditions. Players who choose to revisit the lab may differ from those who stay. The standalone start also changes what players know when choosing their first measurements.
 
-This is a six-session diagnostic per model, with 1989 already used in development. Replicate on fresh installations before estimating population rates. No live model scores are implied by the mechanical checks below.
+The [live pilot](three-lab-precision-results.md) covers six assignments per model, with 1989 already used in development. All seven players who qualified for a narrow trial through ordinary stabilization passed on their first attempt. The only two first misses came from standalone starts. Both had exhausted their extra readings. Replicate on fresh installations before estimating population rates. The mechanical checks below describe the game separately.
 
 ## What the checks establish
 

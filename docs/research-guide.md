@@ -53,7 +53,7 @@ Registration in the ontology catalog alone implies neither property.
 
 ### What the lab can teach about an unfamiliar core
 
-The [three-lab executive summary](three-lab-core.md) follows the experiments from the first four-model comparison through [briefing 7 and Stages A–D](research/three-lab-briefing-7-results.md). The [session table](research/three-lab-sessions.csv) counts each play once.
+The [three-lab executive summary](three-lab-core.md) follows the experiments from the first four-model comparison through [briefing 7 and Stages A–D](research/three-lab-briefing-7-results.md) and the [briefing 8 precision and transfer pilot](research/three-lab-precision-results.md). The [single-job session table](research/three-lab-sessions.csv) and [extended trial records](research/three-lab-precision-results.json) use separate denominators.
 
 | Design | What qualification established | Experiment decision |
 |---|---|---|

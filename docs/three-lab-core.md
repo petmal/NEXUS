@@ -20,6 +20,12 @@ All five remaining visible-job misses involved timing the second marker. On two 
 
 Kimi won both hidden-law games on 1829. The paired counts include those physical wins even though the harness could not parse the receipts. Counting only pairs with two MindTrial scores gives one accepted win with the job sealed and nine with it visible in 14 pairs. The [full results](research/three-lab-briefing-7-results.md) keep the Flash retry separate.
 
+### Precision and transfer
+
+In the [briefing 8 pilot](research/three-lab-precision-results.md), ten of eleven players who attempted the narrow trial solved it. On installation 1909, all seven narrow successes used the same schedule. Only two went on to solve a second core with the same laws and different geometry. One player's orbital prediction agreed with both measurements on the first job, then predicted a period of 128 ticks on the new job. The actual period was 96.
+
+One player revised its prediction after a precision miss and recovered. Both players who missed had already used their three extra readings. Whether players would return to the lab after a miss remains open. The [24 extended assignments](research/three-lab-precision-results.json) are counted separately from the earlier single-job inventory below.
+
 ### Earlier disclosure comparison
 
 In briefing 6 Haiku 5.5 and Opus 5.5 each played two multi-charge jobs at medium effort. We changed one disclosure at a time from the same four sealed, hidden-law controls.
@@ -77,7 +83,7 @@ This is useful evidence of transfer. It leaves the full theory underdetermined. 
 
 ## Scope and evidence
 
-The [session table](research/three-lab-sessions.csv) covers **110 distinct plays on ten selected installations**. Briefings 2, 5 and 6 account for 55 plays, with historical Opus controls counted once. Briefing 7 adds 54 original sessions and one separate Flash retry. Offline reference plays are excluded. Of the 60 physical wins, 57 received MindTrial credit. The three others returned correct receipts that failed parsing.
+The [single-job session table](research/three-lab-sessions.csv) covers **110 distinct plays on ten selected installations**. Briefings 2, 5 and 6 account for 55 plays, with historical Opus controls counted once. Briefing 7 adds 54 original sessions and one separate Flash retry. Offline reference plays are excluded. Of the 60 physical wins, 57 received MindTrial credit. The three others returned correct receipts that failed parsing.
 
 | Condition | Plays | Physical wins | Accepted | Scored failures | Unscored |
 |---|---:|---:|---:|---:|---:|
