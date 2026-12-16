@@ -35,6 +35,7 @@ PASSAGE_SCREENS = {
     "three-lab-model-screen-followup-v1": "three-lab-screen-followup",
 }
 RECOVERY_STAGES = ("three-lab-recovery", "three-lab-recovery-canary")
+RECOVERY_RERUN = "three-lab-recovery-rerun-v1"
 MULTICHARGE_STAGES = {
     **{f"{name}-v1": name for name in RECOVERY_STAGES},
     "three-lab-precision-v1": "three-lab-precision",
@@ -71,6 +72,7 @@ CALCULATOR_PILOTS = {
 }
 PILOT_VERSIONS = {"mixed-pulse": MIXED_PULSE, **CALCULATOR_PILOTS}
 SCREEN_STAGES = {
+    "three-lab-recovery-rerun": RECOVERY_RERUN,
     "screen": SCREEN,
     "four-die-screen": FOUR_DIE_SCREEN,
     "four-die-lookahead": LOOKAHEAD,
@@ -121,6 +123,10 @@ def panel(recipe):
     matrix = json.loads(recipe.read_bytes())
     if "rows" in matrix:
         return matrix
+    if matrix["version"] == RECOVERY_RERUN:
+        parent = panel(recipe.with_name(matrix["parent_matrix"]))
+        results = recipe.parent / "research/three-lab-recovery-results.json"
+        return passages()["recovery_rerun"](parent, matrix, json.loads(results.read_bytes()))
     if matrix["version"] == "coupled-cassette-opus-screen-v1":
         parent = panel(recipe.with_name(matrix["parent_matrix"]))
         return calculator_pilot("coupled-cassette")["select_opus_screen"](parent, matrix)
@@ -282,6 +288,9 @@ def stage_rows(matrix, stage, preset):
     if stage in MULTICHARGE_COMPARISONS:
         return passages()["comparison_rows"](matrix, stage, preset)
     rows = [r for r in matrix["rows"] if r["stage"] == stage]
+    if matrix.get("version") == RECOVERY_RERUN:
+        ids = matrix["task_ids_by_model"][preset]
+        return [r for r in rows if r["id"] in ids]
     if stage == "three-lab-astra":
         levels = matrix["arms"][preset]["discovery_levels"]
         return [r for r in rows if r["discovery_level"] in levels]
@@ -301,8 +310,10 @@ def schedule(recipe, mode, models):
             available.append("qwen-plain")
         if len(selected) != len(set(selected)) or any(m not in available for m in selected):
             raise ValueError(f"choose distinct screen models from {', '.join(available)}")
+        # Preserve the original evaluation seed, run label and readout on reruns.
+        stage = "three-lab-recovery" if expected == RECOVERY_RERUN else mode
         for model in selected:
-            yield model, mode, mode, len(stage_rows(adaptive, mode, model))
+            yield model, stage, stage, len(stage_rows(adaptive, stage, model))
         return
     if mode in LUNA_STAGES:
         if list(models) != ["luna"] or adaptive["models"] != ["luna"]:

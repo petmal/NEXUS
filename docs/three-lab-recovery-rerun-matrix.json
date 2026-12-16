@@ -1,0 +1,8 @@
+{
+  "version": "three-lab-recovery-rerun-v1",
+  "parent_matrix": "three-lab-recovery-matrix.json",
+  "task_ids_by_model": {
+    "flash": ["TP-fdb16a6577b6", "TP-ce9c2eade10a"],
+    "kimi": ["TP-fdb16a6577b6", "TP-6d49cfb22f69"]
+  }
+}

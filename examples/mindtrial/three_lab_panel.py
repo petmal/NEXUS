@@ -86,6 +86,29 @@ def expand_multicharge(matrix, recipe, stage="three-lab-multicharge"):
     return {**matrix, "models": models, "rows": rows}
 
 
+def recovery_rerun(parent, selection, results):
+    """Keep the original jobs and profiles, selecting only interrupted model/task pairs."""
+    if (parent["version"] != "three-lab-recovery-v1"
+            or results["version"] != "three-lab-recovery-results-v1"):
+        raise ValueError("expected the original recovery screen and its results")
+    tasks = selection["task_ids_by_model"]
+    interrupted = {}
+    for record in results["sessions"]:
+        if record["harness"] == "Error" and record["world"] == "active":
+            interrupted.setdefault(record["preset"], []).append(record["task_id"])
+    if not interrupted or tasks != interrupted:
+        raise ValueError("rerun must match the interrupted recovery assignments")
+    selected = {task for ids in tasks.values() for task in ids}
+    rows = [row for row in parent["rows"] if row["id"] in selected]
+    if len(rows) != len(selected) or {row["id"] for row in rows} != selected:
+        raise ValueError("unknown recovery task")
+    return {
+        **selection, "family": parent["family"], "briefing_version": parent["briefing_version"],
+        "default_models": list(tasks), "models": {m: parent["models"][m] for m in tasks},
+        "rows": rows,
+    }
+
+
 def expand_screen(matrix, recipe, stage="three-lab-screen"):
     parent_path = recipe.with_name(matrix["parent_matrix"])
     parent = expand_smoke(json.loads(parent_path.read_bytes()), parent_path)

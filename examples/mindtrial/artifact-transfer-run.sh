@@ -164,6 +164,14 @@ elif [[ $kind == screen || $stage_mode == four-die* ]]; then
   matrix="$out/$stage_mode-matrix.json"
   python3 "$runner" expand "$recipe" > "$matrix"
   checks=("$matrix:$stage_mode")
+  if [[ $stage_mode == three-lab-recovery-rerun ]]; then
+    # Qualify all original cells. Each model receives only its own interrupted jobs.
+    parent="$out/three-lab-recovery-matrix.json"
+    python3 "$runner" expand "$repo/docs/three-lab-recovery-matrix.json" > "$parent"
+    preflight=(scripts/preflight_three_lab.py --multicharge three-lab-recovery)
+    checks=("$parent:three-lab-recovery")
+    recipe="$matrix"
+  fi
 elif [[ $kind == luna ]]; then
   [[ ${models[*]} == luna ]] || { echo "The depth pilot is Luna-only." >&2; exit 2; }
   recipe="$repo/docs/luna-seal-$stage_mode-matrix.json"
@@ -231,7 +239,8 @@ git -C "$repo" diff --quiet "$rev" -- \
   scripts/preflight_mixed_pulse.py scripts/qualify_mixed_pulse.py \
   scripts/qualify_ring_memory.py 'docs/three-lab-screen*-matrix.json' \
   docs/three-lab-astra-matrix.json 'docs/three-lab-multicharge*-matrix.json' \
-  'docs/three-lab-recovery*-matrix.json' scripts/qualify_three_lab_precision.py \
+  'docs/three-lab-recovery*-matrix.json' docs/research/three-lab-recovery-results.json \
+  scripts/qualify_three_lab_precision.py \
   docs/three-lab-precision-matrix.json docs/three-lab-rooms-matrix.json docs/three-lab-stage-a-matrix.json docs/research/three-lab-multicharge-results.json \
   docs/research/three-lab-multicharge-effort-results.json docs/research/three-lab-multicharge-retest-results.json \
   docs/research/three-lab-opus-smoke-results.json docs/research/three-lab-screen-results.json \
