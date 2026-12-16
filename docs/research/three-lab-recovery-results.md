@@ -2,6 +2,8 @@
 
 [Design and model settings](three-lab-recovery.md#matched-comparison) · [Assignment matrix](../three-lab-recovery-matrix.json) · [Replay all 36 sessions](three-lab-recovery-results.json) · [Earlier precision pilot](three-lab-precision-results.md)
 
+**Follow-up.** This report preserves the original screen. The [combined results after reruns](three-lab-recovery-rerun-results.md) cover 35 scored assignments and a verified primary recovery in the remaining interrupted session.
+
 **Players went back to the lab whenever they could. The main comparison ended in a tie.** With the lab opening only after a miss, five players missed, all five collected new measurements and four recovered. With the lab locked, three of four recovered using the information already available, including the arrival times. Each policy produced ten full-power successes and one completed mission in eleven scored sessions.
 
 **The reserve core was the harder test.** Of 26 players who brought the primary core to full power, 14 missed the first marker on the reserve track, eight caught it but missed the second, and four won. All four wins came from Astra on installation 1445. All seven players who recovered on the primary core subsequently missed on the reserve.

@@ -4,7 +4,7 @@
 
 Both players who missed the first precision attempt in the pilot had already spent all three extra readings. One corrected the timing from feedback alone. In the [Hy4 canary](#hy4-canary-results), both players returned to the lab after a miss and one recovered.
 
-In the [36-session comparison](three-lab-recovery-results.md), all five scored players who missed with access reserved for a retry returned to take measurements. Four recovered. Three of four also recovered with the lab locked. Both policies produced ten full-power successes in eleven scored sessions. Only four of the 26 scored players who reached the reserve core won.
+After the [four reruns](three-lab-recovery-rerun-results.md), 35 of the 36 assignments have scores. Among the scored sessions, four of five players recovered when the lab opened after a miss and three of four recovered with the lab locked. The remaining player recovered after a new orbit measurement, then hit a provider rate limit before the reserve pulse. Both policies therefore produced 11 observed full-power successes in 12 assignments. Only four of the 28 reserve pulses succeeded.
 
 ## What the player sees
 
@@ -89,6 +89,8 @@ To run a subset, append model names such as `astra flash` or `kimi`. Retain the 
 ## Rerun interrupted assignments
 
 The [rerun matrix](../three-lab-recovery-rerun-matrix.json) selects the four [interrupted sessions](three-lab-recovery-results.md#interrupted-sessions) by model and task ID. All four were repetition 1. Each starts fresh with the original briefing, model settings, limits and evaluation seed.
+
+The [December 16 rerun](three-lab-recovery-rerun-results.md) filled three scores. The commands below reproduce that selection. Appending `kimi` schedules both Kimi jobs, including the completed `always` assignment.
 
 | Model | Installation | Lab access | Task ID |
 |---|---:|---|---|

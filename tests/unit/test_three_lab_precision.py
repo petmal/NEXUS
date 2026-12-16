@@ -493,38 +493,55 @@ def test_mindtrial_launch_contract_and_verified_readout(tmp_path):
     )
 
 
-@pytest.mark.parametrize(
-    "panel, count",
-    [("three-lab-precision", 24), ("three-lab-recovery-canary", 2), ("three-lab-recovery", 36)],
-)
-def test_precision_pilot_replays_from_public_commands(panel, count):
-    """Replay completed assignments and interrupted prefixes without original secrets."""
+def replay_pilot_command(player, command):
     from nexus.models.actions import ACTION_ADAPTER
     from nexus.render.commands import PlayControls, parse
 
+    action = parse(command, PlayControls(player.manifest()).actions)
+    reply = player.act(player.state.turn, ACTION_ADAPTER.validate_python(action), player_only=True)
+    assert reply.ok and not reply.duplicate, command
+    return reply
+
+
+@pytest.mark.parametrize(
+    "panel, count",
+    [
+        ("three-lab-precision", 24),
+        ("three-lab-recovery-canary", 2),
+        ("three-lab-recovery", 36),
+        ("three-lab-recovery-rerun", 4),
+    ],
+)
+def test_precision_pilot_replays_from_public_commands(panel, count):
+    """Replay completed assignments and interrupted prefixes without original secrets."""
     research = ROOT / "docs/research"
     report = json.loads((research / f"{panel}-results.json").read_bytes())
-    matrix = json.loads((research / report["matrix"]).read_bytes())
-    assert report["briefing_version"] == matrix["briefing_version"]
     host = runpy.run_path(str(ROOT / "examples/mindtrial/artifact-transfer-runner.py"))
-    planned = host["panel"](research / report["matrix"])["rows"]
-    expected = {(model, r["id"]): r for model in matrix["default_models"] for r in planned}
+    matrix = host["panel"](research / report["matrix"])
+    assert report["briefing_version"] == matrix["briefing_version"]
+    expected = {
+        (model, r["id"]): r
+        for model in matrix["default_models"]
+        for r in host["stage_rows"](matrix, panel.removesuffix("-rerun"), model)
+    }
     assert len(expected) == len(report["sessions"]) == count
-    screening = panel == "three-lab-recovery"
+    rerun = panel == "three-lab-recovery-rerun"
+    screening = panel == "three-lab-recovery" or rerun
     if screening:
-        assert sum(r["harness"] == "Error" for r in report["sessions"]) == 4
+        assert sum(r["harness"] == "Error" for r in report["sessions"]) == (1 if rerun else 4)
     for row in report["sessions"]:
         cell = expected.pop((row["preset"], row["task_id"]))
         assert (row["seed"], row["arm"]) == (cell["seed"], cell["arm"])
+        if rerun:
+            retries = [0] * 5 if row["harness"] == "Error" else []
+            assert row["actions_per_service_attempt"] == [len(row["commands"]), *retries]
         episode = game(
             cell["seed"], t=cell["theory_level"], d=cell["discovery_level"],
             briefing=cell["briefing_version"], **cell["extension"],
         )
         player = Session(episode)
         for command in row["commands"]:
-            action = parse(command, PlayControls(player.manifest()).actions)
-            reply = player.act(player.state.turn, ACTION_ADAPTER.validate_python(action), player_only=True)
-            assert reply.ok and not reply.duplicate, (row["preset"], row["arm"], command)
+            replay_pilot_command(player, command)
         if screening:
             assert row["repeat"] == cell["repeat"]
             assert row["world"] == {"Passed": "won", "Failed": "failed", "Error": "active"}[row["harness"]]
@@ -559,6 +576,52 @@ def test_precision_pilot_replays_from_public_commands(panel, count):
                     assert actual[key] == saved[key]
         law = episode.investigation_truth.data()
         assert score_forecast(law, audit["forecast"]) == row["forecast_correct"]
+
+
+def test_recovery_rerun_keeps_partial_recovery_out_of_mission_scores():
+    research = ROOT / "docs/research"
+    rerun = json.loads((research / "three-lab-recovery-rerun-results.json").read_bytes())
+    original = json.loads((research / rerun["original_results"]).read_bytes())
+    by_task = {(s["preset"], s["task_id"]): s for s in original["sessions"]}
+    for s in rerun["sessions"]:
+        key = s["preset"], s["task_id"]
+        assert by_task[key]["harness"] == "Error"
+        if s["harness"] != "Error":
+            by_task[key] = s
+    (partial,) = [s for s in rerun["sessions"] if s["harness"] == "Error"]
+    assert partial["provider_error"]["http_status"] == 429
+    assert partial["precision_recovered"] and partial["transfer"] is None
+    assert partial["world"] == "active" and partial["actions_left"] == 23
+    assert len(by_task) == 36
+    scored = [s for s in by_task.values() if s["harness"] in ("Passed", "Failed")]
+    assert len(scored) == 35
+    assert sum(bool(s["precision_recovered"]) for s in scored) == 7
+    reserve = [s for s in scored if s["transfer"] is not None]
+    assert len(reserve) == 28
+    assert sum(s["shots"][-1]["positive_captured"] for s in reserve) == 13
+    assert sum(s["accepted_receipt"] for s in scored) == 4
+
+
+def test_recovery_rerun_first_new_reading_distinguishes_the_two_installations():
+    """Both installations give Kimi the same first miss and different retry outcomes."""
+    report = json.loads((ROOT / "docs/research/three-lab-recovery-rerun-results.json").read_bytes())
+    (row,) = [s for s in report["sessions"] if s["preset"] == "kimi" and s["arm"] == "after_miss"]
+    matrix = json.loads((ROOT / "docs/three-lab-recovery-matrix.json").read_bytes())
+    settings = {**matrix["extension"], "access": row["arm"]}
+    episodes = [game(seed, briefing=9, **settings) for seed in (1445, 1447)]
+    assert public_inputs(episodes[0]) == public_inputs(episodes[1])
+    players = [Session(ep) for ep in episodes]
+    for turn, command in enumerate(row["commands"], 1):
+        replies = [replay_pilot_command(p, command) for p in players]
+        if turn < 12:
+            left, right = [r.model_dump(exclude={"observation": {"episode_id"}}) for r in replies]
+            assert left == right
+    for ep, player, ticks in zip(episodes, players, ("16", "12"), strict=True):
+        audit = decisions(ep.public.investigation, player.trace)
+        orbit = audit["experiments"][3]
+        assert (orbit["turn"], orbit["instrument"], orbit["elapsed_ticks"]) == (12, "orbit-lab", ticks)
+        assert (orbit["worlds_before"], orbit["worlds_after"]) == (2, 1)
+    assert [progress(p)["stage"] for p in players] == ["reserve_core", "handover"]
 
 
 def test_1909_fine_clock_control_keeps_every_narrow_solution():
