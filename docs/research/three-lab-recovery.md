@@ -86,6 +86,31 @@ Inspect `hy4/three-lab-recovery-canary/three-lab-recovery-canary-summary.json`. 
 
 To run a subset, append model names such as `astra flash` or `kimi`. Retain the whole output folder privately. It includes service audits, provider logs and receipts.
 
+## Rerun interrupted assignments
+
+The [rerun matrix](../three-lab-recovery-rerun-matrix.json) selects the four [interrupted sessions](three-lab-recovery-results.md#interrupted-sessions) by model and task ID. All four were repetition 1. Each starts fresh with the original briefing, model settings, limits and evaluation seed.
+
+| Model | Installation | Lab access | Task ID |
+|---|---:|---|---|
+| Flash | 1445 | `always` | `TP-fdb16a6577b6` |
+| Flash | 1447 | `never` | `TP-ce9c2eade10a` |
+| Kimi | 1445 | `always` | `TP-fdb16a6577b6` |
+| Kimi | 1445 | `after_miss` | `TP-6d49cfb22f69` |
+
+The optional offline check verifies the full reference panel and prepares two tasks per model.
+
+```bash
+./examples/mindtrial/artifact-transfer-run.sh --three-lab-recovery-rerun-preflight
+```
+
+Run all four with providers, or append `flash` or `kimi` to run just that model's pair.
+
+```bash
+./examples/mindtrial/artifact-transfer-run.sh --three-lab-recovery-rerun
+```
+
+Keep the new output folder separate. Retain the original interruptions and report the rerun outcomes alongside them. When computing a completed panel, count each model and task ID at most once.
+
 ## Read the results
 
 Each model gets a `three-lab-recovery/three-lab-recovery-summary.json` and a detailed `readout.json`. In `by_arm`, report assignments and scored tasks together. Counts after scoring use the final service attempt of each Passed or Failed task. The individual cells preserve all attempts, including interrupted runs and verified wins that the harness could not parse. Treat missing diagnostics as unknown.

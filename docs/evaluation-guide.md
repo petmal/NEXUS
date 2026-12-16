@@ -92,6 +92,8 @@ The [recovery comparison](research/three-lab-recovery.md) uses briefing 9.
 Run `./examples/mindtrial/artifact-transfer-run.sh --three-lab-recovery-preflight`
 to check the 36 assignments for Astra, Flash and Kimi offline. Use
 `--three-lab-recovery-canary-preflight` for the separate two-session Hy4 check.
+For the [four interrupted assignments](research/three-lab-recovery.md#rerun-interrupted-assignments),
+use `--three-lab-recovery-rerun-preflight` to check the Flash and Kimi pairs.
 Remove the `-preflight` suffix to launch the corresponding live run.
 
 ## Use MindTrial

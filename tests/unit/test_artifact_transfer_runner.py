@@ -11,6 +11,43 @@ import pytest
 RUN = runpy.run_path("examples/mindtrial/artifact-transfer-runner.py")
 
 
+def test_recovery_rerun_preserves_interrupted_assignments(tmp_path):
+    stage = "three-lab-recovery"
+    mode = f"{stage}-rerun"
+    recipe = Path(f"docs/{mode}-matrix.json")
+    parent = Path(f"docs/{stage}-matrix.json")
+    archive = json.loads(Path("docs/research/three-lab-recovery-results.json").read_bytes())
+    errors = {
+        (s["preset"], s["task_id"], s["seed"], s["arm"], s["repeat"])
+        for s in archive["sessions"] if s["harness"] == "Error"
+    }
+    schedule = list(RUN["schedule"](recipe, mode, ["all"]))
+    assert schedule == [("flash", stage, stage, 2), ("kimi", stage, stage, 2)]
+    actual = set()
+    for model, _, _, count in schedule:
+        original, rerun = tmp_path / model / "original", tmp_path / model / "rerun"
+        RUN["prepare"](original, model, stage, "test-image", parent)
+        RUN["prepare"](rerun, model, stage, "test-image", recipe)
+        rows = json.loads((rerun / "matrix-rows.json").read_bytes())
+        assert len(rows) == count
+        actual.update((model, r["id"], r["seed"], r["arm"], r["repeat"]) for r in rows)
+        configs = [json.loads((d / "config.yaml").read_bytes())["config"] for d in (original, rerun)]
+        assert configs[0]["providers"] == configs[1]["providers"]
+        before, after = [json.loads((d / "tasks.yaml").read_bytes())["task-config"] for d in (original, rerun)]
+        ids = {row["id"] for row in rows}
+        before["tasks"] = [task for task in before["tasks"] if task["name"] in ids]
+        assert before == after
+    assert actual == errors
+    with pytest.raises(ValueError, match="distinct screen models"):
+        list(RUN["schedule"](recipe, mode, ["astra"]))
+    # Swapping the second jobs would still give each model two valid task IDs.
+    selection = json.loads(recipe.read_bytes())
+    jobs = selection["task_ids_by_model"]
+    jobs["flash"][1], jobs["kimi"][1] = jobs["kimi"][1], jobs["flash"][1]
+    with pytest.raises(ValueError, match="interrupted recovery assignments"):
+        RUN["passages"]()["recovery_rerun"](RUN["panel"](parent), selection, archive)
+
+
 @pytest.mark.parametrize(
     "model,summary",
     [
