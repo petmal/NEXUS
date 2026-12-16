@@ -494,10 +494,11 @@ def test_mindtrial_launch_contract_and_verified_readout(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "panel, count", [("three-lab-precision", 24), ("three-lab-recovery-canary", 2)]
+    "panel, count",
+    [("three-lab-precision", 24), ("three-lab-recovery-canary", 2), ("three-lab-recovery", 36)],
 )
 def test_precision_pilot_replays_from_public_commands(panel, count):
-    """Replay completed assignments without provider logs or original secrets."""
+    """Replay completed assignments and interrupted prefixes without original secrets."""
     from nexus.models.actions import ACTION_ADAPTER
     from nexus.render.commands import PlayControls, parse
 
@@ -509,6 +510,9 @@ def test_precision_pilot_replays_from_public_commands(panel, count):
     planned = host["panel"](research / report["matrix"])["rows"]
     expected = {(model, r["id"]): r for model in matrix["default_models"] for r in planned}
     assert len(expected) == len(report["sessions"]) == count
+    screening = panel == "three-lab-recovery"
+    if screening:
+        assert sum(r["harness"] == "Error" for r in report["sessions"]) == 4
     for row in report["sessions"]:
         cell = expected.pop((row["preset"], row["task_id"]))
         assert (row["seed"], row["arm"]) == (cell["seed"], cell["arm"])
@@ -521,17 +525,23 @@ def test_precision_pilot_replays_from_public_commands(panel, count):
             action = parse(command, PlayControls(player.manifest()).actions)
             reply = player.act(player.state.turn, ACTION_ADAPTER.validate_python(action), player_only=True)
             assert reply.ok and not reply.duplicate, (row["preset"], row["arm"], command)
-        assert row["world"] in ("won", "failed")
+        if screening:
+            assert row["repeat"] == cell["repeat"]
+            assert row["world"] == {"Passed": "won", "Failed": "failed", "Error": "active"}[row["harness"]]
+            assert bool(row["execution_error"]) == (row["harness"] == "Error")
+            assert row["accepted_receipt"] == row["verified_receipt"]
+        else:
+            assert row["world"] in ("won", "failed")
         assert player.state.terminal_status.value == row["world"]
         assert row["verified_receipt"] == (row["world"] == "won")
-        if panel == "three-lab-recovery-canary":
+        if report["briefing_version"] == 9:
             assert player.observe().actions_remaining == row["actions_left"]
-            assert not player.manifest().action_contract["reference"]
+            assert bool(player.manifest().action_contract["reference"]) == (row["world"] == "active")
         expected_code = victory_receipt(episode) if row["verified_receipt"] else None
         assert player.status().victory_code == expected_code
         audit = decisions(episode.public.investigation, player.trace)
         assert [e["elapsed_ticks"] for e in audit["experiments"]] == row["elapsed_ticks"]
-        if panel == "three-lab-recovery-canary":
+        if report["briefing_version"] == 9:
             assert [e["worlds_after"] for e in audit["experiments"]] == row["worlds_after_reading"]
             assert [s["evidence"]["common_schedules"] for s in audit["shots"]] == [
                 s["common_schedules"] for s in row["shots"]
@@ -543,6 +553,10 @@ def test_precision_pilot_replays_from_public_commands(panel, count):
             assert list(actual["settings"]) == saved["settings"]
             for key in ("turn", "stage", "positive_captured", "negative_captured"):
                 assert actual[key] == saved[key]
+            if screening:
+                assert actual["evidence"]["accepting_laws"] == saved["accepting_laws"]
+                for key in ("positive_arrival", "negative_arrival", "negative_passage"):
+                    assert actual[key] == saved[key]
         law = episode.investigation_truth.data()
         assert score_forecast(law, audit["forecast"]) == row["forecast_correct"]
 
