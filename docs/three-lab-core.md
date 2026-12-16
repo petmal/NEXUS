@@ -24,7 +24,13 @@ Kimi won both hidden-law games on 1829. The paired counts include those physical
 
 In the [briefing 8 pilot](research/three-lab-precision-results.md), ten of eleven players who attempted the narrow trial solved it. On installation 1909, all seven narrow successes used the same schedule. Only two went on to solve a second core with the same laws and different geometry. One player's orbital prediction agreed with both measurements on the first job, then predicted a period of 128 ticks on the new job. The actual period was 96.
 
-One player revised its prediction after a precision miss and recovered. Both players who missed had already used their three extra readings. In the [briefing 9 canary](research/three-lab-recovery.md#hy4-canary-results), Hy4 returned to the lab after both misses, recovered once and stopped correctly on both terminal losses. The [36-session comparison](research/three-lab-recovery.md#matched-comparison) varies when players can return. The canary and [24 extended assignments](research/three-lab-precision-results.json) are separate from that comparison and the earlier single-job inventory below.
+One player revised its prediction after a precision miss and recovered. Both players who missed had already used their three extra readings. In the [briefing 9 canary](research/three-lab-recovery.md#hy4-canary-results), Hy4 returned to the lab after both misses, recovered once and stopped correctly on both terminal losses.
+
+### Returning to the lab
+
+In the [briefing 9 comparison](research/three-lab-recovery-results.md), 32 of 36 assignments received a score. Every player who could return after a miss took new measurements. With access reserved for a miss, four of five recovered. With the lab locked, three of four recovered. Both groups reached full power in 10 of 11 scored sessions. When earlier returns were possible, three players entered without taking a single reading and immediately went back. They had reduced their remaining experiments to three. All three failed with 26 actions left.
+
+Of the 26 scored players who reached the reserve core, 14 missed the positive marker, eight missed the negative and four won. All four winners were Astra on 1445. In 17 attempts the players had measured only one orbit diameter. [Two period laws](research/three-lab-recovery-results.md#why-a-successful-prediction-could-fail-on-the-next-track) agree on those measurements yet predict disjoint launch windows on the reserve track. The canary, the [earlier pilot](research/three-lab-precision-results.json) and the single-job inventory below are separate samples.
 
 ### Earlier disclosure comparison
 

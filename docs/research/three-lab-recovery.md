@@ -1,8 +1,10 @@
 # Does a return to the lab help after a miss?
 
-[Play without spoilers](../play-guide.md#restore-power-to-nexus) · [Pilot evidence](three-lab-precision-results.md) · [Main matrix](../three-lab-recovery-matrix.json) · [Hy4 canary](../three-lab-recovery-canary-matrix.json)
+[Play without spoilers](../play-guide.md#restore-power-to-nexus) · [Pilot evidence](three-lab-precision-results.md) · [Main matrix](../three-lab-recovery-matrix.json) · [Screening results](three-lab-recovery-results.md) · [Hy4 canary](../three-lab-recovery-canary-matrix.json)
 
-Both players who missed the first precision attempt in the pilot had already spent all three extra readings. One corrected the timing from feedback alone. In the [Hy4 canary](#hy4-canary-results), both players returned to the lab after a miss and one recovered. The matched comparison asks how often players recover under each access policy.
+Both players who missed the first precision attempt in the pilot had already spent all three extra readings. One corrected the timing from feedback alone. In the [Hy4 canary](#hy4-canary-results), both players returned to the lab after a miss and one recovered.
+
+In the [36-session comparison](three-lab-recovery-results.md), all five scored players who missed with access reserved for a retry returned to take measurements. Four recovered. Three of four also recovered with the lab locked. Both policies produced ten full-power successes in eleven scored sessions. Only four of the 26 scored players who reached the reserve core won.
 
 ## What the player sees
 
