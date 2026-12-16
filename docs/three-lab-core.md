@@ -28,9 +28,11 @@ One player revised its prediction after a precision miss and recovered. Both pla
 
 ### Returning to the lab
 
-In the [briefing 9 comparison](research/three-lab-recovery-results.md), 32 of 36 assignments received a score. Every player who could return after a miss took new measurements. With access reserved for a miss, four of five recovered. With the lab locked, three of four recovered. Both groups reached full power in 10 of 11 scored sessions. When earlier returns were possible, three players entered without taking a single reading and immediately went back. They had reduced their remaining experiments to three. All three failed with 26 actions left.
+The [briefing 9 comparison](research/three-lab-recovery-results.md) and [four reruns](research/three-lab-recovery-rerun-results.md) produced 35 scores from 36 assignments. Everyone who could return after a miss took new measurements. Among scored sessions, four of five recovered when the lab opened after a miss and three of four recovered with the lab locked. In the remaining session, Kimi distinguished two installations with one orbit reading and recovered before a provider interruption. Counting that observed recovery, both policies reached full power in 11 of 12 assignments.
 
-Of the 26 scored players who reached the reserve core, 14 missed the positive marker, eight missed the negative and four won. All four winners were Astra on 1445. In 17 attempts the players had measured only one orbit diameter. [Two period laws](research/three-lab-recovery-results.md#why-a-successful-prediction-could-fail-on-the-next-track) agree on those measurements yet predict disjoint launch windows on the reserve track. The canary, the [earlier pilot](research/three-lab-precision-results.json) and the single-job inventory below are separate samples.
+With earlier returns allowed, only seven of 12 reached full power. Three players went straight to the core and back without measuring anything. They had already reduced their remaining experiments to three. All three failed with 26 actions left.
+
+Of 28 reserve attempts, 15 missed the positive marker, nine missed the negative and four won. All four winners were Astra on 1445. Players who varied the orbit diameter caught the first marker in 10/10 attempts, compared with 3/18 when they measured only diameter 4. [Two period laws](research/three-lab-recovery-results.md#why-a-successful-prediction-could-fail-on-the-next-track) agree at that diameter yet predict disjoint launch windows on the reserve track. Model choice and experiment selection overlap, so the difference is descriptive. The canary, the [earlier pilot](research/three-lab-precision-results.json) and the single-job inventory below are separate samples.
 
 ### Earlier disclosure comparison
 
