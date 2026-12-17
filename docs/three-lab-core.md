@@ -34,6 +34,10 @@ With earlier returns allowed, only seven of 12 reached full power. Three players
 
 Of 28 reserve attempts, 15 missed the positive marker, nine missed the negative and four won. All four winners were Astra on 1445. Players who varied the orbit diameter caught the first marker in 10/10 attempts, compared with 3/18 when they measured only diameter 4. [Two period laws](research/three-lab-recovery-results.md#why-a-successful-prediction-could-fail-on-the-next-track) agree at that diameter yet predict disjoint launch windows on the reserve track. Model choice and experiment selection overlap, so the difference is descriptive. The canary, the [earlier pilot](research/three-lab-precision-results.json) and the single-job inventory below are separate samples.
 
+### Reserve starting period
+
+The [next comparison](research/three-lab-reserve-period.md) holds lab access fixed and adds one measured turn time to half of the reserve cards. Across the earlier 28 reserve attempts, everyone had measured both primary orbit settings and nobody had measured either exact reserve setting. All 15 players who missed the positive marker had tested only diameter 4 in the lab. The new 24-session panel tests how much the starting period helps on a different track. It leaves the post-capture motion and both flight calculations to the player.
+
 ### Earlier disclosure comparison
 
 In briefing 6 Haiku 5.5 and Opus 5.5 each played two multi-charge jobs at medium effort. We changed one disclosure at a time from the same four sealed, hidden-law controls.

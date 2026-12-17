@@ -384,9 +384,13 @@ def result_of(record):
 
 def measurement(record):
     if record.action.type == "operate" and record.action.machine == FIRING_CLOCK:
-        if progress := result_of(record).get("progress"):
+        book = result_of(record)
+        if progress := book.get("progress"):
             if progress["forecast"] is None:
-                return Measurement("run", progress["runs"][-1])
+                shot = progress["runs"][-1]
+                if period := book.get("reserve_period_ticks"):
+                    shot = {**shot, "reserve_period_ticks": period}
+                return Measurement("run", shot)
     if record.action.type == "move":
         for event in record.events:
             if event.type == "work_order":

@@ -61,9 +61,16 @@ Across reserve attempts, players who varied the diameter caught the first marker
 
 Flash's reserve calculation on 1447 used the correct orbital speed after capture but a negative travel time of 183/17 ticks. The true value was 2438/193, about 1.8674 ticks longer. Its calculated launch window was 28.6433 to 28.7701. The actual window on that passage was 26.7759 to 26.9027. Replaying the same commands with **only the negative launch changed from 28.75 to 26.875** produced a verified victory. This is a diagnostic replay and contributes no win to the screen.
 
+## What the combined evidence supports
+
+- **Recovery can use new information.** Kimi's interrupted retry is the clearest case. In the 35 scored sessions the evaluator had just one candidate left before the first pulse in 29 cases, including all seven successful recoveries. The six scored sessions with multiple candidates all missed twice. The catalogue is useful for checking whether evidence distinguishes these installations. It cannot tell us which alternative laws a player considered.
+- **The same primary strategy can travel poorly.** All 14 scored full-power successes on 1445 used launches at 29 and 30⅞ ticks. All 14 on 1447 used 29 and 39¼. Everyone who fired at reserve had measured both primary orbital states and neither exact reserve state. The job changes enough to expose different predictions from models that fit the primary evidence equally well.
+- **Handover and capture measure different abilities.** There were 44 correct predictions out of 105, comprising 27 capture, 10 orbit and 7 ring predictions. Two of four perfect handovers accompanied wins. Two winners missed a prediction. On 1447 even a perfect handover could accompany a [small timing error](three-lab-recovery-results.md#what-the-handover-establishes) that lost the mission. Credit successful predictions in their tested domain. A win alone cannot establish exact law recovery.
+- **Terminal handling held up.** All 35 scored sessions recorded zero tool calls after the confirmed terminal response. The remaining HTTP 429 occurred while the world was active. The [two Hy4 canaries](three-lab-recovery.md#hy4-canary-results) also stopped correctly and remain outside these totals.
+
 ## Next comparison
 
-Keep the 42 actions and use `after_miss` throughout. Pair the current reserve job with one that displays its measured starting period when the job opens. Keep the lab sealed and all other information unchanged. Compare positive capture first, then negative capture among positive hits. Flash and Kimi have the most room to improve on the first marker. Astra already caught it in every reserve attempt. Revealing the period leaves the post-capture calculation and negative travel time to the player.
+The [reserve period experiment](three-lab-reserve-period.md) fixes lab access at `after_miss` and keeps 42 actions. It compares the existing job with a card that adds the measured starting period only when reserve opens. In the earlier `after_miss` condition ten scored sessions reached reserve, five caught the positive marker and one won. The next run uses fresh controls. Its first question is whether the extra measurement improves positive capture. The player still has to predict the motion after capture and the negative travel time.
 
 ## Verification
 

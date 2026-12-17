@@ -30,6 +30,9 @@ class Extension(Payload):
     access: Literal["always", "before_first", "after_miss", "never"] = "always"
     transfer: StrictBool = True
     forecast: StrictBool = False
+    reserve_period: Literal["hidden", "measured"] | None = Field(
+        default=None, exclude_if=lambda v: v is None
+    )
 
     @property
     def budget(self):
@@ -46,6 +49,9 @@ class Options(Payload):
     def compatible(self):
         if self.extension is not None and self.briefing_version < 8:
             raise ValueError("extension requires briefing 8 or 9")
+        if self.extension and self.extension.reserve_period is not None:
+            if self.briefing_version != 9 or not self.extension.transfer:
+                raise ValueError("reserve period requires briefing 9 with a reserve core")
         return self
 
 
@@ -121,6 +127,7 @@ class Logbook(Payload):
     readings: tuple[Reading, ...] = ()
     shot: Shot | None = None
     core_job: CoreJob | None = Field(default=None, exclude_if=lambda v: v is None)
+    reserve_period_ticks: str | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 SCHEMAS = {"truth": Installation, "investigation": Investigation, "artifact": Logbook}

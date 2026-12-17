@@ -32,7 +32,7 @@ from nexus.ontology.three_lab.qualification import CALIBRATION_READINGS
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 RECIPE = "three-lab-passage-pilot-matrix.json"
-RECOVERY = ("three-lab-recovery", "three-lab-recovery-canary")
+RECOVERY = ("three-lab-recovery", "three-lab-recovery-canary", "three-lab-reserve-period")
 MULTICHARGE_CELLS = {
     "three-lab-stage-a": [(1829, 1, 1), (1829, 3, 1), (1829, 3, 2), (1831, 3, 2)],
     "three-lab-rooms": [(1797, 1, 1), (1819, 2, 2), (1797, 3, 1), (1797, 3, 2)],
@@ -345,8 +345,31 @@ def verify_recovery_pair():
     return {"winning_schedules": counts, "orbit_ticks": list(map(str, times))}
 
 
+def check_reserve_monitor(episode, seed, arm):
+    """Read the actual player card and compare it with the independent physics calculation."""
+    from qualify_three_lab_precision import independent
+    from nexus.ontology.three_lab import precision
+
+    player = Session(episode)
+    job, law = select(seed, multi_charge=True, show_period=False)
+    settings = min(precision.schedules(job, law, 8, F(3, 8)))
+    for action in (handoff(True), ConfigureAction(machine="firing-clock", settings=settings),
+                   operate("firing-clock")):
+        check(player.act(player.state.turn, action, player_only=True).ok, "reserve did not open")
+    reserve = precision.transfer_job(job)
+    expected = guide.card(reserve, briefing_version=9)
+    period = str(independent(reserve, law.values())[0].period)
+    check(period == "27", "reserve period changed")
+    if arm == "measured":
+        expected["starting_period_ticks"] = period
+    check(json.loads(player.evidence("job.json")) == json.loads(json.dumps(expected)),
+          "wrong reserve disclosure")
+    return expected.get("starting_period_ticks")
+
+
 def recovery_preflight(matrix, stage):
     canary = stage == "three-lab-recovery-canary"
+    period = stage == "three-lab-reserve-period"
     recipe = json.loads((DOCS / f"{stage}-matrix.json").read_bytes())
     check(all(matrix.get(k) == v for k, v in recipe.items()), "wrong recovery recipe")
     names = ["hy4"] if canary else ["astra", "flash", "kimi"]
@@ -355,6 +378,12 @@ def recovery_preflight(matrix, stage):
     check(matrix["default_models"] == names and matrix["models"] == {m: profiles[m] for m in names},
           "wrong recovery profile")
     arms = ["after_miss"] if canary else ["always", "after_miss", "never"]
+    if period:
+        arms = ["hidden", "measured"]
+        order = [(1445, "hidden"), (1447, "measured"), (1445, "measured"), (1447, "hidden")]
+        expected_order = [(s, a, 1) for s, a in order] + [(s, a, 2) for s, a in order[2:] + order[:2]]
+        check([(r["seed"], r["arm"], r["repeat"]) for r in matrix["rows"]] == expected_order,
+              "wrong reserve period assignment order")
     repeats = 1 if canary else 2
     check(matrix["version"] == stage + "-v1" and matrix["briefing_version"] == 9
           and matrix["family"] == FAMILY and matrix["repetitions"] == repeats, "wrong recovery version")
@@ -369,6 +398,8 @@ def recovery_preflight(matrix, stage):
         ident = "TP-" + sha256(tag.encode()).hexdigest()[:12]
         rules = dict(start="precision", divisions=8, negative_width="3/8", attempts=2,
                      readings=3, access=arm, transfer=True, forecast=True)
+        if period:
+            rules.update(access="after_miss", reserve_period=arm)
         check(ident not in reports and row == {
             "id": ident, "stage": stage, "family": FAMILY, "seed": seed, "arm": arm, "repeat": repeat,
             "theory_level": 3, "discovery_level": 1, "condition": "hidden",
@@ -381,10 +412,13 @@ def recovery_preflight(matrix, stage):
         )
         inputs = public_inputs(episode)
         check("job.json" in inputs[1] and inputs[2]["actions_remaining"] == 42, "wrong disclosure or budget")
-        check(initial.setdefault(arm, inputs) == inputs, "public records reveal the installed law")
+        group = "matched" if period else arm
+        check(initial.setdefault(group, inputs) == inputs, "public records reveal the arm or law")
         report = qualify(episode)
         check(report.passed, f"recovery policy failed for {ident}")
         reports[ident] = {"checks": report.checks, "actions": report.metrics["actions"]}
+        if period:
+            reports[ident]["reserve_period_ticks"] = check_reserve_monitor(episode, seed, arm)
     check(not expected, "missing recovery assignment")
     return {"version": matrix["version"], "reference_runs": reports, **verify_recovery_pair()}
 

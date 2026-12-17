@@ -60,16 +60,22 @@ def expand_multicharge(matrix, recipe, stage="three-lab-multicharge"):
             row["extension"] = {**matrix["extension"], **cell.get("extension", {})}
             row["id"] = task_id(f"{matrix['version']}/{cell['arm']}", row["seed"],
                                 row["theory_level"], row["discovery_level"])
-    if stage in ("three-lab-recovery", "three-lab-recovery-canary"):
-        # Interleave the two installations. Repeats share settings, never task identities.
-        rows = [
-            {**row, "arm": cell["arm"], "repeat": repeat,
-             "extension": {**matrix["extension"], "access": cell["arm"]},
-             "id": task_id(f"{matrix['version']}/{cell['arm']}/{repeat}", row["seed"],
-                           row["theory_level"], row["discovery_level"])}
-            for repeat in range(1, matrix["repetitions"] + 1)
-            for row, cell in zip(rows, matrix["cells"], strict=True)
-        ]
+    if stage in ("three-lab-recovery", "three-lab-recovery-canary", "three-lab-reserve-period"):
+        period = stage == "three-lab-reserve-period"
+        policy = "reserve_period" if period else "access"
+        pairs = list(zip(rows, matrix["cells"], strict=True))
+        rows = []
+        for repeat in range(1, matrix["repetitions"] + 1):
+            # Alternate installations and reverse the disclosure order for each on repeat two.
+            order = pairs[2:] + pairs[:2] if period and repeat == 2 else pairs
+            for row, cell in order:
+                arm = cell["arm"]
+                rows.append({
+                    **row, "arm": arm, "repeat": repeat,
+                    "extension": {**matrix["extension"], policy: arm},
+                    "id": task_id(f"{matrix['version']}/{arm}/{repeat}", row["seed"],
+                                  row["theory_level"], row["discovery_level"]),
+                })
     if "models" in matrix:
         return {**matrix, "rows": rows}
     profiles = json.loads(recipe.with_name(matrix["profile_matrix"]).read_bytes())["models"]
@@ -917,3 +923,52 @@ def recovery_summary(rows):
             "receipts_accepted": sum(c["receipt_accepted"] for c in played),
         }
     return {"version": "three-lab-recovery-summary-v1", "by_arm": by_arm, "cells": cells}
+
+
+def period_summary(rows):
+    """Report each service, then compare the last scored services within a model."""
+    rows = list(rows)
+    report = recovery_summary(rows)
+    report["version"] = "three-lab-reserve-period-summary-v1"
+    pairs = {}
+    for row, cell in zip(rows, report["cells"], strict=True):
+        for attempt, session in zip(row["attempts"], cell["sessions"], strict=True):
+            shots = attempt["shots"]
+            primary = next((s for s in shots if s["stage"] == "precision" and s["correct"]), None)
+            reserve = next((s for s in shots if s["stage"] == "transfer"), None)
+            session.update(
+                orbit_diameters=sorted({r["settings"][2] for r in attempt["experiments"]
+                                        if r["instrument"] == "orbit-lab"}),
+                reserve_opened=primary is not None,
+                reserve_period_ticks=primary.get("reserve_period_ticks") if primary else None,
+                reserve_card_read=attempt["reserve_card_read"],
+                reserve_positive_launch=reserve["settings"][0] if reserve else None,
+                reserve_positive=reserve["positive_captured"] if reserve else None,
+                reserve_negative=reserve["negative_captured"] if reserve else None,
+            )
+        pair = pairs.setdefault((cell["seed"], cell["repeat"]), {})
+        scored = cell["harness"] in ("Passed", "Failed") and bool(cell["sessions"])
+        pair[cell["arm"]] = cell["sessions"][-1] if scored else None
+
+    for arm, totals in report["by_arm"].items():
+        final = [p[arm] for p in pairs.values() if p.get(arm)]
+        totals.update(
+            reserve_opened=sum(s["reserve_opened"] for s in final),
+            reserve_card_read=sum(s["reserve_card_read"] is True for s in final),
+            reserve_positive_hits=sum(s["reserve_positive"] is True for s in final),
+            reserve_positive_misses=sum(s["reserve_positive"] is False for s in final),
+            reserve_negative_misses=sum(s["reserve_negative"] is False for s in final),
+            handovers=sum(s["forecast_correct"] is not None for s in final),
+            correct_predictions=sum(sum((s["forecast_correct"] or {}).values()) for s in final),
+        )
+    counts = dict(both=0, hidden_only=0, measured_only=0, neither=0, incomplete=0)
+    for pair in pairs.values():
+        h, m = ((pair.get(arm) or {}).get("reserve_positive") for arm in ("hidden", "measured"))
+        if h is None or m is None:
+            counts["incomplete"] += 1
+        elif h == m:
+            counts["both" if h else "neither"] += 1
+        else:
+            counts["hidden_only" if h else "measured_only"] += 1
+    report["paired_reserve_positive"] = counts
+    return report

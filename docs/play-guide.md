@@ -298,6 +298,17 @@ assigned core to succeed.
 To start directly at full power with lab return available only after a miss,
 use `--play-three-lab-recovery` with the same launcher.
 
+To play that shift with the reserve rotation monitor connected, run
+
+```bash
+./examples/mindtrial/artifact-transfer-run.sh --play-three-lab-reserve-period measured
+```
+
+When the reserve line opens, use `evidence job.json`. The monitor reports
+`starting_period_ticks`, the time for one turn before capture. The speed
+changes as soon as the positive marker enters. Use `hidden` in place of
+`measured` to play without the monitor.
+
 ### Precision trials
 
 Use this command to replay the original briefing 8 pilot setup.

@@ -63,6 +63,7 @@ def operate_clock(book, law, rules, settings):
         return book.model_copy(update={"progress": updated, "phase": "fired"})
 
     job = book.core_job
+    period = None
     run = precision.fire(job, law, progress.stage, settings, rules)
     if run.stage == "ordinary":
         stage = "precision" if run.negative_captured else "complete"
@@ -73,6 +74,8 @@ def operate_clock(book, law, rules, settings):
     elif run.stage == "precision" and run.negative_captured and rules.transfer:
         stage = "transfer"
         job = precision.transfer_job(job)
+        if rules.reserve_period == "measured":
+            period = str(job.period_for(law.orbit))
     else:
         stage = "forecast" if rules.forecast else "complete"
 
@@ -81,6 +84,7 @@ def operate_clock(book, law, rules, settings):
         update={
             "progress": progress,
             "core_job": job,
+            "reserve_period_ticks": period,
             "phase": "fired" if stage == "complete" else "core",
         }
     )
