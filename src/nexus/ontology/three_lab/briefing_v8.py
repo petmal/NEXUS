@@ -256,7 +256,7 @@ def controls_text(spec):
     return controls
 
 
-def records(spec):
+def records(spec, *, reserve_period_ticks=None):
     p = spec.progress
     files = {"facility.txt": facility(spec)}
     if not spec.closed:
@@ -268,7 +268,12 @@ def records(spec):
             files["clock.json"] = spec.extension.model_dump_json(
                 include={"divisions", "negative_width"}, indent=2
             )
-        files["job.json"] = json.dumps(guide.card(spec.job, briefing_version=spec.briefing_version), indent=2)
+        card = guide.card(spec.job, briefing_version=spec.briefing_version)
+        if p.stage == "transfer" and not spec.closed and spec.extension.reserve_period == "measured":
+            if reserve_period_ticks is None:
+                raise ValueError("missing reserve period reading")
+            card["starting_period_ticks"] = reserve_period_ticks
+        files["job.json"] = json.dumps(card, indent=2)
         show_timing = p.stage != "forecast" or spec.briefing_version == 8
         if show_timing and p.stage != "complete" and not spec.closed:
             files["timing.txt"] = timing(spec)

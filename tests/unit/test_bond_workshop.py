@@ -193,6 +193,8 @@ def test_packaged_model_profile_and_stage(tmp_path):
      [1, 1, 1, 1], "three-lab-rooms-summary"),
     ("three-lab-recovery", "three-lab-recovery", "preflight_three_lab", "nexus-three-lab-recovery-v1",
      [12], "three-lab-recovery-summary"),
+    ("three-lab-reserve-period", "three-lab-reserve-period", "preflight_three_lab",
+     "nexus-three-lab-reserve-period-v1", [8], "three-lab-reserve-period-summary"),
     ("three-lab-recovery-canary", "three-lab-recovery-canary", "preflight_three_lab",
      "nexus-three-lab-recovery-canary-v1", [2], "three-lab-recovery-canary-summary"),
     ("three-lab-stage-a", "three-lab-stage-a", "preflight_three_lab", "nexus-three-lab-stage-a-v1",
@@ -231,7 +233,7 @@ def test_live_launcher_uses_the_qualified_matrix_without_provider_calls(
         *(("examples/mindtrial/ring_memory_panel.py",) if stage in ("ring-memory", "coupled-cassette") else ()),
         *(("examples/mindtrial/coupled_cassette_panel.py",) if stage == "coupled-cassette" else ()),
         *(("docs/coupled-cassette-opus-screen.json",) if opus_screen else ()),
-        *(("docs/three-lab-stage-a-matrix.json",) if stage.startswith("three-lab-recovery") else ()),
+        *(("docs/three-lab-stage-a-matrix.json",) if stage.startswith(("three-lab-recovery", "three-lab-reserve-period")) else ()),
         *(("examples/mindtrial/three_lab_panel.py",) if stage.startswith("three-lab") else ()),
         *(("docs/research/three-lab-multicharge-results.json", "docs/research/three-lab-multicharge-effort-results.json")
           if stage in ("three-lab-multicharge-effort", "three-lab-multicharge-retest") else ()),
@@ -316,7 +318,7 @@ else:
             "OUTPUT_ROOT": str(out),
         },
     )
-    if stage.startswith("three-lab-recovery"):
+    if stage.startswith(("three-lab-recovery", "three-lab-reserve-period")):
         presets = ["hy4"] if stage.endswith("canary") else ["astra", "flash", "kimi"]
         for name in presets:
             report = json.loads(next(out.glob(f"*/{name}/{stage}/{summary_file}.json")).read_bytes())

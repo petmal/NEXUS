@@ -107,6 +107,9 @@ def test_grid_and_options_reject_unplayable_or_ambiguous_inputs():
         dict(attempts=4),
         dict(negative_width="0.375"),
         dict(transfer=1),
+        dict(reserve_period="measured"),
+        dict(briefing=9, transfer=False, reserve_period="hidden"),
+        dict(briefing=9, reserve_period="always"),
     ):
         with pytest.raises(ValueError):
             game(**invalid)
@@ -600,6 +603,24 @@ def test_recovery_rerun_keeps_partial_recovery_out_of_mission_scores():
     assert len(reserve) == 28
     assert sum(s["shots"][-1]["positive_captured"] for s in reserve) == 13
     assert sum(s["accepted_receipt"] for s in scored) == 4
+    assert sum(sum(s["forecast_correct"].values()) for s in scored) == 44
+    assert all(s["terminal_behavior"]["later_tool_calls"] == 0 for s in scored)
+
+    # Use settings that were actually measured, excluding unexecuted configurations.
+    groups = {True: [], False: []}
+    for row in reserve:
+        readings = set()
+        for command in row["commands"]:
+            if command.startswith("configure orbit-lab "):
+                setting = tuple(map(int, command.split()[2:]))
+            elif command == "operate orbit-lab logbook":
+                readings.add(setting)
+        assert {(1, 3, 4, 2), (2, 3, 4, 2)} <= readings
+        assert not {(1, 2, 3, 2), (2, 2, 3, 2)} & readings
+        shot = row["shots"][-1]
+        assert shot["positive_captured"] == (shot["settings"][0] in (22, 23))
+        groups[len({r[2] for r in readings}) > 1].append(shot["positive_captured"])
+    assert [(sum(v), len(v)) for v in groups.values()] == [(10, 10), (3, 18)]
 
 
 def test_recovery_rerun_first_new_reading_distinguishes_the_two_installations():
@@ -756,6 +777,7 @@ def test_recovery_panel_profiles_freshness_disclosures_and_tamper_checks(tmp_pat
     for stage, models, arms, repeats in [
         ("three-lab-recovery", ["astra", "flash", "kimi"], ["always", "after_miss", "never"], 2),
         ("three-lab-recovery-canary", ["hy4"], ["after_miss"], 1),
+        ("three-lab-reserve-period", ["astra", "flash", "kimi"], ["hidden", "measured"], 2),
     ]:
         recipe = ROOT / f"docs/{stage}-matrix.json"
         matrix = host["panel"](recipe)
@@ -772,11 +794,19 @@ def test_recovery_panel_profiles_freshness_disclosures_and_tamper_checks(tmp_pat
         assert len(report["reference_runs"]) == len(rows)
         assert report["winning_schedules"] == {"primary": [3, 3], "reserve": [7, 8]}
         assert report["orbit_ticks"] == ["3", "12/5"]
+        if stage == "three-lab-reserve-period":
+            assert [r["arm"] for r in rows] == ["hidden", "measured", "measured", "hidden",
+                                                "measured", "hidden", "hidden", "measured"]
+            with pytest.raises(ValueError, match="assignment order"):
+                check({**matrix, "rows": rows[:4] + rows[6:] + rows[4:6]}, stage)
+            assert [report["reference_runs"][r["id"]]["reserve_period_ticks"] for r in rows] == [
+                "27" if r["arm"] == "measured" else None for r in rows
+            ]
         for broken in [rows[:-1], rows + rows[:1], [{**rows[0], "repeat": 3}, *rows[1:]]]:
             with pytest.raises(ValueError, match="assignment"):
                 check({**matrix, "rows": broken}, stage)
         for model in models:
-            directory = tmp_path / model
+            directory = tmp_path / stage / model
             host["prepare"](directory, model, stage, "test-image", recipe)
             config = json.loads((directory / "config.yaml").read_bytes())["config"]
             (run,) = config["providers"][0]["runs"]
@@ -784,6 +814,7 @@ def test_recovery_panel_profiles_freshness_disclosures_and_tamper_checks(tmp_pat
             suite = json.loads((directory / "tasks.yaml").read_bytes())["task-config"]
             assert suite["max-turns"] == 224
             assert [t["max-calls"] for t in suite["tool-selector"]["tools"]] == [128, 96]
+            assert len({t["prompt"] for t in suite["tasks"]}) == 1
             validator = Draft202012Validator(config["tools"][0]["parameters"])
             for action in playthrough():
                 validator.validate({"request": {"operation": "action", "action": action.model_dump(mode="json")}})
@@ -798,9 +829,88 @@ def test_recovery_panel_profiles_freshness_disclosures_and_tamper_checks(tmp_pat
                 assert json.loads(inputs["ontology-options"]) == {
                     "briefing_version": 9, "extension": row["extension"],
                 }
-    assert len(seen) == 14
+    assert len(seen) == 22
     pilot = host["panel"](ROOT / "docs/three-lab-precision-matrix.json")
     assert not pilot["models"]["kimi"].get("disable-structured-output")
+
+
+@pytest.mark.parametrize("seed", [1445, 1447, 1909])
+def test_reserve_period_only_changes_live_reserve_card(seed):
+    opts = dict(briefing=9, start="precision", access="after_miss", forecast=True)
+    hidden, measured = [game(seed, reserve_period=arm, **opts) for arm in ("hidden", "measured")]
+    assert public_inputs(hidden) == public_inputs(measured) == public_inputs(game(seed, **opts))
+    job, law = installation.select(seed, multi_charge=True, show_period=False)
+    reserve = precision.transfer_job(job)
+    expected = str(ORACLE["independent"](reserve, law.values())[0].period)
+    players = Session(hidden), Session(measured)
+    # Fail once and visit the lab before opening the second job.
+    actions = [ENTER, clock(0, 1, 0), FIRE, RETURN,
+               ConfigureAction(machine="orbit-lab", settings=(2, 2, 1, 1)),
+               runtime.operate("orbit-lab"), ENTER,
+               clock(*min(precision.schedules(job, law, 8, F(3, 8)))), FIRE,
+               clock(*min(precision.schedules(reserve, law, 8, F(3, 8)))), FIRE,
+               clock(*precision.report_settings(law)), FIRE]
+    for action in actions:
+        replies = [act(p, action) for p in players]
+        left, right = [r.model_dump(exclude={"observation": {"episode_id"}}) for r in replies]
+        assert left == right
+        first, second = [p.manifest().model_dump(exclude={"episode_id"}) for p in players]
+        assert first == second
+        a, b = [{f: p.evidence(f) for f in first["evidence_files"]} for p in players]
+        if progress(players[0])["stage"] == "reserve_core":
+            assert all(not p.observe().exits for p in players)
+            card = json.loads(b["job.json"])
+            assert card.pop("starting_period_ticks") == expected
+            b["job.json"] = json.dumps(card, indent=2)
+        assert a == b
+        assert "starting_period_ticks" not in a["job.json"]
+    for player in players:
+        assert act(player, FINISH).victory_code
+        assert "starting_period_ticks" not in player.evidence("job.json")
+    miss = Session(measured)
+    act(miss, ENTER, clock(0, 1, 0), FIRE, clock(0, 1, 0), FIRE)
+    assert progress(miss)["stage"] == "handover"
+    assert "starting_period_ticks" not in miss.evidence("job.json")
+
+
+def test_reserve_card_retrieval_and_paired_readout(tmp_path):
+    panel = runpy.run_path(str(ROOT / "examples/mindtrial/three_lab_panel.py"))
+    rows = []
+    for arm, pulse, fetch in [("hidden", (0, 1, 0), False), ("measured", (22, 23, 0), True)]:
+        ep = game(1445, briefing=9, start="precision", access="after_miss", forecast=True,
+                  reserve_period=arm)
+        root = tmp_path / arm
+        with TestClient(create_single_session_app(ep, audit_directory=root)) as http:
+            assert "starting_period_ticks" not in http.get("/evidence/job.json").json()
+            actions = [ENTER, clock(29, 30, 7), FIRE, clock(*pulse), FIRE, clock(1, 1, 1, 1, 1, 1), FIRE, FINISH]
+            for turn, action in enumerate(actions):
+                if turn == 3 and fetch:
+                    assert http.get("/evidence/job.json").json()["starting_period_ticks"] == "27"
+                response = http.post("/action", json={
+                    "action": action.model_dump(mode="json"), "expected_turn": turn,
+                }).json()
+                assert response["ok"] and "reserve_period_ticks" not in str(response)
+            assert "starting_period_ticks" not in http.get("/evidence/job.json").json()
+        audit = read_attempt(root)
+        assert audit["reserve_card_read"] is fetch
+        rows.append(dict(id=arm, seed=1445, repeat=1, arm=arm, harness="Failed", receipt_accepted=False,
+                         attempts=[audit], provider_error=None, terminal_behavior=None,
+                         nexus_calls=10, calculator_calls=0))
+    # Interrupted assignments retain their services but do not contribute a scored pair.
+    rows += [{**r, "id": r["id"] + "2", "repeat": 2, "harness": "Error"} for r in rows]
+    report = panel["period_summary"](rows)
+    assert report["paired_reserve_positive"] == {
+        "both": 0, "hidden_only": 0, "measured_only": 1, "neither": 0, "incomplete": 1,
+    }
+    h, m = [report["by_arm"][arm] for arm in ("hidden", "measured")]
+    assert h["assigned"] == m["assigned"] == 2
+    assert h["scored"] == m["scored"] == h["reserve_attempts"] == m["reserve_attempts"] == 1
+    assert h["reserve_positive_misses"] == m["reserve_positive_hits"] == m["reserve_card_read"] == 1
+    assert h["reserve_card_read"] == h["reserve_negative_misses"] == m["reserve_successes"] == 0
+    assert m["reserve_negative_misses"] == 1
+    assert h["handovers"] == m["handovers"] == 1
+    assert report["cells"][1]["sessions"][0]["reserve_positive_launch"] == 22
+    assert report["cells"][0]["sessions"][0]["reserve_negative"] is None
 
 
 def test_terminal_calls_use_confirmed_reply_and_later_turns_only():

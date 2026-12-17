@@ -485,7 +485,7 @@ def player_context(public, state):
             "investigation": public.investigation.model_copy(
                 update={"payload": shown.model_dump(mode="json")}),
             "description": briefing_v8.intro(shown),
-            "evidence_files": briefing_v8.records(shown),
+            "evidence_files": briefing_v8.records(shown, reserve_period_ticks=book.reserve_period_ticks),
         })
     if spec.briefing_version == 1 or book.phase == "labs":
         return public

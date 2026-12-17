@@ -41,6 +41,11 @@ def classes(job, laws, divisions, width, start, transfer):
     return len(targets), len(set(targets))
 
 
+def _run(item):
+    # The reserve monitor reports after the primary shot has been judged.
+    return Run.model_validate({k: v for k, v in item.sample.items() if k != "reserve_period_ticks"})
+
+
 class SeriesBelief:
     """Count candidate installations. One schedule cannot represent a multi-trial policy."""
 
@@ -62,12 +67,21 @@ class SeriesBelief:
 
     def observe(self, item):
         if item.instrument == "run":
-            run = Run.model_validate(item.sample)
+            run = _run(item)
             p = self.prior
             job = precision.transfer_job(p.job) if run.stage == "transfer" else p.job
             p.worlds = tuple(
                 w for w in p.worlds if precision.fire(job, w, run.stage, run.settings, self.rules) == run
             )
+            period = item.sample.get("reserve_period_ticks")
+            measured = (
+                self.rules.reserve_period == "measured" and run.stage == "precision" and run.negative_captured
+            )
+            if (period is not None) != bool(measured):
+                raise ValueError("unexpected or missing reserve period reading")
+            if period is not None:
+                reserve = precision.transfer_job(p.job)
+                p.worlds = tuple(w for w in p.worlds if str(reserve.period_for(w.orbit)) == period)
             if not p.worlds:
                 raise ValueError("run feedback contradicts every compatible installation")
         else:
@@ -139,7 +153,7 @@ def decisions(spec, trace):
             )
             seen.add(key)
         elif item is not None and item.instrument == "run":
-            run = Run.model_validate(item.sample)
+            run = _run(item)
             retry = run.stage == "precision" and shots and shots[-1]["stage"] == "precision"
             shots.append(
                 {

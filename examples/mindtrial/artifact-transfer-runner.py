@@ -34,7 +34,7 @@ PASSAGE_SCREENS = {
     "three-lab-model-screen-v1": "three-lab-screen",
     "three-lab-model-screen-followup-v1": "three-lab-screen-followup",
 }
-RECOVERY_STAGES = ("three-lab-recovery", "three-lab-recovery-canary")
+RECOVERY_STAGES = ("three-lab-recovery", "three-lab-recovery-canary", "three-lab-reserve-period")
 RECOVERY_RERUN = "three-lab-recovery-rerun-v1"
 MULTICHARGE_STAGES = {
     **{f"{name}-v1": name for name in RECOVERY_STAGES},
@@ -673,7 +673,11 @@ def summarize(directory):
         write(directory / "mixed-pulse-summary.json", mixed_pulse_summary(rows.values()))
     elif recovery:
         stage = selected[0]["stage"]
-        write(directory / f"{stage}-summary.json", passages()["recovery_summary"](rows.values()))
+        if stage == "three-lab-reserve-period":
+            summary = passages()["period_summary"](rows.values())
+        else:
+            summary = passages()["recovery_summary"](rows.values())
+        write(directory / f"{stage}-summary.json", summary)
     elif selected and selected[0].get("stage") == "three-lab-precision":
         write(directory / "three-lab-precision-summary.json", passages()["precision_summary"](rows.values()))
     elif selected and selected[0].get("stage") == "three-lab-multicharge-followup":

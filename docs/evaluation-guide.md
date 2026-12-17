@@ -94,6 +94,9 @@ to check the 36 assignments for Astra, Flash and Kimi offline. Use
 `--three-lab-recovery-canary-preflight` for the separate two-session Hy4 check.
 For the [four interrupted assignments](research/three-lab-recovery.md#rerun-interrupted-assignments),
 use `--three-lab-recovery-rerun-preflight` to check the Flash and Kimi pairs.
+The [reserve period comparison](research/three-lab-reserve-period.md)
+uses `--three-lab-reserve-period-preflight` to prepare 24 sessions across
+Astra, Flash and Kimi. Only the reserve job card varies between conditions.
 Remove the `-preflight` suffix to launch the corresponding live run.
 
 ## Use MindTrial

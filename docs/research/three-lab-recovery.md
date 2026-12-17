@@ -4,7 +4,7 @@
 
 Both players who missed the first precision attempt in the pilot had already spent all three extra readings. One corrected the timing from feedback alone. In the [Hy4 canary](#hy4-canary-results), both players returned to the lab after a miss and one recovered.
 
-After the [four reruns](three-lab-recovery-rerun-results.md), 35 of the 36 assignments have scores. Among the scored sessions, four of five players recovered when the lab opened after a miss and three of four recovered with the lab locked. The remaining player recovered after a new orbit measurement, then hit a provider rate limit before the reserve pulse. Both policies therefore produced 11 observed full-power successes in 12 assignments. Only four of the 28 reserve pulses succeeded.
+After the [four reruns](three-lab-recovery-rerun-results.md), 35 of the 36 assignments have scores. Among the scored sessions, four of five players recovered when the lab opened after a miss and three of four recovered with the lab locked. The remaining player recovered after a new orbit measurement, then hit a provider rate limit before the reserve pulse. Both policies therefore produced 11 observed full-power successes in 12 assignments. Only four of the 28 reserve pulses succeeded. The [next experiment](three-lab-reserve-period.md) holds lab access fixed and measures the effect of showing the starting period on the reserve job card.
 
 ## What the player sees
 

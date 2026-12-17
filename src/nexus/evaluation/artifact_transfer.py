@@ -314,6 +314,35 @@ _READOUTS = {
 }
 
 
+def _reserve_card_read(directory, shots):
+    """Was job.json served between full power and the reserve pulse? Never infer use."""
+    primary = next((s for s in shots if s["stage"] == "precision" and s["correct"]), None)
+    if primary is None:
+        return None
+    reserve = next((s for s in shots if s["stage"] == "transfer"), None)
+    turn = 0
+    with (directory / "exchanges.jsonl").open(encoding="utf-8") as log:
+        for line in log:
+            exchange = json.loads(line)
+            for effect in exchange["effects"]:
+                turn = effect["after"]["turn"]
+            if reserve and turn >= reserve["turn"]:
+                break
+            request, reply = exchange["request"], exchange["response"]
+            if turn < primary["turn"] or request.get("operation") != "evidence":
+                continue
+            if request.get("path") == "/evidence/job.json" and reply["status"] == 200:
+                body = reply["body"]
+            elif request.get("filename") == "job.json" and isinstance(reply, str):
+                body = reply
+            else:
+                continue
+            if json.loads(body).get("starting_period_ticks") != primary.get("reserve_period_ticks"):
+                raise ValueError("reserve job disagrees with the monitor reading")
+            return True
+    return False
+
+
 def read_attempt(directory):
     audit = load_verified_audit(directory)
     episode = audit.episode
@@ -321,11 +350,17 @@ def read_attempt(directory):
     readout = _READOUTS.get(family)
     if readout is None:
         raise ValueError("audit is for a different family")
+    result = readout(episode, audit.trace)
+    if family == passage_schema.FAMILY and (result.get("extension") or {}).get("reserve_period"):
+        result["reserve_card_read"] = (
+            _reserve_card_read(Path(directory), result["shots"])
+            if audit.summary["public_capture_complete"] else None
+        )
     return {
         **audit.summary,
         "family": family,
         "seed": episode.construction_seed,
-        **readout(episode, audit.trace),
+        **result,
     }
 
 
