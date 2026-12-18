@@ -11,18 +11,21 @@ import pytest
 RUN = runpy.run_path("examples/mindtrial/artifact-transfer-runner.py")
 
 
-def test_recovery_rerun_preserves_interrupted_assignments(tmp_path):
-    stage = "three-lab-recovery"
+@pytest.mark.parametrize("stage, counts", [
+    ("three-lab-recovery", {"flash": 2, "kimi": 2}),
+    ("three-lab-reserve-period", {"astra": 5, "flash": 2, "kimi": 8}),
+])
+def test_recovery_rerun_preserves_interrupted_assignments(tmp_path, stage, counts):
     mode = f"{stage}-rerun"
     recipe = Path(f"docs/{mode}-matrix.json")
     parent = Path(f"docs/{stage}-matrix.json")
-    archive = json.loads(Path("docs/research/three-lab-recovery-results.json").read_bytes())
+    archive = json.loads(Path(f"docs/research/{stage}-results.json").read_bytes())
     errors = {
         (s["preset"], s["task_id"], s["seed"], s["arm"], s["repeat"])
         for s in archive["sessions"] if s["harness"] == "Error"
     }
     schedule = list(RUN["schedule"](recipe, mode, ["all"]))
-    assert schedule == [("flash", stage, stage, 2), ("kimi", stage, stage, 2)]
+    assert schedule == [(m, stage, stage, n) for m, n in counts.items()]
     actual = set()
     for model, _, _, count in schedule:
         original, rerun = tmp_path / model / "original", tmp_path / model / "rerun"
@@ -39,13 +42,27 @@ def test_recovery_rerun_preserves_interrupted_assignments(tmp_path):
         assert before == after
     assert actual == errors
     with pytest.raises(ValueError, match="distinct screen models"):
-        list(RUN["schedule"](recipe, mode, ["astra"]))
-    # Swapping the second jobs would still give each model two valid task IDs.
+        list(RUN["schedule"](recipe, mode, ["hy4"]))
+    # A valid ID for another model may already have a score for Flash.
     selection = json.loads(recipe.read_bytes())
     jobs = selection["task_ids_by_model"]
-    jobs["flash"][1], jobs["kimi"][1] = jobs["kimi"][1], jobs["flash"][1]
+    jobs["flash"][1] = jobs["kimi"][1]
     with pytest.raises(ValueError, match="interrupted recovery assignments"):
         RUN["passages"]()["recovery_rerun"](RUN["panel"](parent), selection, archive)
+
+
+def test_period_rerun_first_and_remaining_partition_each_provider():
+    stage = "three-lab-reserve-period"
+    recipe = Path(f"docs/{stage}-rerun-matrix.json")
+    full = RUN["panel"](recipe)
+    first, rest = [RUN["panel"](recipe, rerun_part=p) for p in ("first", "remaining")]
+    for model in full["default_models"]:
+        original, check, more = [
+            RUN["stage_rows"](matrix, stage, model) for matrix in (full, first, rest)
+        ]
+        assert check == original[:1] and more == original[1:]
+    with pytest.raises(ValueError, match="reserve period rerun"):
+        RUN["panel"](Path(f"docs/{stage}-matrix.json"), rerun_part="first")
 
 
 @pytest.mark.parametrize(

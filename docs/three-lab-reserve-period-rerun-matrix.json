@@ -1,0 +1,27 @@
+{
+  "version": "three-lab-reserve-period-rerun-v1",
+  "parent_matrix": "three-lab-reserve-period-matrix.json",
+  "task_ids_by_model": {
+    "astra": [
+      "TP-e37ba0eff02b",
+      "TP-1f31000910e4",
+      "TP-8b5cc27014fd",
+      "TP-de3d7d2f8a41",
+      "TP-1414e21012b1"
+    ],
+    "flash": [
+      "TP-de3d7d2f8a41",
+      "TP-1414e21012b1"
+    ],
+    "kimi": [
+      "TP-84016d16438a",
+      "TP-101ad9906515",
+      "TP-f7994f9bb28d",
+      "TP-e37ba0eff02b",
+      "TP-1f31000910e4",
+      "TP-8b5cc27014fd",
+      "TP-de3d7d2f8a41",
+      "TP-1414e21012b1"
+    ]
+  }
+}

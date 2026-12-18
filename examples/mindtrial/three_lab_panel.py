@@ -92,24 +92,30 @@ def expand_multicharge(matrix, recipe, stage="three-lab-multicharge"):
     return {**matrix, "models": models, "rows": rows}
 
 
-def recovery_rerun(parent, selection, results):
+def recovery_rerun(parent, selection, results, *, part=None):
     """Keep the original jobs and profiles, selecting only interrupted model/task pairs."""
-    if (parent["version"] != "three-lab-recovery-v1"
-            or results["version"] != "three-lab-recovery-results-v1"):
-        raise ValueError("expected the original recovery screen and its results")
+    stage = selection["version"].removesuffix("-rerun-v1")
+    if (parent["version"] != f"{stage}-v1" or results["version"] != f"{stage}-results-v1"
+            or selection["parent_matrix"] != f"{stage}-matrix.json"):
+        raise ValueError("expected the original screen and its results")
     tasks = selection["task_ids_by_model"]
     interrupted = {}
     for record in results["sessions"]:
         if record["harness"] == "Error" and record["world"] == "active":
             interrupted.setdefault(record["preset"], []).append(record["task_id"])
-    if not interrupted or tasks != interrupted:
+    if not interrupted or tasks != interrupted or any(len(ids) != len(set(ids)) for ids in tasks.values()):
         raise ValueError("rerun must match the interrupted recovery assignments")
+    # The first assignment per provider counts towards the study. Never repeat it in the second batch.
+    if part is not None:
+        subset = {"first": slice(1), "remaining": slice(1, None)}[part]
+        tasks = {m: ids[subset] for m, ids in tasks.items()}
     selected = {task for ids in tasks.values() for task in ids}
     rows = [row for row in parent["rows"] if row["id"] in selected]
     if len(rows) != len(selected) or {row["id"] for row in rows} != selected:
         raise ValueError("unknown recovery task")
     return {
-        **selection, "family": parent["family"], "briefing_version": parent["briefing_version"],
+        **selection, "task_ids_by_model": tasks,
+        "family": parent["family"], "briefing_version": parent["briefing_version"],
         "default_models": list(tasks), "models": {m: parent["models"][m] for m in tasks},
         "rows": rows,
     }

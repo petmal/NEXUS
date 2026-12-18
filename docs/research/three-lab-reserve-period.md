@@ -4,6 +4,8 @@
 
 **Design frozen for 24 fresh sessions.** The numbers below describe the earlier recovery screen and its reruns. The new comparison tests whether players can put a measured period to use on an unfamiliar track. A successful schedule earns full credit whether it came from a useful approximation or an exact law.
 
+The [first results](three-lab-reserve-period-results.md) cover nine scores. Use the [rerun commands](three-lab-reserve-period-results.md#rerun-only-interrupted-assignments) for the 15 provider interruptions. The commands at the end of this design run the entire original panel.
+
 ## Why measure one turn?
 
 In the [original screen](three-lab-recovery-results.md) and [four reruns](three-lab-recovery-rerun-results.md), all 28 players who fired at reserve had measured both orbital states needed for the primary job. None had measured either exact reserve state. The lab allowed all four measurements, but players only knew the primary layout when choosing experiments.
