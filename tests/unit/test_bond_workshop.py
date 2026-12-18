@@ -195,6 +195,8 @@ def test_packaged_model_profile_and_stage(tmp_path):
      [12], "three-lab-recovery-summary"),
     ("three-lab-reserve-period", "three-lab-reserve-period", "preflight_three_lab",
      "nexus-three-lab-reserve-period-v1", [8], "three-lab-reserve-period-summary"),
+    ("three-lab-reserve-period-rerun", "three-lab-reserve-period-rerun", "preflight_three_lab",
+     "nexus-three-lab-reserve-period-v1", [5, 2, 8], "three-lab-reserve-period-summary"),
     ("three-lab-recovery-canary", "three-lab-recovery-canary", "preflight_three_lab",
      "nexus-three-lab-recovery-canary-v1", [2], "three-lab-recovery-canary-summary"),
     ("three-lab-stage-a", "three-lab-stage-a", "preflight_three_lab", "nexus-three-lab-stage-a-v1",
@@ -223,8 +225,10 @@ def test_live_launcher_uses_the_qualified_matrix_without_provider_calls(
 ):
     repo = tmp_path / "repo"
     opus_screen = stage == "coupled-cassette" and counts == [3]
-    # The three-task screen always qualifies the complete 24-task parent first.
-    preflight_count = 24 if opus_screen else sum(counts)
+    period_rerun = stage == "three-lab-reserve-period-rerun"
+    # Subsets qualify their complete parent first.
+    preflight_count = 24 if opus_screen else 8 if period_rerun else sum(counts)
+    by_model = dict(zip(("astra", "flash", "kimi"), counts, strict=True)) if period_rerun else {}
     for name in (
         f"docs/{recipe}-matrix.json",
         "docs/artifact-transfer-screen-matrix.json",
@@ -233,6 +237,8 @@ def test_live_launcher_uses_the_qualified_matrix_without_provider_calls(
         *(("examples/mindtrial/ring_memory_panel.py",) if stage in ("ring-memory", "coupled-cassette") else ()),
         *(("examples/mindtrial/coupled_cassette_panel.py",) if stage == "coupled-cassette" else ()),
         *(("docs/coupled-cassette-opus-screen.json",) if opus_screen else ()),
+        *(("docs/three-lab-reserve-period-matrix.json", "docs/research/three-lab-reserve-period-results.json")
+          if period_rerun else ()),
         *(("docs/three-lab-stage-a-matrix.json",) if stage.startswith(("three-lab-recovery", "three-lab-reserve-period")) else ()),
         *(("examples/mindtrial/three_lab_panel.py",) if stage.startswith("three-lab") else ()),
         *(("docs/research/three-lab-multicharge-results.json", "docs/research/three-lab-multicharge-effort-results.json")
@@ -297,11 +303,11 @@ else:
     if preset.endswith(("-t2-d2", "-t3-d1")):
         assert len(tasks) == 2
     else:
-        assert len(tasks) == (3 if preset == "astra-xhigh" else COUNT)
+        assert len(tasks) == BY_MODEL.get(preset, 3 if preset == "astra-xhigh" else COUNT)
     rows = [{"Kind":"Error", "Task":t["name"], "TraceID":preset+t["name"], "Details":{}} for t in tasks]
     (path.parent/"mindtrial.json").write_text(json.dumps({"Results":{"anthropic":rows}}))
     (path.parent/"mindtrial.log").write_text("")
-""".replace("SEED", seed).replace("COUNT", str(sum(counts))))
+""".replace("SEED", seed).replace("COUNT", str(sum(counts))).replace("BY_MODEL", repr(by_model)))
     for exe in (docker, mt):
         exe.chmod(0o755)
     out = tmp_path / "out"
@@ -321,8 +327,9 @@ else:
     if stage.startswith(("three-lab-recovery", "three-lab-reserve-period")):
         presets = ["hy4"] if stage.endswith("canary") else ["astra", "flash", "kimi"]
         for name in presets:
-            report = json.loads(next(out.glob(f"*/{name}/{stage}/{summary_file}.json")).read_bytes())
-            assert len(report["cells"]) == counts[0]
+            parent = stage.removesuffix("-rerun")
+            report = json.loads(next(out.glob(f"*/{name}/{parent}/{summary_file}.json")).read_bytes())
+            assert len(report["cells"]) == by_model.get(name, counts[0])
             for cell in report["cells"]:
                 assert cell["harness"] == "Error" and cell["sessions"] == []
                 assert cell["terminal_behavior"]["later_tool_calls"] is None

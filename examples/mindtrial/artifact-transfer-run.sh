@@ -77,6 +77,7 @@ kind=$(python3 "$runner" launch-mode -- "$mode")
 stage_mode=${mode#--}
 stage_mode=${stage_mode%-preflight}
 task_ids=()
+rerun_options=()
 if [[ $stage_mode == four-die-lookahead && ${3:-} == --tasks ]]; then
   if [[ ( $2 != opus && $2 != haiku ) || $# -lt 4 ]]; then
     echo "Use one lookahead model followed by --tasks and at least one task ID." >&2; exit 2
@@ -84,6 +85,10 @@ if [[ $stage_mode == four-die-lookahead && ${3:-} == --tasks ]]; then
   models=("$2")
   task_ids=("${@:4}")
 elif [[ $kind == screen ]]; then
+  if [[ $stage_mode == three-lab-reserve-period-rerun && ( ${2:-} == --first || ${2:-} == --remaining ) ]]; then
+    rerun_options=(--rerun-part "${2#--}")
+    shift
+  fi
   models=("${@:2}")
   if (( ${#models[@]} == 0 )); then models=(all); fi
 else
@@ -132,7 +137,7 @@ elif [[ $kind == screen || $stage_mode == four-die* ]]; then
   elif [[ $stage_mode == mixed-pulse ]]; then
     recipe="$repo/docs/mixed-pulse-matrix.json"
     preflight=(scripts/preflight_mixed_pulse.py)
-  elif [[ $stage_mode == three-lab-multicharge* || $stage_mode == three-lab-rooms || $stage_mode == three-lab-stage-a || $stage_mode == three-lab-precision || $stage_mode == three-lab-recovery* || $stage_mode == three-lab-reserve-period ]]; then
+  elif [[ $stage_mode == three-lab-multicharge* || $stage_mode == three-lab-rooms || $stage_mode == three-lab-stage-a || $stage_mode == three-lab-precision || $stage_mode == three-lab-recovery* || $stage_mode == three-lab-reserve-period* ]]; then
     recipe="$repo/docs/$stage_mode-matrix.json"
     preflight=(scripts/preflight_three_lab.py --multicharge "$stage_mode")
   elif [[ $stage_mode == three-lab-astra ]]; then
@@ -170,14 +175,15 @@ elif [[ $kind == screen || $stage_mode == four-die* ]]; then
     preflight=(scripts/preflight_four_die_budget.py)
   fi
   matrix="$out/$stage_mode-matrix.json"
-  python3 "$runner" expand "$recipe" > "$matrix"
+  python3 "$runner" expand "$recipe" "${rerun_options[@]}" > "$matrix"
   checks=("$matrix:$stage_mode")
-  if [[ $stage_mode == three-lab-recovery-rerun ]]; then
+  if [[ $stage_mode == three-lab-recovery-rerun || $stage_mode == three-lab-reserve-period-rerun ]]; then
     # Qualify all original cells. Each model receives only its own interrupted jobs.
-    parent="$out/three-lab-recovery-matrix.json"
-    python3 "$runner" expand "$repo/docs/three-lab-recovery-matrix.json" > "$parent"
-    preflight=(scripts/preflight_three_lab.py --multicharge three-lab-recovery)
-    checks=("$parent:three-lab-recovery")
+    original=${stage_mode%-rerun}
+    parent="$out/$original-matrix.json"
+    python3 "$runner" expand "$repo/docs/$original-matrix.json" > "$parent"
+    preflight=(scripts/preflight_three_lab.py --multicharge "$original")
+    checks=("$parent:$original")
     recipe="$matrix"
   fi
 elif [[ $kind == luna ]]; then
@@ -247,7 +253,8 @@ git -C "$repo" diff --quiet "$rev" -- \
   scripts/preflight_mixed_pulse.py scripts/qualify_mixed_pulse.py \
   scripts/qualify_ring_memory.py 'docs/three-lab-screen*-matrix.json' \
   docs/three-lab-astra-matrix.json 'docs/three-lab-multicharge*-matrix.json' \
-  docs/three-lab-reserve-period-matrix.json 'docs/three-lab-recovery*-matrix.json' docs/research/three-lab-recovery-results.json \
+  'docs/three-lab-reserve-period*-matrix.json' docs/research/three-lab-reserve-period-results.json \
+  'docs/three-lab-recovery*-matrix.json' docs/research/three-lab-recovery-results.json \
   scripts/qualify_three_lab_precision.py \
   docs/three-lab-precision-matrix.json docs/three-lab-rooms-matrix.json docs/three-lab-stage-a-matrix.json docs/research/three-lab-multicharge-results.json \
   docs/research/three-lab-multicharge-effort-results.json docs/research/three-lab-multicharge-retest-results.json \

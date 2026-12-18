@@ -36,7 +36,11 @@ Of 28 reserve attempts, 15 missed the positive marker, nine missed the negative 
 
 ### Reserve starting period
 
-The [next comparison](research/three-lab-reserve-period.md) holds lab access fixed and adds one measured turn time to half of the reserve cards. Across the earlier 28 reserve attempts, everyone had measured both primary orbit settings and nobody had measured either exact reserve setting. All 15 players who missed the positive marker had tested only diameter 4 in the lab. The new 24-session panel tests how much the starting period helps on a different track. It leaves the post-capture motion and both flight calculations to the player.
+The [reserve experiment](research/three-lab-reserve-period.md) holds lab access fixed and adds a measured turn time to half of the reserve cards. In the earlier 28 reserve attempts, everyone had measured both primary orbit settings and nobody had measured either exact reserve setting.
+
+**Flash caught the first marker in 3/3 scored sessions with the reading and 0/3 without it.** It calculated the correct positive flight time each time, but the hidden sessions predicted turns of 24, 24 and 16 ticks. The actual period was 27. Only one measured Flash session caught both markers. A single-coil laboratory measurement at one-third the track scale gave it the correct follower time.
+
+The [interim results](research/three-lab-reserve-period-results.md) include three wins and six losses. All three measured losses came after positive capture. Replaying each with only the negative launch changed produced a win. In a separate interrupted session Astra caught both on 1447 with the period hidden, then lost provider access before handover. That successful schedule earned no receipt. Only three of twelve pairs have both scores. The [rerun matrix](three-lab-reserve-period-rerun-matrix.json) covers only the 15 interruptions.
 
 ### Earlier disclosure comparison
 

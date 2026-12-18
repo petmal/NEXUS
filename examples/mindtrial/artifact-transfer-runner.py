@@ -35,7 +35,10 @@ PASSAGE_SCREENS = {
     "three-lab-model-screen-followup-v1": "three-lab-screen-followup",
 }
 RECOVERY_STAGES = ("three-lab-recovery", "three-lab-recovery-canary", "three-lab-reserve-period")
-RECOVERY_RERUN = "three-lab-recovery-rerun-v1"
+RECOVERY_RERUNS = {
+    "three-lab-recovery-rerun-v1": "three-lab-recovery",
+    "three-lab-reserve-period-rerun-v1": "three-lab-reserve-period",
+}
 MULTICHARGE_STAGES = {
     **{f"{name}-v1": name for name in RECOVERY_STAGES},
     "three-lab-precision-v1": "three-lab-precision",
@@ -72,7 +75,7 @@ CALCULATOR_PILOTS = {
 }
 PILOT_VERSIONS = {"mixed-pulse": MIXED_PULSE, **CALCULATOR_PILOTS}
 SCREEN_STAGES = {
-    "three-lab-recovery-rerun": RECOVERY_RERUN,
+    **{f"{stage}-rerun": version for version, stage in RECOVERY_RERUNS.items()},
     "screen": SCREEN,
     "four-die-screen": FOUR_DIE_SCREEN,
     "four-die-lookahead": LOOKAHEAD,
@@ -118,15 +121,18 @@ def write(path, data):
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
-def panel(recipe):
+def panel(recipe, *, rerun_part=None):
     """Expand a frozen layout into opaque, interleaved, independent MindTrial tasks."""
     matrix = json.loads(recipe.read_bytes())
+    if rerun_part and ("rows" in matrix or matrix["version"] != "three-lab-reserve-period-rerun-v1"):
+        raise ValueError("select a part of the original reserve period rerun recipe")
     if "rows" in matrix:
         return matrix
-    if matrix["version"] == RECOVERY_RERUN:
+    if matrix["version"] in RECOVERY_RERUNS:
+        stage = RECOVERY_RERUNS[matrix["version"]]
         parent = panel(recipe.with_name(matrix["parent_matrix"]))
-        results = recipe.parent / "research/three-lab-recovery-results.json"
-        return passages()["recovery_rerun"](parent, matrix, json.loads(results.read_bytes()))
+        results = recipe.parent / "research" / f"{stage}-results.json"
+        return passages()["recovery_rerun"](parent, matrix, json.loads(results.read_bytes()), part=rerun_part)
     if matrix["version"] == "coupled-cassette-opus-screen-v1":
         parent = panel(recipe.with_name(matrix["parent_matrix"]))
         return calculator_pilot("coupled-cassette")["select_opus_screen"](parent, matrix)
@@ -288,7 +294,7 @@ def stage_rows(matrix, stage, preset):
     if stage in MULTICHARGE_COMPARISONS:
         return passages()["comparison_rows"](matrix, stage, preset)
     rows = [r for r in matrix["rows"] if r["stage"] == stage]
-    if matrix.get("version") == RECOVERY_RERUN:
+    if matrix.get("version") in RECOVERY_RERUNS:
         ids = matrix["task_ids_by_model"][preset]
         return [r for r in rows if r["id"] in ids]
     if stage == "three-lab-astra":
@@ -311,7 +317,7 @@ def schedule(recipe, mode, models):
         if len(selected) != len(set(selected)) or any(m not in available for m in selected):
             raise ValueError(f"choose distinct screen models from {', '.join(available)}")
         # Preserve the original evaluation seed, run label and readout on reruns.
-        stage = "three-lab-recovery" if expected == RECOVERY_RERUN else mode
+        stage = RECOVERY_RERUNS.get(expected, mode)
         for model in selected:
             yield model, stage, stage, len(stage_rows(adaptive, stage, model))
         return
@@ -1352,6 +1358,7 @@ def main():
     plan.add_argument("models", nargs="+")
     expand = sub.add_parser("expand")
     expand.add_argument("recipe", type=Path)
+    expand.add_argument("--rerun-part", choices=("first", "remaining"))
     select = sub.add_parser("select-lookahead")
     select.add_argument("recipe", type=Path)
     select.add_argument("task_ids", nargs="+")
@@ -1413,7 +1420,7 @@ def main():
         write(args.directory / "three-lab-stage-a-comparison.json",
               passages()["stage_a_comparison"](args.directory))
     elif args.action == "expand":
-        print(json.dumps(panel(args.recipe), indent=2))
+        print(json.dumps(panel(args.recipe, rerun_part=args.rerun_part), indent=2))
     elif args.action == "select-lookahead":
         print(json.dumps(select_lookahead(args.recipe, args.task_ids), indent=2))
     elif args.action == "screen-preflight":

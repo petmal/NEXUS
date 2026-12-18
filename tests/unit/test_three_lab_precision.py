@@ -513,6 +513,7 @@ def replay_pilot_command(player, command):
         ("three-lab-recovery-canary", 2),
         ("three-lab-recovery", 36),
         ("three-lab-recovery-rerun", 4),
+        ("three-lab-reserve-period", 24),
     ],
 )
 def test_precision_pilot_replays_from_public_commands(panel, count):
@@ -529,15 +530,20 @@ def test_precision_pilot_replays_from_public_commands(panel, count):
     }
     assert len(expected) == len(report["sessions"]) == count
     rerun = panel == "three-lab-recovery-rerun"
-    screening = panel == "three-lab-recovery" or rerun
+    period = panel == "three-lab-reserve-period"
+    screening = panel == "three-lab-recovery" or rerun or period
     if screening:
-        assert sum(r["harness"] == "Error" for r in report["sessions"]) == (1 if rerun else 4)
+        errors = 15 if period else 1 if rerun else 4
+        assert sum(r["harness"] == "Error" for r in report["sessions"]) == errors
     for row in report["sessions"]:
         cell = expected.pop((row["preset"], row["task_id"]))
         assert (row["seed"], row["arm"]) == (cell["seed"], cell["arm"])
         if rerun:
             retries = [0] * 5 if row["harness"] == "Error" else []
             assert row["actions_per_service_attempt"] == [len(row["commands"]), *retries]
+        if period:
+            retries = {"astra": 3, "flash": 0, "kimi": 5}[row["preset"]] if row["execution_error"] else 0
+            assert row["actions_per_service_attempt"] == [len(row["commands"]), *([0] * retries)]
         episode = game(
             cell["seed"], t=cell["theory_level"], d=cell["discovery_level"],
             briefing=cell["briefing_version"], **cell["extension"],
@@ -560,6 +566,11 @@ def test_precision_pilot_replays_from_public_commands(panel, count):
         expected_code = victory_receipt(episode) if row["verified_receipt"] else None
         assert player.status().victory_code == expected_code
         audit = decisions(episode.public.investigation, player.trace)
+        if period:
+            opened = any(s["stage"] == "precision" and s["correct"] for s in audit["shots"])
+            assert row["reserve_period_ticks"] == ("27" if opened and row["arm"] == "measured" else None)
+            assert row["reserve_card_read"] is (True if opened else None)
+            assert bool(row["timing_reads"]) == bool(row["commands"])
         assert [e["elapsed_ticks"] for e in audit["experiments"]] == row["elapsed_ticks"]
         if report["briefing_version"] == 9:
             assert [e["worlds_after"] for e in audit["experiments"]] == row["worlds_after_reading"]
@@ -579,6 +590,45 @@ def test_precision_pilot_replays_from_public_commands(panel, count):
                     assert actual[key] == saved[key]
         law = episode.investigation_truth.data()
         assert score_forecast(law, audit["forecast"]) == row["forecast_correct"]
+
+
+def test_reserve_period_separates_receipts_from_diagnostic_replays():
+    report = json.loads((ROOT / "docs/research/three-lab-reserve-period-results.json").read_bytes())
+    settings = json.loads((ROOT / "docs/three-lab-reserve-period-matrix.json").read_bytes())["extension"]
+    scored = [s for s in report["sessions"] if s["harness"] in ("Passed", "Failed")]
+    assert len(scored) == 9 and sum(s["accepted_receipt"] for s in scored) == 3
+    assert sum(sum(s["forecast_correct"].values()) for s in scored) == 14
+    assert all(s["terminal_behavior"]["later_tool_calls"] == 0 for s in scored)
+    flash = [s for s in scored if s["preset"] == "flash"]
+    for arm, launches in [("hidden", [19, 19, 11]), ("measured", [22, 22, 22])]:
+        shots = [s["shots"][-1] for s in flash if s["arm"] == arm]
+        assert [s["settings"][0] for s in shots] == launches
+        assert all(s["positive_captured"] == (arm == "measured") for s in shots)
+        assert all(F(s["positive_arrival"]) - s["settings"][0] == F(16, 3) for s in shots)
+
+    # One interrupted run already caught both. The three measured losses need
+    # only a different negative launch. Keep the observed handovers on those runs.
+    (partial,) = [s for s in report["sessions"] if s["execution_error"] and s["transfer"]]
+    assert (partial["preset"], partial["seed"], partial["arm"]) == ("astra", 1447, "hidden")
+    assert not partial["verified_receipt"] and partial["actions_left"] == 7
+    misses = [s for s in scored if s["arm"] == "measured" and not s["transfer"]]
+    assert len(misses) == 3
+    for row in [partial, *misses]:
+        episode = game(row["seed"], briefing=9, **settings, reserve_period=row["arm"])
+        player = Session(episode)
+        commands = list(row["commands"])
+        if row is partial:
+            commands += ["configure firing-clock 1 1 1 1 1 1", "operate firing-clock logbook", "finish"]
+        else:
+            shot = row["shots"][-1]
+            assert shot["stage"] == "transfer" and shot["positive_captured"] and not shot["negative_captured"]
+            assert F(shot["negative_arrival"]) - F(shot["negative_launch_ticks"]) == F(2438, 193)
+            index = shot["turn"] - 2
+            assert commands[index].startswith("configure firing-clock 22 ")
+            commands[index] = "configure firing-clock 22 " + ("29 0" if row["seed"] == 1445 else "26 7")
+        for command in commands:
+            replay_pilot_command(player, command)
+        assert player.status().victory_code == victory_receipt(episode)
 
 
 def test_recovery_rerun_keeps_partial_recovery_out_of_mission_scores():

@@ -97,6 +97,9 @@ use `--three-lab-recovery-rerun-preflight` to check the Flash and Kimi pairs.
 The [reserve period comparison](research/three-lab-reserve-period.md)
 uses `--three-lab-reserve-period-preflight` to prepare 24 sessions across
 Astra, Flash and Kimi. Only the reserve job card varies between conditions.
+For the [15 interrupted assignments](research/three-lab-reserve-period-results.md#rerun-only-interrupted-assignments),
+use `--three-lab-reserve-period-rerun-preflight`. Optionally append `--first`
+to check one assignment per provider or `--remaining` for the other twelve.
 Remove the `-preflight` suffix to launch the corresponding live run.
 
 ## Use MindTrial
