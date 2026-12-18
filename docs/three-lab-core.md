@@ -42,6 +42,12 @@ The [reserve experiment](research/three-lab-reserve-period.md) holds lab access 
 
 The [interim results](research/three-lab-reserve-period-results.md) include three wins and six losses. All three measured losses came after positive capture. Replaying each with only the negative launch changed produced a win. In a separate interrupted session Astra caught both on 1447 with the period hidden, then lost provider access before handover. That successful schedule earned no receipt. Only three of twelve pairs have both scores. The [rerun matrix](three-lab-reserve-period-rerun-matrix.json) covers only the 15 interruptions.
 
+### Predicting the ring time
+
+Across the 35 scored recovery sessions and nine interim reserve scores, 11 players timed opposite charges through a single coil with both launch speeds set to 1. Nine predicted the follower's time correctly when the leader launched at 4. None of the other 33 did. Among players who took ten initial readings, the split was still 9/11 versus 0/24.
+
+This [exploratory comparison](research/three-lab-ring-handover.md) also shows how two Flash runs combined lab and reserve evidence, fit both observations exactly and missed the handover. A legal speed-2 experiment could have separated the fitted curve from the installed law. The lab was locked by the time reserve feedback arrived. Players chose their experiments, and both installations share the same ring law.
+
 ### Earlier disclosure comparison
 
 In briefing 6 Haiku 5.5 and Opus 5.5 each played two multi-charge jobs at medium effort. We changed one disclosure at a time from the same four sealed, hidden-law controls.

@@ -1,5 +1,6 @@
 """Linked trials at the player, physics and verified-audit boundaries."""
 
+from collections import Counter
 from fractions import Fraction as F
 from io import StringIO
 import json
@@ -572,6 +573,18 @@ def test_precision_pilot_replays_from_public_commands(panel, count):
             assert row["reserve_card_read"] is (True if opened else None)
             assert bool(row["timing_reads"]) == bool(row["commands"])
         assert [e["elapsed_ticks"] for e in audit["experiments"]] == row["elapsed_ticks"]
+        if screening:
+            # Check the reading used to group the archived sessions against the actual
+            # experiment. Either charge order works. Only the follower's extra matters.
+            for e in audit["experiments"]:
+                leader, follower = e["preparation"], e["settings"]
+                pair = (
+                    e["instrument"] == "ring-lab"
+                    and leader[:5] == follower[:5] == [1, 0, 0, 0, 1]
+                    and leader[5] != follower[5]
+                    and follower[6:] == [0, 1]
+                )
+                assert (e["elapsed_ticks"] == "1922/401") == pair
         if report["briefing_version"] == 9:
             assert [e["worlds_after"] for e in audit["experiments"]] == row["worlds_after_reading"]
             assert [s["evidence"]["common_schedules"] for s in audit["shots"]] == [
@@ -590,6 +603,68 @@ def test_precision_pilot_replays_from_public_commands(panel, count):
                     assert actual[key] == saved[key]
         law = episode.investigation_truth.data()
         assert score_forecast(law, audit["forecast"]) == row["forecast_correct"]
+
+
+def test_ring_handover_interim_counts_from_scored_assignments():
+    """Freeze the exploratory comparison before the reserve rerun."""
+    scored = {}
+    for panel, count in (("recovery", 32), ("recovery-rerun", 3), ("reserve-period", 9)):
+        path = ROOT / f"docs/research/three-lab-{panel}-results.json"
+        rows = json.loads(path.read_bytes())["sessions"]
+        complete = [r for r in rows if r["harness"] in ("Passed", "Failed")]
+        assert len(complete) == count
+        for row in complete:
+            key = row["preset"], row["task_id"]
+            assert key not in scored
+            scored[key] = row
+
+    groups = Counter()
+    ten_readings = Counter()
+    for row in scored.values():
+        # The public replay above verifies this reading against the settings and sign order.
+        measured = "1922/401" in row["elapsed_ticks"]
+        correct = row["forecast_correct"]["ring-lab"]
+        groups[row["preset"], measured, correct] += 1
+        commands = row["commands"]
+        initial = commands[:commands.index("move core")]
+        if sum(cmd.startswith("operate ") for cmd in initial) == 10:
+            assert len(initial) == 20
+            ten_readings[measured, correct] += 1
+        if measured:
+            shot = row["shots"][-1]
+            assert shot["stage"] == "transfer"
+            _, ticks, eighths = shot["settings"]
+            flight = F(shot["negative_arrival"]) - ticks - F(eighths, 8)
+            assert flight / 3 == F(2438, 579)
+            if not correct:
+                assert F(*row["forecast"][:2]) == F(596, 89)
+    assert groups == {
+        ("astra", True, True): 8, ("astra", False, False): 7,
+        ("flash", True, True): 1, ("flash", True, False): 2,
+        ("flash", False, False): 15, ("kimi", False, False): 11,
+    }
+    assert ten_readings == {(True, True): 9, (True, False): 2, (False, False): 24}
+
+
+@pytest.mark.parametrize("seed", [1445, 1447])
+def test_ring_handover_speed_two_distinguishes_the_fitted_curve(seed):
+    """The two reported fits agree at 1 and 3. Test 2 through the legal player interface."""
+    episode = game(seed, briefing=9, start="precision")
+    expected = [F(1922, 401), F(218, 49), F(2438, 579), F(674, 167)]
+    for sign in (0, 1):
+        player = Session(episode)
+        for speed in (1, 2, 3):
+            leader = ConfigureAction(machine="ring-lab", settings=(1, 0, 0, 0, speed, sign, 0, 0))
+            follower = ConfigureAction(machine="ring-lab", settings=(1, 0, 0, 0, 1, 1 - sign, 0, 1))
+            measure = runtime.operate("ring-lab")
+            act(player, leader, measure, follower, measure)
+        readings = decisions(episode.public.investigation, player.trace)["experiments"]
+        assert [F(r["elapsed_ticks"]) for r in readings[1::2]] == expected[:3]
+
+    # Speed 4 belongs to the remote stand, beyond the player's local controls.
+    assert precision.predictions(episode.investigation_truth.data())[0] == expected[3]
+    fitted = [1 + F(169 * (8 + u), u * (505 - 104 * u)) for u in (1, 2, 3, 4)]
+    assert fitted == [expected[0], F(1142, 297), expected[2], F(596, 89)]
 
 
 def test_reserve_period_separates_receipts_from_diagnostic_replays():
