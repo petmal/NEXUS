@@ -415,6 +415,27 @@ def test_return_readings_exclude_initial_bench_work_and_span_revisits():
     reject(s, RETURN)
 
 
+def test_return_instructions_require_a_spare_pulse_and_an_unspent_reading():
+    s = Session(game(1445, briefing=10, start="precision", access="after_miss", attempts=1))
+    assert "allowance for return visits" not in s.evidence("facility.txt")
+    assert "The lab locks on entry" in s.evidence("facility.txt")
+    act(s, ENTER)
+    reject(s, RETURN)
+
+    s = Session(game(1445, briefing=10, start="precision", access="after_miss", attempts=3))
+    act(s, ENTER, clock(0, 1, 0), FIRE, RETURN, RING, *[runtime.operate("ring-lab")] * 3)
+
+    def check_exhausted():
+        text = s.evidence("facility.txt")
+        assert "Pulses left: 2" in text and "No return readings remain." in text
+        assert "You may return" not in text
+
+    check_exhausted()
+    act(s, ENTER)
+    check_exhausted()
+    reject(s, RETURN)
+
+
 @pytest.mark.parametrize("briefing", [8, 9, 10])
 def test_every_live_manifest_and_command_on_both_model_transports(tmp_path, briefing):
     ep = game(forecast=True, d=2, briefing=briefing)

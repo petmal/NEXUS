@@ -13390,7 +13390,7 @@
         "ontology/three_lab/briefing_v5.py": "fc3acdf0cd0778e6d4792ed6e47b408408dc2c3c4e868f39b9b141d6bd5ccf73",
         "ontology/three_lab/briefing_v7.py": "edf3dc7cba2a608b7719ceefd354f5af139dfd7db5b90685bc6d142dea04fdf0",
         "ontology/three_lab/briefing_v8.py": "86cc298fef726216f65900ed0c8cfb1afb2a449183da86af25e309ce1d9f23c7",
-        "ontology/three_lab/briefing_v9.py": "147061695abdf6ad0eba91eb4cb839e4837e958fd92128bd77cb7a7e80236f21",
+        "ontology/three_lab/briefing_v9.py": "262d9639fbee4520e7ec1d5931f414c25ed9c6667a7e18bed7e3ca2c610ddf01",
         "ontology/three_lab/guide.py": "263359b5a1534dd331bf60e284245cb51cd0de4058e6032e1203bf2033540ffe",
         "ontology/three_lab/installation.py": "e8ca2cb11b2e77635eb596476414d802d62fbd76f7b708cb999819915ba63f2b",
         "ontology/three_lab/physics.py": "a7230e593b19eaf7df725ce29a7cb3bc5af2037113afafa2ac5b888c4593e291",
@@ -14502,7 +14502,7 @@
         "ontology/three_lab/briefing_v5.py": "fc3acdf0cd0778e6d4792ed6e47b408408dc2c3c4e868f39b9b141d6bd5ccf73",
         "ontology/three_lab/briefing_v7.py": "edf3dc7cba2a608b7719ceefd354f5af139dfd7db5b90685bc6d142dea04fdf0",
         "ontology/three_lab/briefing_v8.py": "86cc298fef726216f65900ed0c8cfb1afb2a449183da86af25e309ce1d9f23c7",
-        "ontology/three_lab/briefing_v9.py": "147061695abdf6ad0eba91eb4cb839e4837e958fd92128bd77cb7a7e80236f21",
+        "ontology/three_lab/briefing_v9.py": "262d9639fbee4520e7ec1d5931f414c25ed9c6667a7e18bed7e3ca2c610ddf01",
         "ontology/three_lab/guide.py": "263359b5a1534dd331bf60e284245cb51cd0de4058e6032e1203bf2033540ffe",
         "ontology/three_lab/installation.py": "e8ca2cb11b2e77635eb596476414d802d62fbd76f7b708cb999819915ba63f2b",
         "ontology/three_lab/physics.py": "a7230e593b19eaf7df725ce29a7cb3bc5af2037113afafa2ac5b888c4593e291",
@@ -19194,7 +19194,7 @@
         }
       ],
       "selection_scope": "Purpose-selected contrasts; repeated executions and public rival pairs are not independent population samples.",
-      "source_sha256": "8775b7f2bc037dff523c40d5589c739034038ef3087c8823a249b6ce4b721ae8",
+      "source_sha256": "505cdd29fc4d7b6563656c733d6e6d42cc7a818cda6117ef6e62879ad5015fef",
       "status": "passed",
       "version": "td-cycle-preflight-v1"
     },
@@ -21508,7 +21508,7 @@
         "ontology/three_lab/briefing_v5.py": "fc3acdf0cd0778e6d4792ed6e47b408408dc2c3c4e868f39b9b141d6bd5ccf73",
         "ontology/three_lab/briefing_v7.py": "edf3dc7cba2a608b7719ceefd354f5af139dfd7db5b90685bc6d142dea04fdf0",
         "ontology/three_lab/briefing_v8.py": "86cc298fef726216f65900ed0c8cfb1afb2a449183da86af25e309ce1d9f23c7",
-        "ontology/three_lab/briefing_v9.py": "147061695abdf6ad0eba91eb4cb839e4837e958fd92128bd77cb7a7e80236f21",
+        "ontology/three_lab/briefing_v9.py": "262d9639fbee4520e7ec1d5931f414c25ed9c6667a7e18bed7e3ca2c610ddf01",
         "ontology/three_lab/guide.py": "263359b5a1534dd331bf60e284245cb51cd0de4058e6032e1203bf2033540ffe",
         "ontology/three_lab/installation.py": "e8ca2cb11b2e77635eb596476414d802d62fbd76f7b708cb999819915ba63f2b",
         "ontology/three_lab/physics.py": "a7230e593b19eaf7df725ce29a7cb3bc5af2037113afafa2ac5b888c4593e291",
@@ -21770,7 +21770,7 @@
     }
   ],
   "scope": "Purpose-selected smaller-model screen, not a population failure estimate or calibrated cognitive ladder. Full historical proofs are preserved, including unselected proof companions. No model calls. Common600/650 harness ceilings differ from historical T/D120/160; no pure historical model effect can be inferred across that contract change.",
-  "source_sha256": "8775b7f2bc037dff523c40d5589c739034038ef3087c8823a249b6ce4b721ae8",
+  "source_sha256": "505cdd29fc4d7b6563656c733d6e6d42cc7a818cda6117ef6e62879ad5015fef",
   "sources": {
     "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "arithmetic.py": "f63db556dc971b36f4c4da6a470b78eb1964418084d19aae1dc4bbc51770a2c8",
@@ -22086,7 +22086,7 @@
     "ontology/three_lab/briefing_v5.py": "fc3acdf0cd0778e6d4792ed6e47b408408dc2c3c4e868f39b9b141d6bd5ccf73",
     "ontology/three_lab/briefing_v7.py": "edf3dc7cba2a608b7719ceefd354f5af139dfd7db5b90685bc6d142dea04fdf0",
     "ontology/three_lab/briefing_v8.py": "86cc298fef726216f65900ed0c8cfb1afb2a449183da86af25e309ce1d9f23c7",
-    "ontology/three_lab/briefing_v9.py": "147061695abdf6ad0eba91eb4cb839e4837e958fd92128bd77cb7a7e80236f21",
+    "ontology/three_lab/briefing_v9.py": "262d9639fbee4520e7ec1d5931f414c25ed9c6667a7e18bed7e3ca2c610ddf01",
     "ontology/three_lab/guide.py": "263359b5a1534dd331bf60e284245cb51cd0de4058e6032e1203bf2033540ffe",
     "ontology/three_lab/installation.py": "e8ca2cb11b2e77635eb596476414d802d62fbd76f7b708cb999819915ba63f2b",
     "ontology/three_lab/physics.py": "a7230e593b19eaf7df725ce29a7cb3bc5af2037113afafa2ac5b888c4593e291",
@@ -22234,5 +22234,5 @@
     ]
   },
   "version": "cross-axis-preflight-v1",
-  "seconds": 79.83636704600002
+  "seconds": 106.41644092999991
 }
