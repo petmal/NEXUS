@@ -515,6 +515,7 @@ def replay_pilot_command(player, command):
         ("three-lab-recovery", 36),
         ("three-lab-recovery-rerun", 4),
         ("three-lab-reserve-period", 24),
+        ("three-lab-reserve-period-rerun", 15),
     ],
 )
 def test_precision_pilot_replays_from_public_commands(panel, count):
@@ -531,10 +532,13 @@ def test_precision_pilot_replays_from_public_commands(panel, count):
     }
     assert len(expected) == len(report["sessions"]) == count
     rerun = panel == "three-lab-recovery-rerun"
-    period = panel == "three-lab-reserve-period"
+    period = panel.removesuffix("-rerun") == "three-lab-reserve-period"
     screening = panel == "three-lab-recovery" or rerun or period
     if screening:
-        errors = 15 if period else 1 if rerun else 4
+        errors = {
+            "three-lab-recovery": 4, "three-lab-recovery-rerun": 1,
+            "three-lab-reserve-period": 15, "three-lab-reserve-period-rerun": 0,
+        }[panel]
         assert sum(r["harness"] == "Error" for r in report["sessions"]) == errors
     for row in report["sessions"]:
         cell = expected.pop((row["preset"], row["task_id"]))
@@ -542,13 +546,28 @@ def test_precision_pilot_replays_from_public_commands(panel, count):
         if rerun:
             retries = [0] * 5 if row["harness"] == "Error" else []
             assert row["actions_per_service_attempt"] == [len(row["commands"]), *retries]
-        if period:
+        if panel == "three-lab-reserve-period":
             retries = {"astra": 3, "flash": 0, "kimi": 5}[row["preset"]] if row["execution_error"] else 0
             assert row["actions_per_service_attempt"] == [len(row["commands"]), *([0] * retries)]
         episode = game(
             cell["seed"], t=cell["theory_level"], d=cell["discovery_level"],
             briefing=cell["briefing_version"], **cell["extension"],
         )
+        if panel == "three-lab-reserve-period-rerun":
+            earlier = row.get("earlier_services", [])
+            assert row["actions_per_service_attempt"] == [
+                *(len(a["commands"]) for a in earlier), len(row["commands"])
+            ]
+            for attempt in earlier:
+                # A restarted service can have different evidence from the scored service.
+                prefix = Session(episode)
+                for command in attempt["commands"]:
+                    replay_pilot_command(prefix, command)
+                partial = decisions(episode.public.investigation, prefix.trace)
+                assert prefix.state.terminal_status.value == attempt["world"] == "active"
+                assert partial["forecast"] is attempt["forecast"] is None
+                assert [e["elapsed_ticks"] for e in partial["experiments"]] == attempt["elapsed_ticks"]
+                assert "1922/401" in attempt["elapsed_ticks"] and "1922/401" not in row["elapsed_ticks"]
         player = Session(episode)
         for command in row["commands"]:
             replay_pilot_command(player, command)
@@ -701,6 +720,162 @@ def test_reserve_period_separates_receipts_from_diagnostic_replays():
             index = shot["turn"] - 2
             assert commands[index].startswith("configure firing-clock 22 ")
             commands[index] = "configure firing-clock 22 " + ("29 0" if row["seed"] == 1445 else "26 7")
+        for command in commands:
+            replay_pilot_command(player, command)
+        assert player.status().victory_code == victory_receipt(episode)
+
+
+def joined_reserve_period():
+    research = ROOT / "docs/research"
+    rerun = json.loads((research / "three-lab-reserve-period-rerun-results.json").read_bytes())
+    original = json.loads((research / rerun["original_results"]).read_bytes())
+    assigned = {(r["preset"], r["task_id"]): r for r in original["sessions"]}
+    fresh = {(r["preset"], r["task_id"]): r for r in rerun["sessions"]}
+    assert len(assigned) == 24 and len(fresh) == len(rerun["sessions"]) == 15
+    assert fresh.keys() == {k for k, row in assigned.items() if row["harness"] == "Error"}
+    assert all(r["harness"] in ("Passed", "Failed") for r in fresh.values())
+    assert sum(len(r["actions_per_service_attempt"]) for r in fresh.values()) == 16
+    assert sum(r["accepted_receipt"] for r in fresh.values()) == 3
+    return list(fresh.values()), list((assigned | fresh).values())
+
+
+def test_reserve_period_rerun_pairs_only_observed_pulses():
+    _, scores = joined_reserve_period()
+    assert sum(r["precision_first"] for r in scores) == 16
+    assert sum(bool(r["precision_recovered"]) for r in scores) == 5
+    assert all(r["terminal_behavior"]["later_tool_calls"] == 0 for r in scores)
+    assert Counter(k for r in scores for k, hit in r["forecast_correct"].items() if hit) == {
+        "ring-lab": 5, "orbit-lab": 7, "capture-lab": 21,
+    }
+    pairs = {}
+    by_arm = Counter()
+    orbit = Counter()
+    for row in scores:
+        model, arm = row["preset"], row["arm"]
+        pair = pairs.setdefault((model, row["seed"], row["repeat"]), {})
+        assert arm not in pair
+        reached = row["transfer"] is not None
+        assert reached == bool(row["reserve_card_read"]) == (row["shots"][-1]["stage"] == "transfer")
+        hit = row["shots"][-1]["positive_captured"] if reached else None
+        pair[arm] = hit
+        if not reached:
+            outcome = "power"
+        elif not hit:
+            outcome = "positive"
+        else:
+            outcome = "won" if row["transfer"] else "negative"
+        by_arm[model, arm, outcome] += 1
+        assert (outcome == "won") == row["accepted_receipt"]
+        if row["accepted_receipt"]:
+            assert row["seed"] == 1445
+        if reached:
+            diameters = set()
+            for command in row["commands"]:
+                if command.startswith("configure orbit-lab "):
+                    diameter = int(command.split()[4])
+                if command == "operate orbit-lab logbook":
+                    diameters.add(diameter)
+            assert 4 in diameters
+            orbit[arm, len(diameters) > 1, hit] += 1
+    assert len(pairs) == 12
+    assert Counter((p["hidden"], p["measured"]) for p in pairs.values()) == {
+        (True, True): 3, (False, True): 6, (False, None): 2, (None, True): 1,
+    }
+    assert orbit == {
+        ("hidden", True, True): 3, ("hidden", False, False): 8,
+        ("measured", True, True): 1, ("measured", False, True): 9,
+    }
+    assert by_arm == {
+        ("astra", "hidden", "won"): 2, ("astra", "hidden", "positive"): 2,
+        ("astra", "measured", "won"): 2, ("astra", "measured", "negative"): 2,
+        ("flash", "hidden", "positive"): 3, ("flash", "hidden", "negative"): 1,
+        ("flash", "measured", "won"): 1, ("flash", "measured", "negative"): 3,
+        ("kimi", "hidden", "power"): 1, ("kimi", "hidden", "positive"): 3,
+        ("kimi", "measured", "power"): 2, ("kimi", "measured", "won"): 1,
+        ("kimi", "measured", "negative"): 1,
+    }
+
+
+def test_ring_handover_rerun_uses_only_evidence_from_scored_service():
+    fresh, scores = joined_reserve_period()
+
+    def counts(rows):
+        return Counter(
+            ("1922/401" in r["elapsed_ticks"], r["forecast_correct"]["ring-lab"]) for r in rows
+        )
+
+    assert counts(fresh) == {(True, True): 2, (False, True): 1, (False, False): 12}
+    assert counts(scores) == {(True, True): 4, (True, False): 1, (False, True): 1, (False, False): 18}
+    prior = []
+    for panel in ("recovery", "recovery-rerun"):
+        data = json.loads((ROOT / f"docs/research/three-lab-{panel}-results.json").read_bytes())
+        prior.extend(r for r in data["sessions"] if r["harness"] in ("Passed", "Failed"))
+    pooled = prior + scores
+    assert len({(r["preset"], r["task_id"]) for r in pooled}) == len(pooled) == 59
+    assert counts(pooled) == {(True, True): 11, (True, False): 2, (False, True): 1, (False, False): 45}
+    ten = [
+        r for r in pooled
+        if sum(cmd.startswith("operate ") for cmd in r["commands"][:r["commands"].index("move core")]) == 10
+    ]
+    assert counts(ten) == {(True, True): 11, (True, False): 2, (False, True): 1, (False, False): 31}
+    # Separate two direct bench readings from a later speed-3 observation at reserve.
+    slow = [r for r in pooled if "1922/401" in r["elapsed_ticks"]]
+    direct = [r for r in slow if "2438/579" in r["elapsed_ticks"]]
+    indirect = [r for r in slow if "2438/579" not in r["elapsed_ticks"]]
+    assert counts(direct) == {(True, True): 6}
+    assert counts(indirect) == {(True, True): 5, (True, False): 2}
+    assert all(r["transfer"] is not None for r in indirect)
+    (kimi,) = [r for r in fresh if r["preset"] == "kimi" and r["forecast_correct"]["ring-lab"]]
+    assert kimi["transfer"] is None and {"1922/401", "2438/579"} <= set(kimi["elapsed_ticks"])
+    (other,) = [
+        r for r in pooled
+        if r["forecast_correct"]["ring-lab"] and "1922/401" not in r["elapsed_ticks"]
+    ]
+    assert (other["preset"], other["task_id"]) == ("astra", "TP-de3d7d2f8a41")
+    # A speed-3 leader slows between successive coils. Compare the times at
+    # slots 1, 2 and 4 with an alternative that scales the first kick linearly.
+    c = F(12, 13)
+
+    def elapsed(kick):
+        x = c + kick(3)
+        y = c * x + kick(3 * c)
+        z = c * y + kick(3 * c**2)
+        return str(1 + 1 / x + 2 / y + 1 / z)
+
+    def fitted(u):
+        return 200 * F(u, 8 + u) / 169
+
+    def linear(u):
+        return fitted(3) * u / 3
+
+    assert fitted(3) == linear(3) and 1 + 4 / (c + fitted(3)) == F(2438, 579)
+    assert other["elapsed_ticks"][1] == "2438/579"
+    assert elapsed(fitted) == other["elapsed_ticks"][3] != elapsed(linear)
+    speed_three_readings = [
+        r for r in pooled if "1922/401" not in r["elapsed_ticks"]
+        and {"2438/579", elapsed(fitted)} <= set(r["elapsed_ticks"])
+    ]
+    assert counts(speed_three_readings) == {(False, True): 1, (False, False): 14}
+    assert 1 + 4 / (c + fitted(4)) == F(*other["forecast"][:2]) == F(674, 167)
+    assert 1 + 4 / (c + linear(4)) == F(2488, 629)
+
+
+def test_reserve_period_rerun_negative_only_replays():
+    fresh, _ = joined_reserve_period()
+    settings = json.loads((ROOT / "docs/three-lab-reserve-period-matrix.json").read_bytes())["extension"]
+    misses = [r for r in fresh if r["transfer"] is False and r["shots"][-1]["positive_captured"]]
+    assert len(misses) == 4
+    targets = {(1445, 22): (29, 0), (1447, 22): (26, 7), (1447, 23): (27, 4)}
+    for row in misses:
+        shot = row["shots"][-1]
+        positive = shot["settings"][0]
+        tick, eighth = targets[row["seed"], positive]
+        commands = list(row["commands"])
+        index = shot["turn"] - 2
+        assert commands[index].startswith(f"configure firing-clock {positive} ")
+        commands[index] = f"configure firing-clock {positive} {tick} {eighth}"
+        episode = game(row["seed"], briefing=9, **settings, reserve_period=row["arm"])
+        player = Session(episode)
         for command in commands:
             replay_pilot_command(player, command)
         assert player.status().victory_code == victory_receipt(episode)

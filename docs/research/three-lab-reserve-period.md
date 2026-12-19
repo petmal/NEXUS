@@ -4,7 +4,7 @@
 
 **Design frozen for 24 fresh sessions.** The numbers below describe the earlier recovery screen and its reruns. The new comparison tests whether players can put a measured period to use on an unfamiliar track. A successful schedule earns full credit whether it came from a useful approximation or an exact law.
 
-The [first results](three-lab-reserve-period-results.md) cover nine scores. Use the [rerun commands](three-lab-reserve-period-results.md#rerun-only-interrupted-assignments) for the 15 provider interruptions. The commands at the end of this design run the entire original panel.
+The [completed comparison](three-lab-reserve-period-rerun-results.md) combines the [first nine scores](three-lab-reserve-period-results.md) with the [15 reruns](three-lab-reserve-period-results.md#rerun-only-interrupted-assignments). The commands at the end of this design run the entire original panel.
 
 ## Why measure one turn?
 

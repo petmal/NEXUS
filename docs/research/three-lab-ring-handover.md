@@ -1,5 +1,7 @@
 # Which ring measurements helped players predict a new result?
 
+> **Rerun update.** The [15 new scores](three-lab-reserve-period-rerun-results.md#did-the-ring-result-hold-up) gave **2/2 with the slow pair versus 1/13 without it**. Across 59 scored sessions the split is **11/13 versus 1/46**. The first exception used a three-coil measurement. The analysis and prediction below were recorded before the rerun results were examined.
+
 **Exploratory analysis · 18 December 2026 · Briefing 9 · Installations 1445 and 1447**
 
 Players who timed a particular slow pair in the ring lab later predicted the unseen ring time correctly in **9 of 11** sessions. The other players got it right in **0 of 33**. Even among the 35 players who took ten readings and entered the core on the last permitted action, the split was **9/11 versus 0/24**. Counting experiments alone misses an important difference in what players learned.
