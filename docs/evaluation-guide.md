@@ -102,6 +102,11 @@ use `--three-lab-reserve-period-rerun-preflight`. Optionally append `--first`
 to check one assignment per provider or `--remaining` for the other twelve.
 Remove the `-preflight` suffix to launch the corresponding live run.
 
+The [frontier comparison](research/three-lab-frontier.md) uses briefing 10.
+Run `./examples/mindtrial/artifact-transfer-run.sh --three-lab-frontier-preflight`
+for an offline check of all 16 unassisted assignments. Remove `-preflight` to
+run them. The 32-session paired prompt experiment has a separate launcher flag.
+
 ## Use MindTrial
 
 The current tutorial and panel launcher require MindTrial v0.26.0+ for private audit mounts. The service alone gets the writable directory. Each service attempt writes a separate bundle; the provider log and result JSON stay separate. For the panel, find the parent in `manifest.json` under `private_audit_dir` or at `private-audits/<run-folder>/` beside `results/`. On SELinux, prepare that dedicated parent with a container-accessible label before running the panel. See the [mount smoke](first-model.md#test-that-the-mount-works) to test your setup without spending provider credits.

@@ -113,7 +113,7 @@ def project_artifact(public, item, *, status="active"):
         book = item["payload"]
         item["payload"] = {"readings": book["readings"]}
         if progress := book.get("progress"):
-            if spec.payload.get("briefing_version") == 9:
+            if spec.payload.get("briefing_version", 1) >= 9:
                 from nexus.ontology.three_lab.briefing_v9 import STAGES
                 progress["stage"] = STAGES[progress["stage"]] if status == "active" else status
                 for run in progress["runs"]:
@@ -176,7 +176,7 @@ def action_result(public, action, events, message, *, already_collapsed=False, s
             message += (" Seal already collapsed." if already_collapsed else
                         " Warning: applying this mode would collapse the seal." if action.type == "probe"
                         else " The seal has collapsed.")
-    if (family == "three-lab-passage-v1" and public.investigation.payload.get("briefing_version") == 9
+    if (family == "three-lab-passage-v1" and public.investigation.payload.get("briefing_version", 1) >= 9
             and status != "active"):
         from nexus.ontology.three_lab.briefing_v9 import terminal
         reason = ("The entry or startup deadline expired. "

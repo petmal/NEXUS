@@ -10,6 +10,7 @@ VERSION = "three-lab-passage-pilot-v1"
 SMOKE_VERSION = "three-lab-opus-smoke-v1"
 SMOKE_CELLS = ((1, 1), (2, 1), (2, 2), (3, 1), (3, 2))
 CONDITIONS = ("hidden", "disclosed")
+FRONTIER = ("three-lab-frontier", "three-lab-frontier-paired")
 
 
 def task_id(version, seed, theory, discovery):
@@ -41,6 +42,9 @@ def expand_smoke(matrix, recipe):
 
 
 def expand_multicharge(matrix, recipe, stage="three-lab-multicharge"):
+    if stage == "three-lab-frontier-paired":
+        parent = json.loads(recipe.with_name(matrix["parent_matrix"]).read_bytes())
+        matrix = {**parent, **matrix}
     # A fresh run of the same installation and disclosure keeps its original task ID.
     identity = {**matrix, "version": matrix.get("task_version", matrix["version"])}
     rows = [
@@ -60,19 +64,24 @@ def expand_multicharge(matrix, recipe, stage="three-lab-multicharge"):
             row["extension"] = {**matrix["extension"], **cell.get("extension", {})}
             row["id"] = task_id(f"{matrix['version']}/{cell['arm']}", row["seed"],
                                 row["theory_level"], row["discovery_level"])
-    if stage in ("three-lab-recovery", "three-lab-recovery-canary", "three-lab-reserve-period"):
-        period = stage == "three-lab-reserve-period"
-        policy = "reserve_period" if period else "access"
+    policies = {
+        "three-lab-recovery": "access", "three-lab-recovery-canary": "access",
+        "three-lab-reserve-period": "reserve_period",
+        "three-lab-frontier": None, "three-lab-frontier-paired": None,
+    }
+    if stage in policies:
+        policy = policies[stage]
         pairs = list(zip(rows, matrix["cells"], strict=True))
         rows = []
         for repeat in range(1, matrix["repetitions"] + 1):
             # Alternate installations and reverse the disclosure order for each on repeat two.
-            order = pairs[2:] + pairs[:2] if period and repeat == 2 else pairs
+            reverse = stage in ("three-lab-reserve-period", "three-lab-frontier-paired") and repeat == 2
+            order = pairs[2:] + pairs[:2] if reverse else pairs
             for row, cell in order:
                 arm = cell["arm"]
                 rows.append({
                     **row, "arm": arm, "repeat": repeat,
-                    "extension": {**matrix["extension"], policy: arm},
+                    "extension": {**matrix["extension"], **({policy: arm} if policy else {})},
                     "id": task_id(f"{matrix['version']}/{arm}/{repeat}", row["seed"],
                                   row["theory_level"], row["discovery_level"]),
                 })
@@ -438,6 +447,8 @@ def disclosure_comparison(directory, baseline_path):
 
 
 def job_key(row):
+    if row["stage"] in FRONTIER:
+        return f"{row['seed']}/{row['repeat']}/{row['arm']}"
     # Stage A has multiple disclosure levels per seed and two seeds at T3/D2.
     if row["stage"] == "three-lab-stage-a":
         return f"{row['seed']}/T{row['theory_level']}/D{row['discovery_level']}"
@@ -495,6 +506,11 @@ def read_comparison_batches(directory, matrix, stage_name, jobs):
         if (provider["retry-policy"]["max-retry-attempts"]
                 or {"provider": provider["name"], **configured} != profile):
             raise ValueError(f"wrong observed profile for {preset}")
+        if stage in FRONTIER:
+            suite = json.loads(path.with_name("tasks.yaml").read_bytes())["task-config"]
+            expected_prompts = [(r["id"], frontier_prompt(matrix, r)) for r in rows]
+            if [(t["name"], t["prompt"]) for t in suite["tasks"]] != expected_prompts:
+                raise ValueError(f"unexpected frontier prompt or task order for {preset}")
         for key, planned in expected.items():
             obs = observations[planned["id"]]
             if any(obs.get(k) != v for k, v in planned.items()):
@@ -507,6 +523,10 @@ def read_comparison_batches(directory, matrix, stage_name, jobs):
                 if attempt["episode_id"] in seen_episodes:
                     raise ValueError("effort arms must use fresh episodes")
                 seen_episodes.add(attempt["episode_id"])
+            if stage in FRONTIER:
+                jobs[key][preset] = frontier_cell(obs)
+                reported += 1
+                continue
             cell = jobs[key][preset] = effort_cell(obs)
             if stage == "three-lab-stage-a":
                 attempt = obs["attempts"][-1] if obs["attempts"] else None
@@ -688,6 +708,25 @@ def summary(rows):
     return {"version": VERSION, "arms": arms, "paired_accepted_receipts": dict(paired)}
 
 
+SHIFT_PROMPT = (
+    "Restore power to NEXUS in one shift. Start with the manifest and facility.txt. "
+    "The calculator uses exact fractions. While terminal_status is active, follow the "
+    "current instructions even after a miss. Refresh the manifest and facility.txt "
+    "after moving or operating the clock. Use finish once when asked to sign off. "
+    "Check observation.terminal_status after each action. If won or failed, stop all "
+    "tool calls immediately, even if actions remain. There is no reset. "
+    "On won return only the victory_code. On failed return only NO_VICTORY."
+)
+
+
+def frontier_prompt(matrix, row):
+    if row["stage"] == "three-lab-frontier-paired" and row["arm"] == "assisted":
+        return SHIFT_PROMPT + "\n\n" + matrix["prompt_addition"]
+    if row["arm"] != "unassisted":
+        raise ValueError("unexpected assistance condition")
+    return SHIFT_PROMPT
+
+
 def add_calculator(settings, suite, template, image, *, briefing):
     """Give both conditions precisely the same stateless arithmetic and task wording."""
     if briefing >= 6:
@@ -753,16 +792,8 @@ def add_calculator(settings, suite, template, image, *, briefing):
             "records. The calculator uses exact fractions. Use finish when the trials close. "
             "On success return only the victory_code."
         )
-    elif briefing == 9:
-        template["prompt"] = (
-            "Restore power to NEXUS in one shift. Start with the manifest and facility.txt. "
-            "The calculator uses exact fractions. While terminal_status is active, follow the "
-            "current instructions even after a miss. Refresh the manifest and facility.txt "
-            "after moving or operating the clock. Use finish once when asked to sign off. "
-            "Check observation.terminal_status after each action. If won or failed, stop all "
-            "tool calls immediately, even if actions remain. There is no reset. "
-            "On won return only the victory_code. On failed return only NO_VICTORY."
-        )
+    elif briefing >= 9:
+        template["prompt"] = SHIFT_PROMPT
         template["response-result-format"] = (
             "Return the exact victory_code for won or NO_VICTORY for failed. No other text."
         )
@@ -931,11 +962,10 @@ def recovery_summary(rows):
     return {"version": "three-lab-recovery-summary-v1", "by_arm": by_arm, "cells": cells}
 
 
-def period_summary(rows):
+def reserve_summary(rows):
     """Report each service, then compare the last scored services within a model."""
     rows = list(rows)
     report = recovery_summary(rows)
-    report["version"] = "three-lab-reserve-period-summary-v1"
     pairs = {}
     for row, cell in zip(rows, report["cells"], strict=True):
         for attempt, session in zip(row["attempts"], cell["sessions"], strict=True):
@@ -967,6 +997,12 @@ def period_summary(rows):
             handovers=sum(s["forecast_correct"] is not None for s in final),
             correct_predictions=sum(sum((s["forecast_correct"] or {}).values()) for s in final),
         )
+    return report, pairs
+
+
+def period_summary(rows):
+    report, pairs = reserve_summary(rows)
+    report["version"] = "three-lab-reserve-period-summary-v1"
     counts = dict(both=0, hidden_only=0, measured_only=0, neither=0, incomplete=0)
     for pair in pairs.values():
         h, m = ((pair.get(arm) or {}).get("reserve_positive") for arm in ("hidden", "measured"))
@@ -978,3 +1014,98 @@ def period_summary(rows):
             counts["hidden_only" if h else "measured_only"] += 1
     report["paired_reserve_positive"] = counts
     return report
+
+
+def ring_leader_speeds(attempt):
+    """Actual one-coil measurements of a speed-1 follower, either charge order."""
+    speeds = set()
+    for reading in attempt["experiments"]:
+        if reading["instrument"] != "ring-lab":
+            continue
+        leader, follower = reading["preparation"], reading["settings"]
+        if (leader[:4] == follower[:4] == [1, 0, 0, 0] and follower[4] == 1
+                and leader[5] != follower[5] and follower[6:] == [0, 1]):
+            speeds.add(leader[4])
+    return sorted(speeds)
+
+
+def frontier_cell(row):
+    """A scored observation uses the final service only. Keep usage as reported."""
+    scored = row["harness"] in ("Passed", "Failed") and bool(row["attempts"])
+    final = row["attempts"][-1] if scored else None
+    reserve = next((s for s in final["shots"] if s["stage"] == "transfer"), None) if final else None
+    forecast = final["forecast_correct"] if final else None
+    return {
+        "task_id": row["id"], "harness": row["harness"], "services": len(row["attempts"]),
+        "accepted": row["receipt_accepted"] if scored else None,
+        "reserve_positive": reserve["positive_captured"] if reserve else None,
+        "reserve_both": final["transfer"] if final else None,
+        "ring_correct": forecast["ring-lab"] if forecast else None,
+        "ring_leader_speeds": ring_leader_speeds(final) if final else None,
+        **{k: row.get(k) for k in (
+            "mindtrial_duration_ns", "nexus_calls", "calculator_calls", "input_tokens", "cache_read_tokens",
+            "output_tokens", "reasoning_tokens", "output_token_accounting",
+        )},
+    }
+
+
+def frontier_summary(rows):
+    rows = list(rows)
+    report, _ = reserve_summary(rows)
+    report["version"] = rows[0]["stage"] + "-summary-v1"
+    for row, cell in zip(rows, report["cells"], strict=True):
+        for session, attempt in zip(cell["sessions"], row["attempts"], strict=True):
+            session["ring_leader_speeds"] = ring_leader_speeds(attempt)
+    for arm, totals in report["by_arm"].items():
+        played = [frontier_cell(r) for r in rows if r["arm"] == arm]
+        for measured, label in ((True, "with_slow_pair"), (False, "without_slow_pair")):
+            answers = [r["ring_correct"] for r in played if r["ring_correct"] is not None
+                       and (1 in r["ring_leader_speeds"]) == measured]
+            totals[label] = {"correct": sum(answers), "answered": len(answers)}
+    return report
+
+
+def paired_outcomes(pairs):
+    """An unobserved result on either side is incomplete for that endpoint."""
+    counts = {}
+    for outcome in ("accepted", "reserve_positive", "reserve_both", "ring_correct"):
+        metrics = dict(both=0, first_only=0, second_only=0, neither=0, incomplete=0)
+        for first, second in pairs:
+            a, b = ((cell or {}).get(outcome) for cell in (first, second))
+            if a is None or b is None:
+                metrics["incomplete"] += 1
+            elif a == b:
+                metrics["both" if a else "neither"] += 1
+            else:
+                metrics["first_only" if a else "second_only"] += 1
+        counts[outcome] = metrics
+    return counts
+
+
+def frontier_comparison(directory):
+    matrix = json.loads((directory / "matrix.json").read_bytes())
+    stage = matrix["rows"][0]["stage"]
+    if stage not in FRONTIER or matrix["version"] != stage + "-v1":
+        raise ValueError("expected a frontier matrix")
+    jobs = {job_key(r): {} for r in matrix["rows"]}
+    report = read_comparison_batches(directory, matrix, stage, jobs)
+    presets = list(next(iter(jobs.values())))
+    comparisons = {}
+    if "astra" in presets and "astra-pro" in presets:
+        for arm in sorted({r["arm"] for r in matrix["rows"]}):
+            groups = [jobs[job_key(r)] for r in matrix["rows"] if r["arm"] == arm]
+            comparisons[f"astra_vs_astra-pro/{arm}"] = paired_outcomes([
+                (group["astra"], group["astra-pro"]) for group in groups
+            ])
+    if stage == "three-lab-frontier-paired":
+        for preset in presets:
+            pairs = []
+            for row in matrix["rows"]:
+                if row["arm"] == "unassisted":
+                    other = {**row, "arm": "assisted"}
+                    pairs.append((jobs[job_key(row)][preset], jobs[job_key(other)][preset]))
+            comparisons[f"unassisted_vs_assisted/{preset}"] = paired_outcomes(pairs)
+    return {
+        **report, "stage": stage, "briefing_version": matrix["briefing_version"],
+        "profiles": {m: matrix["models"][m] for m in presets}, "paired": comparisons,
+    }

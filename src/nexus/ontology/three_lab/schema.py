@@ -42,16 +42,16 @@ class Extension(Payload):
 
 
 class Options(Payload):
-    briefing_version: Literal[1, 2, 3, 4, 5, 6, 7, 8, 9] = 7
+    briefing_version: Literal[1, 2, 3, 4, 5, 6, 7, 8, 9, 10] = 7
     extension: Extension | None = None
 
     @model_validator(mode="after")
     def compatible(self):
         if self.extension is not None and self.briefing_version < 8:
-            raise ValueError("extension requires briefing 8 or 9")
+            raise ValueError("extension requires briefing 8 or later")
         if self.extension and self.extension.reserve_period is not None:
-            if self.briefing_version != 9 or not self.extension.transfer:
-                raise ValueError("reserve period requires briefing 9 with a reserve core")
+            if self.briefing_version < 9 or not self.extension.transfer:
+                raise ValueError("reserve period requires briefing 9 or later with a reserve core")
         return self
 
 
@@ -92,7 +92,7 @@ class Progress(Payload):
 
 class Investigation(Payload):
     experimental: Literal[True] = True
-    briefing_version: Literal[1, 2, 3, 4, 5, 6, 7, 8, 9] = 1
+    briefing_version: Literal[1, 2, 3, 4, 5, 6, 7, 8, 9, 10] = 1
     extension: Extension | None = Field(default=None, exclude_if=lambda v: v is None)
     progress: Progress | None = Field(default=None, exclude_if=lambda v: v is None)
     closed: Literal["won", "failed"] | None = Field(default=None, exclude_if=lambda v: v is None)

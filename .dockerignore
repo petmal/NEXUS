@@ -55,6 +55,8 @@ docs/*
 !docs/three-lab-precision-matrix.json
 !docs/three-lab-recovery-matrix.json
 !docs/three-lab-reserve-period-matrix.json
+!docs/three-lab-frontier-matrix.json
+!docs/three-lab-frontier-paired-matrix.json
 !docs/three-lab-recovery-canary-matrix.json
 !docs/mixed-pulse-matrix.json
 !docs/ring-memory-pilot-matrix.json

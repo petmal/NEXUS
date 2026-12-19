@@ -1,0 +1,68 @@
+{
+  "version": "three-lab-frontier-v1",
+  "family": "three-lab-passage-v1",
+  "briefing_version": 10,
+  "default_models": ["astra", "astra-pro", "fable", "carbon"],
+  "repetitions": 2,
+  "extension": {
+    "start": "precision", "divisions": 8, "negative_width": "3/8", "attempts": 2,
+    "readings": 3, "access": "after_miss", "transfer": true, "forecast": true,
+    "reserve_period": "hidden"
+  },
+  "cells": [
+    {"seed": 1445, "theory_level": 3, "discovery_level": 1, "arm": "unassisted"},
+    {"seed": 1447, "theory_level": 3, "discovery_level": 1, "arm": "unassisted"}
+  ],
+  "models": {
+    "astra": {
+      "provider": "openai",
+      "model": "gpt-6-astra",
+      "max-requests-per-minute": 20,
+      "retry-policy": {"max-retry-attempts": 3, "initial-delay-seconds": 30},
+      "model-parameters": {
+        "reasoning-effort": "xhigh",
+        "text-response-format": false,
+        "reasoning-summary": "auto"
+      }
+    },
+    "astra-pro": {
+      "provider": "openai",
+      "model": "gpt-6-astra",
+      "max-requests-per-minute": 20,
+      "retry-policy": {"max-retry-attempts": 3, "initial-delay-seconds": 30},
+      "model-parameters": {
+        "reasoning-effort": "xhigh",
+        "reasoning-mode": "pro",
+        "text-response-format": false,
+        "reasoning-summary": "auto"
+      }
+    },
+    "fable": {
+      "provider": "anthropic",
+      "model": "claude-fable-5-2",
+      "max-requests-per-minute": 10,
+      "retry-policy": {"max-retry-attempts": 3, "initial-delay-seconds": 30},
+      "model-parameters": {
+        "effort": "max",
+        "max-tokens": 65536,
+        "prompt-cache-ttl": "5m",
+        "legacy-structured-output": false,
+        "thinking-display": "summarized",
+        "stream": true
+      }
+    },
+    "carbon": {
+      "provider": "google",
+      "model": "gemini-4-carbon",
+      "max-requests-per-minute": 3,
+      "retry-policy": {"max-retry-attempts": 3, "initial-delay-seconds": 30},
+      "model-parameters": {
+        "thinking-level": "high",
+        "media-resolution": "high",
+        "text-response-format": false,
+        "text-response-format-with-tools": false,
+        "thinking-summaries": "auto"
+      }
+    }
+  }
+}

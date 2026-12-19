@@ -362,7 +362,60 @@ def playthrough():
     ]
 
 
-@pytest.mark.parametrize("briefing", [8, 9])
+def check_ring_instructions(text):
+    for phrase in (
+        "five unit segments", "slot 1, one unit from the source",
+        "five units from the source (extra 0 for both markers)",
+        "Launch a positive leader at speed 4. After it reaches the detector",
+        "launch a negative follower at speed 1 without resetting the coil",
+        "Time only the follower from its launch to the detector",
+    ):
+        assert phrase in text
+    assert "674/167" not in text and "1922/401" not in text
+
+
+def test_shift_clarification_preserves_earlier_evidence_and_clock_results():
+    old, new = (Session(game(briefing=b, forecast=True)) for b in (9, 10))
+    for action in playthrough():
+        files = old.manifest().evidence_files
+        assert files == new.manifest().evidence_files
+        for name in files:
+            if name != "facility.txt":
+                assert old.evidence(name) == new.evidence(name)
+        if progress(new)["stage"] == "handover":
+            before, after = (p.evidence("facility.txt") for p in (old, new))
+            assert "A positive leader at speed 4 reaches the detector." in before
+            assert before.split("2. Orbit.")[1] == after.split("2. Orbit.")[1]
+            check_ring_instructions(after)
+        act(old, action)
+        act(new, action)
+        assert progress(new) == progress(old)
+        assert new.observe().actions_remaining == old.observe().actions_remaining
+
+
+def test_return_readings_exclude_initial_bench_work_and_span_revisits():
+    s = Session(game(1445, briefing=10, start="precision", access="after_miss", attempts=3))
+    assert "Before your first core entry" in s.evidence("facility.txt")
+    assert "only after a full-power miss" in s.evidence("facility.txt")
+    act(s, RING, *[runtime.operate("ring-lab")] * 4)
+    assert "3 of 3 readings left" in s.evidence("facility.txt")
+    act(s, ENTER)
+    reject(s, RETURN)
+    act(s, clock(0, 1, 0), FIRE, RETURN, RING, runtime.operate("ring-lab"))
+    assert "2 of 3 readings left" in s.evidence("facility.txt")
+    assert "Before your first" not in s.evidence("facility.txt")
+    act(s, ENTER, clock(0, 1, 0), FIRE, RETURN)
+    assert "2 of 3 readings left" in s.evidence("facility.txt")
+    act(s, ConfigureAction(machine="orbit-lab", settings=(1, 1, 1, 1)), runtime.operate("orbit-lab"))
+    assert "1 of 3 readings left" in s.evidence("facility.txt")
+    act(s, runtime.operate("ring-lab"))
+    assert "No return readings remain." in s.evidence("facility.txt")
+    reject(s, runtime.operate("orbit-lab"))
+    act(s, ENTER)
+    reject(s, RETURN)
+
+
+@pytest.mark.parametrize("briefing", [8, 9, 10])
 def test_every_live_manifest_and_command_on_both_model_transports(tmp_path, briefing):
     ep = game(forecast=True, d=2, briefing=briefing)
     http = TestClient(create_single_session_app(ep))
@@ -381,6 +434,14 @@ def test_every_live_manifest_and_command_on_both_model_transports(tmp_path, brie
             validator.validate(entry["example"])
         for file in manifest["evidence_files"]:
             assert http.get("/evidence/" + file).status_code == 200
+        if briefing == 10:
+            text = http.get("/evidence/facility.txt").text
+            requests.append({"operation": "evidence", "filename": "facility.txt"})
+            expected.append({"filename": "facility.txt", "content": text})
+            if contract["apparatus"]["stage"] == "handover":
+                check_ring_instructions(text)
+            else:
+                assert "Launch a positive leader" not in text
         payload = action.model_dump(mode="json")
         validator.validate(payload)
         request = {"expected_turn": turn, "action": payload}
@@ -389,7 +450,7 @@ def test_every_live_manifest_and_command_on_both_model_transports(tmp_path, brie
         assert response["ok"]
         expected.append(response)
     assert response["victory_code"] == victory_receipt(ep)
-    if briefing == 9:
+    if briefing >= 9:
         requests.append({"operation": "manifest"})
         expected.append(http.get("/manifest").json())
         assert not expected[-1]["action_contract"]["reference"]
@@ -401,7 +462,7 @@ def test_every_live_manifest_and_command_on_both_model_transports(tmp_path, brie
 
 
 @pytest.mark.parametrize("width", [60, 100])
-@pytest.mark.parametrize("briefing", [8, 9])
+@pytest.mark.parametrize("briefing", [8, 9, 10])
 def test_terminal_help_and_evidence_follow_the_trial(tmp_path, width, briefing):
     ep = game(forecast=True, d=2, briefing=briefing)
     save_episode(ep, tmp_path)
@@ -426,6 +487,9 @@ def test_terminal_help_and_evidence_follow_the_trial(tmp_path, width, briefing):
     )
     assert result.exit_code == 0, result.exception
     text = " ".join(result.stdout.split())
+    if briefing == 10:
+        check_ring_instructions(text)
+        assert "all benches and return visits" in text.lower()
     assert text.count("Unknown file") == 1 and "Unknown device" not in text
     assert "permanently" not in text and "One-way exit" not in text and "…" not in text
     for phrase in (
@@ -970,8 +1034,9 @@ def assert_closed(s, reply, status):
         reject(s, action)
 
 
-def test_shift_story_stays_in_sync_with_logbook_and_private_audit(tmp_path):
-    s = Session(game(briefing=9, forecast=True))
+@pytest.mark.parametrize("briefing", [9, 10])
+def test_shift_story_stays_in_sync_with_logbook_and_private_audit(tmp_path, briefing):
+    s = Session(game(briefing=briefing, forecast=True))
     audit = AuditRecorder(s, tmp_path / "shift")
     job = s.evidence("job.json")
     for action in playthrough():
@@ -1008,9 +1073,10 @@ def test_shift_story_stays_in_sync_with_logbook_and_private_audit(tmp_path):
 
 
 @pytest.mark.parametrize("access", ["always", "after_miss", "never"])
-def test_shift_miss_stays_active_through_handover_then_stops(tmp_path, access):
+@pytest.mark.parametrize("briefing", [9, 10])
+def test_shift_miss_stays_active_through_handover_then_stops(tmp_path, access, briefing):
     def matched(seed):
-        return game(seed, briefing=9, start="precision", access=access, forecast=True)
+        return game(seed, briefing=briefing, start="precision", access=access, forecast=True)
 
     ep = matched(1445)
     assert public_inputs(ep) == public_inputs(matched(1447))
@@ -1067,6 +1133,100 @@ def test_closure_before_entry_and_during_handover_cannot_request_more_actions():
     act(s, ENTER, clock(0, 1, 0), FIRE, clock(0, 1, 0), FIRE)
     act(s, *[WaitAction()] * (s.observe().actions_remaining - 2))
     assert_closed(s, act(s, clock(1, 1, 1, 1, 1, 1), FIRE), "failed")
+
+
+def test_frontier_panels_hold_jobs_fixed_and_isolate_the_optional_prompt(tmp_path, monkeypatch):
+    from hashlib import sha256
+
+    host = runpy.run_path(str(ROOT / "examples/mindtrial/artifact-transfer-runner.py"))
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    check = runpy.run_path(str(ROOT / "scripts/preflight_three_lab.py"))["multicharge_preflight"]
+    presets = ["astra", "astra-pro", "fable", "carbon"]
+    baseline = {}
+    seen = set()
+    for stage, count in (("three-lab-frontier", 4), ("three-lab-frontier-paired", 8)):
+        recipe = ROOT / f"docs/{stage}-matrix.json"
+        matrix = host["panel"](recipe)
+        assert list(host["schedule"](recipe, stage, ["all"])) == [(m, stage, stage, count) for m in presets]
+        assert list(host["schedule"](recipe, stage, ["astra-pro"])) == [("astra-pro", stage, stage, count)]
+        report = check(matrix, stage)
+        assert report["winning_schedules"] == {"primary": [3, 3], "reserve": [7, 8]}
+        assert all(r["reserve_period_ticks"] is None for r in report["reference_runs"].values())
+        assert not seen.intersection(report["reference_runs"])
+        seen.update(report["reference_runs"])
+        assert matrix["briefing_version"] == 10
+        assert matrix["models"]["astra"]["model-parameters"]["reasoning-effort"] == "xhigh"
+        assert "reasoning-mode" not in matrix["models"]["astra"]["model-parameters"]
+        assert matrix["models"]["astra-pro"]["model-parameters"]["reasoning-mode"] == "pro"
+        assert matrix["models"]["fable"]["model-parameters"]["effort"] == "max"
+        assert matrix["models"]["carbon"]["model-parameters"]["thinking-level"] == "high"
+        broken = json.loads(json.dumps(matrix))
+        broken["models"]["astra-pro"]["model-parameters"].pop("reasoning-mode")
+        with pytest.raises(ValueError, match="profile|recipe"):
+            check(broken, stage)
+        broken = json.loads(json.dumps(matrix))
+        broken["rows"][0]["extension"]["reserve_period"] = "measured"
+        with pytest.raises(ValueError, match="frozen design"):
+            check(broken, stage)
+        tasks = []
+        for preset in presets:
+            directory = tmp_path / stage / preset
+            host["prepare"](directory, preset, stage, "test-image", recipe)
+            config = json.loads((directory / "config.yaml").read_bytes())["config"]
+            assert "alternative explanations" not in json.dumps(config["tools"])
+            suite = json.loads((directory / "tasks.yaml").read_bytes())["task-config"]
+            assert suite["max-turns"] == 224
+            assert [t["max-calls"] for t in suite["tool-selector"]["tools"]] == [128, 96]
+            tasks.append(suite["tasks"])
+        assert all(group == tasks[0] for group in tasks)
+        for row, task in zip(matrix["rows"], tasks[0], strict=True):
+            assert task.pop("name") == row["id"]
+            prompt = task.pop("prompt")
+            if row["arm"] == "assisted":
+                assert stage == "three-lab-frontier-paired"
+                suffix = "\n\n" + matrix["prompt_addition"]
+                assert prompt.endswith(suffix)
+                prompt = prompt.removesuffix(suffix)
+            else:
+                assert row["arm"] == "unassisted"
+            # The unassisted task prompt is byte-for-byte the archived briefing 9 prompt.
+            assert sha256(prompt.encode()).hexdigest() == (
+                "370ce723950f7dadb6a840954a607f9a7858d5d12855903c7167a20517b194e5"
+            )
+            assert task == baseline.setdefault(row["seed"], task)
+            inputs = task["tool-selector"]["service-inputs"]["nexus"]
+            assert json.loads(inputs["ontology-options"]) == {"briefing_version": 10, "extension": row["extension"]}
+    assert len(seen) == 12 and set(baseline) == {1445, 1447}
+
+
+def test_frontier_pairing_uses_last_scored_service_and_observed_endpoints():
+    panel = runpy.run_path(str(ROOT / "examples/mindtrial/three_lab_panel.py"))
+    row = next(r for r in json.loads(
+        (ROOT / "docs/research/three-lab-reserve-period-rerun-results.json").read_bytes()
+    )["sessions"] if "earlier_services" in r)
+    # The first service measured the slow pair and stopped before submitting it.
+    attempts = []
+    for service in [*row["earlier_services"], row]:
+        ep = game(1447, briefing=10, start="precision", access="after_miss", reserve_period="hidden", forecast=True)
+        player = Session(ep)
+        for command in service["commands"]:
+            replay_pilot_command(player, command)
+        audit = decisions(ep.public.investigation, player.trace)
+        audit["forecast_correct"] = score_forecast(ep.investigation_truth.data(), audit["forecast"])
+        attempts.append(audit)
+    assert panel["ring_leader_speeds"](attempts[0]) == [1, 3]
+    scored = panel["frontier_cell"]({"attempts": attempts, "harness": "Failed", "receipt_accepted": False,
+                                      "id": "A"})
+    assert scored["ring_leader_speeds"] == [3] and scored["ring_correct"] is False
+    assert scored["reserve_positive"] and not scored["reserve_both"]
+    error = panel["frontier_cell"]({"attempts": attempts[:1], "harness": "Error", "id": "B"})
+    assert error["ring_leader_speeds"] is None and error["accepted"] is None
+    win = {**scored, "accepted": True, "reserve_both": True, "ring_correct": True}
+    missing = {**scored, "reserve_positive": None, "reserve_both": None}
+    pairs = panel["paired_outcomes"]([(scored, win), (error, win), (win, missing), (win, None)])
+    assert pairs["accepted"] == dict(both=0, first_only=1, second_only=1, neither=0, incomplete=2)
+    assert pairs["reserve_both"]["second_only"] == 1 and pairs["reserve_both"]["incomplete"] == 3
+    assert pairs["reserve_positive"]["both"] == 1
 
 
 def test_recovery_panel_profiles_freshness_disclosures_and_tamper_checks(tmp_path, monkeypatch):
