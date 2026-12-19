@@ -47,8 +47,11 @@ def assignment(spec):
 
 
 def access(progress, rules, *, version):
+    # Advertise a future visit before the first miss. Once a pulse has been
+    # fired, can_return accounts for readings spent on previous visits.
     if progress.can_return(rules) or (
         rules.access == "after_miss" and progress.remaining() > 1 and rules.readings
+        and (version == 9 or not progress.attempts)
     ):
         if version >= 10:
             left = rules.readings - progress.extra_readings
@@ -97,7 +100,10 @@ def facility(spec):
         ]
         return "\n\n".join(parts)
 
-    if spec.briefing_version >= 10 and lab and not progress.entered and rules.readings and rules.access != "never":
+    return_possible = rules.readings and rules.access != "never" and (
+        rules.access != "after_miss" or rules.attempts > 1
+    )
+    if spec.briefing_version >= 10 and lab and not progress.entered and return_possible:
         parts.append("Before your first core entry, bench operations cost actions only. "
                      "They do not use the allowance for return visits.")
 
