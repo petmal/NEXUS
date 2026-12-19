@@ -23,9 +23,13 @@ LAB = """The benches and core follow the same fixed laws. Use controls.txt for s
 - Orbit lab times one steady turn of a pair of packets.
 - Capture lab times a packet over a set distance after a marker joins it."""
 
-REFERENCE_SETTINGS = """1. Ring. One fresh coil in slot 1. A positive leader at speed 4 reaches the detector. Time a negative follower at speed 1 from launch to the same detector. Both use extra 0.
-2. Orbit. Time one turn with 4 positive charges, 2 negative charges, diameter 1 and spin 1.
+OTHER_REFERENCES = """2. Orbit. Time one turn with 4 positive charges, 2 negative charges, diameter 1 and spin 1.
 3. Capture. Time a packet over distance 1 with initial speed 1, count 1 and incoming positive marker speed 3/2."""
+REFERENCE_SETTINGS = (
+    "1. Ring. One fresh coil in slot 1. A positive leader at speed 4 reaches the detector. "
+    "Time a negative follower at speed 1 from launch to the same detector. Both use extra 0.\n"
+    + OTHER_REFERENCES
+)
 
 FORECAST = f"""Predict the following times in ticks. The remote test stand uses the same laws at settings outside the local controls. It will run only after you submit. Accuracy is scored separately and cannot change your captures.
 
@@ -35,7 +39,7 @@ The clock is now a recorder. Enter each prediction as a positive integer numerat
 
 
 def assignment(spec):
-    if spec.briefing_version == 9:
+    if spec.briefing_version >= 9:
         return briefing_v9.assignment(spec)
     stage = spec.progress.stage
     if spec.job is None:
@@ -94,7 +98,7 @@ def clock_device(spec):
     fields = {name: meaning for name, _, _, meaning in params}
     description = "Launch clock. Both launch times are absolute."
     if spec.progress.stage == "forecast":
-        description = "Handover recorder." if spec.briefing_version == 9 else "Reference recorder."
+        description = "Handover recorder." if spec.briefing_version >= 9 else "Reference recorder."
     return Device(
         description=description,
         targets="Use in the core with the carried logbook.",
@@ -136,7 +140,7 @@ def exhausted(spec):
 
 
 def facility(spec):
-    if spec.briefing_version == 9:
+    if spec.briefing_version >= 9:
         return briefing_v9.facility(spec)
     rules, progress = spec.extension, spec.progress
     stage = progress.stage
@@ -279,7 +283,7 @@ def records(spec, *, reserve_period_ticks=None):
             files["timing.txt"] = timing(spec)
     if p.runs:
         runs = [r.model_dump(mode="json") for r in p.runs]
-        if spec.briefing_version == 9:
+        if spec.briefing_version >= 9:
             for run in runs:
                 run["stage"] = briefing_v9.STAGES[run["stage"]]
         files["run.json"] = json.dumps(runs, indent=2)
@@ -304,7 +308,7 @@ def contract(spec):
     if spec.progress.stage == "complete":
         refs["finish"] = {
             "type": "finish",
-            "description": briefing_v9.SIGN_OFF if spec.briefing_version == 9 else "Submit the recorded trials.",
+            "description": briefing_v9.SIGN_OFF if spec.briefing_version >= 9 else "Submit the recorded trials.",
             "example": {"type": "finish"},
         }
     if lab or spec.progress.can_return(spec.extension):
@@ -345,7 +349,7 @@ def contract(spec):
         "reference": tuple(refs.values()),
         "ontology": {
             "family": guide.FAMILY,
-            "stage": briefing_v9.stage(spec) if spec.briefing_version == 9 else spec.progress.stage,
+            "stage": briefing_v9.stage(spec) if spec.briefing_version >= 9 else spec.progress.stage,
             "mission": intro(spec),
             "calculator": "exact fractions",
             "devices": devices,

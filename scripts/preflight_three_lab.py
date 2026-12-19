@@ -32,7 +32,8 @@ from nexus.ontology.three_lab.qualification import CALIBRATION_READINGS
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 RECIPE = "three-lab-passage-pilot-matrix.json"
-RECOVERY = ("three-lab-recovery", "three-lab-recovery-canary", "three-lab-reserve-period")
+FRONTIER = ("three-lab-frontier", "three-lab-frontier-paired")
+RECOVERY = ("three-lab-recovery", "three-lab-recovery-canary", "three-lab-reserve-period", *FRONTIER)
 MULTICHARGE_CELLS = {
     "three-lab-stage-a": [(1829, 1, 1), (1829, 3, 1), (1829, 3, 2), (1831, 3, 2)],
     "three-lab-rooms": [(1797, 1, 1), (1819, 2, 2), (1797, 3, 1), (1797, 3, 2)],
@@ -357,7 +358,7 @@ def check_reserve_monitor(episode, seed, arm):
                    operate("firing-clock")):
         check(player.act(player.state.turn, action, player_only=True).ok, "reserve did not open")
     reserve = precision.transfer_job(job)
-    expected = guide.card(reserve, briefing_version=9)
+    expected = guide.card(reserve, briefing_version=episode.public.investigation.data().briefing_version)
     period = str(independent(reserve, law.values())[0].period)
     check(period == "27", "reserve period changed")
     if arm == "measured":
@@ -367,25 +368,55 @@ def check_reserve_monitor(episode, seed, arm):
     return expected.get("starting_period_ticks")
 
 
+def frontier_profiles(matrix, profiles):
+    """Hold every parameter fixed between the two Astra runs except execution mode."""
+    astra = profiles["astra"]
+    astra["model-parameters"]["reasoning-effort"] = "xhigh"
+    retry = astra["retry-policy"]
+    fable = profiles["haiku"]
+    fable["model-parameters"]["effort"] = "max"
+    expected = {
+        "astra": astra,
+        "astra-pro": {**astra, "model-parameters": {**astra["model-parameters"], "reasoning-mode": "pro"}},
+        "fable": {**fable, "model": "claude-fable-5-2", "retry-policy": retry},
+        "carbon": {**profiles["flash"], "model": "gemini-4-carbon", "retry-policy": retry},
+    }
+    check(matrix["default_models"] == list(expected) and matrix["models"] == expected, "wrong frontier profile")
+
+
 def recovery_preflight(matrix, stage):
     canary = stage == "three-lab-recovery-canary"
     period = stage == "three-lab-reserve-period"
+    frontier = stage in FRONTIER
+    paired = stage == "three-lab-frontier-paired"
+    version = 10 if frontier else 9
     recipe = json.loads((DOCS / f"{stage}-matrix.json").read_bytes())
+    if paired:
+        parent = json.loads((DOCS / "three-lab-frontier-matrix.json").read_bytes())
+        recipe = {**parent, **recipe}
     check(all(matrix.get(k) == v for k, v in recipe.items()), "wrong recovery recipe")
-    names = ["hy4"] if canary else ["astra", "flash", "kimi"]
     profiles = json.loads((DOCS / "three-lab-stage-a-matrix.json").read_bytes())["models"]
-    profiles["kimi"]["disable-structured-output"] = True
-    check(matrix["default_models"] == names and matrix["models"] == {m: profiles[m] for m in names},
-          "wrong recovery profile")
-    arms = ["after_miss"] if canary else ["always", "after_miss", "never"]
-    if period:
-        arms = ["hidden", "measured"]
-        order = [(1445, "hidden"), (1447, "measured"), (1445, "measured"), (1447, "hidden")]
+    if frontier:
+        frontier_profiles(matrix, profiles)
+        check(("prompt_addition" in matrix) == paired, "unexpected prompt condition")
+        arms = ["unassisted", "assisted"] if paired else ["unassisted"]
+    else:
+        names = ["hy4"] if canary else ["astra", "flash", "kimi"]
+        profiles["kimi"]["disable-structured-output"] = True
+        check(matrix["default_models"] == names and matrix["models"] == {m: profiles[m] for m in names},
+              "wrong recovery profile")
+        arms = ["after_miss"] if canary else ["always", "after_miss", "never"]
+        if period:
+            arms = ["hidden", "measured"]
+    repeats = 1 if canary else 2
+    if period or frontier:
+        order = [(1445, arms[0]), (1447, arms[-1])]
+        if len(arms) == 2:
+            order += [(1445, arms[-1]), (1447, arms[0])]
         expected_order = [(s, a, 1) for s, a in order] + [(s, a, 2) for s, a in order[2:] + order[:2]]
         check([(r["seed"], r["arm"], r["repeat"]) for r in matrix["rows"]] == expected_order,
-              "wrong reserve period assignment order")
-    repeats = 1 if canary else 2
-    check(matrix["version"] == stage + "-v1" and matrix["briefing_version"] == 9
+              "wrong assignment order")
+    check(matrix["version"] == stage + "-v1" and matrix["briefing_version"] == version
           and matrix["family"] == FAMILY and matrix["repetitions"] == repeats, "wrong recovery version")
     expected = {(s, a, r) for s in (1445, 1447) for a in arms for r in range(1, repeats + 1)}
     reports, initial = {}, {}
@@ -398,27 +429,27 @@ def recovery_preflight(matrix, stage):
         ident = "TP-" + sha256(tag.encode()).hexdigest()[:12]
         rules = dict(start="precision", divisions=8, negative_width="3/8", attempts=2,
                      readings=3, access=arm, transfer=True, forecast=True)
-        if period:
-            rules.update(access="after_miss", reserve_period=arm)
+        if period or frontier:
+            rules.update(access="after_miss", reserve_period=arm if period else "hidden")
         check(ident not in reports and row == {
             "id": ident, "stage": stage, "family": FAMILY, "seed": seed, "arm": arm, "repeat": repeat,
             "theory_level": 3, "discovery_level": 1, "condition": "hidden",
-            "briefing_version": 9, "extension": rules,
+            "briefing_version": version, "extension": rules,
         }, "recovery task differs from the frozen design")
         episode = generate_episode(
             seed, axis_version=2, science_family=FAMILY, theory_level=3, discovery_level=1,
             planning_level=0, resource_pressure=1,
-            ontology_options={"briefing_version": 9, "extension": rules},
+            ontology_options={"briefing_version": version, "extension": rules},
         )
         inputs = public_inputs(episode)
         check("job.json" in inputs[1] and inputs[2]["actions_remaining"] == 42, "wrong disclosure or budget")
-        group = "matched" if period else arm
+        group = "matched" if period or frontier else arm
         check(initial.setdefault(group, inputs) == inputs, "public records reveal the arm or law")
         report = qualify(episode)
         check(report.passed, f"recovery policy failed for {ident}")
         reports[ident] = {"checks": report.checks, "actions": report.metrics["actions"]}
-        if period:
-            reports[ident]["reserve_period_ticks"] = check_reserve_monitor(episode, seed, arm)
+        if period or frontier:
+            reports[ident]["reserve_period_ticks"] = check_reserve_monitor(episode, seed, rules["reserve_period"])
     check(not expected, "missing recovery assignment")
     return {"version": matrix["version"], "reference_runs": reports, **verify_recovery_pair()}
 

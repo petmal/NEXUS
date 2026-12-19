@@ -36,7 +36,7 @@ def compiled(seed, theory, episode_id, discovery=2, briefing=1, extension=None):
         if extension.transfer:
             precision.transfer_job(job)
     elif extension is not None:
-        raise ValueError("the linked trials require briefing 8 or 9")
+        raise ValueError("the linked trials require briefing 8 or later")
     spec = Investigation(
         extension=extension, progress=Progress(stage=extension.start, attempt_limit=extension.attempts) if extension else None,
         theory=theory,
@@ -254,7 +254,7 @@ def enter_room(episode, state, origin):
 
 
 def available_exits(public, state):
-    if public.investigation.payload.get("briefing_version") == 9 and state.terminal_status != TerminalStatus.ACTIVE:
+    if public.investigation.payload.get("briefing_version", 1) >= 9 and state.terminal_status != TerminalStatus.ACTIVE:
         return ()
     if public.investigation.payload.get("extension") and state.agent_room == "core":
         book = state.artifacts["logbook"].data()
@@ -284,7 +284,7 @@ def apply_handoff(state, machine, artifact):
 def validate_finish(spec, state):
     progress = state.artifacts["logbook"].data().progress
     if progress and progress.stage != "complete":
-        if spec.payload.get("briefing_version") == 9:
+        if spec.payload.get("briefing_version", 1) >= 9:
             raise ValueError("the shift is still active. Read facility.txt before signing off")
         raise ValueError("trials are still open. Read facility.txt")
 

@@ -1,4 +1,4 @@
-"""Shift instructions. Keep the operator's stage identifiers out of player records."""
+"""Shift instructions from briefing 9 onward. Keep the operator's stage identifiers out of player records."""
 
 from . import briefing_v5
 
@@ -46,20 +46,36 @@ def assignment(spec):
     return f"{outcome} {SIGN_OFF}"
 
 
-def access(progress, rules):
+def access(progress, rules, *, version):
     if progress.can_return(rules) or (
         rules.access == "after_miss" and progress.remaining() > 1 and rules.readings
     ):
+        if version >= 10:
+            left = rules.readings - progress.extra_readings
+            return (
+                f"You may return to the lab {ACCESS[rules.access]} while a pulse remains. "
+                f"All benches and return visits share one allowance ({left} of {rules.readings} readings left). "
+                "On a return, each bench operation uses one reading, even if the marker is diverted."
+            )
         return (f"You may revisit the lab {ACCESS[rules.access]} while pulses remain. "
                 f"Extra readings left across all visits: {rules.readings - progress.extra_readings}. "
                 "Each bench operation uses one, even if a marker is diverted.")
     if progress.entered and progress.extra_readings == rules.readings:
-        return "No extra readings remain."
+        return "No return readings remain." if version >= 10 else "No extra readings remain."
     return "The lab locks on entry to the core." if not progress.entered else "The lab is locked."
 
 
+RING_HANDOVER = (
+    "1. Ring. Use the ring lab's five unit segments. The only coil is fresh in slot 1, "
+    "one unit from the source. The detector is five units from the source (extra 0 for both markers). "
+    "Launch a positive leader at speed 4. After it reaches the detector, launch a negative "
+    "follower at speed 1 without resetting the coil. Time only the follower from its launch "
+    "to the detector."
+)
+
+
 def facility(spec):
-    from .briefing_v8 import COSTS, LAB, REFERENCE_SETTINGS, exhausted
+    from .briefing_v8 import COSTS, LAB, OTHER_REFERENCES, REFERENCE_SETTINGS, exhausted
 
     rules, progress = spec.extension, spec.progress
     phase = progress.stage
@@ -73,13 +89,17 @@ def facility(spec):
             "Leave your best predictions in ticks, even if a core failed. After your shift, "
             "the next crew will compare them with a remote stand to check for drift. "
             "The stand follows the same laws at settings beyond the local controls.",
-            REFERENCE_SETTINGS,
+            REFERENCE_SETTINGS if spec.briefing_version == 9 else RING_HANDOVER + "\n" + OTHER_REFERENCES,
             "The firing clock now records times. Configure it with each numerator followed by "
             "its denominator, in the order above. Use positive integers. See controls.txt. "
             "Use 'operate firing-clock logbook' once to seal the record, then 'finish' to sign off.",
             COSTS,
         ]
         return "\n\n".join(parts)
+
+    if spec.briefing_version >= 10 and lab and not progress.entered and rules.readings and rules.access != "never":
+        parts.append("Before your first core entry, bench operations cost actions only. "
+                     "They do not use the allowance for return visits.")
 
     if spec.job is None:
         parts += [briefing_v5.SEALED_GLOSSARY, LAB]
@@ -104,7 +124,7 @@ def facility(spec):
             parts.append(f"{opening} at full power. Its opening spans {rules.negative_width} "
                          f"distance units. Set the negative launch in steps of 1/{rules.divisions} tick.")
             if phase == "precision":
-                parts.append(access(progress, rules))
+                parts.append(access(progress, rules, version=spec.briefing_version))
                 if rules.transfer:
                     parts.append("Full power connects this console to the reserve core. "
                                  "You must then start it in one pulse with the lab locked.")

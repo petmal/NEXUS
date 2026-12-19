@@ -193,6 +193,10 @@ def test_packaged_model_profile_and_stage(tmp_path):
      [1, 1, 1, 1], "three-lab-rooms-summary"),
     ("three-lab-recovery", "three-lab-recovery", "preflight_three_lab", "nexus-three-lab-recovery-v1",
      [12], "three-lab-recovery-summary"),
+    ("three-lab-frontier", "three-lab-frontier", "preflight_three_lab",
+     "nexus-three-lab-frontier-v1", [4], "three-lab-frontier-comparison"),
+    ("three-lab-frontier-paired", "three-lab-frontier-paired", "preflight_three_lab",
+     "nexus-three-lab-frontier-paired-v1", [8], "three-lab-frontier-paired-comparison"),
     ("three-lab-reserve-period", "three-lab-reserve-period", "preflight_three_lab",
      "nexus-three-lab-reserve-period-v1", [8], "three-lab-reserve-period-summary"),
     ("three-lab-reserve-period-rerun", "three-lab-reserve-period-rerun", "preflight_three_lab",
@@ -231,6 +235,7 @@ def test_live_launcher_uses_the_qualified_matrix_without_provider_calls(
     by_model = dict(zip(("astra", "flash", "kimi"), counts, strict=True)) if period_rerun else {}
     for name in (
         f"docs/{recipe}-matrix.json",
+        *(("docs/three-lab-frontier-matrix.json",) if stage == "three-lab-frontier-paired" else ()),
         "docs/artifact-transfer-screen-matrix.json",
         "examples/mindtrial/artifact-transfer-run.sh",
         "examples/mindtrial/artifact-transfer-runner.py",
@@ -324,6 +329,13 @@ else:
             "OUTPUT_ROOT": str(out),
         },
     )
+    if stage.startswith("three-lab-frontier"):
+        result = json.loads(next(out.glob(f"*/{summary_file}.json")).read_bytes())
+        assert result["scheduled_new_tasks"] == result["reported_new_tasks"] == 4 * counts[0]
+        assert len(result["paired"]) == (6 if stage.endswith("-paired") else 1)
+        for pair in result["paired"].values():
+            assert all(counter["incomplete"] == 4 for counter in pair.values())
+        return
     if stage.startswith(("three-lab-recovery", "three-lab-reserve-period")):
         presets = ["hy4"] if stage.endswith("canary") else ["astra", "flash", "kimi"]
         for name in presets:

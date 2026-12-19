@@ -32,7 +32,7 @@ def enter(episode, state, origin, book):
     first_entry = book.core_job is None
     if origin == "core":
         if not book.progress.can_return(rules):
-            if spec.briefing_version == 9:
+            if spec.briefing_version >= 9:
                 raise ValueError("the lab is locked. See facility.txt")
             raise ValueError("the lab is locked for this trial")
         for name in LABS:

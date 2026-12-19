@@ -34,7 +34,10 @@ PASSAGE_SCREENS = {
     "three-lab-model-screen-v1": "three-lab-screen",
     "three-lab-model-screen-followup-v1": "three-lab-screen-followup",
 }
-RECOVERY_STAGES = ("three-lab-recovery", "three-lab-recovery-canary", "three-lab-reserve-period")
+FRONTIER_STAGES = ("three-lab-frontier", "three-lab-frontier-paired")
+RECOVERY_STAGES = (
+    "three-lab-recovery", "three-lab-recovery-canary", "three-lab-reserve-period", *FRONTIER_STAGES,
+)
 RECOVERY_RERUNS = {
     "three-lab-recovery-rerun-v1": "three-lab-recovery",
     "three-lab-reserve-period-rerun-v1": "three-lab-reserve-period",
@@ -359,6 +362,8 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
         label = "workshop screen"
         if stage == "three-lab-stage-a":
             label = "three-lab Stage A"
+        elif stage in FRONTIER_STAGES:
+            label = f"{stage.replace('-', ' ')} ({preset})"
         elif stage in RECOVERY_STAGES:
             label = stage.replace("-", " ")
         elif stage == "three-lab-precision":
@@ -449,6 +454,8 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
             inputs = task["tool-selector"]["service-inputs"]["nexus"]
             inputs["theory-level"] = row.get("theory_level", inputs["theory-level"])
             inputs["discovery-level"] = row.get("discovery_level", inputs["discovery-level"])
+            if stage in FRONTIER_STAGES:
+                task["prompt"] = passages()["frontier_prompt"](matrix, row)
             options = {"briefing_version": row["briefing_version"]}
             if "extension" in row:
                 options["extension"] = row["extension"]
@@ -504,6 +511,9 @@ def summarize(directory):
                 if (
                     record.get("Provider") != trial_provider["name"]
                     or actual.get("Model") != trial_run["model"]
+                    or (selected[0]["stage"] in FRONTIER_STAGES
+                        and (actual.get("ModelParameters") or {}).get("reasoning-mode")
+                        != trial_run["model-parameters"].get("reasoning-mode"))
                     or actual.get("DisableStructuredOutput", False)
                     != trial_run.get("disable-structured-output", False)
                     or any(
@@ -632,6 +642,8 @@ def summarize(directory):
                         if isinstance(tools_used, dict) else None,
                         mindtrial_duration_ns=record.get("DurationNS"),
                     )
+                if selected[0]["stage"] in FRONTIER_STAGES:
+                    rows[name]["cache_read_tokens"] = usage.get("InputCacheReadTokens")
                 if recovery:
                     outcome = error if record["Kind"] == "Error" else answer
                     rows[name]["terminal_behavior"] = passages()["terminal_behavior"](terminal, final, outcome)
@@ -679,7 +691,9 @@ def summarize(directory):
         write(directory / "mixed-pulse-summary.json", mixed_pulse_summary(rows.values()))
     elif recovery:
         stage = selected[0]["stage"]
-        if stage == "three-lab-reserve-period":
+        if stage in FRONTIER_STAGES:
+            summary = passages()["frontier_summary"](rows.values())
+        elif stage == "three-lab-reserve-period":
             summary = passages()["period_summary"](rows.values())
         else:
             summary = passages()["recovery_summary"](rows.values())
@@ -1377,6 +1391,7 @@ def main():
     disclosure.add_argument("directory", type=Path)
     disclosure.add_argument("baseline", type=Path)
     sub.add_parser("compare-three-lab-astra").add_argument("directory", type=Path)
+    sub.add_parser("compare-three-lab-frontier").add_argument("directory", type=Path)
     sub.add_parser("compare-three-lab-stage-a").add_argument("directory", type=Path)
     prep = sub.add_parser("prepare")
     prep.add_argument("directory", type=Path)
@@ -1416,6 +1431,9 @@ def main():
     elif args.action == "compare-three-lab-astra":
         write(args.directory / "three-lab-astra-comparison.json",
               passages()["astra_comparison"](args.directory))
+    elif args.action == "compare-three-lab-frontier":
+        report = passages()["frontier_comparison"](args.directory)
+        write(args.directory / f"{report['stage']}-comparison.json", report)
     elif args.action == "compare-three-lab-stage-a":
         write(args.directory / "three-lab-stage-a-comparison.json",
               passages()["stage_a_comparison"](args.directory))

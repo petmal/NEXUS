@@ -17,6 +17,7 @@ COPY scripts/preflight_workshop_composition.py scripts/preflight_workshop_probes
 COPY scripts/preflight_four_die.py scripts/preflight_four_die_lookahead.py scripts/preflight_four_die_budget.py scripts/preflight_planning.py ./scripts/
 COPY docs/three-lab-passage-pilot-matrix.json docs/three-lab-opus-smoke-matrix.json docs/three-lab-screen-matrix.json docs/three-lab-screen-followup-matrix.json docs/three-lab-astra-matrix.json ./docs/
 COPY docs/three-lab-multicharge-matrix.json docs/three-lab-multicharge-followup-matrix.json docs/three-lab-multicharge-effort-matrix.json docs/three-lab-multicharge-retest-matrix.json ./docs/
+COPY docs/three-lab-frontier-matrix.json docs/three-lab-frontier-paired-matrix.json ./docs/
 COPY docs/three-lab-recovery-matrix.json docs/three-lab-recovery-canary-matrix.json docs/three-lab-reserve-period-matrix.json ./docs/
 COPY docs/three-lab-multicharge-disclosure-matrix.json docs/three-lab-rooms-matrix.json docs/three-lab-stage-a-matrix.json docs/three-lab-precision-matrix.json ./docs/
 COPY docs/mixed-pulse-matrix.json docs/ring-memory-pilot-matrix.json docs/coupled-cassette-pilot-matrix.json ./docs/

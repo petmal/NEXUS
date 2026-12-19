@@ -479,7 +479,7 @@ def player_context(public, state):
         from . import briefing_v8
         shown = spec.model_copy(update={"job": book.core_job or spec.job,
                                         "console_phase": book.phase, "progress": book.progress})
-        if spec.briefing_version == 9 and state.terminal_status.value != "active":
+        if spec.briefing_version >= 9 and state.terminal_status.value != "active":
             shown = shown.model_copy(update={"closed": state.terminal_status.value})
         return public.model_copy(update={
             "investigation": public.investigation.model_copy(
