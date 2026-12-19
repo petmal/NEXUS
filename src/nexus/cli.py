@@ -363,7 +363,10 @@ def _play(episode, *, debug_private=False, audit_dir=None):
         three_lab = laboratory == "three-lab-passage-v1"
         linked = three_lab and bool(episode.public.investigation.payload.get("extension"))
         console.print(manifest.description, markup=False)
-        console.print("Read the mission and evidence, make a plan, then use finish to claim success.")
+        if linked and episode.public.investigation.payload["briefing_version"] >= 9:
+            console.print("Use mission after a move or pulse. Sign off with finish only when asked.")
+        else:
+            console.print("Read the mission and evidence, make a plan, then use finish to claim success.")
         console.print("Evidence files: " + ", ".join(manifest.evidence_files), markup=False)
         controls = PlayControls(manifest)
         read = reader(console)

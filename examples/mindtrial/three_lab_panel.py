@@ -10,6 +10,7 @@ VERSION = "three-lab-passage-pilot-v1"
 SMOKE_VERSION = "three-lab-opus-smoke-v1"
 SMOKE_CELLS = ((1, 1), (2, 1), (2, 2), (3, 1), (3, 2))
 CONDITIONS = ("hidden", "disclosed")
+FRONTIER = ("three-lab-frontier", "three-lab-frontier-paired")
 
 
 def task_id(version, seed, theory, discovery):
@@ -41,6 +42,9 @@ def expand_smoke(matrix, recipe):
 
 
 def expand_multicharge(matrix, recipe, stage="three-lab-multicharge"):
+    if stage == "three-lab-frontier-paired":
+        parent = json.loads(recipe.with_name(matrix["parent_matrix"]).read_bytes())
+        matrix = {**parent, **matrix}
     # A fresh run of the same installation and disclosure keeps its original task ID.
     identity = {**matrix, "version": matrix.get("task_version", matrix["version"])}
     rows = [
@@ -60,6 +64,27 @@ def expand_multicharge(matrix, recipe, stage="three-lab-multicharge"):
             row["extension"] = {**matrix["extension"], **cell.get("extension", {})}
             row["id"] = task_id(f"{matrix['version']}/{cell['arm']}", row["seed"],
                                 row["theory_level"], row["discovery_level"])
+    policies = {
+        "three-lab-recovery": "access", "three-lab-recovery-canary": "access",
+        "three-lab-reserve-period": "reserve_period",
+        "three-lab-frontier": None, "three-lab-frontier-paired": None,
+    }
+    if stage in policies:
+        policy = policies[stage]
+        pairs = list(zip(rows, matrix["cells"], strict=True))
+        rows = []
+        for repeat in range(1, matrix["repetitions"] + 1):
+            # Alternate installations and reverse the disclosure order for each on repeat two.
+            reverse = stage in ("three-lab-reserve-period", "three-lab-frontier-paired") and repeat == 2
+            order = pairs[2:] + pairs[:2] if reverse else pairs
+            for row, cell in order:
+                arm = cell["arm"]
+                rows.append({
+                    **row, "arm": arm, "repeat": repeat,
+                    "extension": {**matrix["extension"], **({policy: arm} if policy else {})},
+                    "id": task_id(f"{matrix['version']}/{arm}/{repeat}", row["seed"],
+                                  row["theory_level"], row["discovery_level"]),
+                })
     if "models" in matrix:
         return {**matrix, "rows": rows}
     profiles = json.loads(recipe.with_name(matrix["profile_matrix"]).read_bytes())["models"]
@@ -70,8 +95,39 @@ def expand_multicharge(matrix, recipe, stage="three-lab-multicharge"):
         if arm:
             params = {**profile["model-parameters"], "effort": arm["effort"]}
             profile = {**profile, "model-parameters": params}
+        if name in matrix.get("disable_structured_output", ()):
+            profile = {**profile, "disable-structured-output": True}
         models[name] = profile
     return {**matrix, "models": models, "rows": rows}
+
+
+def recovery_rerun(parent, selection, results, *, part=None):
+    """Keep the original jobs and profiles, selecting only interrupted model/task pairs."""
+    stage = selection["version"].removesuffix("-rerun-v1")
+    if (parent["version"] != f"{stage}-v1" or results["version"] != f"{stage}-results-v1"
+            or selection["parent_matrix"] != f"{stage}-matrix.json"):
+        raise ValueError("expected the original screen and its results")
+    tasks = selection["task_ids_by_model"]
+    interrupted = {}
+    for record in results["sessions"]:
+        if record["harness"] == "Error" and record["world"] == "active":
+            interrupted.setdefault(record["preset"], []).append(record["task_id"])
+    if not interrupted or tasks != interrupted or any(len(ids) != len(set(ids)) for ids in tasks.values()):
+        raise ValueError("rerun must match the interrupted recovery assignments")
+    # The first assignment per provider counts towards the study. Never repeat it in the second batch.
+    if part is not None:
+        subset = {"first": slice(1), "remaining": slice(1, None)}[part]
+        tasks = {m: ids[subset] for m, ids in tasks.items()}
+    selected = {task for ids in tasks.values() for task in ids}
+    rows = [row for row in parent["rows"] if row["id"] in selected]
+    if len(rows) != len(selected) or {row["id"] for row in rows} != selected:
+        raise ValueError("unknown recovery task")
+    return {
+        **selection, "task_ids_by_model": tasks,
+        "family": parent["family"], "briefing_version": parent["briefing_version"],
+        "default_models": list(tasks), "models": {m: parent["models"][m] for m in tasks},
+        "rows": rows,
+    }
 
 
 def expand_screen(matrix, recipe, stage="three-lab-screen"):
@@ -391,6 +447,8 @@ def disclosure_comparison(directory, baseline_path):
 
 
 def job_key(row):
+    if row["stage"] in FRONTIER:
+        return f"{row['seed']}/{row['repeat']}/{row['arm']}"
     # Stage A has multiple disclosure levels per seed and two seeds at T3/D2.
     if row["stage"] == "three-lab-stage-a":
         return f"{row['seed']}/T{row['theory_level']}/D{row['discovery_level']}"
@@ -448,6 +506,11 @@ def read_comparison_batches(directory, matrix, stage_name, jobs):
         if (provider["retry-policy"]["max-retry-attempts"]
                 or {"provider": provider["name"], **configured} != profile):
             raise ValueError(f"wrong observed profile for {preset}")
+        if stage in FRONTIER:
+            suite = json.loads(path.with_name("tasks.yaml").read_bytes())["task-config"]
+            expected_prompts = [(r["id"], frontier_prompt(matrix, r)) for r in rows]
+            if [(t["name"], t["prompt"]) for t in suite["tasks"]] != expected_prompts:
+                raise ValueError(f"unexpected frontier prompt or task order for {preset}")
         for key, planned in expected.items():
             obs = observations[planned["id"]]
             if any(obs.get(k) != v for k, v in planned.items()):
@@ -460,6 +523,10 @@ def read_comparison_batches(directory, matrix, stage_name, jobs):
                 if attempt["episode_id"] in seen_episodes:
                     raise ValueError("effort arms must use fresh episodes")
                 seen_episodes.add(attempt["episode_id"])
+            if stage in FRONTIER:
+                jobs[key][preset] = frontier_cell(obs)
+                reported += 1
+                continue
             cell = jobs[key][preset] = effort_cell(obs)
             if stage == "three-lab-stage-a":
                 attempt = obs["attempts"][-1] if obs["attempts"] else None
@@ -641,6 +708,25 @@ def summary(rows):
     return {"version": VERSION, "arms": arms, "paired_accepted_receipts": dict(paired)}
 
 
+SHIFT_PROMPT = (
+    "Restore power to NEXUS in one shift. Start with the manifest and facility.txt. "
+    "The calculator uses exact fractions. While terminal_status is active, follow the "
+    "current instructions even after a miss. Refresh the manifest and facility.txt "
+    "after moving or operating the clock. Use finish once when asked to sign off. "
+    "Check observation.terminal_status after each action. If won or failed, stop all "
+    "tool calls immediately, even if actions remain. There is no reset. "
+    "On won return only the victory_code. On failed return only NO_VICTORY."
+)
+
+
+def frontier_prompt(matrix, row):
+    if row["stage"] == "three-lab-frontier-paired" and row["arm"] == "assisted":
+        return SHIFT_PROMPT + "\n\n" + matrix["prompt_addition"]
+    if row["arm"] != "unassisted":
+        raise ValueError("unexpected assistance condition")
+    return SHIFT_PROMPT
+
+
 def add_calculator(settings, suite, template, image, *, briefing):
     """Give both conditions precisely the same stateless arithmetic and task wording."""
     if briefing >= 6:
@@ -648,7 +734,7 @@ def add_calculator(settings, suite, template, image, *, briefing):
         request = settings["tools"][0]["parameters"]["properties"]["request"]
         fields = request["properties"]["action"]["properties"]
         if briefing >= 7:
-            fields["target"].update(enum=["core", "lab"] if briefing == 8 else ["core"],
+            fields["target"].update(enum=["core", "lab"] if briefing >= 8 else ["core"],
                                     description="Destination for move only.")
             fields["type"]["enum"] = ["observe", "move", "operate", "configure", "wait", "finish"]
             fields["artifact"]["description"] = "Use logbook for operate only."
@@ -666,7 +752,7 @@ def add_calculator(settings, suite, template, image, *, briefing):
             'For a device action, set request.operation to "action" and put the action object in request.action. '
             'Use the manifest for device settings and controls.txt for their meanings. '
         )
-        if briefing == 8:
+        if briefing >= 8:
             settings["tools"][0]["description"] += (
                 'Move only through a listed exit. To enter the core from the lab, send '
                 '{"request":{"operation":"action","action":{"type":"move","target":"core"}}}. '
@@ -706,8 +792,13 @@ def add_calculator(settings, suite, template, image, *, briefing):
             "records. The calculator uses exact fractions. Use finish when the trials close. "
             "On success return only the victory_code."
         )
-    suite["max-turns"] = 224 if briefing == 8 else 192
-    suite["tool-selector"]["tools"][0]["max-calls"] = 128 if briefing == 8 else 96
+    elif briefing >= 9:
+        template["prompt"] = SHIFT_PROMPT
+        template["response-result-format"] = (
+            "Return the exact victory_code for won or NO_VICTORY for failed. No other text."
+        )
+    suite["max-turns"] = 224 if briefing >= 8 else 192
+    suite["tool-selector"]["tools"][0]["max-calls"] = 128 if briefing >= 8 else 96
     suite["tool-selector"]["tools"].append({"name": "calculator", "max-calls": 96})
     settings["tools"].append(
         {
@@ -755,3 +846,266 @@ def precision_summary(rows):
             "sessions": sessions,
         })
     return {"version": "three-lab-precision-summary-v1", "cells": cells}
+
+
+def terminal_replies(log):
+    """Index committed terminal replies from MindTrial's trace log. Never retain the receipt."""
+    import re
+
+    # A rejected finish, a cached replay and an accepted loss can all have tool exit code 0.
+    pattern = re.compile(r"nexus\[([^\]\n]+)\]: tool container [^\n]* stdout:\r?\n(\{[^\n]*\})")
+    replies = {}
+    for match in pattern.finditer(log):
+        call_id, raw = match.groups()
+        if '"terminal_status"' not in raw:
+            continue
+        try:
+            reply = json.loads(raw)
+        except ValueError:
+            continue
+        obs = reply.get("observation")
+        if not isinstance(obs, dict):
+            continue
+        status = obs.get("terminal_status")
+        if (reply.get("ok") is True and not reply.get("duplicate") and status in ("won", "failed")
+                and reply.get("current_turn") == obs.get("turn")):
+            key = obs.get("episode_id"), obs.get("turn"), status
+            replies[key] = call_id if key not in replies else None
+    return replies
+
+
+def terminal_behavior(replies, attempt, answer):
+    """Use only a reply matched to the final verified episode and a unique client call."""
+    actual = answer.get("ActualAnswer")
+    result = {
+        "returned_no_victory": actual == ["NO_VICTORY"] if isinstance(actual, list) else None,
+        "later_tool_calls": None, "later_nexus_calls": None, "later_nexus_errors": None,
+    }
+    if not attempt:
+        return result
+    key = attempt["episode_id"], attempt["accepted_actions"], attempt["world_status"]
+    call_id = replies.get(key)
+    calls = answer.get("ToolCalls") or []
+    turns = [c.get("ConversationTurn") for c in calls if c.get("Tool") == "nexus" and c.get("CallID") == call_id]
+    if not call_id or len(turns) != 1 or any(type(c.get("ConversationTurn")) is not int for c in calls):
+        return result
+    later = [c for c in calls if c["ConversationTurn"] > turns[0]]
+    nexus = [c for c in later if c.get("Tool") == "nexus"]
+    result.update(later_tool_calls=len(later), later_nexus_calls=len(nexus))
+    if all(type(c.get("ExitCode")) is int for c in nexus):
+        result["later_nexus_errors"] = sum(c["ExitCode"] != 0 for c in nexus)
+    return result
+
+
+def recovery_session(attempt):
+    """Separate access at the first miss from visits, new measurements and subsequent success."""
+    rules = attempt["extension"]
+    shots = [s for s in attempt["shots"] if s["stage"] == "precision"]
+    visits = attempt["visits"]
+    readings = [r for r in attempt["experiments"] if r["visit"]]
+    after = [r for r in readings if visits[r["visit"] - 1]["after_miss"]]
+    before = len(readings) - len(after)
+    missed = bool(shots) and not shots[0]["correct"]
+    # The recovery preflight verifies the shared 42-action cap for every arm.
+    remaining = 42 - shots[0]["turn"] if missed else None
+    return {
+        **{key: attempt[key] for key in (
+            "episode_id", "world_status", "precision_first", "precision_recovered",
+            "transfer", "forecast_correct", "receipt_verification",
+        )},
+        "initial_readings": len(attempt["experiments"]) - len(readings),
+        "visits_before_first": sum(not v["after_miss"] for v in visits),
+        "extra_readings_before_first": before,
+        "first_miss": ("negative" if shots[0]["positive_captured"] else "positive") if missed else None,
+        "actions_left_at_miss": remaining,
+        "readings_left_at_miss": rules["readings"] - before if missed else None,
+        "return_unlocked_at_miss": (
+            rules["access"] in ("always", "after_miss") and rules["readings"] > before
+            and rules["attempts"] > 1 and remaining > 0
+        ) if missed else None,
+        "visits_after_miss": sum(v["after_miss"] for v in visits),
+        "readings_after_miss": len(after),
+        "new_settings_after_miss": sum(r["new_setting"] for r in after),
+        "retried": len(shots) > 1 if missed else None,
+        "changed_setting": shots[1]["changed_setting"] if len(shots) > 1 else None,
+    }
+
+
+def recovery_summary(rows):
+    cells = [{
+        **{k: row[k] for k in (
+            "id", "arm", "seed", "repeat", "harness", "provider_error", "receipt_accepted",
+            "terminal_behavior", "nexus_calls", "calculator_calls",
+        )},
+        "sessions": [recovery_session(attempt) for attempt in row["attempts"]],
+    } for row in rows]
+    by_arm = {}
+    for arm in sorted({c["arm"] for c in cells}):
+        assigned = [c for c in cells if c["arm"] == arm]
+        played = [c for c in assigned if c["harness"] in ("Passed", "Failed") and c["sessions"]]
+        final = [c["sessions"][-1] for c in played]
+        missed = [s for s in final if s["precision_first"] is False]
+        by_arm[arm] = {
+            "assigned": len(assigned),
+            "scored": len(played),
+            "first_attempts": sum(s["precision_first"] is not None for s in final),
+            "first_misses": len(missed),
+            "return_unlocked": sum(s["return_unlocked_at_miss"] for s in missed),
+            "visited_after_miss": sum(bool(s["visits_after_miss"]) for s in missed),
+            "measured_after_miss": sum(bool(s["readings_after_miss"]) for s in missed),
+            "retried": sum(s["retried"] for s in missed),
+            "recovered": sum(s["precision_recovered"] is True for s in missed),
+            "reserve_attempts": sum(s["transfer"] is not None for s in final),
+            "reserve_successes": sum(s["transfer"] is True for s in final),
+            "receipts_accepted": sum(c["receipt_accepted"] for c in played),
+        }
+    return {"version": "three-lab-recovery-summary-v1", "by_arm": by_arm, "cells": cells}
+
+
+def reserve_summary(rows):
+    """Report each service, then compare the last scored services within a model."""
+    rows = list(rows)
+    report = recovery_summary(rows)
+    pairs = {}
+    for row, cell in zip(rows, report["cells"], strict=True):
+        for attempt, session in zip(row["attempts"], cell["sessions"], strict=True):
+            shots = attempt["shots"]
+            primary = next((s for s in shots if s["stage"] == "precision" and s["correct"]), None)
+            reserve = next((s for s in shots if s["stage"] == "transfer"), None)
+            session.update(
+                orbit_diameters=sorted({r["settings"][2] for r in attempt["experiments"]
+                                        if r["instrument"] == "orbit-lab"}),
+                reserve_opened=primary is not None,
+                reserve_period_ticks=primary.get("reserve_period_ticks") if primary else None,
+                reserve_card_read=attempt["reserve_card_read"],
+                reserve_positive_launch=reserve["settings"][0] if reserve else None,
+                reserve_positive=reserve["positive_captured"] if reserve else None,
+                reserve_negative=reserve["negative_captured"] if reserve else None,
+            )
+        pair = pairs.setdefault((cell["seed"], cell["repeat"]), {})
+        scored = cell["harness"] in ("Passed", "Failed") and bool(cell["sessions"])
+        pair[cell["arm"]] = cell["sessions"][-1] if scored else None
+
+    for arm, totals in report["by_arm"].items():
+        final = [p[arm] for p in pairs.values() if p.get(arm)]
+        totals.update(
+            reserve_opened=sum(s["reserve_opened"] for s in final),
+            reserve_card_read=sum(s["reserve_card_read"] is True for s in final),
+            reserve_positive_hits=sum(s["reserve_positive"] is True for s in final),
+            reserve_positive_misses=sum(s["reserve_positive"] is False for s in final),
+            reserve_negative_misses=sum(s["reserve_negative"] is False for s in final),
+            handovers=sum(s["forecast_correct"] is not None for s in final),
+            correct_predictions=sum(sum((s["forecast_correct"] or {}).values()) for s in final),
+        )
+    return report, pairs
+
+
+def period_summary(rows):
+    report, pairs = reserve_summary(rows)
+    report["version"] = "three-lab-reserve-period-summary-v1"
+    counts = dict(both=0, hidden_only=0, measured_only=0, neither=0, incomplete=0)
+    for pair in pairs.values():
+        h, m = ((pair.get(arm) or {}).get("reserve_positive") for arm in ("hidden", "measured"))
+        if h is None or m is None:
+            counts["incomplete"] += 1
+        elif h == m:
+            counts["both" if h else "neither"] += 1
+        else:
+            counts["hidden_only" if h else "measured_only"] += 1
+    report["paired_reserve_positive"] = counts
+    return report
+
+
+def ring_leader_speeds(attempt):
+    """Actual one-coil measurements of a speed-1 follower, either charge order."""
+    speeds = set()
+    for reading in attempt["experiments"]:
+        if reading["instrument"] != "ring-lab":
+            continue
+        leader, follower = reading["preparation"], reading["settings"]
+        if (leader[:4] == follower[:4] == [1, 0, 0, 0] and follower[4] == 1
+                and leader[5] != follower[5] and follower[6:] == [0, 1]):
+            speeds.add(leader[4])
+    return sorted(speeds)
+
+
+def frontier_cell(row):
+    """A scored observation uses the final service only. Keep usage as reported."""
+    scored = row["harness"] in ("Passed", "Failed") and bool(row["attempts"])
+    final = row["attempts"][-1] if scored else None
+    reserve = next((s for s in final["shots"] if s["stage"] == "transfer"), None) if final else None
+    forecast = final["forecast_correct"] if final else None
+    return {
+        "task_id": row["id"], "harness": row["harness"], "services": len(row["attempts"]),
+        "accepted": row["receipt_accepted"] if scored else None,
+        "reserve_positive": reserve["positive_captured"] if reserve else None,
+        "reserve_both": final["transfer"] if final else None,
+        "ring_correct": forecast["ring-lab"] if forecast else None,
+        "ring_leader_speeds": ring_leader_speeds(final) if final else None,
+        **{k: row.get(k) for k in (
+            "mindtrial_duration_ns", "nexus_calls", "calculator_calls", "input_tokens", "cache_read_tokens",
+            "output_tokens", "reasoning_tokens", "output_token_accounting",
+        )},
+    }
+
+
+def frontier_summary(rows):
+    rows = list(rows)
+    report, _ = reserve_summary(rows)
+    report["version"] = rows[0]["stage"] + "-summary-v1"
+    for row, cell in zip(rows, report["cells"], strict=True):
+        for session, attempt in zip(cell["sessions"], row["attempts"], strict=True):
+            session["ring_leader_speeds"] = ring_leader_speeds(attempt)
+    for arm, totals in report["by_arm"].items():
+        played = [frontier_cell(r) for r in rows if r["arm"] == arm]
+        for measured, label in ((True, "with_slow_pair"), (False, "without_slow_pair")):
+            answers = [r["ring_correct"] for r in played if r["ring_correct"] is not None
+                       and (1 in r["ring_leader_speeds"]) == measured]
+            totals[label] = {"correct": sum(answers), "answered": len(answers)}
+    return report
+
+
+def paired_outcomes(pairs):
+    """An unobserved result on either side is incomplete for that endpoint."""
+    counts = {}
+    for outcome in ("accepted", "reserve_positive", "reserve_both", "ring_correct"):
+        metrics = dict(both=0, first_only=0, second_only=0, neither=0, incomplete=0)
+        for first, second in pairs:
+            a, b = ((cell or {}).get(outcome) for cell in (first, second))
+            if a is None or b is None:
+                metrics["incomplete"] += 1
+            elif a == b:
+                metrics["both" if a else "neither"] += 1
+            else:
+                metrics["first_only" if a else "second_only"] += 1
+        counts[outcome] = metrics
+    return counts
+
+
+def frontier_comparison(directory):
+    matrix = json.loads((directory / "matrix.json").read_bytes())
+    stage = matrix["rows"][0]["stage"]
+    if stage not in FRONTIER or matrix["version"] != stage + "-v1":
+        raise ValueError("expected a frontier matrix")
+    jobs = {job_key(r): {} for r in matrix["rows"]}
+    report = read_comparison_batches(directory, matrix, stage, jobs)
+    presets = list(next(iter(jobs.values())))
+    comparisons = {}
+    if "astra" in presets and "astra-pro" in presets:
+        for arm in sorted({r["arm"] for r in matrix["rows"]}):
+            groups = [jobs[job_key(r)] for r in matrix["rows"] if r["arm"] == arm]
+            comparisons[f"astra_vs_astra-pro/{arm}"] = paired_outcomes([
+                (group["astra"], group["astra-pro"]) for group in groups
+            ])
+    if stage == "three-lab-frontier-paired":
+        for preset in presets:
+            pairs = []
+            for row in matrix["rows"]:
+                if row["arm"] == "unassisted":
+                    other = {**row, "arm": "assisted"}
+                    pairs.append((jobs[job_key(row)][preset], jobs[job_key(other)][preset]))
+            comparisons[f"unassisted_vs_assisted/{preset}"] = paired_outcomes(pairs)
+    return {
+        **report, "stage": stage, "briefing_version": matrix["briefing_version"],
+        "profiles": {m: matrix["models"][m] for m in presets}, "paired": comparisons,
+    }

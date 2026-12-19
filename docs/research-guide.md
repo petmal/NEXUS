@@ -53,7 +53,9 @@ Registration in the ontology catalog alone implies neither property.
 
 ### What the lab can teach about an unfamiliar core
 
-The [three-lab executive summary](three-lab-core.md) follows the experiments from the first four-model comparison through [briefing 7 and Stages A–D](research/three-lab-briefing-7-results.md) and the [briefing 8 precision and transfer pilot](research/three-lab-precision-results.md). The [single-job session table](research/three-lab-sessions.csv) and [extended trial records](research/three-lab-precision-results.json) use separate denominators.
+The [three-lab executive summary](three-lab-core.md) follows the experiments from the first four-model comparison through [briefing 7 and Stages A–D](research/three-lab-briefing-7-results.md) and the [briefing 8 precision and transfer pilot](research/three-lab-precision-results.md). The [single-job session table](research/three-lab-sessions.csv) and [extended trial records](research/three-lab-precision-results.json) use separate denominators. The [briefing 9 design](research/three-lab-recovery.md) varies when the lab can reopen. The [original screen](research/three-lab-recovery-results.md) and [combined results after reruns](research/three-lab-recovery-rerun-results.md) separate recovery after new experiments, recovery with the lab locked and performance on a new track.
+
+The [reserve period experiment](research/three-lab-reserve-period.md) tests whether a single new measurement improves the first capture on that track. The [completed comparison](research/three-lab-reserve-period-rerun-results.md) combines nine original scores with 15 reruns. It also checks the [earlier ring finding](research/three-lab-ring-handover.md) against the new sessions before pooling all 59 scores. The [frontier comparison](research/three-lab-frontier.md) keeps the new briefing unassisted and isolates the optional prompt test.
 
 | Design | What qualification established | Experiment decision |
 |---|---|---|

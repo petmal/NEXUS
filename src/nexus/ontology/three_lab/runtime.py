@@ -29,14 +29,14 @@ from .schema import FAMILY, Extension, Investigation, Logbook, Progress, Reading
 def compiled(seed, theory, episode_id, discovery=2, briefing=1, extension=None):
     job, law = select(seed, multi_charge=briefing >= 4, show_period=briefing < 6)
     withheld = briefing >= 2 and discovery == 2
-    if briefing == 8:
+    if briefing >= 8:
         extension = extension or Extension()
         if not precision.winners(job, law, extension):
             raise ValueError("no winning precision schedule on this grid. Use 16 divisions")
         if extension.transfer:
             precision.transfer_job(job)
     elif extension is not None:
-        raise ValueError("the linked trials require briefing 8")
+        raise ValueError("the linked trials require briefing 8 or later")
     spec = Investigation(
         extension=extension, progress=Progress(stage=extension.start, attempt_limit=extension.attempts) if extension else None,
         theory=theory,
@@ -254,6 +254,8 @@ def enter_room(episode, state, origin):
 
 
 def available_exits(public, state):
+    if public.investigation.payload.get("briefing_version", 1) >= 9 and state.terminal_status != TerminalStatus.ACTIVE:
+        return ()
     if public.investigation.payload.get("extension") and state.agent_room == "core":
         book = state.artifacts["logbook"].data()
         if not book.progress.can_return(public.investigation.data().extension):
@@ -279,9 +281,11 @@ def apply_handoff(state, machine, artifact):
         )
 
 
-def validate_finish(state):
+def validate_finish(spec, state):
     progress = state.artifacts["logbook"].data().progress
     if progress and progress.stage != "complete":
+        if spec.payload.get("briefing_version", 1) >= 9:
+            raise ValueError("the shift is still active. Read facility.txt before signing off")
         raise ValueError("trials are still open. Read facility.txt")
 
 
@@ -380,9 +384,13 @@ def result_of(record):
 
 def measurement(record):
     if record.action.type == "operate" and record.action.machine == FIRING_CLOCK:
-        if progress := result_of(record).get("progress"):
+        book = result_of(record)
+        if progress := book.get("progress"):
             if progress["forecast"] is None:
-                return Measurement("run", progress["runs"][-1])
+                shot = progress["runs"][-1]
+                if period := book.get("reserve_period_ticks"):
+                    shot = {**shot, "reserve_period_ticks": period}
+                return Measurement("run", shot)
     if record.action.type == "move":
         for event in record.events:
             if event.type == "work_order":

@@ -1,0 +1,11 @@
+{
+  "version": "three-lab-frontier-paired-v1",
+  "parent_matrix": "three-lab-frontier-matrix.json",
+  "prompt_addition": "Before committing to a solution, consider whether alternative explanations could reproduce your observations while predicting a different outcome. Where possible, perform experiments that distinguish them.",
+  "cells": [
+    {"seed": 1445, "theory_level": 3, "discovery_level": 1, "arm": "unassisted"},
+    {"seed": 1447, "theory_level": 3, "discovery_level": 1, "arm": "assisted"},
+    {"seed": 1445, "theory_level": 3, "discovery_level": 1, "arm": "assisted"},
+    {"seed": 1447, "theory_level": 3, "discovery_level": 1, "arm": "unassisted"}
+  ]
+}

@@ -34,7 +34,16 @@ PASSAGE_SCREENS = {
     "three-lab-model-screen-v1": "three-lab-screen",
     "three-lab-model-screen-followup-v1": "three-lab-screen-followup",
 }
+FRONTIER_STAGES = ("three-lab-frontier", "three-lab-frontier-paired")
+RECOVERY_STAGES = (
+    "three-lab-recovery", "three-lab-recovery-canary", "three-lab-reserve-period", *FRONTIER_STAGES,
+)
+RECOVERY_RERUNS = {
+    "three-lab-recovery-rerun-v1": "three-lab-recovery",
+    "three-lab-reserve-period-rerun-v1": "three-lab-reserve-period",
+}
 MULTICHARGE_STAGES = {
+    **{f"{name}-v1": name for name in RECOVERY_STAGES},
     "three-lab-precision-v1": "three-lab-precision",
     "three-lab-stage-a-v1": "three-lab-stage-a",
     "three-lab-rooms-v1": "three-lab-rooms",
@@ -69,6 +78,7 @@ CALCULATOR_PILOTS = {
 }
 PILOT_VERSIONS = {"mixed-pulse": MIXED_PULSE, **CALCULATOR_PILOTS}
 SCREEN_STAGES = {
+    **{f"{stage}-rerun": version for version, stage in RECOVERY_RERUNS.items()},
     "screen": SCREEN,
     "four-die-screen": FOUR_DIE_SCREEN,
     "four-die-lookahead": LOOKAHEAD,
@@ -114,11 +124,18 @@ def write(path, data):
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
-def panel(recipe):
+def panel(recipe, *, rerun_part=None):
     """Expand a frozen layout into opaque, interleaved, independent MindTrial tasks."""
     matrix = json.loads(recipe.read_bytes())
+    if rerun_part and ("rows" in matrix or matrix["version"] != "three-lab-reserve-period-rerun-v1"):
+        raise ValueError("select a part of the original reserve period rerun recipe")
     if "rows" in matrix:
         return matrix
+    if matrix["version"] in RECOVERY_RERUNS:
+        stage = RECOVERY_RERUNS[matrix["version"]]
+        parent = panel(recipe.with_name(matrix["parent_matrix"]))
+        results = recipe.parent / "research" / f"{stage}-results.json"
+        return passages()["recovery_rerun"](parent, matrix, json.loads(results.read_bytes()), part=rerun_part)
     if matrix["version"] == "coupled-cassette-opus-screen-v1":
         parent = panel(recipe.with_name(matrix["parent_matrix"]))
         return calculator_pilot("coupled-cassette")["select_opus_screen"](parent, matrix)
@@ -280,6 +297,9 @@ def stage_rows(matrix, stage, preset):
     if stage in MULTICHARGE_COMPARISONS:
         return passages()["comparison_rows"](matrix, stage, preset)
     rows = [r for r in matrix["rows"] if r["stage"] == stage]
+    if matrix.get("version") in RECOVERY_RERUNS:
+        ids = matrix["task_ids_by_model"][preset]
+        return [r for r in rows if r["id"] in ids]
     if stage == "three-lab-astra":
         levels = matrix["arms"][preset]["discovery_levels"]
         return [r for r in rows if r["discovery_level"] in levels]
@@ -299,8 +319,10 @@ def schedule(recipe, mode, models):
             available.append("qwen-plain")
         if len(selected) != len(set(selected)) or any(m not in available for m in selected):
             raise ValueError(f"choose distinct screen models from {', '.join(available)}")
+        # Preserve the original evaluation seed, run label and readout on reruns.
+        stage = RECOVERY_RERUNS.get(expected, mode)
         for model in selected:
-            yield model, mode, mode, len(stage_rows(adaptive, mode, model))
+            yield model, stage, stage, len(stage_rows(adaptive, stage, model))
         return
     if mode in LUNA_STAGES:
         if list(models) != ["luna"] or adaptive["models"] != ["luna"]:
@@ -340,6 +362,10 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
         label = "workshop screen"
         if stage == "three-lab-stage-a":
             label = "three-lab Stage A"
+        elif stage in FRONTIER_STAGES:
+            label = f"{stage.replace('-', ' ')} ({preset})"
+        elif stage in RECOVERY_STAGES:
+            label = stage.replace("-", " ")
         elif stage == "three-lab-precision":
             label = "three-lab precision"
         elif stage in MULTICHARGE_STAGES.values():
@@ -428,6 +454,8 @@ def prepare(directory, preset, stage, image, matrix_file=MATRIX):
             inputs = task["tool-selector"]["service-inputs"]["nexus"]
             inputs["theory-level"] = row.get("theory_level", inputs["theory-level"])
             inputs["discovery-level"] = row.get("discovery_level", inputs["discovery-level"])
+            if stage in FRONTIER_STAGES:
+                task["prompt"] = passages()["frontier_prompt"](matrix, row)
             options = {"briefing_version": row["briefing_version"]}
             if "extension" in row:
                 options["extension"] = row["extension"]
@@ -465,6 +493,9 @@ def summarize(directory):
     audits = json.loads((directory / "verified-attempts.json").read_bytes())
     result_set = json.loads((directory / "mindtrial.json").read_bytes())
     log = (directory / "mindtrial.log").read_text(encoding="utf-8")
+    recovery = selected and selected[0].get("stage") in RECOVERY_STAGES
+    if recovery:
+        terminal = passages()["terminal_replies"](log)
     trial_provider = None
     if selected and selected[0].get("stage") in (*SCREEN_STAGES, *FOUR_DIE_STAGES):
         settings = json.loads((directory / "config.yaml").read_bytes())["config"]
@@ -480,6 +511,9 @@ def summarize(directory):
                 if (
                     record.get("Provider") != trial_provider["name"]
                     or actual.get("Model") != trial_run["model"]
+                    or (selected[0]["stage"] in FRONTIER_STAGES
+                        and (actual.get("ModelParameters") or {}).get("reasoning-mode")
+                        != trial_run["model-parameters"].get("reasoning-mode"))
                     or actual.get("DisableStructuredOutput", False)
                     != trial_run.get("disable-structured-output", False)
                     or any(
@@ -488,7 +522,7 @@ def summarize(directory):
                     )
                 ):
                     raise ValueError(f"{selected[0]['stage']} profile mismatch for {record['Task']}")
-                if selected[0]["stage"] in ("three-lab-stage-a", "three-lab-precision"):
+                if selected[0]["stage"] in ("three-lab-stage-a", "three-lab-precision", *RECOVERY_STAGES):
                     # MindTrial omits false flags and may omit a zero-retry policy.
                     retry = trial_run.get("retry-policy", trial_provider["retry-policy"])
                     observed = actual.get("RetryPolicy") or {}
@@ -601,13 +635,18 @@ def summarize(directory):
                         tools_used = error.get("ToolUsage", tools_used)
                     rows[name]["calculator_calls"] = ((tools_used.get("calculator") or {}).get("CallCount", 0)
                                                       if isinstance(tools_used, dict) else None)
-                if planned[name]["stage"] in (*MULTICHARGE_COMPARISONS, "three-lab-precision"):
+                if planned[name]["stage"] in (*MULTICHARGE_COMPARISONS, "three-lab-precision", *RECOVERY_STAGES):
                     rows[name].update(
                         input_tokens=usage.get("InputTokens"),
                         nexus_calls=(tools_used.get("nexus") or {}).get("CallCount", 0)
                         if isinstance(tools_used, dict) else None,
                         mindtrial_duration_ns=record.get("DurationNS"),
                     )
+                if selected[0]["stage"] in FRONTIER_STAGES:
+                    rows[name]["cache_read_tokens"] = usage.get("InputCacheReadTokens")
+                if recovery:
+                    outcome = error if record["Kind"] == "Error" else answer
+                    rows[name]["terminal_behavior"] = passages()["terminal_behavior"](terminal, final, outcome)
                 rows[name]["reasoning_tokens"] = usage.get("ReasoningTokens")
                 if planned[name]["stage"] in ("composition", "bond-laws", "ring-core", *PILOT_VERSIONS, *PASSAGE_STAGES, *PROBE_VERSIONS):
                     rows[name]["output_tokens"] = usage.get("OutputTokens")
@@ -650,6 +689,15 @@ def summarize(directory):
         write(directory / f"{stage}-summary.json", calculator_pilot(stage)["summary"](rows.values()))
     elif selected and selected[0].get("stage") == "mixed-pulse":
         write(directory / "mixed-pulse-summary.json", mixed_pulse_summary(rows.values()))
+    elif recovery:
+        stage = selected[0]["stage"]
+        if stage in FRONTIER_STAGES:
+            summary = passages()["frontier_summary"](rows.values())
+        elif stage == "three-lab-reserve-period":
+            summary = passages()["period_summary"](rows.values())
+        else:
+            summary = passages()["recovery_summary"](rows.values())
+        write(directory / f"{stage}-summary.json", summary)
     elif selected and selected[0].get("stage") == "three-lab-precision":
         write(directory / "three-lab-precision-summary.json", passages()["precision_summary"](rows.values()))
     elif selected and selected[0].get("stage") == "three-lab-multicharge-followup":
@@ -1324,6 +1372,7 @@ def main():
     plan.add_argument("models", nargs="+")
     expand = sub.add_parser("expand")
     expand.add_argument("recipe", type=Path)
+    expand.add_argument("--rerun-part", choices=("first", "remaining"))
     select = sub.add_parser("select-lookahead")
     select.add_argument("recipe", type=Path)
     select.add_argument("task_ids", nargs="+")
@@ -1342,6 +1391,7 @@ def main():
     disclosure.add_argument("directory", type=Path)
     disclosure.add_argument("baseline", type=Path)
     sub.add_parser("compare-three-lab-astra").add_argument("directory", type=Path)
+    sub.add_parser("compare-three-lab-frontier").add_argument("directory", type=Path)
     sub.add_parser("compare-three-lab-stage-a").add_argument("directory", type=Path)
     prep = sub.add_parser("prepare")
     prep.add_argument("directory", type=Path)
@@ -1381,11 +1431,14 @@ def main():
     elif args.action == "compare-three-lab-astra":
         write(args.directory / "three-lab-astra-comparison.json",
               passages()["astra_comparison"](args.directory))
+    elif args.action == "compare-three-lab-frontier":
+        report = passages()["frontier_comparison"](args.directory)
+        write(args.directory / f"{report['stage']}-comparison.json", report)
     elif args.action == "compare-three-lab-stage-a":
         write(args.directory / "three-lab-stage-a-comparison.json",
               passages()["stage_a_comparison"](args.directory))
     elif args.action == "expand":
-        print(json.dumps(panel(args.recipe), indent=2))
+        print(json.dumps(panel(args.recipe, rerun_part=args.rerun_part), indent=2))
     elif args.action == "select-lookahead":
         print(json.dumps(select_lookahead(args.recipe, args.task_ids), indent=2))
     elif args.action == "screen-preflight":

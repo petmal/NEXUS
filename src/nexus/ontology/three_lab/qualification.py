@@ -157,11 +157,11 @@ def finish_series(player, act, prior):
     law, = prior.worlds
     for _ in range(5):
         stage = player.manifest().action_contract["apparatus"]["stage"]
-        if stage == "complete":
+        if stage in ("complete", "sign_off"):
             return act(FinishAction())
-        if stage == "ordinary":
+        if stage in ("ordinary", "startup"):
             settings = min(prior.common_decisions())
-        elif stage == "forecast":
+        elif stage in ("forecast", "handover"):
             settings = precision.report_settings(law)
         else:
             job = guide.job_from_card(json.loads(player.evidence("job.json")))

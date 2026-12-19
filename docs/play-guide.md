@@ -246,9 +246,84 @@ change theory to 2 to measure the constants, or to 3 to work without
 equations. Discovery 2 seals the work order until you enter the core. Use a fresh
 seed if you want the job to be a surprise.
 
+### Restore power to NEXUS
+
+Use this command for a full shift with a visible work order and hidden laws
+under briefing 10.
+
+```bash
+./examples/mindtrial/artifact-transfer-run.sh --play-three-lab-shift
+```
+
+For the same shift with equation forms revealed (T2/D1), use this command
+instead. Read `evidence calibration.txt` to see the equations. Use the lab
+to determine the constants.
+
+```bash
+game=$(mktemp -d) &&
+uv run --frozen --python 3.14.7 nexus generate "$game" \
+  --axis-version 2 --science-family three-lab-passage-v1 --seed 1909 \
+  --theory-level 2 --discovery-level 1 --planning-level 0 --resource-pressure 1 \
+  --ontology-options '{"briefing_version":10,"extension":{"forecast":true}}' >/dev/null &&
+uv run --frozen --python 3.14.7 nexus play "$game/private.json"
+```
+
+Start in the laboratory. Read `evidence facility.txt`, `evidence job.json`
+and `evidence timing.txt`. Both packets must capture their own markers in
+the same pulse, positive first. Enter with `move core` by action 21.
+You have **42 actions** for the whole shift. Each accepted move, configuration,
+operation, wait or sign-off costs one. Reading, observing and calculating are free.
+
+1. **Startup.** Set two whole launch ticks and operate the firing clock by
+   action 23. You get one pulse. A miss ends work on the cores.
+2. **Full power.** Startup powers the fine clock. A heat shield leaves 3/8
+   of a distance unit open on the negative inlet. The track and initial packets
+   stay the same. Use `configure firing-clock POS NEG SUB` for absolute launch
+   times POS and NEG + SUB/8. You have two pulses. While a pulse remains,
+   `move lab` and `move core` let you take up to three extra readings across
+   all benches and return visits. Each bench operation on a return uses one,
+   even if a marker is diverted. Initial lab work uses only actions. Entry
+   clears any prepared ring track.
+3. **Reserve core.** Full power connects your console to a second core.
+   Read the new `job.json`. You have one pulse and the lab is locked.
+4. **Shift handover.** After the last full-power or reserve pulse, leave
+   three expected times for the next crew, even if a core failed. Use
+   `help firing-clock` for the recorder settings. Configure it, then use
+   `operate firing-clock logbook` to seal the log. The crew checks the
+   predictions after your shift. The ring test uses the lab's unit spacing.
+   Both speeds are launch speeds. Keep the coil state after the leader
+   arrives and time only the follower from launch to detection.
+
+After each move or pulse, use `mission` and `evidence facility.txt`. Check
+`evidence run.json` for arrivals and captures. Each pulse starts with fresh
+coils and packets and clears the clock settings. The logbook stays with you.
+Use `finish` once when asked to sign off. Exit clearance requires every
+assigned core to succeed.
+
+To play the unassisted frontier setup, start directly at full power with
+lab return available only after a miss. Choose installation 1445 or 1447.
+
+```bash
+./examples/mindtrial/artifact-transfer-run.sh --play-three-lab-frontier 1445
+```
+
+The earlier `--play-three-lab-recovery` and `--play-three-lab-reserve-period`
+samples preserve briefing 9 for comparison.
+
+To play that shift with the reserve rotation monitor connected, run
+
+```bash
+./examples/mindtrial/artifact-transfer-run.sh --play-three-lab-reserve-period measured
+```
+
+When the reserve line opens, use `evidence job.json`. The monitor reports
+`starting_period_ticks`, the time for one turn before capture. The speed
+changes as soon as the positive marker enters. Use `hidden` in place of
+`measured` to play without the monitor.
+
 ### Precision trials
 
-Use this command for a longer game with a visible order and hidden laws.
+Use this command to replay the original briefing 8 pilot setup.
 
 ```bash
 ./examples/mindtrial/artifact-transfer-run.sh --play-three-lab-precision

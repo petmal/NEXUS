@@ -32,6 +32,8 @@ def enter(episode, state, origin, book):
     first_entry = book.core_job is None
     if origin == "core":
         if not book.progress.can_return(rules):
+            if spec.briefing_version >= 9:
+                raise ValueError("the lab is locked. See facility.txt")
             raise ValueError("the lab is locked for this trial")
         for name in LABS:
             state.machines[name].uses_remaining = rules.readings - book.progress.extra_readings
@@ -48,7 +50,7 @@ def enter(episode, state, origin, book):
     events = []
     if first_entry and spec.job is None:
         events.append(
-            EngineEvent(type="work_order", details={"job": guide.card(book.core_job, briefing_version=8)})
+            EngineEvent(type="work_order", details={"job": guide.card(book.core_job, briefing_version=spec.briefing_version)})
         )
     return tuple(events)
 
@@ -61,6 +63,7 @@ def operate_clock(book, law, rules, settings):
         return book.model_copy(update={"progress": updated, "phase": "fired"})
 
     job = book.core_job
+    period = None
     run = precision.fire(job, law, progress.stage, settings, rules)
     if run.stage == "ordinary":
         stage = "precision" if run.negative_captured else "complete"
@@ -71,6 +74,8 @@ def operate_clock(book, law, rules, settings):
     elif run.stage == "precision" and run.negative_captured and rules.transfer:
         stage = "transfer"
         job = precision.transfer_job(job)
+        if rules.reserve_period == "measured":
+            period = str(job.period_for(law.orbit))
     else:
         stage = "forecast" if rules.forecast else "complete"
 
@@ -79,6 +84,7 @@ def operate_clock(book, law, rules, settings):
         update={
             "progress": progress,
             "core_job": job,
+            "reserve_period_ticks": period,
             "phase": "fired" if stage == "complete" else "core",
         }
     )

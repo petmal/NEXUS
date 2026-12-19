@@ -102,7 +102,7 @@ def local_record(public, filename, original):
     return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 
 
-def project_artifact(public, item):
+def project_artifact(public, item, *, status="active"):
     """Project a detached artifact in both observations and action events."""
     spec = public.investigation
     if (
@@ -113,6 +113,11 @@ def project_artifact(public, item):
         book = item["payload"]
         item["payload"] = {"readings": book["readings"]}
         if progress := book.get("progress"):
+            if spec.payload.get("briefing_version", 1) >= 9:
+                from nexus.ontology.three_lab.briefing_v9 import STAGES
+                progress["stage"] = STAGES[progress["stage"]] if status == "active" else status
+                for run in progress["runs"]:
+                    run["stage"] = STAGES[run["stage"]]
             item["payload"]["progress"] = progress
             item["payload"]["ring_ready"] = bool(book["priming_shot"])
         for reading in book["readings"]:
@@ -123,7 +128,7 @@ def project_artifact(public, item):
     return None
 
 
-def action_result(public, action, events, message, *, already_collapsed=False):
+def action_result(public, action, events, message, *, already_collapsed=False, status="active"):
     """Project the copied public events; engine traces retain their exact original bytes."""
     family = getattr(public.investigation, "ontology", None)
     if action.type == "configure":
@@ -143,14 +148,18 @@ def action_result(public, action, events, message, *, already_collapsed=False):
             continue
         result.pop("ontology")
         result.pop("version", None)
-        if outcome := project_artifact(public, result):
+        if outcome := project_artifact(public, result, status=status):
             event["details"]["outcome"] = outcome
         if (family == "three-lab-passage-v1" and event["details"].get("machine") == "firing-clock"
                 and (progress := result["payload"].get("progress"))):
             if not progress["forecast"]:
                 event["details"]["outcome"] = progress["runs"][-1].copy()
-            message = ("Trials closed. Use finish." if progress["stage"] == "complete" else
-                       "Read the updated manifest and facility.txt.")
+            if progress["stage"] == "sign_off":
+                from nexus.ontology.three_lab.briefing_v9 import SIGN_OFF
+                message = SIGN_OFF
+            else:
+                message = ("Trials closed. Use finish." if progress["stage"] == "complete" else
+                           "Read the updated manifest and facility.txt.")
         if family in {"compositional-repair-v1", "model-revision-v1"} and action.type in ("probe", "operate"):
             from nexus.presentation.laboratory import result_message
             if public.presentation_version in LABORATORY_VERSIONS:
@@ -167,4 +176,10 @@ def action_result(public, action, events, message, *, already_collapsed=False):
             message += (" Seal already collapsed." if already_collapsed else
                         " Warning: applying this mode would collapse the seal." if action.type == "probe"
                         else " The seal has collapsed.")
+    if (family == "three-lab-passage-v1" and public.investigation.payload.get("briefing_version", 1) >= 9
+            and status != "active"):
+        from nexus.ontology.three_lab.briefing_v9 import terminal
+        reason = ("The entry or startup deadline expired. "
+                  if any(e["type"] == "deadline_expired" for e in events) else "")
+        return reason + terminal(status)
     return message

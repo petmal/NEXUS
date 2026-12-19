@@ -24,7 +24,29 @@ Kimi won both hidden-law games on 1829. The paired counts include those physical
 
 In the [briefing 8 pilot](research/three-lab-precision-results.md), ten of eleven players who attempted the narrow trial solved it. On installation 1909, all seven narrow successes used the same schedule. Only two went on to solve a second core with the same laws and different geometry. One player's orbital prediction agreed with both measurements on the first job, then predicted a period of 128 ticks on the new job. The actual period was 96.
 
-One player revised its prediction after a precision miss and recovered. Both players who missed had already used their three extra readings. Whether players would return to the lab after a miss remains open. The [24 extended assignments](research/three-lab-precision-results.json) are counted separately from the earlier single-job inventory below.
+One player revised its prediction after a precision miss and recovered. Both players who missed had already used their three extra readings. In the [briefing 9 canary](research/three-lab-recovery.md#hy4-canary-results), Hy4 returned to the lab after both misses, recovered once and stopped correctly on both terminal losses.
+
+### Returning to the lab
+
+The [briefing 9 comparison](research/three-lab-recovery-results.md) and [four reruns](research/three-lab-recovery-rerun-results.md) produced 35 scores from 36 assignments. Everyone who could return after a miss took new measurements. Among scored sessions, four of five recovered when the lab opened after a miss and three of four recovered with the lab locked. In the remaining session, Kimi distinguished two installations with one orbit reading and recovered before a provider interruption. Counting that observed recovery, both policies reached full power in 11 of 12 assignments.
+
+With earlier returns allowed, only seven of 12 reached full power. Three players went straight to the core and back without measuring anything. They had already reduced their remaining experiments to three. All three failed with 26 actions left.
+
+Of 28 reserve attempts, 15 missed the positive marker, nine missed the negative and four won. All four winners were Astra on 1445. Players who varied the orbit diameter caught the first marker in 10/10 attempts, compared with 3/18 when they measured only diameter 4. [Two period laws](research/three-lab-recovery-results.md#why-a-successful-prediction-could-fail-on-the-next-track) agree at that diameter yet predict disjoint launch windows on the reserve track. Model choice and experiment selection overlap, so the difference is descriptive. The canary, the [earlier pilot](research/three-lab-precision-results.json) and the single-job inventory below are separate samples.
+
+### Reserve starting period
+
+In the [completed reserve experiment](research/three-lab-reserve-period-rerun-results.md), 21 of 24 players reached full power, retrieved the reserve card and fired. The card showed the starting period of 27 ticks in one condition. The other left players to predict it.
+
+**Players caught the first marker in 10/10 attempts with the reading and 3/11 without it.** Of nine pairs that fired in both conditions, six caught it only with the reading and three caught it in both. With the period hidden, only the three players who varied the orbit diameter in the lab caught the first marker. All three played on 1445.
+
+Wins rose from 2/12 assignments with the period hidden to 4/12 with it measured. All six wins came on 1445. On 1447 all five players who saw the reading caught the first marker and missed the second. After capture the two installations move at different speeds. Correcting just the negative launch in each of the seven second misses across both installations produced verified wins in replay. Those checks earn no scores.
+
+### Predicting the ring time
+
+The [first 44 scores](research/three-lab-ring-handover.md) suggested a link between one experiment and an accurate prediction at a new speed. Players who timed a speed-1 follower behind an opposite-charge speed-1 leader on a single coil got the handover right in 9/11 sessions. The others scored 0/33. The [15 new scores](research/three-lab-reserve-period-rerun-results.md#did-the-ring-result-hold-up) gave **2/2 versus 1/13**, bringing the total to **11/13 versus 1/46**.
+
+Kimi measured the effect of changing leader speed in the lab and predicted correctly despite failing to reach reserve. Astra found another route. A leader passing through three coils slows between them, exposing a difference between two formulas that agree on the first coil. The new results support the value of testing how the follower responds to different leader speeds. Players chose their own measurements and both installations share the same ring law.
 
 ### Earlier disclosure comparison
 

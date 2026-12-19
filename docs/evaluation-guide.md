@@ -85,8 +85,27 @@ accepted panel names and which ones support model selection.
 For the [precision trials](research/three-lab-precision.md), run
 `./examples/mindtrial/artifact-transfer-run.sh --three-lab-precision-preflight`.
 This builds six tasks for each selected model and checks the reference solutions
-offline. The linked trials use briefing 8. The ordinary game still defaults to
+offline. The original pilot uses briefing 8. The ordinary game still defaults to
 briefing 7.
+
+The [recovery comparison](research/three-lab-recovery.md) uses briefing 9.
+Run `./examples/mindtrial/artifact-transfer-run.sh --three-lab-recovery-preflight`
+to check the 36 assignments for Astra, Flash and Kimi offline. Use
+`--three-lab-recovery-canary-preflight` for the separate two-session Hy4 check.
+For the [four interrupted assignments](research/three-lab-recovery.md#rerun-interrupted-assignments),
+use `--three-lab-recovery-rerun-preflight` to check the Flash and Kimi pairs.
+The [reserve period comparison](research/three-lab-reserve-period.md)
+uses `--three-lab-reserve-period-preflight` to prepare 24 sessions across
+Astra, Flash and Kimi. Only the reserve job card varies between conditions.
+For the [15 interrupted assignments](research/three-lab-reserve-period-results.md#rerun-only-interrupted-assignments),
+use `--three-lab-reserve-period-rerun-preflight`. Optionally append `--first`
+to check one assignment per provider or `--remaining` for the other twelve.
+Remove the `-preflight` suffix to launch the corresponding live run.
+
+The [frontier comparison](research/three-lab-frontier.md) uses briefing 10.
+Run `./examples/mindtrial/artifact-transfer-run.sh --three-lab-frontier-preflight`
+for an offline check of all 16 unassisted assignments. Remove `-preflight` to
+run them. The 32-session paired prompt experiment has a separate launcher flag.
 
 ## Use MindTrial
 

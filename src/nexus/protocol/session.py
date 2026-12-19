@@ -501,6 +501,7 @@ class Session:
                 from nexus.presentation.console import action_result
                 item = previous_state.artifacts.get(getattr(action, "artifact", ""))
                 message = action_result(self.episode.public, action, events, message,
+                                        status=self.state.terminal_status.value,
                                         already_collapsed=getattr(item, "payload", {}).get("reading") == 5)
             response = ActionResponse(
                 ok=True,

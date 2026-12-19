@@ -37,15 +37,18 @@ def item_details(item, phase):
         )
     book = obj["payload"]
     if progress := book.get("progress"):
-        lines = [f"Trial: {progress['stage']}"]
+        stage = progress["stage"]
+        from nexus.ontology.three_lab.briefing_v9 import STAGES
+        on_shift = stage in STAGES.values() or stage in ("won", "failed")
+        lines = [f"Stage: {stage.replace('_', ' ')}" if on_shift else f"Trial: {stage}"]
         lines.extend(reading_text(r) for r in book["readings"])
         if book.get("ring_ready"):
             lines.append("Ring prepared. Use the same occupied slots for a follower.")
         for run in progress["runs"]:
-            lines.append(f"{run['stage']} at {run['settings'][0]}, {run['negative_launch_ticks']}  "
+            lines.append(f"{run['stage'].replace('_', ' ')} at {run['settings'][0]}, {run['negative_launch_ticks']}  "
                          + outcome(run))
         if progress["forecast"]:
-            lines.append("Reference times recorded.")
+            lines.append("Handover recorded." if on_shift else "Reference times recorded.")
         return "\n".join(lines)
     if "phase" not in book:
         return "\n".join(map(reading_text, book["readings"])) or "No readings yet."
@@ -79,7 +82,7 @@ def operation_text(events, *, linked=False):
         if linked and details["machine"] == "firing-clock":
             progress = book["progress"]
             if progress["forecast"]:
-                return "Reference times recorded."
+                return "Handover recorded." if progress["stage"] != "complete" else "Reference times recorded."
             run = progress["runs"][-1]
             return (f"Arrival ticks: positive {run['positive_arrival']}, negative {run['negative_arrival']}. "
                     f"{outcome(run)} See run.json.")
