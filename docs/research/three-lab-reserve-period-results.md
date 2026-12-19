@@ -1,5 +1,7 @@
 # Does a measured period help on the reserve core?
 
+> **Completed 18 December.** The [combined results](three-lab-reserve-period-rerun-results.md) preserve all nine original scores and add the 15 missing scores. The figures and rerun instructions below describe the first run.
+
 [Study design](three-lab-reserve-period.md) · [Assignment records](three-lab-reserve-period-results.json) · [Rerun matrix](../three-lab-reserve-period-rerun-matrix.json) · [Executive summary](../three-lab-core.md#reserve-starting-period)
 
 **Gemini 3.8 Flash caught the first marker in 3/3 scored sessions with a measured period and 0/3 with it hidden.** Only one of those three captures led to a win. The second marker still required predicting how fast the packets would move after capture and how long the follower would take to cross the track.

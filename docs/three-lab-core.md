@@ -36,17 +36,17 @@ Of 28 reserve attempts, 15 missed the positive marker, nine missed the negative 
 
 ### Reserve starting period
 
-The [reserve experiment](research/three-lab-reserve-period.md) holds lab access fixed and adds a measured turn time to half of the reserve cards. In the earlier 28 reserve attempts, everyone had measured both primary orbit settings and nobody had measured either exact reserve setting.
+In the [completed reserve experiment](research/three-lab-reserve-period-rerun-results.md), 21 of 24 players reached full power, retrieved the reserve card and fired. The card showed the starting period of 27 ticks in one condition. The other left players to predict it.
 
-**Flash caught the first marker in 3/3 scored sessions with the reading and 0/3 without it.** It calculated the correct positive flight time each time, but the hidden sessions predicted turns of 24, 24 and 16 ticks. The actual period was 27. Only one measured Flash session caught both markers. A single-coil laboratory measurement at one-third the track scale gave it the correct follower time.
+**Players caught the first marker in 10/10 attempts with the reading and 3/11 without it.** Of nine pairs that fired in both conditions, six caught it only with the reading and three caught it in both. With the period hidden, only the three players who varied the orbit diameter in the lab caught the first marker. All three played on 1445.
 
-The [interim results](research/three-lab-reserve-period-results.md) include three wins and six losses. All three measured losses came after positive capture. Replaying each with only the negative launch changed produced a win. In a separate interrupted session Astra caught both on 1447 with the period hidden, then lost provider access before handover. That successful schedule earned no receipt. Only three of twelve pairs have both scores. The [rerun matrix](three-lab-reserve-period-rerun-matrix.json) covers only the 15 interruptions.
+Wins rose from 2/12 assignments with the period hidden to 4/12 with it measured. All six wins came on 1445. On 1447 all five players who saw the reading caught the first marker and missed the second. After capture the two installations move at different speeds. Correcting just the negative launch in each of the seven second misses across both installations produced verified wins in replay. Those checks earn no scores.
 
 ### Predicting the ring time
 
-Across the 35 scored recovery sessions and nine interim reserve scores, 11 players timed opposite charges through a single coil with both launch speeds set to 1. Nine predicted the follower's time correctly when the leader launched at 4. None of the other 33 did. Among players who took ten initial readings, the split was still 9/11 versus 0/24.
+The [first 44 scores](research/three-lab-ring-handover.md) suggested a link between one experiment and an accurate prediction at a new speed. Players who timed a speed-1 follower behind an opposite-charge speed-1 leader on a single coil got the handover right in 9/11 sessions. The others scored 0/33. The [15 new scores](research/three-lab-reserve-period-rerun-results.md#did-the-ring-result-hold-up) gave **2/2 versus 1/13**, bringing the total to **11/13 versus 1/46**.
 
-This [exploratory comparison](research/three-lab-ring-handover.md) also shows how two Flash runs combined lab and reserve evidence, fit both observations exactly and missed the handover. A legal speed-2 experiment could have separated the fitted curve from the installed law. The lab was locked by the time reserve feedback arrived. Players chose their experiments, and both installations share the same ring law.
+Kimi measured the effect of changing leader speed in the lab and predicted correctly despite failing to reach reserve. Astra found another route. A leader passing through three coils slows between them, exposing a difference between two formulas that agree on the first coil. The new results support the value of testing how the follower responds to different leader speeds. Players chose their own measurements and both installations share the same ring law.
 
 ### Earlier disclosure comparison
 
