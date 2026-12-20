@@ -233,6 +233,8 @@ def test_live_launcher_uses_the_qualified_matrix_without_provider_calls(
     # Subsets qualify their complete parent first.
     preflight_count = 24 if opus_screen else 8 if period_rerun else sum(counts)
     by_model = dict(zip(("astra", "flash", "kimi"), counts, strict=True)) if period_rerun else {}
+    if stage == "three-lab-astra":
+        by_model["astra-xhigh"] = 3
     for name in (
         f"docs/{recipe}-matrix.json",
         *(("docs/three-lab-frontier-matrix.json",) if stage == "three-lab-frontier-paired" else ()),
@@ -308,7 +310,7 @@ else:
     if preset.endswith(("-t2-d2", "-t3-d1")):
         assert len(tasks) == 2
     else:
-        assert len(tasks) == BY_MODEL.get(preset, 3 if preset == "astra-xhigh" else COUNT)
+        assert len(tasks) == BY_MODEL.get(preset, COUNT)
     rows = [{"Kind":"Error", "Task":t["name"], "TraceID":preset+t["name"], "Details":{}} for t in tasks]
     (path.parent/"mindtrial.json").write_text(json.dumps({"Results":{"anthropic":rows}}))
     (path.parent/"mindtrial.log").write_text("")
@@ -332,7 +334,15 @@ else:
     if stage.startswith("three-lab-frontier"):
         result = json.loads(next(out.glob(f"*/{summary_file}.json")).read_bytes())
         assert result["scheduled_new_tasks"] == result["reported_new_tasks"] == 4 * counts[0]
-        assert len(result["paired"]) == (6 if stage.endswith("-paired") else 1)
+        if stage.endswith("-paired"):
+            presets = {"flash", "kimi", "astra-medium", "astra-xhigh"}
+            assert set(result["profiles"]) == presets
+            assert set(result["paired"]) == {
+                "astra-medium_vs_astra-xhigh/assisted", "astra-medium_vs_astra-xhigh/unassisted",
+                *(f"unassisted_vs_assisted/{name}" for name in presets),
+            }
+        else:
+            assert set(result["paired"]) == {"astra_vs_astra-pro/unassisted"}
         for pair in result["paired"].values():
             assert all(counter["incomplete"] == 4 for counter in pair.values())
         return

@@ -1,11 +1,61 @@
 {
   "version": "three-lab-frontier-paired-v1",
   "parent_matrix": "three-lab-frontier-matrix.json",
+  "default_models": ["flash", "kimi", "astra-medium", "astra-xhigh"],
   "prompt_addition": "Before committing to a solution, consider whether alternative explanations could reproduce your observations while predicting a different outcome. Where possible, perform experiments that distinguish them.",
   "cells": [
     {"seed": 1445, "theory_level": 3, "discovery_level": 1, "arm": "unassisted"},
     {"seed": 1447, "theory_level": 3, "discovery_level": 1, "arm": "assisted"},
     {"seed": 1445, "theory_level": 3, "discovery_level": 1, "arm": "assisted"},
     {"seed": 1447, "theory_level": 3, "discovery_level": 1, "arm": "unassisted"}
-  ]
+  ],
+  "models": {
+    "flash": {
+      "provider": "google",
+      "model": "gemini-3.8-flash",
+      "max-requests-per-minute": 3,
+      "model-parameters": {
+        "thinking-level": "high",
+        "media-resolution": "high",
+        "text-response-format": false,
+        "text-response-format-with-tools": false,
+        "thinking-summaries": "auto"
+      }
+    },
+    "kimi": {
+      "provider": "moonshotai",
+      "model": "kimi-k3.1-pro",
+      "max-requests-per-minute": 3,
+      "retry-policy": {"max-retry-attempts": 5, "initial-delay-seconds": 30},
+      "model-parameters": {
+        "reasoning-effort": "max",
+        "max-completion-tokens": 65536,
+        "response-format": "text",
+        "stream": true
+      },
+      "disable-structured-output": true
+    },
+    "astra-medium": {
+      "provider": "openai",
+      "model": "gpt-6-astra",
+      "max-requests-per-minute": 20,
+      "retry-policy": {"max-retry-attempts": 3, "initial-delay-seconds": 30},
+      "model-parameters": {
+        "reasoning-effort": "medium",
+        "text-response-format": false,
+        "reasoning-summary": "auto"
+      }
+    },
+    "astra-xhigh": {
+      "provider": "openai",
+      "model": "gpt-6-astra",
+      "max-requests-per-minute": 20,
+      "retry-policy": {"max-retry-attempts": 3, "initial-delay-seconds": 30},
+      "model-parameters": {
+        "reasoning-effort": "xhigh",
+        "text-response-format": false,
+        "reasoning-summary": "auto"
+      }
+    }
+  }
 }

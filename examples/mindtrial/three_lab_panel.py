@@ -1091,11 +1091,13 @@ def frontier_comparison(directory):
     report = read_comparison_batches(directory, matrix, stage, jobs)
     presets = list(next(iter(jobs.values())))
     comparisons = {}
-    if "astra" in presets and "astra-pro" in presets:
+    for first, second in (("astra", "astra-pro"), ("astra-medium", "astra-xhigh")):
+        if first not in presets or second not in presets:
+            continue
         for arm in sorted({r["arm"] for r in matrix["rows"]}):
             groups = [jobs[job_key(r)] for r in matrix["rows"] if r["arm"] == arm]
-            comparisons[f"astra_vs_astra-pro/{arm}"] = paired_outcomes([
-                (group["astra"], group["astra-pro"]) for group in groups
+            comparisons[f"{first}_vs_{second}/{arm}"] = paired_outcomes([
+                (group[first], group[second]) for group in groups
             ])
     if stage == "three-lab-frontier-paired":
         for preset in presets:

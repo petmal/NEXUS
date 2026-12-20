@@ -1290,27 +1290,42 @@ def test_frontier_panels_hold_jobs_fixed_and_isolate_the_optional_prompt(tmp_pat
     host = runpy.run_path(str(ROOT / "examples/mindtrial/artifact-transfer-runner.py"))
     monkeypatch.syspath_prepend(str(ROOT / "scripts"))
     check = runpy.run_path(str(ROOT / "scripts/preflight_three_lab.py"))["multicharge_preflight"]
-    presets = ["astra", "astra-pro", "fable", "carbon"]
     baseline = {}
     seen = set()
     for stage, count in (("three-lab-frontier", 4), ("three-lab-frontier-paired", 8)):
         recipe = ROOT / f"docs/{stage}-matrix.json"
         matrix = host["panel"](recipe)
+        paired = stage == "three-lab-frontier-paired"
+        presets = (
+            ["flash", "kimi", "astra-medium", "astra-xhigh"] if paired else ["astra", "astra-pro", "fable", "carbon"]
+        )
         assert list(host["schedule"](recipe, stage, ["all"])) == [(m, stage, stage, count) for m in presets]
-        assert list(host["schedule"](recipe, stage, ["astra-pro"])) == [("astra-pro", stage, stage, count)]
+        assert list(host["schedule"](recipe, stage, presets[-1:])) == [(presets[-1], stage, stage, count)]
+        with pytest.raises(ValueError, match="distinct screen models"):
+            list(host["schedule"](recipe, stage, ["fable" if paired else "kimi"]))
         report = check(matrix, stage)
         assert report["winning_schedules"] == {"primary": [3, 3], "reserve": [7, 8]}
         assert all(r["reserve_period_ticks"] is None for r in report["reference_runs"].values())
         assert not seen.intersection(report["reference_runs"])
         seen.update(report["reference_runs"])
         assert matrix["briefing_version"] == 10
-        assert matrix["models"]["astra"]["model-parameters"]["reasoning-effort"] == "xhigh"
-        assert "reasoning-mode" not in matrix["models"]["astra"]["model-parameters"]
-        assert matrix["models"]["astra-pro"]["model-parameters"]["reasoning-mode"] == "pro"
-        assert matrix["models"]["fable"]["model-parameters"]["effort"] == "max"
-        assert matrix["models"]["carbon"]["model-parameters"]["thinking-level"] == "high"
+        models = matrix["models"]
         broken = json.loads(json.dumps(matrix))
-        broken["models"]["astra-pro"]["model-parameters"].pop("reasoning-mode")
+        if paired:
+            previous = host["panel"](ROOT / "docs/three-lab-reserve-period-matrix.json")["models"]
+            for name in ("kimi", "flash"):
+                assert models[name] == previous[name]
+            assert models["astra-medium"] == previous["astra"]
+            frontier = host["panel"](ROOT / "docs/three-lab-frontier-matrix.json")["models"]
+            assert models["astra-xhigh"] == frontier["astra"]
+            broken["models"]["astra-medium"]["model-parameters"]["reasoning-effort"] = "xhigh"
+        else:
+            assert models["astra"]["model-parameters"]["reasoning-effort"] == "xhigh"
+            assert "reasoning-mode" not in models["astra"]["model-parameters"]
+            assert models["astra-pro"]["model-parameters"]["reasoning-mode"] == "pro"
+            assert models["fable"]["model-parameters"]["effort"] == "max"
+            assert models["carbon"]["model-parameters"]["thinking-level"] == "high"
+            broken["models"]["astra-pro"]["model-parameters"].pop("reasoning-mode")
         with pytest.raises(ValueError, match="profile|recipe"):
             check(broken, stage)
         broken = json.loads(json.dumps(matrix))
@@ -1323,6 +1338,10 @@ def test_frontier_panels_hold_jobs_fixed_and_isolate_the_optional_prompt(tmp_pat
             host["prepare"](directory, preset, stage, "test-image", recipe)
             config = json.loads((directory / "config.yaml").read_bytes())["config"]
             assert "alternative explanations" not in json.dumps(config["tools"])
+            provider, = config["providers"]
+            run, = provider["runs"]
+            run.pop("name")
+            assert {"provider": provider["name"], **run} == models[preset]
             suite = json.loads((directory / "tasks.yaml").read_bytes())["task-config"]
             assert suite["max-turns"] == 224
             assert [t["max-calls"] for t in suite["tool-selector"]["tools"]] == [128, 96]
