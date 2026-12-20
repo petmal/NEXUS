@@ -368,19 +368,27 @@ def check_reserve_monitor(episode, seed, arm):
     return expected.get("starting_period_ticks")
 
 
-def frontier_profiles(matrix, profiles):
-    """Hold every parameter fixed between the two Astra runs except execution mode."""
-    astra = profiles["astra"]
-    astra["model-parameters"]["reasoning-effort"] = "xhigh"
-    retry = astra["retry-policy"]
-    fable = profiles["haiku"]
-    fable["model-parameters"]["effort"] = "max"
-    expected = {
-        "astra": astra,
-        "astra-pro": {**astra, "model-parameters": {**astra["model-parameters"], "reasoning-mode": "pro"}},
-        "fable": {**fable, "model": "claude-fable-5-2", "retry-policy": retry},
-        "carbon": {**profiles["flash"], "model": "gemini-4-carbon", "retry-policy": retry},
-    }
+def frontier_profiles(matrix, profiles, *, paired):
+    """Check the panel independently against the archived Stage A profiles."""
+    medium = profiles["astra"]
+    xhigh = {**medium, "model-parameters": {**medium["model-parameters"], "reasoning-effort": "xhigh"}}
+    if paired:
+        expected = {
+            "flash": profiles["flash"],
+            "kimi": {**profiles["kimi"], "disable-structured-output": True},
+            "astra-medium": medium,
+            "astra-xhigh": xhigh,
+        }
+    else:
+        retry = xhigh["retry-policy"]
+        fable = profiles["haiku"]
+        expected = {
+            "astra": xhigh,
+            "astra-pro": {**xhigh, "model-parameters": {**xhigh["model-parameters"], "reasoning-mode": "pro"}},
+            "fable": {**fable, "model": "claude-fable-5-2", "retry-policy": retry,
+                      "model-parameters": {**fable["model-parameters"], "effort": "max"}},
+            "carbon": {**profiles["flash"], "model": "gemini-4-carbon", "retry-policy": retry},
+        }
     check(matrix["default_models"] == list(expected) and matrix["models"] == expected, "wrong frontier profile")
 
 
@@ -397,7 +405,7 @@ def recovery_preflight(matrix, stage):
     check(all(matrix.get(k) == v for k, v in recipe.items()), "wrong recovery recipe")
     profiles = json.loads((DOCS / "three-lab-stage-a-matrix.json").read_bytes())["models"]
     if frontier:
-        frontier_profiles(matrix, profiles)
+        frontier_profiles(matrix, profiles, paired=paired)
         check(("prompt_addition" in matrix) == paired, "unexpected prompt condition")
         arms = ["unassisted", "assisted"] if paired else ["unassisted"]
     else:

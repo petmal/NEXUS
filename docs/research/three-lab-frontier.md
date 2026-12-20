@@ -53,15 +53,26 @@ In each paired comparison, `first_only` and `second_only` follow the names on ei
 
 ## Optional prompt experiment
 
-Run this separately only when testing the value of a hint. It schedules **32 additional sessions**, including its own 16 fresh unassisted controls. It never runs as part of the main command.
+This separate experiment asks whether a general hint changes the experiments players choose. It schedules **32 sessions** on 1445 and 1447. Each preset plays each installation twice per condition, including fresh unassisted controls. The default benchmark stays unassisted.
+
+| Preset | Model | Setting | Unassisted | Assisted |
+|---|---|---|---:|---:|
+| `flash` | Gemini 3.8 Flash | high | 4 | 4 |
+| `kimi` | Kimi K3.1 Pro | max, text response | 4 | 4 |
+| `astra-medium` | GPT-6 Astra | medium, standard | 4 | 4 |
+| `astra-xhigh` | GPT-6 Astra | xhigh, standard | 4 | 4 |
+
+Flash, Kimi and Astra medium use their [reserve study](three-lab-reserve-period-rerun-results.md) settings. Astra xhigh uses the standard profile from the main comparison. Only reasoning effort changes between the Astra presets. Use Google, Moonshot AI and OpenAI credentials. Specifying the presets explicitly also prevents a checkout with the previous roster from launching that study by mistake.
 
 ```bash
-./examples/mindtrial/artifact-transfer-run.sh --three-lab-frontier-paired-preflight
-./examples/mindtrial/artifact-transfer-run.sh --three-lab-frontier-paired
+./examples/mindtrial/artifact-transfer-run.sh --three-lab-frontier-paired-preflight flash kimi astra-medium astra-xhigh &&
+./examples/mindtrial/artifact-transfer-run.sh --three-lab-frontier-paired flash kimi astra-medium astra-xhigh
 ```
 
 The assisted prompt adds one paragraph.
 
 > Before committing to a solution, consider whether alternative explanations could reproduce your observations while predicting a different outcome. Where possible, perform experiments that distinguish them.
 
-On 1445 the unassisted condition comes first in repetition one. On 1447 the assisted condition comes first. Repetition two reverses both orders. The game, settings, budgets and tools are identical. The separate `three-lab-frontier-paired-comparison.json` pairs assistance within each preset and compares Astra modes within each condition. Report these results separately from the unassisted benchmark.
+On 1445 the unassisted condition comes first in repetition one. On 1447 the assisted condition comes first. Repetition two reverses both orders. The game, settings, budgets and tools are identical. The separate `three-lab-frontier-paired-comparison.json` pairs assistance within each preset and compares Astra effort levels within each condition. Report these results separately from the unassisted benchmark.
+
+For each pair, examine completed measurements before first entry and again after any return. Record whether the player varied orbit diameter, whether it held charges and spin fixed when doing so, and whether it took a reading that distinguishes competing predictions. Include other informative experiments, such as changing the charge counts at a fixed diameter and spin. A different setting alone does not establish that the player used the evidence. Check the reserve predictions and handover separately. Report completion and wins per assignment alongside scores, with interrupted sessions identified separately.
