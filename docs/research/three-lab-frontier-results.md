@@ -2,7 +2,7 @@
 
 19 December 2026 · [Study design](three-lab-frontier.md) · [Assignments and public replays](three-lab-frontier-results.json) · [Earlier reserve study](three-lab-reserve-period-rerun-results.md)
 
-**The four configurations won 12 of 15 scored assignments.** All eight scores on installation 1445 were wins. On 1447, four of seven were wins and one further assignment is unresolved. Every scored player reached reserve. Each losing reserve schedule would have worked under an alternative orbit equation that agreed with every orbit measurement that player had made. A single available experiment could have separated those equations.
+**The four configurations won 12 of 15 scored assignments.** All eight scores on installation 1445 were wins. On 1447, four of seven were wins and one assignment closed without a score. Every scored player reached reserve. Each losing reserve schedule would have worked under an alternative orbit equation that agreed with every orbit measurement that player had made. A single available experiment could have separated those equations.
 
 ## Which results count?
 
@@ -12,10 +12,31 @@ The original run produced **11 wins, three scored losses and two interruptions**
 
 | Repetition | Task | First execution | Resolution |
 |---|---|---|---|
-| 1 | `TP-f6fae5f70c4f` | Eight readings, 16 actions. MindTrial reported no actionable response and stop reason `max_tokens`. | Unscored. No retry in this archive. |
+| 1 | `TP-f6fae5f70c4f` | Eight readings, 16 actions. MindTrial reported no actionable response and stop reason `max_tokens`. | A fresh attempt stopped the same way after nine readings and 18 actions. Closed without a score. |
 | 2 | `TP-7afa2fd1dcd1` | One reading, two actions. Provider credit exhausted. | A fresh run won and answered all three predictions correctly. |
 
-We matched by preset and task ID, kept all 14 original scores and used the retry only for repetition 2. That gives 17 executions, 16 assignments, 15 scores and one missing result. Across the 16 assignments, the win count can finish at 12 or 13. Fable's three observed wins leave its fourth outcome open.
+We matched by preset and task ID. All 14 original scores stand. Only the credit retry added a score. Across **18 executions of 16 assignments** there were 12 wins, three scored losses and one assignment that never finished. Fable won **3/3 scored** and delivered a verified win on **3/4 assigned**, the same number of verified wins as each other configuration. The two interruptions on repetition 1 count once toward incomplete assignments. They contribute no mission, recovery or handover score. No further retry is planned.
+
+### Why Fable stopped twice on 1447
+
+Both attempts used maximum effort and a 65,536-token limit per response. Both returned `max_tokens` in the lab, before any core entry. All 63 tool calls succeeded. Neither attempt exhausted the 42 game actions or the 224 conversation turns.
+
+| Attempt | Last turn | Time on last turn | Readings | Actions left | NEXUS / calculator calls | Generated tokens | Of which reasoning |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Original | 27 | 10m 27s | 8 | 26 | 24 / 8 | 224,288 | 219,795 |
+| Retry | 26 | 10m 44s | 9 | 24 | 26 / 5 | 227,522 | 224,065 |
+
+**The message describes the consequence of the stop.** [MindTrial 0.27.0](https://github.com/petmal/MindTrial/blob/v0.27.0/providers/anthropic.go#L263-L397) treats `max_tokens` as terminal. It records the thinking summary separately. With no final text and no further tool execution it reports “no actionable content.” The trace message about a thinking block also occurs on successful runs. Token counts above are cumulative. About 98% of each attempt's generated tokens were reasoning. The logs give no separate token count for the last response.
+
+**The original attempt had a useful equation.** After four identical readings the attempts chose different experiments. Both final summaries describe extended work on the ring, including factoring the denominator of the three-coil follower time. Near the end of the original, the provider summary gives a candidate update for a negative follower entering a coil at speed *w* after a positive leader entered it fresh at speed *S*.
+
+```text
+next follower speed = (12/13) w + (25/169) S / (1 + S/8)
+```
+
+This agrees with the [installed exchange](../../src/nexus/ontology/three_lab/physics.py) for that pair. It reproduces both original three-coil follower times. It also makes a prediction that the first attempt never tested. With one coil in slot 1, *S* = 3 and *w* = 1, the follower leaves at 2316/1859. Its time is 1 + 4/(2316/1859) = **2438/579 ticks**, exactly the retry's ninth reading. The same rule predicts 674/167 for the handover. These are independent checks of the candidate. Neither interrupted attempt submitted a prediction.
+
+**The evidence points to a reliability cost at these settings.** Both attempts ran out of room in a single response while investigating the ring. Fable won the other 1447 repetition using the same settings and the same task apart from its identifier. Its calculator checked this rule, and it generated 345,193 tokens across 63 turns. A longer run can succeed when it keeps taking actions. The records give no way to tell whether either interrupted attempt would have completed the rest of the job, or whether changing the effort or token limit would have helped.
 
 ## Where the missions diverged
 
@@ -96,7 +117,7 @@ Totals cover scored assignments. Durations are summed MindTrial task times in mi
 | Fable | 3 | 166.4 | 209 / 54 | 43,630,349 | 41,712,861 | 940,599 | 907,091 |
 | Carbon | 4 | 123.0 | 259 / 120 | 33,284,023 | 32,094,649 | 607,729 | 573,224 |
 
-Pro used 2.63 times the task time and 3.34 times the generated tokens of standard Astra for the same win count. Fable's two interruptions added 43.7 minutes and 250,318 generated tokens outside the table. Fable reports cache reads and writes separately from input. Carbon reports reasoning separately from output. We added these only where separate. Rate limits and tokenization differ. The archive gives no provider charges.
+Pro used 2.63 times the task time and 3.34 times the generated tokens of standard Astra for the same win count. Fable's three interruptions added 82.9 minutes and 477,840 generated tokens outside the table. The two response limits alone account for 77.8 minutes and 451,810 tokens. Fable reports cache reads and writes separately from input. Carbon reports reasoning separately from output. We added these only where separate. Rate limits and tokenization differ. The archive gives no provider charges.
 
 Carbon made two extra calls after a win on 1445 repetition 2 and one after a loss on 1447 repetition 2. The game rejected a repeated `finish` on the win without changing state. Both sessions also invoked the calculator after termination. All three calls are counted. Neither score changed.
 
@@ -104,11 +125,11 @@ Carbon made two extra calls after a win on 1445 repetition 2 and one after a los
 
 In the earlier hidden-period condition with Astra medium, Gemini Flash and Kimi, 2/12 assignments won and 17/36 predictions were correct. Here the corresponding counts are 12/15 and 42/45. The comparison changes models, effort and briefing together. In particular, the new results give counterexamples to a blanket claim that models ignore future lab access or need a particular measurement.
 
-Keep the default unassisted. First complete the missing Fable assignment under unchanged limits. Then run the [separately paired prompt study](three-lab-frontier.md#optional-prompt-experiment). Compare each assisted session with its fresh control. Track whether the player selects experiments that distinguish competing predictions before the lab locks, and whether those predictions carry over to reserve. Report deliberate probes separately when the summaries support that reading. With handover accuracy already near the ceiling, the choice of experiment and the reserve launch are especially informative. Use additional installations for a broader benchmark.
+Keep the default unassisted. In the [separately paired prompt study](three-lab-frontier.md#optional-prompt-experiment), compare each assisted session with its fresh control. Report completion and wins per assignment alongside scored outcomes. Separate response limits from credit errors and in-game losses. Track whether the player selects experiments that distinguish competing predictions before the lab locks, and whether those predictions carry over to reserve. Report deliberate probes separately when the summaries support that reading. With handover accuracy already near the ceiling, the choice of experiment and the reserve launch are especially informative. Use additional installations for a broader benchmark.
 
 ## Verification
 
-Both runs used [the same NEXUS revision](https://github.com/petmal/NEXUS/commit/3f7f028c61e3d28a0abd57db1de7670a7fb7c6ee), image and MindTrial 0.27.0. The retry matched the original task, prompt, limits, scoring and provider settings. We replayed 17 distinct service traces with 538 accepted actions, matched 1,534 non-health HTTP exchanges and regenerated all five batch readouts and summaries and both comparison files. Independent arithmetic checked all 25 primary and 15 reserve pulses. The [public record](three-lab-frontier-results.json) retains the accepted commands and both interruptions. Private logs, provider summaries, secrets and receipts stay out of the repository.
+All three runs used [the same NEXUS revision](https://github.com/petmal/NEXUS/commit/3f7f028c61e3d28a0abd57db1de7670a7fb7c6ee), image and MindTrial 0.27.0. Both retries matched their original tasks, prompts, limits, scoring and provider settings. We replayed 18 distinct service traces with 556 accepted actions, matched 1,578 non-health HTTP exchanges and regenerated all six batch readouts and summaries and all three comparison files. Independent arithmetic checked all 25 primary and 15 reserve pulses. The [public record](three-lab-frontier-results.json) retains the accepted commands and all three interruptions. The 16 assignments are in `sessions`, the original credit error in `superseded` and the second response limit in `unscored_retry`. Private logs, provider summaries, secrets and receipts stay out of the repository.
 
 ```bash
 uv run --frozen --python 3.14.7 --all-extras pytest -q tests/unit/test_three_lab_precision.py -k 'frontier or pilot_replays or ring_handover or reserve_period'

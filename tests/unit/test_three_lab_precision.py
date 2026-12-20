@@ -718,25 +718,32 @@ def test_precision_pilot_replays_from_public_commands(panel, count):
         assert score_forecast(law, audit["forecast"]) == row["forecast_correct"]
 
 
-def test_frontier_scores_and_replacement_keep_both_fable_interruptions():
+def test_frontier_scores_preserve_three_fable_interruptions_and_one_replacement():
     data = json.loads((ROOT / "docs/research/three-lab-frontier-results.json").read_bytes())
     settings = json.loads((ROOT / "docs/three-lab-frontier-matrix.json").read_bytes())["extension"]
     rows = data["sessions"]
     old, = data["superseded"]
     new, = [r for r in rows if r["batch"] == "retry"]
-    pending, = [r for r in rows if r["harness"] == "Error"]
-    assert old["preset"] == new["preset"] == pending["preset"] == "fable"
+    original, = [r for r in rows if r["harness"] == "Error"]
+    retry = data["unscored_retry"]["session"]
+    assert old["preset"] == new["preset"] == original["preset"] == retry["preset"] == "fable"
     assert old["task_id"] == new["task_id"] == "TP-7afa2fd1dcd1"
     assert old["execution_error"] == "insufficient_credit" and new["accepted_receipt"]
-    assert pending["task_id"] == "TP-f6fae5f70c4f" and pending["execution_error"] == "max_tokens_no_actionable_content"
-    player = Session(game(1447, briefing=10, **settings))
-    for command in old["commands"]:
-        replay_pilot_command(player, command)
-    partial = decisions(player.episode.public.investigation, player.trace)
-    assert player.state.terminal_status.value == old["world"] == "active"
-    assert [e["elapsed_ticks"] for e in partial["experiments"]] == old["elapsed_ticks"]
-    assert len(old["commands"]) == 2 and len(pending["commands"]) == 16
-    assert not old["shots"] and not pending["shots"]
+    assert original["task_id"] == retry["task_id"] == "TP-f6fae5f70c4f"
+    assert original["execution_error"] == retry["execution_error"] == "max_tokens_no_actionable_content"
+    assert original["repeat"] == retry["repeat"] == 1 and new["repeat"] == 2
+    assert [len(r["commands"]) for r in (old, original, retry)] == [2, 16, 18]
+    for attempt in (old, original, retry):
+        assert attempt["seed"] == 1447 and attempt["harness"] == "Error"
+        player = Session(game(1447, briefing=10, **settings))
+        for command in attempt["commands"]:
+            replay_pilot_command(player, command)
+        partial = decisions(player.episode.public.investigation, player.trace)
+        assert player.state.terminal_status.value == attempt["world"] == "active"
+        assert player.observe().actions_remaining == attempt["actions_left"]
+        assert [e["elapsed_ticks"] for e in partial["experiments"]] == attempt["elapsed_ticks"]
+        assert partial["shots"] == attempt["shots"] == [] and not attempt["accepted_receipt"]
+        assert partial["forecast"] is attempt["forecast"] is None
 
     scored = [r for r in rows if r["harness"] in ("Passed", "Failed")]
     assert len(scored) == 15
@@ -762,6 +769,33 @@ def test_frontier_scores_and_replacement_keep_both_fable_interruptions():
         assert sum(r["accepted_receipt"] for r in group) == 3
     misses = {(r["preset"], r["repeat"]) for r in scored if not r["accepted_receipt"]}
     assert misses == {("astra", 2), ("astra-pro", 1), ("carbon", 2)}
+
+
+def test_frontier_interrupted_ring_fit_predicts_a_reading_only_the_retry_took():
+    """Apply the first summary's opposite-charge rule independently of the engine."""
+    data = json.loads((ROOT / "docs/research/three-lab-frontier-results.json").read_bytes())
+    first, = [r for r in data["sessions"] if r["harness"] == "Error"]
+    retry = data["unscored_retry"]["session"]
+    assert first["commands"][:8] == retry["commands"][:8]
+    assert first["commands"][8:] != retry["commands"][8:]
+
+    def follower(leader, speed):
+        return F(12, 13) * speed + F(25, 169) * leader / (1 + leader / 8)
+
+    # The original timed slots 1, 2 and 4, then added one unit after the last coil.
+    leader = F(3)
+    a = follower(leader, 1)
+    b = follower(leader * F(12, 13), a)
+    c = follower(leader * F(12, 13)**2, b)
+    assert 1 + 1/a + 2/b + 1/c == F(first["elapsed_ticks"][1])
+    assert 1 + 1/a + 2/b + 2/c == F(first["elapsed_ticks"][-1])
+
+    # Only the retry isolated slot 1. The separate handover uses a speed-4 leader.
+    assert retry["commands"][-4::2] == [
+        "configure ring-lab 1 0 0 0 3 1 0 0", "configure ring-lab 1 0 0 0 1 0 0 1",
+    ]
+    assert 1 + 4/a == F(retry["elapsed_ticks"][-1]) == F(2438, 579)
+    assert 1 + 4/follower(F(4), 1) == F(674, 167)
 
 
 def test_frontier_alternative_periods_fit_each_loss_but_one_legal_probe_separates_them():

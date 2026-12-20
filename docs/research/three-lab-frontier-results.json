@@ -16,7 +16,7 @@
     "nexus": 128,
     "calculator": 96
   },
-  "selection": "One row per assigned preset and task ID. Keep all original scores. Only the Fable credit error was retried. Its original prefix is in superseded. Exclude the active max_tokens interruption from scored comparisons. Null observations do not count as misses. Each record describes exactly one distinct service. Time and tokens follow MindTrial and include no estimated prices.",
+  "selection": "One row per assigned preset and task ID in sessions. Keep all original scores. The credit retry supplied the only replacement score. Its original prefix is in superseded. The original max_tokens interruption remains in sessions and the second interruption is in unscored_retry. Both refer to one closed, unscored assignment. Null observations do not count as misses. Each record describes one distinct service. Time and tokens follow MindTrial and include no estimated prices.",
   "hashes": [
     {
       "batch": "original",
@@ -52,6 +52,13 @@
       "tasks_sha256": "c5b6c719bc621a75ba5d956d8703f0464557852c16b63de9f5f9d096b1438658",
       "config_sha256": "7c3ca756bae7e6c683de5cd7db54319af64b9a1311e5290d3bd7aef30e8c825d",
       "readout_sha256": "0e96de661341bbfd4afd636bd95cadd8bd38b7979d2ac7627618cc92c4951796"
+    },
+    {
+      "batch": "max_tokens_retry",
+      "preset": "fable",
+      "tasks_sha256": "3460adcb97508efaaccb1c2ef6ac8cfe6fbc38364b8691432413f6b331d686e7",
+      "config_sha256": "fcfdbae20517fa2777b9759d9cc32eac40322efc26f09420b5dc95b8eb09f816",
+      "readout_sha256": "062bcfc6a16ac102d0ea4790b33634ae16b1eb2f143995ef276ef882b7842030"
     }
   ],
   "sessions": [
@@ -2447,5 +2454,107 @@
       "output_including_reasoning": 26030,
       "reasoning_tokens": 25332
     }
-  ]
+  ],
+  "unscored_retry": {
+    "archive_sha256": "dcd20586ede5f6c228e48b0f14329a5587250661b5c617940dec2afb8e3c155c",
+    "effort": "max",
+    "max_tokens_per_response": 65536,
+    "attempt_timing": [
+      {
+        "batch": "original",
+        "last_turn": 27,
+        "last_turn_elapsed_seconds": 627,
+        "stop_reason": "max_tokens"
+      },
+      {
+        "batch": "max_tokens_retry",
+        "last_turn": 26,
+        "last_turn_elapsed_seconds": 644,
+        "stop_reason": "max_tokens"
+      }
+    ],
+    "session": {
+      "batch": "max_tokens_retry",
+      "preset": "fable",
+      "arm": "unassisted",
+      "seed": 1447,
+      "repeat": 1,
+      "task_id": "TP-f6fae5f70c4f",
+      "actions_per_service_attempt": [18],
+      "commands": [
+        "configure ring-lab 1 1 0 1 3 1 0 0",
+        "operate ring-lab logbook",
+        "configure ring-lab 1 1 0 1 1 0 0 1",
+        "operate ring-lab logbook",
+        "configure orbit-lab 1 3 4 2",
+        "operate orbit-lab logbook",
+        "configure orbit-lab 2 3 4 2",
+        "operate orbit-lab logbook",
+        "configure capture-lab 1 2 3 1 2",
+        "operate capture-lab logbook",
+        "configure capture-lab 3 1 2 1 3",
+        "operate capture-lab logbook",
+        "configure capture-lab 2 1 3 1 1",
+        "operate capture-lab logbook",
+        "configure ring-lab 1 0 0 0 3 1 0 0",
+        "operate ring-lab logbook",
+        "configure ring-lab 1 0 0 0 1 0 0 1",
+        "operate ring-lab logbook"
+      ],
+      "elapsed_ticks": [
+        "9853/5184",
+        "665910432212513/175619927472048",
+        "32",
+        "12",
+        "3/10",
+        "4/11",
+        "3/11",
+        "16/9",
+        "2438/579"
+      ],
+      "visits": [],
+      "worlds_after_reading": [7, 4, 4, 2, 1, 1, 1, 1, 1],
+      "ring_leader_speeds": [3],
+      "orbit_settings": [
+        [1, 3, 4, 2],
+        [2, 3, 4, 2]
+      ],
+      "shots": [],
+      "ordinary": null,
+      "precision_first": null,
+      "precision_recovered": null,
+      "transfer": null,
+      "forecast": null,
+      "forecast_correct": null,
+      "reserve_card_read": null,
+      "reserve_period_ticks": null,
+      "timing_reads": 1,
+      "provider_summary_entries": 18,
+      "world": "active",
+      "actions_left": 24,
+      "verified_receipt": false,
+      "accepted_receipt": false,
+      "harness": "Error",
+      "execution_error": "max_tokens_no_actionable_content",
+      "nexus_calls": 26,
+      "calculator_calls": 5,
+      "terminal_behavior": {
+        "returned_no_victory": null,
+        "later_tool_calls": null,
+        "later_nexus_calls": null,
+        "later_nexus_errors": null
+      },
+      "rejected_actions": 0,
+      "wall_seconds": 2352.176216,
+      "input_tokens": 54,
+      "input_token_accounting": "cache_tokens_separate",
+      "cache_read_tokens": 2270988,
+      "cache_write_tokens": 313763,
+      "input_including_cache": 2584805,
+      "output_tokens": 227522,
+      "output_token_accounting": "reasoning_tokens_included",
+      "output_including_reasoning": 227522,
+      "reasoning_tokens": 224065
+    }
+  }
 }
