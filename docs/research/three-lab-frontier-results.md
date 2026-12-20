@@ -1,6 +1,6 @@
 # Frontier models recovered every first miss. Three lost at reserve.
 
-19 December 2026 · [Study design](three-lab-frontier.md) · [Assignments and public replays](three-lab-frontier-results.json) · [Earlier reserve study](three-lab-reserve-period-rerun-results.md)
+19 December 2026 · [Study design](three-lab-frontier.md) · [Assignments and public replays](three-lab-frontier-results.json) · [Earlier reserve study](three-lab-reserve-period-rerun-results.md) · [Strategy, Pro mode and a harder test](three-lab-frontier-interpretation.md)
 
 **The four configurations won 12 of 15 scored assignments.** All eight scores on installation 1445 were wins. On 1447, four of seven were wins and one assignment closed without a score. Every scored player reached reserve. Each losing reserve schedule would have worked under an alternative orbit equation that agreed with every orbit measurement that player had made. A single available experiment could have separated those equations.
 
