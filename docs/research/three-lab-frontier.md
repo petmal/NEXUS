@@ -2,6 +2,8 @@
 
 [Unassisted matrix](../three-lab-frontier-matrix.json) · [Optional prompt experiment](../three-lab-frontier-paired-matrix.json) · [Previous results](three-lab-reserve-period-rerun-results.md) · [Human play](../play-guide.md#restore-power-to-nexus)
 
+[Results and interpretation](three-lab-frontier-results.md) cover the first run and the single Fable retry.
+
 **Design fixed before live runs, 19 December 2026.** The main comparison has 16 fresh sessions. It asks how often each configuration restores power on both tracks and how well the player predicts three new observations. A working firing schedule earns full credit, even if the player used an approximation. The handover is required. Its accuracy is recorded separately.
 
 ## Run the main comparison

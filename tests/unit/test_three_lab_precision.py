@@ -601,6 +601,7 @@ def replay_pilot_command(player, command):
         ("three-lab-recovery-rerun", 4),
         ("three-lab-reserve-period", 24),
         ("three-lab-reserve-period-rerun", 15),
+        ("three-lab-frontier", 16),
     ],
 )
 def test_precision_pilot_replays_from_public_commands(panel, count):
@@ -618,11 +619,13 @@ def test_precision_pilot_replays_from_public_commands(panel, count):
     assert len(expected) == len(report["sessions"]) == count
     rerun = panel == "three-lab-recovery-rerun"
     period = panel.removesuffix("-rerun") == "three-lab-reserve-period"
-    screening = panel == "three-lab-recovery" or rerun or period
+    frontier = panel == "three-lab-frontier"
+    screening = panel == "three-lab-recovery" or rerun or period or frontier
     if screening:
         errors = {
             "three-lab-recovery": 4, "three-lab-recovery-rerun": 1,
             "three-lab-reserve-period": 15, "three-lab-reserve-period-rerun": 0,
+            "three-lab-frontier": 1,
         }[panel]
         assert sum(r["harness"] == "Error" for r in report["sessions"]) == errors
     for row in report["sessions"]:
@@ -665,17 +668,23 @@ def test_precision_pilot_replays_from_public_commands(panel, count):
             assert row["world"] in ("won", "failed")
         assert player.state.terminal_status.value == row["world"]
         assert row["verified_receipt"] == (row["world"] == "won")
-        if report["briefing_version"] == 9:
+        if report["briefing_version"] >= 9:
             assert player.observe().actions_remaining == row["actions_left"]
             assert bool(player.manifest().action_contract["reference"]) == (row["world"] == "active")
         expected_code = victory_receipt(episode) if row["verified_receipt"] else None
         assert player.status().victory_code == expected_code
         audit = decisions(episode.public.investigation, player.trace)
-        if period:
+        if period or frontier:
             opened = any(s["stage"] == "precision" and s["correct"] for s in audit["shots"])
             assert row["reserve_period_ticks"] == ("27" if opened and row["arm"] == "measured" else None)
             assert row["reserve_card_read"] is (True if opened else None)
-            assert bool(row["timing_reads"]) == bool(row["commands"])
+            if period:
+                assert bool(row["timing_reads"]) == bool(row["commands"])
+        if frontier:
+            assert row["ring_leader_speeds"] == host["passages"]()["ring_leader_speeds"](audit)
+            assert row["orbit_settings"] == [
+                list(e["settings"]) for e in audit["experiments"] if e["instrument"] == "orbit-lab"
+            ]
         assert [e["elapsed_ticks"] for e in audit["experiments"]] == row["elapsed_ticks"]
         if screening:
             # Check the reading used to group the archived sessions against the actual
@@ -689,7 +698,7 @@ def test_precision_pilot_replays_from_public_commands(panel, count):
                     and follower[6:] == [0, 1]
                 )
                 assert (e["elapsed_ticks"] == "1922/401") == pair
-        if report["briefing_version"] == 9:
+        if report["briefing_version"] >= 9:
             assert [e["worlds_after"] for e in audit["experiments"]] == row["worlds_after_reading"]
             assert [s["evidence"]["common_schedules"] for s in audit["shots"]] == [
                 s["common_schedules"] for s in row["shots"]
@@ -707,6 +716,91 @@ def test_precision_pilot_replays_from_public_commands(panel, count):
                     assert actual[key] == saved[key]
         law = episode.investigation_truth.data()
         assert score_forecast(law, audit["forecast"]) == row["forecast_correct"]
+
+
+def test_frontier_scores_and_replacement_keep_both_fable_interruptions():
+    data = json.loads((ROOT / "docs/research/three-lab-frontier-results.json").read_bytes())
+    settings = json.loads((ROOT / "docs/three-lab-frontier-matrix.json").read_bytes())["extension"]
+    rows = data["sessions"]
+    old, = data["superseded"]
+    new, = [r for r in rows if r["batch"] == "retry"]
+    pending, = [r for r in rows if r["harness"] == "Error"]
+    assert old["preset"] == new["preset"] == pending["preset"] == "fable"
+    assert old["task_id"] == new["task_id"] == "TP-7afa2fd1dcd1"
+    assert old["execution_error"] == "insufficient_credit" and new["accepted_receipt"]
+    assert pending["task_id"] == "TP-f6fae5f70c4f" and pending["execution_error"] == "max_tokens_no_actionable_content"
+    player = Session(game(1447, briefing=10, **settings))
+    for command in old["commands"]:
+        replay_pilot_command(player, command)
+    partial = decisions(player.episode.public.investigation, player.trace)
+    assert player.state.terminal_status.value == old["world"] == "active"
+    assert [e["elapsed_ticks"] for e in partial["experiments"]] == old["elapsed_ticks"]
+    assert len(old["commands"]) == 2 and len(pending["commands"]) == 16
+    assert not old["shots"] and not pending["shots"]
+
+    scored = [r for r in rows if r["harness"] in ("Passed", "Failed")]
+    assert len(scored) == 15
+    assert Counter((r["seed"], r["accepted_receipt"]) for r in scored) == {
+        (1445, True): 8, (1447, True): 4, (1447, False): 3,
+    }
+    assert Counter((r["precision_first"], r["precision_recovered"]) for r in scored) == {
+        (True, None): 5, (False, True): 10,
+    }
+    for row in scored:
+        assert row["commands"].index("move core") == 20 and row["worlds_after_reading"][9] == 1
+        assert len(row["elapsed_ticks"]) == (10 if row["precision_first"] else 13)
+        assert len(row["visits"]) == int(not row["precision_first"])
+    assert all(r["reserve_card_read"] and r["shots"][-1]["stage"] == "transfer" for r in scored)
+    assert Counter((1 in r["ring_leader_speeds"], r["forecast_correct"]["ring-lab"]) for r in scored) == {
+        (True, True): 3, (False, True): 11, (False, False): 1,
+    }
+    assert Counter(k for r in scored for k, ok in r["forecast_correct"].items() if ok) == {
+        "ring-lab": 14, "orbit-lab": 13, "capture-lab": 15,
+    }
+    for preset in ("astra", "astra-pro", "fable", "carbon"):
+        group = [r for r in scored if r["preset"] == preset]
+        assert sum(r["accepted_receipt"] for r in group) == 3
+    misses = {(r["preset"], r["repeat"]) for r in scored if not r["accepted_receipt"]}
+    assert misses == {("astra", 2), ("astra-pro", 1), ("carbon", 2)}
+
+
+def test_frontier_alternative_periods_fit_each_loss_but_one_legal_probe_separates_them():
+    """Witness fits to the observed settings. They need not be the player's unique model."""
+    def periods(p, n, d, s):
+        q = p * n
+        return {
+            "installed": F(12 * d**2, s * (q + (p - 1) * (n - 1))),
+            "astra": F(2 * d**2 * ((p + n)**2 + 2), s * q**2),
+            "astra-pro": F(6 * d * s * (q + 3), q**2),
+            "carbon": F(d**2 * (8 + (p - n)**2), s * q),
+        }
+
+    data = json.loads((ROOT / "docs/research/three-lab-frontier-results.json").read_bytes())
+    settings = json.loads((ROOT / "docs/three-lab-frontier-matrix.json").read_bytes())["extension"]
+    probe = (1, 2, 4, 2)
+    episode = game(1447, briefing=10, **settings)
+    player = Session(episode)
+    act(player, ConfigureAction(machine="orbit-lab", settings=probe), runtime.operate("orbit-lab"))
+    reading, = decisions(episode.public.investigation, player.trace)["experiments"]
+    assert F(reading["elapsed_ticks"]) == periods(*probe)["installed"] == 48
+    assert periods(*probe) == {"installed": 48, "astra": 44, "astra-pro": 60, "carbon": 36}
+
+    lost = [r for r in data["sessions"] if r["harness"] == "Failed"]
+    assert {r["preset"] for r in lost} == {"astra", "astra-pro", "carbon"}
+    for row in lost:
+        model = row["preset"]
+        for setting in row["orbit_settings"]:
+            fits = periods(*setting)
+            assert fits[model] == fits["installed"]
+        start, steady = periods(1, 2, 3, 2), periods(2, 2, 3, 2)
+        shot = row["shots"][-1]
+        assert not shot["positive_captured"] and shot["negative_captured"] is None
+        pos, neg = F(shot["positive_arrival"]), F(shot["negative_arrival"])
+        assert not 0 <= (pos - start["installed"]) * 24 / start["installed"] < F(3, 2)
+        # With just the substitute periods, the very same arrivals hit both moving inlets.
+        offset = (pos - start[model]) * 24 / start[model]
+        advance = (neg - pos) * (24 / steady[model] + F(36, 49)) + offset - 12
+        assert 0 <= offset < F(3, 2) and advance >= 0 and advance % 24 < F(3, 8)
 
 
 def test_ring_handover_interim_counts_from_scored_assignments():
