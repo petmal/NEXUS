@@ -195,6 +195,8 @@ def test_packaged_model_profile_and_stage(tmp_path):
      [12], "three-lab-recovery-summary"),
     ("three-lab-frontier", "three-lab-frontier", "preflight_three_lab",
      "nexus-three-lab-frontier-v1", [4], "three-lab-frontier-comparison"),
+    ("three-lab-orbit-pair", "three-lab-orbit-pair", "preflight_three_lab",
+     "nexus-three-lab-orbit-pair-v1", [4], "three-lab-orbit-pair-comparison"),
     ("three-lab-frontier-paired", "three-lab-frontier-paired", "preflight_three_lab",
      "nexus-three-lab-frontier-paired-v1", [8], "three-lab-frontier-paired-comparison"),
     ("three-lab-reserve-period", "three-lab-reserve-period", "preflight_three_lab",
@@ -237,7 +239,7 @@ def test_live_launcher_uses_the_qualified_matrix_without_provider_calls(
         by_model["astra-xhigh"] = 3
     for name in (
         f"docs/{recipe}-matrix.json",
-        *(("docs/three-lab-frontier-matrix.json",) if stage == "three-lab-frontier-paired" else ()),
+        *(("docs/three-lab-frontier-matrix.json",) if stage in ("three-lab-frontier-paired", "three-lab-orbit-pair") else ()),
         "docs/artifact-transfer-screen-matrix.json",
         "examples/mindtrial/artifact-transfer-run.sh",
         "examples/mindtrial/artifact-transfer-runner.py",
@@ -331,6 +333,16 @@ else:
             "OUTPUT_ROOT": str(out),
         },
     )
+    if stage == "three-lab-orbit-pair":
+        result = json.loads(next(out.glob(f"*/{summary_file}.json")).read_bytes())
+        assert result["scheduled_new_tasks"] == result["reported_new_tasks"] == 16
+        assert set(result["paired"]) == {
+            "astra_vs_astra-pro/reference", "astra_vs_astra-pro/alternative",
+            *(f"reference_vs_alternative/{name}" for name in ("astra", "astra-pro", "carbon", "fable")),
+        }
+        for pair in result["paired"].values():
+            assert all(counter["incomplete"] == 2 for counter in pair.values())
+        return
     if stage.startswith("three-lab-frontier"):
         result = json.loads(next(out.glob(f"*/{summary_file}.json")).read_bytes())
         assert result["scheduled_new_tasks"] == result["reported_new_tasks"] == 4 * counts[0]

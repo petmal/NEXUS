@@ -347,12 +347,16 @@ def verify_recovery_pair():
 
 
 def check_reserve_monitor(episode, seed, arm):
+    job, law = select(seed, multi_charge=True, show_period=False)
+    return check_reserve_card(episode, job, law, arm, "27")
+
+
+def check_reserve_card(episode, job, law, arm, expected_period):
     """Read the actual player card and compare it with the independent physics calculation."""
     from qualify_three_lab_precision import independent
     from nexus.ontology.three_lab import precision
 
     player = Session(episode)
-    job, law = select(seed, multi_charge=True, show_period=False)
     settings = min(precision.schedules(job, law, 8, F(3, 8)))
     for action in (handoff(True), ConfigureAction(machine="firing-clock", settings=settings),
                    operate("firing-clock")):
@@ -360,7 +364,7 @@ def check_reserve_monitor(episode, seed, arm):
     reserve = precision.transfer_job(job)
     expected = guide.card(reserve, briefing_version=episode.public.investigation.data().briefing_version)
     period = str(independent(reserve, law.values())[0].period)
-    check(period == "27", "reserve period changed")
+    check(period == expected_period, "reserve period changed")
     if arm == "measured":
         expected["starting_period_ticks"] = period
     check(json.loads(player.evidence("job.json")) == json.loads(json.dumps(expected)),
@@ -462,7 +466,54 @@ def recovery_preflight(matrix, stage):
     return {"version": matrix["version"], "reference_runs": reports, **verify_recovery_pair()}
 
 
+def orbit_pair_preflight(matrix, stage):
+    """Admit only the two matched, hidden-law jobs. Compare delivered inputs to 1447."""
+    from qualify_three_lab_precision import verify_orbit_pair
+
+    parent = json.loads((DOCS / "three-lab-frontier-matrix.json").read_bytes())
+    recipe = json.loads((DOCS / f"{stage}-matrix.json").read_bytes())
+    rules = {**parent["extension"], "challenge": "orbit-pair-v1"}
+    check(matrix == {**parent, **recipe, "rows": matrix["rows"]} and matrix["extension"] == rules
+          and matrix["version"] == "three-lab-orbit-pair-v1" and matrix["repetitions"] == 2
+          and "prompt_addition" not in matrix, "wrong orbit pair recipe")
+    profiles = json.loads((DOCS / "three-lab-stage-a-matrix.json").read_bytes())["models"]
+    frontier_profiles(matrix, profiles, paired=False)
+
+    def build(seed, extension):
+        return generate_episode(
+            seed, axis_version=2, science_family=FAMILY, theory_level=3, discovery_level=1,
+            planning_level=0, resource_pressure=1,
+            ontology_options={"briefing_version": 10, "extension": extension},
+        )
+
+    original = public_inputs(build(1447, parent["extension"]))
+    check("job.json" in original[1] and original[2]["actions_remaining"] == 42, "wrong initial records")
+    reports, installations = {}, {}
+    order = ((1, "reference", 1), (2, "alternative", 1), (2, "alternative", 2), (1, "reference", 2))
+    for (seed, arm, repeat), row in zip(order, matrix["rows"], strict=True):
+        tag = f"{stage}-v1/{arm}/{repeat}/{seed}/3/1"
+        ident = "TP-" + sha256(tag.encode()).hexdigest()[:12]
+        check(ident not in reports and row == {
+            "id": ident, "stage": stage, "family": FAMILY, "seed": seed, "arm": arm, "repeat": repeat,
+            "theory_level": 3, "discovery_level": 1, "condition": "hidden",
+            "briefing_version": 10, "extension": rules,
+        }, "orbit pair task or order differs from the frozen design")
+        episode = build(seed, rules)
+        check(public_inputs(episode) == original, "matched player records differ from 1447")
+        spec, law = episode.public.investigation.data(), episode.investigation_truth.data()
+        check(law.values() == (0, 1, seed, 1), "incorrect installed responses")
+        installations[seed] = spec.job, law
+        report = qualify(episode)
+        check(report.passed and report.metrics["actions"] == 16, "matched reference policy failed")
+        reports[ident] = {"checks": report.checks, "actions": report.metrics["actions"]}
+        check_reserve_card(episode, spec.job, law, "hidden", "27" if seed == 1 else "99/4")
+    proof = verify_orbit_pair(installations[1], installations[2])
+    return {"version": matrix["version"], "reference_runs": reports, **proof}
+
+
 def multicharge_preflight(matrix, stage="three-lab-multicharge"):
+    if stage == "three-lab-orbit-pair":
+        return orbit_pair_preflight(matrix, stage)
     if stage in RECOVERY:
         return recovery_preflight(matrix, stage)
     if stage == "three-lab-precision":
@@ -850,7 +901,7 @@ if __name__ == "__main__":
     )
     parser.add_argument("--astra", action="store_true", help="verify the fresh matched Astra jobs")
     parser.add_argument(
-        "--multicharge", nargs="?", const="three-lab-multicharge", choices=(*MULTICHARGE_CELLS, "three-lab-precision", *RECOVERY),
+        "--multicharge", nargs="?", const="three-lab-multicharge", choices=(*MULTICHARGE_CELLS, "three-lab-precision", "three-lab-orbit-pair", *RECOVERY),
         help="verify the selected multi-charge model tasks",
     )
     parser.add_argument(

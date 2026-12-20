@@ -10,7 +10,7 @@ VERSION = "three-lab-passage-pilot-v1"
 SMOKE_VERSION = "three-lab-opus-smoke-v1"
 SMOKE_CELLS = ((1, 1), (2, 1), (2, 2), (3, 1), (3, 2))
 CONDITIONS = ("hidden", "disclosed")
-FRONTIER = ("three-lab-frontier", "three-lab-frontier-paired")
+FRONTIER = ("three-lab-frontier", "three-lab-frontier-paired", "three-lab-orbit-pair")
 
 
 def task_id(version, seed, theory, discovery):
@@ -42,7 +42,7 @@ def expand_smoke(matrix, recipe):
 
 
 def expand_multicharge(matrix, recipe, stage="three-lab-multicharge"):
-    if stage == "three-lab-frontier-paired":
+    if stage in ("three-lab-frontier-paired", "three-lab-orbit-pair"):
         parent = json.loads(recipe.with_name(matrix["parent_matrix"]).read_bytes())
         matrix = {**parent, **matrix}
     # A fresh run of the same installation and disclosure keeps its original task ID.
@@ -67,7 +67,7 @@ def expand_multicharge(matrix, recipe, stage="three-lab-multicharge"):
     policies = {
         "three-lab-recovery": "access", "three-lab-recovery-canary": "access",
         "three-lab-reserve-period": "reserve_period",
-        "three-lab-frontier": None, "three-lab-frontier-paired": None,
+        **dict.fromkeys(FRONTIER),
     }
     if stage in policies:
         policy = policies[stage]
@@ -77,6 +77,8 @@ def expand_multicharge(matrix, recipe, stage="three-lab-multicharge"):
             # Alternate installations and reverse the disclosure order for each on repeat two.
             reverse = stage in ("three-lab-reserve-period", "three-lab-frontier-paired") and repeat == 2
             order = pairs[2:] + pairs[:2] if reverse else pairs
+            if stage == "three-lab-orbit-pair" and repeat == 2:
+                order = pairs[::-1]
             for row, cell in order:
                 arm = cell["arm"]
                 rows.append({
@@ -722,6 +724,8 @@ SHIFT_PROMPT = (
 def frontier_prompt(matrix, row):
     if row["stage"] == "three-lab-frontier-paired" and row["arm"] == "assisted":
         return SHIFT_PROMPT + "\n\n" + matrix["prompt_addition"]
+    if row["stage"] == "three-lab-orbit-pair" and row["arm"] in ("reference", "alternative"):
+        return SHIFT_PROMPT
     if row["arm"] != "unassisted":
         raise ValueError("unexpected assistance condition")
     return SHIFT_PROMPT
@@ -1029,6 +1033,19 @@ def ring_leader_speeds(attempt):
     return sorted(speeds)
 
 
+def orbit_pair_cell(attempt):
+    """Never infer a bench observation from reserve feedback or a later handover."""
+    fields = ("first_distinguishing_turn", "first_distinguishing_visit", "positive_fits", "schedule_fits")
+    if attempt is None:
+        return dict.fromkeys((*fields, "distinguishing_reading", "orbit_correct"))
+    pair = attempt["orbit_pair"]
+    return {
+        **{k: pair[k] for k in fields},
+        "distinguishing_reading": pair["first_distinguishing_turn"] is not None,
+        "orbit_correct": (attempt["forecast_correct"] or {}).get("orbit-lab"),
+    }
+
+
 def frontier_cell(row):
     """A scored observation uses the final service only. Keep usage as reported."""
     scored = row["harness"] in ("Passed", "Failed") and bool(row["attempts"])
@@ -1041,6 +1058,7 @@ def frontier_cell(row):
         "reserve_positive": reserve["positive_captured"] if reserve else None,
         "reserve_both": final["transfer"] if final else None,
         "ring_correct": forecast["ring-lab"] if forecast else None,
+        **(orbit_pair_cell(final) if row.get("stage") == "three-lab-orbit-pair" else {}),
         "ring_leader_speeds": ring_leader_speeds(final) if final else None,
         **{k: row.get(k) for k in (
             "mindtrial_duration_ns", "nexus_calls", "calculator_calls", "input_tokens", "cache_read_tokens",
@@ -1056,8 +1074,20 @@ def frontier_summary(rows):
     for row, cell in zip(rows, report["cells"], strict=True):
         for session, attempt in zip(cell["sessions"], row["attempts"], strict=True):
             session["ring_leader_speeds"] = ring_leader_speeds(attempt)
+            if row["stage"] == "three-lab-orbit-pair":
+                session.update(orbit_pair_cell(attempt))
     for arm, totals in report["by_arm"].items():
         played = [frontier_cell(r) for r in rows if r["arm"] == arm]
+        if rows[0]["stage"] == "three-lab-orbit-pair":
+            for value, name in ((True, "with_distinguishing_reading"), (False, "without_distinguishing_reading")):
+                group = [c for c in played if c["distinguishing_reading"] is value]
+                totals[name] = {
+                    "scored": len(group),
+                    "reserve_attempts": sum(c["reserve_both"] is not None for c in group),
+                    "positive_hits": sum(c["reserve_positive"] is True for c in group),
+                    "both_hits": sum(c["reserve_both"] is True for c in group),
+                    "accepted": sum(c["accepted"] is True for c in group),
+                }
         for measured, label in ((True, "with_slow_pair"), (False, "without_slow_pair")):
             answers = [r["ring_correct"] for r in played if r["ring_correct"] is not None
                        and (1 in r["ring_leader_speeds"]) == measured]
@@ -1065,10 +1095,10 @@ def frontier_summary(rows):
     return report
 
 
-def paired_outcomes(pairs):
+def paired_outcomes(pairs, *, extra=()):
     """An unobserved result on either side is incomplete for that endpoint."""
     counts = {}
-    for outcome in ("accepted", "reserve_positive", "reserve_both", "ring_correct"):
+    for outcome in ("accepted", "reserve_positive", "reserve_both", "ring_correct", *extra):
         metrics = dict(both=0, first_only=0, second_only=0, neither=0, incomplete=0)
         for first, second in pairs:
             a, b = ((cell or {}).get(outcome) for cell in (first, second))
@@ -1099,6 +1129,12 @@ def frontier_comparison(directory):
             comparisons[f"{first}_vs_{second}/{arm}"] = paired_outcomes([
                 (group[first], group[second]) for group in groups
             ])
+    if stage == "three-lab-orbit-pair":
+        for preset in presets:
+            comparisons[f"reference_vs_alternative/{preset}"] = paired_outcomes([
+                (jobs[f"1/{repeat}/reference"][preset], jobs[f"2/{repeat}/alternative"][preset])
+                for repeat in range(1, matrix["repetitions"] + 1)
+            ], extra=("distinguishing_reading", "orbit_correct"))
     if stage == "three-lab-frontier-paired":
         for preset in presets:
             pairs = []

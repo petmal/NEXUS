@@ -13,7 +13,7 @@ CoreJob = MultiChargeJob | MultiChargeLayout | Job
 class Installation(Payload):
     exchange: Literal[0, 1]
     retention: Literal[0, 1]
-    orbit: Literal[0, 1]
+    orbit: Literal[0, 1, 2]
     capture: Literal[0, 1]
     sealed_job: CoreJob | None = Field(default=None, exclude_if=lambda v: v is None)
 
@@ -22,6 +22,7 @@ class Installation(Payload):
 
 
 class Extension(Payload):
+    challenge: Literal["orbit-pair-v1"] | None = Field(default=None, exclude_if=lambda v: v is None)
     start: Literal["ordinary", "precision"] = "ordinary"
     divisions: StrictInt = Field(default=8, ge=8, le=16, multiple_of=8)
     negative_width: Literal["3/8", "3/2"] = "3/8"

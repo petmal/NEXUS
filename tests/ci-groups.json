@@ -73,6 +73,7 @@
     "tests/unit/test_mixed_pulse_pilot.py",
     "tests/unit/test_ring_memory_pilot.py",
     "tests/unit/test_coupled_cassette.py",
+    "tests/unit/test_three_lab_orbit_pair.py",
     "tests/unit/test_three_lab_passages.py",
     "tests/unit/test_three_lab_pilot.py",
     "tests/unit/test_three_lab_precision.py",

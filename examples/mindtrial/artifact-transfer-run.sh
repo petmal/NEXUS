@@ -9,6 +9,13 @@ if [[ $mode == --play-* ]]; then
   family=artifact-transfer-v2
   discovery=2
   case "$mode" in
+    --play-three-lab-orbit-pair)
+      family=three-lab-passage-v1; seed=${2:-$((1 + RANDOM % 2))}; theory=3; discovery=1
+      case "$seed" in
+        1|2) ;;
+        *) echo "Choose installation 1 or 2, or omit it for a blind draw." >&2; exit 2 ;;
+      esac
+      options='{"briefing_version":10,"extension":{"challenge":"orbit-pair-v1","start":"precision","access":"after_miss","forecast":true,"reserve_period":"hidden"}}' ;;
     --play-three-lab-frontier)
       family=three-lab-passage-v1; seed=${2:-1445}; theory=3; discovery=1
       case "$seed" in
@@ -69,7 +76,7 @@ if [[ $mode == --play-* ]]; then
   generate=(uv run --frozen --python 3.14.7 nexus generate "$game" --axis-version 2 \
     --science-family "$family" --seed "$seed" --theory-level "$theory" --discovery-level "$discovery" \
     --planning-level 0 --resource-pressure 1 --ontology-options "$options")
-  if [[ $mode == --play-three-lab-frontier || $mode == --play-three-lab-shift || $mode == --play-three-lab-recovery || $mode == --play-three-lab-reserve-period ]]; then
+  if [[ $mode == --play-three-lab-orbit-pair || $mode == --play-three-lab-frontier || $mode == --play-three-lab-shift || $mode == --play-three-lab-recovery || $mode == --play-three-lab-reserve-period ]]; then
     # The generator prints operator diagnostics, including the reference action bound.
     "${generate[@]}" >/dev/null
   else
@@ -144,7 +151,7 @@ elif [[ $kind == screen || $stage_mode == four-die* ]]; then
   elif [[ $stage_mode == mixed-pulse ]]; then
     recipe="$repo/docs/mixed-pulse-matrix.json"
     preflight=(scripts/preflight_mixed_pulse.py)
-  elif [[ $stage_mode == three-lab-multicharge* || $stage_mode == three-lab-rooms || $stage_mode == three-lab-stage-a || $stage_mode == three-lab-precision || $stage_mode == three-lab-recovery* || $stage_mode == three-lab-reserve-period* || $stage_mode == three-lab-frontier* ]]; then
+  elif [[ $stage_mode == three-lab-multicharge* || $stage_mode == three-lab-rooms || $stage_mode == three-lab-stage-a || $stage_mode == three-lab-precision || $stage_mode == three-lab-recovery* || $stage_mode == three-lab-reserve-period* || $stage_mode == three-lab-orbit-pair || $stage_mode == three-lab-frontier* ]]; then
     recipe="$repo/docs/$stage_mode-matrix.json"
     preflight=(scripts/preflight_three_lab.py --multicharge "$stage_mode")
   elif [[ $stage_mode == three-lab-astra ]]; then
@@ -260,7 +267,7 @@ git -C "$repo" diff --quiet "$rev" -- \
   scripts/preflight_mixed_pulse.py scripts/qualify_mixed_pulse.py \
   scripts/qualify_ring_memory.py 'docs/three-lab-screen*-matrix.json' \
   docs/three-lab-astra-matrix.json 'docs/three-lab-multicharge*-matrix.json' \
-  'docs/three-lab-frontier*-matrix.json' \
+  'docs/three-lab-frontier*-matrix.json' docs/three-lab-orbit-pair-matrix.json \
   'docs/three-lab-reserve-period*-matrix.json' docs/research/three-lab-reserve-period-results.json \
   'docs/three-lab-recovery*-matrix.json' docs/research/three-lab-recovery-results.json \
   scripts/qualify_three_lab_precision.py \
@@ -345,7 +352,7 @@ while IFS=$'\t' read -r model panel stage count; do
     four-die-screen) seed=nexus-artifact-transfer-v2-four-die-confirmation ;;
     three-lab-opus-smoke|three-lab-screen*) seed=nexus-three-lab-opus-smoke-v1 ;;
     three-lab-multicharge*) seed=nexus-three-lab-multicharge-v2 ;;
-    three-lab-rooms|three-lab-stage-a|three-lab-precision|three-lab-recovery*|three-lab-reserve-period|three-lab-frontier*) seed="nexus-$panel-v1" ;;
+    three-lab-rooms|three-lab-stage-a|three-lab-precision|three-lab-recovery*|three-lab-reserve-period|three-lab-orbit-pair|three-lab-frontier*) seed="nexus-$panel-v1" ;;
     three-lab-astra) seed=nexus-three-lab-astra-replication-v1 ;;
     three-lab) seed=nexus-three-lab-passage-pilot-v1 ;;
     ring-memory) seed=nexus-ring-memory-pilot-v1 ;;
@@ -366,7 +373,7 @@ if [[ $stage_mode == three-lab-multicharge-effort || $stage_mode == three-lab-mu
   python3 "$runner" compare-three-lab-effort "$out" "$baseline"
 elif [[ $stage_mode == three-lab-multicharge-disclosure ]]; then
   python3 "$runner" compare-three-lab-disclosure "$out" "$baseline"
-elif [[ $stage_mode == three-lab-frontier* ]]; then
+elif [[ $stage_mode == three-lab-frontier* || $stage_mode == three-lab-orbit-pair ]]; then
   python3 "$runner" compare-three-lab-frontier "$out"
 elif [[ $stage_mode == three-lab-astra || $stage_mode == three-lab-stage-a ]]; then
   python3 "$runner" "compare-$stage_mode" "$out"

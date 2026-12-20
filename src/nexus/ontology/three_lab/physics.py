@@ -43,7 +43,7 @@ class Job(Track):
 
 @dataclass(frozen=True, kw_only=True)
 class MultiChargeLayout(Track):
-    """A work order with counts and geometry only. Either orbit response can apply."""
+    """A work order with counts and geometry only. The installed orbit response is hidden."""
 
     positive_count: int = field()
 
@@ -71,6 +71,9 @@ def exchange(kind, retention, v, q, current):
 
 @cache
 def steady_period(p, n, diameter, spin, orbit):
+    if orbit == 2:
+        # Restricted to the matched challenge. Keep LAWS and the seed radix unchanged.
+        return F(2 * diameter**2 * ((p + n)**2 + 2), spin * (p * n)**2)
     return F(12 * diameter**2, spin * (p * n + orbit * (p - 1) * (n - 1)))
 
 

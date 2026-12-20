@@ -34,7 +34,7 @@ PASSAGE_SCREENS = {
     "three-lab-model-screen-v1": "three-lab-screen",
     "three-lab-model-screen-followup-v1": "three-lab-screen-followup",
 }
-FRONTIER_STAGES = ("three-lab-frontier", "three-lab-frontier-paired")
+FRONTIER_STAGES = ("three-lab-frontier", "three-lab-frontier-paired", "three-lab-orbit-pair")
 RECOVERY_STAGES = (
     "three-lab-recovery", "three-lab-recovery-canary", "three-lab-reserve-period", *FRONTIER_STAGES,
 )
