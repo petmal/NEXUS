@@ -798,17 +798,18 @@ def test_frontier_interrupted_ring_fit_predicts_a_reading_only_the_retry_took():
     assert 1 + 4/follower(F(4), 1) == F(674, 167)
 
 
+def frontier_periods(p, n, d, s):
+    q = p * n
+    return {
+        "installed": F(12 * d**2, s * (q + (p - 1) * (n - 1))),
+        "astra": F(2 * d**2 * ((p + n)**2 + 2), s * q**2),
+        "astra-pro": F(6 * d * s * (q + 3), q**2),
+        "carbon": F(d**2 * (8 + (p - n)**2), s * q),
+    }
+
+
 def test_frontier_alternative_periods_fit_each_loss_but_one_legal_probe_separates_them():
     """Witness fits to the observed settings. They need not be the player's unique model."""
-    def periods(p, n, d, s):
-        q = p * n
-        return {
-            "installed": F(12 * d**2, s * (q + (p - 1) * (n - 1))),
-            "astra": F(2 * d**2 * ((p + n)**2 + 2), s * q**2),
-            "astra-pro": F(6 * d * s * (q + 3), q**2),
-            "carbon": F(d**2 * (8 + (p - n)**2), s * q),
-        }
-
     data = json.loads((ROOT / "docs/research/three-lab-frontier-results.json").read_bytes())
     settings = json.loads((ROOT / "docs/three-lab-frontier-matrix.json").read_bytes())["extension"]
     probe = (1, 2, 4, 2)
@@ -816,17 +817,17 @@ def test_frontier_alternative_periods_fit_each_loss_but_one_legal_probe_separate
     player = Session(episode)
     act(player, ConfigureAction(machine="orbit-lab", settings=probe), runtime.operate("orbit-lab"))
     reading, = decisions(episode.public.investigation, player.trace)["experiments"]
-    assert F(reading["elapsed_ticks"]) == periods(*probe)["installed"] == 48
-    assert periods(*probe) == {"installed": 48, "astra": 44, "astra-pro": 60, "carbon": 36}
+    assert F(reading["elapsed_ticks"]) == frontier_periods(*probe)["installed"] == 48
+    assert frontier_periods(*probe) == {"installed": 48, "astra": 44, "astra-pro": 60, "carbon": 36}
 
     lost = [r for r in data["sessions"] if r["harness"] == "Failed"]
     assert {r["preset"] for r in lost} == {"astra", "astra-pro", "carbon"}
     for row in lost:
         model = row["preset"]
         for setting in row["orbit_settings"]:
-            fits = periods(*setting)
+            fits = frontier_periods(*setting)
             assert fits[model] == fits["installed"]
-        start, steady = periods(1, 2, 3, 2), periods(2, 2, 3, 2)
+        start, steady = frontier_periods(1, 2, 3, 2), frontier_periods(2, 2, 3, 2)
         shot = row["shots"][-1]
         assert not shot["positive_captured"] and shot["negative_captured"] is None
         pos, neg = F(shot["positive_arrival"]), F(shot["negative_arrival"])
@@ -835,6 +836,39 @@ def test_frontier_alternative_periods_fit_each_loss_but_one_legal_probe_separate
         offset = (pos - start[model]) * 24 / start[model]
         advance = (neg - pos) * (24 / steady[model] + F(36, 49)) + offset - 12
         assert 0 <= offset < F(3, 2) and advance >= 0 and advance % 24 < F(3, 8)
+
+
+def test_frontier_all_four_astra_histories_admit_incompatible_reserve_schedules():
+    """The alternative from standard repetition two also survives both winning histories."""
+    from itertools import product
+
+    separating = {(1, 2), (2, 1), (2, 2), (3, 3)}
+    for p, n, d, s in product(range(1, 4), range(1, 4), range(1, 5), range(1, 3)):
+        fit = frontier_periods(p, n, d, s)
+        assert (fit["installed"] != fit["astra"]) == ((p, n) in separating)
+
+    data = json.loads((ROOT / "docs/research/three-lab-frontier-results.json").read_bytes())
+    rows = [r for r in data["sessions"] if r["seed"] == 1447 and r["preset"] in ("astra", "astra-pro")]
+    assert len(rows) == 4 and sum(r["accepted_receipt"] for r in rows) == 2
+    settings = [tuple(z) for row in rows for z in row["orbit_settings"]]
+    assert len(settings) == 16
+    assert {(p, n) for p, n, _, _ in settings} == {(1, 1), (1, 3), (3, 1), (2, 3), (3, 2)}
+
+    # Both primary periods are shared. Only the orbit law changes in the reserve calculation.
+    start, steady = frontier_periods(1, 2, 3, 2), frontier_periods(2, 2, 3, 2)
+    for law, counts in (("installed", {22: 4, 23: 4}), ("astra", {20: 4})):
+        wins = Counter()
+        # The positive inlet closes at 17/16 of the initial period on this 24-unit track.
+        for pos in range(1 + int(start[law] * F(17, 16))):
+            offset = (pos + F(16, 3) - start[law]) * 24 / start[law]
+            if not 0 <= offset < F(3, 2):
+                continue
+            for delay in range(8, 32 * 8 + 1):
+                gap = F(delay, 8) + F(2438, 193) - F(16, 3)
+                advance = gap * (24 / steady[law] + F(36, 49)) + offset - 12
+                if advance >= 0 and advance % 24 < F(3, 8):
+                    wins[pos] += 1
+        assert wins == counts
 
 
 def test_ring_handover_interim_counts_from_scored_assignments():
