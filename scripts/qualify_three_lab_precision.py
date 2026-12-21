@@ -43,6 +43,8 @@ def independent(job, bits):
     p, n, d = job.positive_count, job.count, job.diameter
 
     def frequency(q):
+        if interaction == 2:
+            return F(job.spin * q**2 * n**2, 2 * d**2 * (q**2 + 2 * q * n + n**2 + 2))
         return F(job.spin * (q * n + interaction * (q - 1) * (n - 1)), 12 * d * d)
 
     return Setup(tp, tn, 1 / frequency(p), 8 * d, 8 * d * frequency(p + 1), v), v / (1 + saturates * v)
@@ -77,6 +79,56 @@ def predictions(setup, gain, divisions, width):
         for pos, neg, _, x, y in enumerate_delays(setup, gain)
         if y < width and neg % (16 // divisions) == 0
     }
+
+
+def verify_orbit_pair(reference, alternative):
+    """Prove the observation partition and both clocks using the independent grid scan."""
+    from nexus.ontology.three_lab import guide
+
+    def require(condition, message):
+        if not condition:
+            raise ValueError(message)
+
+    job, left = reference
+    other, right = alternative
+    require(reference == installation.select(1447, multi_charge=True, show_period=False)
+            and job == other and left.model_copy(update={"orbit": 2}) == right,
+            "matched tracks or other responses changed")
+    differences = set()
+    for p, n, d, s in product(range(1, 4), range(1, 4), range(1, 5), (1, 2)):
+        settings = p, n, d, s
+        guide.validate("orbit-lab", settings, 10)
+        times = [installation.measure(w, "orbit-lab", settings) for w in (left, right)]
+        require(times == [F(12 * d**2, s * (2 * p * n - p - n + 1)),
+                          F(2 * d**2 * (p**2 + 2 * p * n + n**2 + 2), s * p**2 * n**2)],
+                "unexpected orbit reading")
+        if times[0] != times[1]:
+            differences.add(settings)
+    separating = [(1, 2), (2, 1), (2, 2), (3, 3)]
+    require(differences == {(*pair, d, s) for pair in separating for d in range(1, 5) for s in (1, 2)},
+            "wrong distinguishing settings")
+
+    counts, launches, periods = {}, {}, {}
+    for name, track in (("primary", job), ("reserve", precision.transfer_job(job))):
+        setups = [independent(track, law.values()) for law in (left, right)]
+        periods[name] = [[str(t.period), str(t.circumference / t.updated)] for t, _ in setups]
+        solutions = []
+        for law, (setup, gain) in zip((left, right), setups, strict=True):
+            exact = set(predictions(setup, gain, 8, F(3, 8)))
+            require(exact and exact == precision.schedules(track, law, 8, F(3, 8)),
+                    "matched interval solver disagrees with enumerated delays")
+            solutions.append(exact)
+        counts[name] = list(map(len, solutions))
+        launches[name] = [sorted({s[0] for s in values}) for values in solutions]
+        if name == "primary":
+            # Same flights, gain and pre/post rates imply equal feedback even on a miss.
+            require(setups[0] == setups[1] and solutions[0] == solutions[1], "different primary physics")
+        else:
+            require(set(launches[name][0]).isdisjoint(launches[name][1]), "shared reserve launch")
+    require(counts == {"primary": [3, 3], "reserve": [8, 4]} and launches["reserve"] == [[22, 23], [20]],
+            "matched solution sets changed")
+    return {"distinguishing_charge_pairs": separating, "distinguishing_settings": len(differences),
+            "steady_periods": periods, "winning_schedules": counts, "positive_launch_ticks": launches}
 
 
 def qualify():

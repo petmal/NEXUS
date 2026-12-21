@@ -47,7 +47,7 @@ case "$1" in
     python3 examples/mindtrial/artifact-transfer-runner.py expand docs/coupled-cassette-pilot-matrix.json \
       | docker run --rm -i --network none --entrypoint python nexus-ci scripts/preflight_coupled_cassette.py \
       > "$NEXUS_CI_TEMP/coupled-cassette-preflight.json"
-    for stage in three-lab-multicharge-retest three-lab-multicharge-disclosure three-lab-rooms three-lab-stage-a three-lab-precision three-lab-recovery three-lab-recovery-canary three-lab-reserve-period three-lab-frontier three-lab-frontier-paired; do
+    for stage in three-lab-multicharge-retest three-lab-multicharge-disclosure three-lab-rooms three-lab-stage-a three-lab-precision three-lab-recovery three-lab-recovery-canary three-lab-reserve-period three-lab-frontier three-lab-frontier-paired three-lab-orbit-pair; do
       python3 examples/mindtrial/artifact-transfer-runner.py expand "docs/$stage-matrix.json" \
         | docker run --rm -i --network none --entrypoint python nexus-ci \
           scripts/preflight_three_lab.py --multicharge "$stage" > "$NEXUS_CI_TEMP/$stage-preflight.json"

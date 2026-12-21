@@ -307,6 +307,14 @@ lab return available only after a miss. Choose installation 1445 or 1447.
 ./examples/mindtrial/artifact-transfer-run.sh --play-three-lab-frontier 1445
 ```
 
+For a separate two-installation challenge with the same shift rules, use
+the command below. It chooses one installation at random. Append `1` or `2`
+to play a particular installation. Each launch starts a fresh shift.
+
+```bash
+./examples/mindtrial/artifact-transfer-run.sh --play-three-lab-orbit-pair
+```
+
 The earlier `--play-three-lab-recovery` and `--play-three-lab-reserve-period`
 samples preserve briefing 9 for comparison.
 
