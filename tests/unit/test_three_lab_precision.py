@@ -397,7 +397,9 @@ def test_return_readings_exclude_initial_bench_work_and_span_revisits():
     s = Session(game(1445, briefing=10, start="precision", access="after_miss", attempts=3))
     assert "Before your first core entry" in s.evidence("facility.txt")
     assert "only after a full-power miss" in s.evidence("facility.txt")
-    act(s, RING, *[runtime.operate("ring-lab")] * 4)
+    # Reusing one configuration allows 19 readings before moving on action 21.
+    act(s, RING, *[runtime.operate("ring-lab")] * 19)
+    assert len(s.observe().carried_artifacts[0].payload["readings"]) == 19
     assert "3 of 3 readings left" in s.evidence("facility.txt")
     act(s, ENTER)
     reject(s, RETURN)
@@ -602,6 +604,7 @@ def replay_pilot_command(player, command):
         ("three-lab-reserve-period", 24),
         ("three-lab-reserve-period-rerun", 15),
         ("three-lab-frontier", 16),
+        ("three-lab-frontier-paired", 32),
     ],
 )
 def test_precision_pilot_replays_from_public_commands(panel, count):
@@ -619,13 +622,14 @@ def test_precision_pilot_replays_from_public_commands(panel, count):
     assert len(expected) == len(report["sessions"]) == count
     rerun = panel == "three-lab-recovery-rerun"
     period = panel.removesuffix("-rerun") == "three-lab-reserve-period"
-    frontier = panel == "three-lab-frontier"
+    paired = panel == "three-lab-frontier-paired"
+    frontier = panel == "three-lab-frontier" or paired
     screening = panel == "three-lab-recovery" or rerun or period or frontier
     if screening:
         errors = {
             "three-lab-recovery": 4, "three-lab-recovery-rerun": 1,
             "three-lab-reserve-period": 15, "three-lab-reserve-period-rerun": 0,
-            "three-lab-frontier": 1,
+            "three-lab-frontier": 1, "three-lab-frontier-paired": 2,
         }[panel]
         assert sum(r["harness"] == "Error" for r in report["sessions"]) == errors
     for row in report["sessions"]:
@@ -659,6 +663,14 @@ def test_precision_pilot_replays_from_public_commands(panel, count):
         player = Session(episode)
         for command in row["commands"]:
             replay_pilot_command(player, command)
+        if paired:
+            retries = [0] * 3 if row["harness"] == "Error" else []
+            assert row["actions_per_service_attempt"] == [len(row["commands"]), *retries]
+            if row["evaluator_ended_active_play"]:
+                # One Kimi answer arrived with the reserve job open and no pulse.
+                assert (row["preset"], row["task_id"]) == ("kimi", "TP-8bd1c0809e10")
+                assert player.state.terminal_status.value == "active" and row["forecast"] is None
+                player.finalize_attempt()
         if screening:
             assert row["repeat"] == cell["repeat"]
             assert row["world"] == {"Passed": "won", "Failed": "failed", "Error": "active"}[row["harness"]]
@@ -680,6 +692,10 @@ def test_precision_pilot_replays_from_public_commands(panel, count):
             assert row["reserve_card_read"] is (True if opened else None)
             if period:
                 assert bool(row["timing_reads"]) == bool(row["commands"])
+        if paired:
+            initial = [e for e in audit["experiments"] if not e["visit"]]
+            assert len(initial) == row["initial_readings"]
+            assert sum(e["instrument"] == "orbit-lab" for e in initial) == row["initial_orbit_readings"]
         if frontier:
             assert row["ring_leader_speeds"] == host["passages"]()["ring_leader_speeds"](audit)
             assert row["orbit_settings"] == [
@@ -869,6 +885,111 @@ def test_frontier_all_four_astra_histories_admit_incompatible_reserve_schedules(
                 if advance >= 0 and advance % 24 < F(3, 8):
                     wins[pos] += 1
         assert wins == counts
+
+
+def test_instruction_study_counts_only_matched_observed_endpoints():
+    data = json.loads((ROOT / "docs/research/three-lab-frontier-paired-results.json").read_bytes())
+    scored = [r for r in data["sessions"] if r["harness"] != "Error"]
+    groups = {}
+    for r in scored:
+        group = groups.setdefault((r["preset"], r["seed"], r["repeat"]), {})
+        assert r["arm"] not in group
+        group[r["arm"]] = r
+    pairs = [(g["unassisted"], g["assisted"]) for g in groups.values() if len(g) == 2]
+    assert len(scored) == 30 and len(pairs) == 14
+    assert sum(len(r["commands"]) for r in data["sessions"]) == data["verification"]["actions"] == 946
+
+    def varied(r, initial=False):
+        settings = r["orbit_settings"]
+        if initial:
+            settings = settings[:r["initial_orbit_readings"]]
+        assert [1, 3, 4, 2] in settings and [2, 3, 4, 2] in settings
+        return len({s[2] for s in settings}) > 1
+
+    assert Counter((u["accepted_receipt"], a["accepted_receipt"]) for u, a in pairs) == {
+        (True, True): 2, (True, False): 1, (False, True): 1, (False, False): 10,
+    }
+    common = [(u, a) for u, a in pairs if u["transfer"] is not None and a["transfer"] is not None]
+    assert Counter((u["transfer"], a["transfer"]) for u, a in common) == {
+        (True, True): 2, (False, False): 9,
+    }
+    for arm, initial_count in zip(zip(*pairs, strict=True), (5, 3), strict=True):
+        assert sum(varied(r, initial=True) for r in arm) == initial_count
+        assert sum(varied(r) for r in arm) == 6
+    handovers = [(u, a) for u, a in pairs if u["forecast"] and a["forecast"]]
+    assert len(handovers) == 13
+    for arm in zip(*handovers, strict=True):
+        assert sum(sum(r["forecast_correct"].values()) for r in arm) == 22
+    reserve = [r for r in scored if r["transfer"] is not None]
+    assert Counter((varied(r), r["shots"][-1]["positive_captured"]) for r in reserve) == {
+        (True, True): 12, (False, True): 1, (False, False): 14,
+    }
+    assert Counter((1 in r["ring_leader_speeds"], r["forecast_correct"]["ring-lab"])
+                   for r in scored if r["forecast"]) == {
+        (True, True): 7, (False, True): 3, (False, False): 19,
+    }
+
+
+def test_medium_1447_miss_fits_both_histories_and_a_legal_probe_breaks_the_tie():
+    from itertools import product
+
+    data = json.loads((ROOT / "docs/research/three-lab-frontier-paired-results.json").read_bytes())
+    rows = [r for r in data["sessions"] if (r["preset"], r["seed"], r["repeat"]) == ("astra-medium", 1447, 1)]
+    assert {r["arm"] for r in rows} == {"unassisted", "assisted"}
+
+    def rival(p, n, d, spin):
+        return F(6 * d**2 * (p + 1), spin * p**2 * n)
+
+    separating = {(2, 1), (2, 2), (3, 1), (3, 2), (3, 3)}
+    for p, n, d, s in product(range(1, 4), range(1, 4), range(1, 5), range(1, 3)):
+        different = rival(p, n, d, s) != frontier_periods(p, n, d, s)["installed"]
+        assert different == ((p, n) in separating)
+
+    forecasts = [r for r in data["sessions"] if r["seed"] == 1447 and r["forecast"]]
+
+    def separates(r):
+        return any((p, n) in separating for p, n, _, _ in r["orbit_settings"])
+
+    assert Counter((separates(r), r["forecast_correct"]["orbit-lab"]) for r in forecasts) == {
+        (True, True): 6, (False, False): 8,
+    }
+    for r in rows:
+        assert r["orbit_settings"] == [[1, 3, 4, 2], [2, 3, 4, 2], [1, 1, 2, 1]]
+        for setting in r["orbit_settings"]:
+            assert rival(*setting) == frontier_periods(*setting)["installed"]
+        shot = r["shots"][-1]
+        assert shot["settings"] == [22, 26, 2] and shot["positive_captured"] and not shot["negative_captured"]
+        assert F(*r["forecast"][2:4]) == rival(4, 2, 1, 1) == F(15, 16)
+        assert F(shot["positive_arrival"]) == 22 + F(16, 3)
+        assert F(shot["negative_arrival"]) == 26 + F(2, 8) + F(2438, 193)
+
+    assert frontier_periods(4, 2, 1, 1)["installed"] == F(12, 11)
+    assert rival(1, 2, 3, 2) == frontier_periods(1, 2, 3, 2)["installed"] == 27
+    installed = frontier_periods(2, 2, 3, 2)["installed"]
+    alternative = rival(2, 2, 3, 2)
+    assert installed == F(54, 5) and alternative == F(81, 8)
+    pos = 22 + F(16, 3)
+    offset = (pos - 27) * 24 / 27
+    assert 0 <= offset < F(3, 2)
+
+    def hits(period, eighth):
+        neg = 26 + F(eighth, 8) + F(2438, 193)
+        distance = offset + (neg - pos) * (24 / period + F(36, 49)) - 12
+        return distance >= 0 and distance % 24 < F(3, 8)
+
+    assert hits(alternative, 2)
+    assert [i for i in range(8) if hits(installed, i)] == [7]
+
+    assert set(frontier_periods(2, 3, 4, 2).values()) == {rival(2, 3, 4, 2)} == {12}
+    assert rival(1, 2, 4, 2) == frontier_periods(1, 2, 4, 2)["installed"] == 48
+    rules = json.loads((ROOT / "docs/three-lab-frontier-matrix.json").read_bytes())["extension"]
+    episode = game(1447, briefing=10, **rules)
+    player = Session(episode)
+    act(player, ConfigureAction(machine="orbit-lab", settings=(2, 2, 4, 2)), runtime.operate("orbit-lab"))
+    reading, = decisions(episode.public.investigation, player.trace)["experiments"]
+    assert F(reading["elapsed_ticks"]) == F(96, 5)
+    assert rival(2, 2, 4, 2) == 18
+    assert frontier_periods(2, 2, 4, 2) == {"installed": F(96, 5), "astra": 18, "astra-pro": 21, "carbon": 16}
 
 
 def test_ring_handover_interim_counts_from_scored_assignments():
@@ -1533,6 +1654,73 @@ def test_reserve_period_only_changes_live_reserve_card(seed):
     act(miss, ENTER, clock(0, 1, 0), FIRE, clock(0, 1, 0), FIRE)
     assert progress(miss)["stage"] == "handover"
     assert "starting_period_ticks" not in miss.evidence("job.json")
+
+
+@pytest.mark.parametrize("arm", ["hidden", "measured"])
+@pytest.mark.parametrize("fetch", [False, True])
+def test_jsonl_reserve_card_counts_only_successful_live_reads(tmp_path, arm, fetch):
+    ep = game(1445, briefing=10, start="precision", access="after_miss", forecast=True,
+              reserve_period=arm)
+    card = {"operation": "evidence", "filename": "job.json"}
+
+    def actions(*steps):
+        return [{"operation": "action", "action": step.model_dump(mode="json")} for step in steps]
+
+    requests = [card, *actions(ENTER, clock(29, 30, 7), FIRE)]
+    if fetch:
+        requests.append(card)
+    else:
+        # Neither an invalid envelope nor an extra HTTP field is a served job card.
+        requests.extend([[], {**card, "path": "/evidence/job.json"}])
+    requests.extend(actions(clock(22, 29, 0), FIRE))
+    requests.append(card)
+    requests.extend(actions(clock(674, 167, 3, 2, 5, 8), FIRE, FINISH))
+    root = tmp_path / "stdio"
+    out = StringIO()
+    run_jsonl(ep, StringIO("".join(json.dumps(r) + "\n" for r in requests)), out, audit_directory=root)
+    _, *replies = map(json.loads, out.getvalue().splitlines())
+    assert sum(r.get("ok") is False for r in replies) == (0 if fetch else 2)
+    cards = [json.loads(r["content"]) for r in replies if r.get("filename") == "job.json"]
+    assert len(cards) == (3 if fetch else 2)
+    assert [c["starting_period_ticks"] for c in cards if "starting_period_ticks" in c] == (
+        ["27"] if fetch and arm == "measured" else []
+    )
+    assert replies[-1]["victory_code"] == victory_receipt(ep)
+    assert read_attempt(root)["reserve_card_read"] is fetch
+
+
+@pytest.mark.parametrize("arm", ["hidden", "measured"])
+@pytest.mark.parametrize("last_action", ["pulse", "wait"])
+def test_http_closed_card_never_counts_as_reserve_access(tmp_path, arm, last_action):
+    ep = game(1445, briefing=9, start="precision", access="after_miss", forecast=True,
+              reserve_period=arm)
+    budget = ep.public.initial_state.resources.actions_remaining
+    tail = [FIRE] if last_action == "pulse" else [FIRE, WaitAction()]
+    actions = [ENTER, clock(29, 30, 7)] + [WaitAction()] * (budget - 2 - len(tail)) + tail
+    root = tmp_path / "http"
+    with TestClient(create_single_session_app(ep, audit_directory=root)) as http:
+        for turn, action in enumerate(actions):
+            reply = http.post("/action", json={
+                "action": action.model_dump(mode="json"), "expected_turn": turn,
+            }).json()
+            assert reply["ok"]
+        assert reply["observation"]["terminal_status"] == "failed"
+        card = http.get("/evidence/job.json")
+        assert card.status_code == 200 and "starting_period_ticks" not in card.json()
+    audit = read_attempt(root)
+    assert audit["precision_first"] and audit["transfer"] is None
+    assert audit["reserve_card_read"] is False
+
+
+def test_direct_reserve_read_survives_interruption_before_pulse(tmp_path):
+    player = Session(game(1445, briefing=10, start="precision", reserve_period="measured"))
+    root = tmp_path / "direct"
+    recorder = AuditRecorder(player, root)
+    act(player, ENTER, clock(29, 30, 7), FIRE)
+    assert json.loads(player.evidence("job.json"))["starting_period_ticks"] == "27"
+    recorder.close()
+    audit = read_attempt(root)
+    assert audit["transfer"] is None and audit["reserve_card_read"] is True
 
 
 def test_reserve_card_retrieval_and_paired_readout(tmp_path):
