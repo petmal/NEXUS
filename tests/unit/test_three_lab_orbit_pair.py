@@ -86,8 +86,8 @@ def test_all_four_historical_astra_orbit_histories_and_primary_feedback_are_indi
     old = game(1447, challenge=None)
     episodes = [game(1), game(2), old]
     assert all(public_inputs(ep) == public_inputs(old) for ep in episodes)
-    data = json.loads((ROOT / "docs/research/three-lab-frontier-results.json").read_bytes())
-    rows = [r for r in data["sessions"] if r["seed"] == 1447 and r["preset"] in ("astra", "astra-pro")]
+    rows = [r for r in recorded_sessions("three-lab-frontier")
+            if r["seed"] == 1447 and r["preset"] in ("astra", "astra-pro")]
     assert len(rows) == 4 and sum(len(r["orbit_settings"]) for r in rows) == 16
     for row in rows:
         players = [Session(ep) for ep in episodes]
@@ -214,8 +214,8 @@ def test_matrix_preflight_recomputes_both_installations_and_checks_unassisted_ta
         assert json.loads(inputs["ontology-options"]) == {"briefing_version": 10, "extension": row["extension"]}
 
 
-def recorded_sessions():
-    path = ROOT / f"docs/research/{STAGE}-results.json"
+def recorded_sessions(stage=STAGE):
+    path = ROOT / f"docs/research/{stage}-results.json"
     return json.loads(path.read_bytes())["sessions"]
 
 
@@ -316,6 +316,65 @@ def candidate_periods(p, n, d, s):
     }
 
 
+def fitting_orbit_rules(arm, readings):
+    compatible = set(candidate_periods(1, 3, 4, 2))
+    for settings in readings:
+        periods = candidate_periods(*settings)
+        compatible &= {k for k, t in periods.items() if t == periods[arm]}
+    return compatible
+
+
+def test_astra_access_and_reserve_results_across_unassisted_studies():
+    strata = Counter()
+    for stage in ("three-lab-frontier", STAGE):
+        scores = {(r["preset"], r["seed"], r["repeat"]): r for r in recorded_sessions(stage)}
+        for (preset, seed, repeat), standard in scores.items():
+            if preset != "astra":
+                continue
+            pro = scores["astra-pro", seed, repeat]
+            for row in (standard, pro):
+                returned = bool(row["visits"])
+                assert returned == (not row["precision_first"])
+                assert len(row["elapsed_ticks"]) == (13 if returned else 10)
+                assert row["transfer"] is not None
+            assert pro["orbit_settings"][:3] == [[1, 3, 4, 2], [2, 3, 4, 2], [1, 1, 2, 1]]
+            extra_visit = bool(standard["visits"]) and not pro["visits"]
+            assert not pro["visits"] or standard["visits"]
+            strata[extra_visit, standard["transfer"], pro["transfer"]] += 1
+            if standard["transfer"] != pro["transfer"]:
+                assert seed == (1447 if stage == "three-lab-frontier" else 1)
+                if extra_visit:
+                    assert pro["shots"][-1]["settings"] == [40, 48, 5]
+                    assert "pro" in fitting_orbit_rules("reference", pro["orbit_settings"])
+                    assert "pro" not in fitting_orbit_rules("reference", standard["orbit_settings"])
+    assert strata == {
+        (False, True, True): 1, (False, False, False): 1,
+        (False, True, False): 1, (False, False, True): 1,
+        (True, True, True): 1, (True, False, False): 1, (True, True, False): 2,
+    }
+
+
+def test_carbon_reading_that_cannot_separate_a_and_b_eliminates_three_other_fits():
+    games = {(r["preset"], r["repeat"]): r["orbit_settings"]
+             for r in recorded_sessions() if r["arm"] == "alternative"}
+    probe = [3, 2, 1, 1]
+    assert probe in games["carbon", 2]
+    periods = candidate_periods(*probe)
+    assert periods["reference"] == periods["alternative"] == Fraction(3, 2)
+    for key, rival in [
+        (("astra-pro", 1), "medium"),
+        (("carbon", 1), "carbon1"),
+        (("fable", 2), "fable"),  # Fired but never submitted a handover.
+    ]:
+        readings = games[key]
+        assert fitting_orbit_rules("alternative", readings) == {"alternative", rival}
+        assert fitting_orbit_rules("alternative", [*readings, probe]) == {"alternative"}
+    # Combine one actual reading from each Carbon game with no extra budget.
+    other = [2, 2, 3, 1]
+    assert other in games["carbon", 1]
+    assert fitting_orbit_rules("alternative", [other, probe]) == {"alternative"}
+
+
 def test_every_recorded_reserve_pulse_works_under_a_rule_consistent_with_prior_readings():
     """Counterfactual consistency alone cannot establish what a player inferred."""
     before = candidate_periods(1, 2, 3, 2)
@@ -324,10 +383,7 @@ def test_every_recorded_reserve_pulse_works_under_a_rule_consistent_with_prior_r
     for row in recorded_sessions():
         if row["transfer"] is None:
             continue
-        compatible = set(before)
-        for settings in row["orbit_settings"]:
-            periods = candidate_periods(*settings)
-            compatible &= {k for k, t in periods.items() if t == periods[row["arm"]]}
+        compatible = fitting_orbit_rules(row["arm"], row["orbit_settings"])
         # All rules give 32 and 12 on the primary. Change only steady reserve periods.
         pos, neg, sub = row["shots"][-1]["settings"]
         first = pos + Fraction(16, 3)

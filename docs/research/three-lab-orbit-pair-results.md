@@ -6,6 +6,8 @@
 
 **Each of the eight scored misses has a numerical explanation.** For each player we found an orbit equation that fits every orbit reading they collected and makes their submitted reserve schedule succeed. Changing the steady periods alone suffices. The same holds for the reserve miss in one interrupted game. This is evidence of ambiguity in the measurements players chose. It does not tell us uniquely which equation a player believed.
 
+The [cross-study review](three-lab-orbit-pair-evidence.md) compares both Astra modes, shows which measurements could have ruled out the rival equations and checks whether players revised their predictions after a miss.
+
 ## The paired result
 
 The installations share the visible primary job, ring and capture laws, briefing, tools and every possible primary response. They differ in the hidden orbit period. Even an approximate solution earns full credit. The reserve job accepts positive launch ticks 22 or 23 on the reference and only 20 on the alternative. The player sees neither the candidate equations nor the installation label.
