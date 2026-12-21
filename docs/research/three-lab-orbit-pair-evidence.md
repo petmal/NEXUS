@@ -93,6 +93,8 @@ In a [separate experiment with a different mix of presets](https://github.com/pe
 
 ### Separate diagnostics, with the benchmark left unassisted
 
+The [optional alignment experiment](three-lab-orbit-alignment-plan.md) proposes a control and four telemetry conditions. It isolates the effect of an explicit alignment verdict while holding the numerical readings fixed.
+
 1. Give both modes the same three extra measurement opportunities before reserve, independent of primary success. Compare their chosen settings and subsequent predictions.
 2. Give fresh sessions identical evidence. Record predicted periods before and after revealing a reading that conflicts with a specific candidate. Compare with an equally prominent redundant reading. Check whether the revised equation reproduces every reading, then score a new prediction before any firing feedback.
 3. To isolate the effect of failure, give another group only the outcome of a fixed failed shot. A miss excludes a range of periods. A direct measurement supplies a value. Score rejection of the old rule separately from recovery of a useful replacement.
