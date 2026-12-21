@@ -53,6 +53,8 @@ In each paired comparison, `first_only` and `second_only` follow the names on ei
 
 ## Optional prompt experiment
 
+[Results and interpretation](three-lab-frontier-paired-results.md) cover 30 scores, 14 complete prompt pairs and two interrupted Astra xhigh assignments.
+
 This separate experiment asks whether a general hint changes the experiments players choose. It schedules **32 sessions** on 1445 and 1447. Each preset plays each installation twice per condition, including fresh unassisted controls. The default benchmark stays unassisted.
 
 | Preset | Model | Setting | Unassisted | Assisted |
