@@ -2,6 +2,8 @@
 
 [Play without spoilers](../play-guide.md#restore-power-to-nexus) · [Matrix](../three-lab-orbit-pair-matrix.json) · [Origin of the alternative law](three-lab-frontier-interpretation.md#a-weakness-shared-by-winners-and-losers)
 
+[Strong-model results](three-lab-orbit-pair-results.md) cover the 16 assignments, both Fable interruptions and a check of every submitted reserve schedule against competing equations.
+
 **Question.** Can a player choose a measurement that distinguishes two explanations of the same observations, then use it to operate a second core? All 16 orbit measurements in the four Astra sessions on installation 1447 agreed with both explanations. One of those sessions used the alternative to calculate a reserve schedule. In this challenge, each explanation describes a real installation.
 
 ## Plan and commands
