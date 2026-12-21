@@ -10,7 +10,18 @@
 
 The installations share the visible primary job, ring and capture laws, briefing, tools and every possible primary response. They differ in the hidden orbit period. Even an approximate solution earns full credit. The reserve job accepts positive launch ticks 22 or 23 on the reference and only 20 on the alternative. The player sees neither the candidate equations nor the installation label.
 
-Each preset played two fresh, unassisted pairs, reversing the order for the second pair. The settings were briefing 10, T3/D1/P0/R1 and 42 actions. Handover submission is required even after a miss. Prediction accuracy is a separate score.
+**A pair consists of two independent games.** A means reference and B means alternative. One orbit law governs the labs, primary core and reserve core throughout each game. Each preset started four fresh, unassisted games. Pair 1 ran A then B. Pair 2 repeated the same installations in reverse order. No conversation history carried over.
+
+| Preset | Pair 1, game 1 · A | Pair 1, game 2 · B | Pair 2, game 3 · B | Pair 2, game 4 · A |
+|---|---|---|---|---|
+| Astra xhigh | Won | Lost | Lost | Won |
+| Astra xhigh Pro | Lost | Lost | Lost | Lost |
+| Fable max | Won | Interrupted | Interrupted | Won |
+| Carbon high | Won | Lost | Lost | Won |
+
+**Astra standard, Fable and Carbon each won A twice.** Nobody won B. Reversing order produced the same scored outcomes for each preset on each installation. With only two repetitions this cannot establish order independence. The [trace analysis](three-lab-orbit-pair-traces.md) explains how Astra's earlier B calculation would have won B and which players performed distinguishing experiments.
+
+The settings were briefing 10, T3/D1/P0/R1 and 42 actions. Handover submission is required even after a miss. Prediction accuracy is a separate score.
 
 | Preset | Reference wins / scores | Alternative wins / scores | Pairs scored / assigned | Both installations won | Correct handover predictions |
 |---|---:|---:|---:|---:|---:|
