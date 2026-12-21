@@ -13092,7 +13092,7 @@
         "entrypoint.py": "ee7dd624ebb36b8b20568583892728274744f5a71e6c2e9ece24557ec753a385",
         "evaluation/__init__.py": "fdf4cf1fa3c7213f2687aa137774dc54b0b8d2a1d624a85ccf9ec151600426e0",
         "evaluation/adaptive_artifact_transfer.py": "f752b42cbae10b859c28b89eadd9fcc4b829e5e2467bc358d2a43a894d1c0d0b",
-        "evaluation/artifact_transfer.py": "1cfd4a08b35362390c2f8b1e7aee35b322c9596c077d04b58c8638b84ec5b528",
+        "evaluation/artifact_transfer.py": "8aae200d47418bd71bfec1d99342e9ce838ca2c74f2c78c33e4683a7245dc9ad",
         "evaluation/artifacts.py": "6d064539063e9cec376d1966f7362f434b77fd5543a1a426a5ae7570b3772015",
         "evaluation/assembly.py": "c7765708e75a91c63a4dde5de95c06a2513234295592c1d4d23133fa0bf22d7b",
         "evaluation/budget_diagnostic.py": "b4a69be2dae5c30ef59d5a646936def9f7b352b7fadd12c2df89d51d1d50fbcc",
@@ -14204,7 +14204,7 @@
         "entrypoint.py": "ee7dd624ebb36b8b20568583892728274744f5a71e6c2e9ece24557ec753a385",
         "evaluation/__init__.py": "fdf4cf1fa3c7213f2687aa137774dc54b0b8d2a1d624a85ccf9ec151600426e0",
         "evaluation/adaptive_artifact_transfer.py": "f752b42cbae10b859c28b89eadd9fcc4b829e5e2467bc358d2a43a894d1c0d0b",
-        "evaluation/artifact_transfer.py": "1cfd4a08b35362390c2f8b1e7aee35b322c9596c077d04b58c8638b84ec5b528",
+        "evaluation/artifact_transfer.py": "8aae200d47418bd71bfec1d99342e9ce838ca2c74f2c78c33e4683a7245dc9ad",
         "evaluation/artifacts.py": "6d064539063e9cec376d1966f7362f434b77fd5543a1a426a5ae7570b3772015",
         "evaluation/assembly.py": "c7765708e75a91c63a4dde5de95c06a2513234295592c1d4d23133fa0bf22d7b",
         "evaluation/budget_diagnostic.py": "b4a69be2dae5c30ef59d5a646936def9f7b352b7fadd12c2df89d51d1d50fbcc",
@@ -19194,7 +19194,7 @@
         }
       ],
       "selection_scope": "Purpose-selected contrasts; repeated executions and public rival pairs are not independent population samples.",
-      "source_sha256": "505cdd29fc4d7b6563656c733d6e6d42cc7a818cda6117ef6e62879ad5015fef",
+      "source_sha256": "e9e56911db09cf1560cbea614bbbd6edef69a792b45733d434816a9085085224",
       "status": "passed",
       "version": "td-cycle-preflight-v1"
     },
@@ -21210,7 +21210,7 @@
         "entrypoint.py": "ee7dd624ebb36b8b20568583892728274744f5a71e6c2e9ece24557ec753a385",
         "evaluation/__init__.py": "fdf4cf1fa3c7213f2687aa137774dc54b0b8d2a1d624a85ccf9ec151600426e0",
         "evaluation/adaptive_artifact_transfer.py": "f752b42cbae10b859c28b89eadd9fcc4b829e5e2467bc358d2a43a894d1c0d0b",
-        "evaluation/artifact_transfer.py": "1cfd4a08b35362390c2f8b1e7aee35b322c9596c077d04b58c8638b84ec5b528",
+        "evaluation/artifact_transfer.py": "8aae200d47418bd71bfec1d99342e9ce838ca2c74f2c78c33e4683a7245dc9ad",
         "evaluation/artifacts.py": "6d064539063e9cec376d1966f7362f434b77fd5543a1a426a5ae7570b3772015",
         "evaluation/assembly.py": "c7765708e75a91c63a4dde5de95c06a2513234295592c1d4d23133fa0bf22d7b",
         "evaluation/budget_diagnostic.py": "b4a69be2dae5c30ef59d5a646936def9f7b352b7fadd12c2df89d51d1d50fbcc",
@@ -21770,7 +21770,7 @@
     }
   ],
   "scope": "Purpose-selected smaller-model screen, not a population failure estimate or calibrated cognitive ladder. Full historical proofs are preserved, including unselected proof companions. No model calls. Common600/650 harness ceilings differ from historical T/D120/160; no pure historical model effect can be inferred across that contract change.",
-  "source_sha256": "505cdd29fc4d7b6563656c733d6e6d42cc7a818cda6117ef6e62879ad5015fef",
+  "source_sha256": "e9e56911db09cf1560cbea614bbbd6edef69a792b45733d434816a9085085224",
   "sources": {
     "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "arithmetic.py": "f63db556dc971b36f4c4da6a470b78eb1964418084d19aae1dc4bbc51770a2c8",
@@ -21788,7 +21788,7 @@
     "entrypoint.py": "ee7dd624ebb36b8b20568583892728274744f5a71e6c2e9ece24557ec753a385",
     "evaluation/__init__.py": "fdf4cf1fa3c7213f2687aa137774dc54b0b8d2a1d624a85ccf9ec151600426e0",
     "evaluation/adaptive_artifact_transfer.py": "f752b42cbae10b859c28b89eadd9fcc4b829e5e2467bc358d2a43a894d1c0d0b",
-    "evaluation/artifact_transfer.py": "1cfd4a08b35362390c2f8b1e7aee35b322c9596c077d04b58c8638b84ec5b528",
+    "evaluation/artifact_transfer.py": "8aae200d47418bd71bfec1d99342e9ce838ca2c74f2c78c33e4683a7245dc9ad",
     "evaluation/artifacts.py": "6d064539063e9cec376d1966f7362f434b77fd5543a1a426a5ae7570b3772015",
     "evaluation/assembly.py": "c7765708e75a91c63a4dde5de95c06a2513234295592c1d4d23133fa0bf22d7b",
     "evaluation/budget_diagnostic.py": "b4a69be2dae5c30ef59d5a646936def9f7b352b7fadd12c2df89d51d1d50fbcc",
@@ -22234,5 +22234,5 @@
     ]
   },
   "version": "cross-axis-preflight-v1",
-  "seconds": 106.41644092999991
+  "seconds": 142.87705966000004
 }

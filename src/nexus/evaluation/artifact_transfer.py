@@ -314,28 +314,41 @@ _READOUTS = {
 }
 
 
+def _job_card_body(exchange):
+    """Match a successful delivery at the recorded transport boundary, ignoring rejected requests."""
+    request = exchange["request"]
+    if not isinstance(request, dict) or request.get("operation") != "evidence":
+        return None
+    match exchange["transport"], request, exchange["response"]:
+        case "http-asgi", {"path": "/evidence/job.json"}, {"status": 200, "body": str(body)}:
+            return body
+        case "stdio", {"filename": "job.json"}, {"filename": "job.json", "content": str(body)}:
+            return body
+        case "direct", {"filename": "job.json"}, str(body):
+            return body
+    return None
+
+
 def _reserve_card_read(directory, shots):
-    """Was job.json served between full power and the reserve pulse? Never infer use."""
+    """Count a served job.json only while the reserve pulse is available. Never infer use."""
     primary = next((s for s in shots if s["stage"] == "precision" and s["correct"]), None)
     if primary is None:
         return None
     reserve = next((s for s in shots if s["stage"] == "transfer"), None)
+    # HTTP evidence reads have no effects of their own. Carry forward the last session state.
     turn = 0
     with (directory / "exchanges.jsonl").open(encoding="utf-8") as log:
         for line in log:
             exchange = json.loads(line)
             for effect in exchange["effects"]:
-                turn = effect["after"]["turn"]
-            if reserve and turn >= reserve["turn"]:
-                break
-            request, reply = exchange["request"], exchange["response"]
-            if turn < primary["turn"] or request.get("operation") != "evidence":
+                after = effect["after"]
+                turn = after["turn"]
+                if after["terminal_status"] != "active" or (reserve and turn >= reserve["turn"]):
+                    return False
+            if turn < primary["turn"]:
                 continue
-            if request.get("path") == "/evidence/job.json" and reply["status"] == 200:
-                body = reply["body"]
-            elif request.get("filename") == "job.json" and isinstance(reply, str):
-                body = reply
-            else:
+            body = _job_card_body(exchange)
+            if body is None:
                 continue
             if json.loads(body).get("starting_period_ticks") != primary.get("reserve_period_ticks"):
                 raise ValueError("reserve job disagrees with the monitor reading")

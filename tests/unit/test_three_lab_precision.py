@@ -397,7 +397,9 @@ def test_return_readings_exclude_initial_bench_work_and_span_revisits():
     s = Session(game(1445, briefing=10, start="precision", access="after_miss", attempts=3))
     assert "Before your first core entry" in s.evidence("facility.txt")
     assert "only after a full-power miss" in s.evidence("facility.txt")
-    act(s, RING, *[runtime.operate("ring-lab")] * 4)
+    # Reusing one configuration allows 19 readings before moving on action 21.
+    act(s, RING, *[runtime.operate("ring-lab")] * 19)
+    assert len(s.observe().carried_artifacts[0].payload["readings"]) == 19
     assert "3 of 3 readings left" in s.evidence("facility.txt")
     act(s, ENTER)
     reject(s, RETURN)
@@ -1652,6 +1654,73 @@ def test_reserve_period_only_changes_live_reserve_card(seed):
     act(miss, ENTER, clock(0, 1, 0), FIRE, clock(0, 1, 0), FIRE)
     assert progress(miss)["stage"] == "handover"
     assert "starting_period_ticks" not in miss.evidence("job.json")
+
+
+@pytest.mark.parametrize("arm", ["hidden", "measured"])
+@pytest.mark.parametrize("fetch", [False, True])
+def test_jsonl_reserve_card_counts_only_successful_live_reads(tmp_path, arm, fetch):
+    ep = game(1445, briefing=10, start="precision", access="after_miss", forecast=True,
+              reserve_period=arm)
+    card = {"operation": "evidence", "filename": "job.json"}
+
+    def actions(*steps):
+        return [{"operation": "action", "action": step.model_dump(mode="json")} for step in steps]
+
+    requests = [card, *actions(ENTER, clock(29, 30, 7), FIRE)]
+    if fetch:
+        requests.append(card)
+    else:
+        # Neither an invalid envelope nor an extra HTTP field is a served job card.
+        requests.extend([[], {**card, "path": "/evidence/job.json"}])
+    requests.extend(actions(clock(22, 29, 0), FIRE))
+    requests.append(card)
+    requests.extend(actions(clock(674, 167, 3, 2, 5, 8), FIRE, FINISH))
+    root = tmp_path / "stdio"
+    out = StringIO()
+    run_jsonl(ep, StringIO("".join(json.dumps(r) + "\n" for r in requests)), out, audit_directory=root)
+    _, *replies = map(json.loads, out.getvalue().splitlines())
+    assert sum(r.get("ok") is False for r in replies) == (0 if fetch else 2)
+    cards = [json.loads(r["content"]) for r in replies if r.get("filename") == "job.json"]
+    assert len(cards) == (3 if fetch else 2)
+    assert [c["starting_period_ticks"] for c in cards if "starting_period_ticks" in c] == (
+        ["27"] if fetch and arm == "measured" else []
+    )
+    assert replies[-1]["victory_code"] == victory_receipt(ep)
+    assert read_attempt(root)["reserve_card_read"] is fetch
+
+
+@pytest.mark.parametrize("arm", ["hidden", "measured"])
+@pytest.mark.parametrize("last_action", ["pulse", "wait"])
+def test_http_closed_card_never_counts_as_reserve_access(tmp_path, arm, last_action):
+    ep = game(1445, briefing=9, start="precision", access="after_miss", forecast=True,
+              reserve_period=arm)
+    budget = ep.public.initial_state.resources.actions_remaining
+    tail = [FIRE] if last_action == "pulse" else [FIRE, WaitAction()]
+    actions = [ENTER, clock(29, 30, 7)] + [WaitAction()] * (budget - 2 - len(tail)) + tail
+    root = tmp_path / "http"
+    with TestClient(create_single_session_app(ep, audit_directory=root)) as http:
+        for turn, action in enumerate(actions):
+            reply = http.post("/action", json={
+                "action": action.model_dump(mode="json"), "expected_turn": turn,
+            }).json()
+            assert reply["ok"]
+        assert reply["observation"]["terminal_status"] == "failed"
+        card = http.get("/evidence/job.json")
+        assert card.status_code == 200 and "starting_period_ticks" not in card.json()
+    audit = read_attempt(root)
+    assert audit["precision_first"] and audit["transfer"] is None
+    assert audit["reserve_card_read"] is False
+
+
+def test_direct_reserve_read_survives_interruption_before_pulse(tmp_path):
+    player = Session(game(1445, briefing=10, start="precision", reserve_period="measured"))
+    root = tmp_path / "direct"
+    recorder = AuditRecorder(player, root)
+    act(player, ENTER, clock(29, 30, 7), FIRE)
+    assert json.loads(player.evidence("job.json"))["starting_period_ticks"] == "27"
+    recorder.close()
+    audit = read_attempt(root)
+    assert audit["transfer"] is None and audit["reserve_card_read"] is True
 
 
 def test_reserve_card_retrieval_and_paired_readout(tmp_path):
