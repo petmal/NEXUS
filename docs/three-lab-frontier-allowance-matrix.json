@@ -1,0 +1,18 @@
+{
+  "version": "three-lab-frontier-allowance-v1",
+  "parent_matrix": "three-lab-frontier-paired-matrix.json",
+  "initial_lab_actions": 32,
+  "expanded_order": [
+    {"seed": 1445, "repeat": 2, "arm": "unassisted"},
+    {"seed": 1447, "repeat": 2, "arm": "assisted"},
+    {"seed": 1447, "repeat": 1, "arm": "unassisted"},
+    {"seed": 1445, "repeat": 2, "arm": "assisted"},
+    {"seed": 1445, "repeat": 1, "arm": "assisted"},
+    {"seed": 1447, "repeat": 2, "arm": "unassisted"},
+    {"seed": 1445, "repeat": 1, "arm": "unassisted"},
+    {"seed": 1447, "repeat": 1, "arm": "assisted"}
+  ],
+  "retry_ids_by_model": {
+    "astra-xhigh": ["TP-7b7d70bf024e", "TP-8bd1c0809e10"]
+  }
+}

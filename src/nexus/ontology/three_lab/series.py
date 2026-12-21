@@ -39,7 +39,11 @@ def enter(episode, state, origin, book):
             state.machines[name].uses_remaining = rules.readings - book.progress.extra_readings
         book = book.model_copy(update={"phase": "labs"})
     else:
-        if book.core_job is None:
+        if first_entry:
+            # The engine has charged the move. Expire only the unused part of
+            # the extension, preserving every unspent action in the original shift.
+            if rules.extra_lab_actions:
+                state.resources.actions_remaining -= min(rules.extra_lab_actions, rules.entry_deadline - state.turn)
             job = spec.job or episode.investigation_truth.data().sealed_job
             book = book.model_copy(
                 update={"core_job": job, "progress": book.progress.model_copy(update={"entered": True})}

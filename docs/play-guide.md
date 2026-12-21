@@ -307,6 +307,11 @@ lab return available only after a miss. Choose installation 1445 or 1447.
 ./examples/mindtrial/artifact-transfer-run.sh --play-three-lab-frontier 1445
 ```
 
+For a longer first visit to the lab, use
+`./examples/mindtrial/artifact-transfer-run.sh --play-three-lab-frontier-allowance 1445`.
+Enter the core by action 33, including the move. Unused extra lab time expires
+on entry. A first miss still allows three readings across all return visits.
+
 For a separate two-installation challenge with the same shift rules, use
 the command below. It chooses one installation at random. Append `1` or `2`
 to play a particular installation. Each launch starts a fresh shift.

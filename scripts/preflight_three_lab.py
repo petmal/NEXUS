@@ -32,6 +32,7 @@ from nexus.ontology.three_lab.qualification import CALIBRATION_READINGS
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 RECIPE = "three-lab-passage-pilot-matrix.json"
+ALLOWANCE = "three-lab-frontier-allowance"
 FRONTIER = ("three-lab-frontier", "three-lab-frontier-paired")
 RECOVERY = ("three-lab-recovery", "three-lab-recovery-canary", "three-lab-reserve-period", *FRONTIER)
 MULTICHARGE_CELLS = {
@@ -466,6 +467,68 @@ def recovery_preflight(matrix, stage):
     return {"version": matrix["version"], "reference_runs": reports, **verify_recovery_pair()}
 
 
+def frontier_episode(seed, extension):
+    return generate_episode(
+        seed, axis_version=2, science_family=FAMILY, theory_level=3, discovery_level=1,
+        planning_level=0, resource_pressure=1,
+        ontology_options={"briefing_version": 10, "extension": extension},
+    )
+
+
+def allowance_preflight(matrix):
+    """Verify the expanded eight cells and the two unchanged, model-specific controls."""
+    base = json.loads((DOCS / "three-lab-frontier-matrix.json").read_bytes())
+    paired = json.loads((DOCS / "three-lab-frontier-paired-matrix.json").read_bytes())
+    recipe = json.loads((DOCS / f"{ALLOWANCE}-matrix.json").read_bytes())
+    check(matrix == {**base, **paired, **recipe, "rows": matrix["rows"]}
+          and matrix["version"] == ALLOWANCE + "-v1" and matrix["briefing_version"] == 10
+          and matrix["initial_lab_actions"] == 32 and matrix["repetitions"] == 2
+          and matrix["prompt_addition"] == paired["prompt_addition"]
+          and matrix["retry_ids_by_model"] == {"astra-xhigh": ["TP-7b7d70bf024e", "TP-8bd1c0809e10"]},
+          "wrong allowance recipe or retry selection")
+    profiles = json.loads((DOCS / "three-lab-stage-a-matrix.json").read_bytes())["models"]
+    frontier_profiles(matrix, profiles, paired=True)
+    rules = dict(start="precision", divisions=8, negative_width="3/8", attempts=2, readings=3,
+                 access="after_miss", transfer=True, forecast=True, reserve_period="hidden")
+    check(matrix["extension"] == rules and matrix["family"] == FAMILY, "changed control rules")
+    unassisted, assisted = "unassisted", "assisted"
+    order = [
+        (1445, 2, unassisted), (1447, 2, assisted), (1447, 1, unassisted), (1445, 2, assisted),
+        (1445, 1, assisted), (1447, 2, unassisted), (1445, 1, unassisted), (1447, 1, assisted),
+    ]
+    initial, reports = {}, {}
+    for index, ((seed, repeat, arm), row) in enumerate(zip(order + order[:2], matrix["rows"], strict=True)):
+        expanded = index < len(order)
+        suffix = f"/{arm}/{repeat}/{seed}/3/1"
+        control = "TP-" + sha256(("three-lab-frontier-paired-v1" + suffix).encode()).hexdigest()[:12]
+        ident = "TP-" + sha256((ALLOWANCE + "-v1" + suffix).encode()).hexdigest()[:12] if expanded else control
+        extension = {**rules, "initial_lab_actions": 32} if expanded else rules
+        check(ident not in reports and row == {
+            "id": ident, "stage": ALLOWANCE, "family": FAMILY, "seed": seed, "arm": arm, "repeat": repeat,
+            "theory_level": 3, "discovery_level": 1, "condition": "hidden",
+            "briefing_version": 10, "extension": extension,
+            **({"control_task_id": control} if expanded else {}),
+        }, "wrong allowance task, order or control")
+        episode = frontier_episode(seed, extension)
+        inputs = public_inputs(episode)
+        budget, deadline = (54, 33) if expanded else (42, 21)
+        check(inputs[2]["actions_remaining"] == budget
+              and episode.public.initial_state.resources.deadline == deadline
+              and f"Enter by action {deadline}," in inputs[1]["facility.txt"], "wrong allowance or instructions")
+        check(initial.setdefault(budget, inputs) == inputs, "public inputs differ within an allowance")
+        report = qualify(episode)
+        check(report.passed, f"allowance policy failed for {ident}")
+        reports[ident] = {
+            "checks": report.checks, "actions": report.metrics["actions"], "budget": budget,
+            "reserve_period_ticks": check_reserve_monitor(episode, seed, "hidden"),
+        }
+    def evidence(budget):
+        return {k: v for k, v in initial[budget][1].items() if k != "facility.txt"}
+
+    check(evidence(54) == evidence(42), "changed experimental evidence")
+    return {"version": matrix["version"], "reference_runs": reports, **verify_recovery_pair()}
+
+
 def orbit_pair_preflight(matrix, stage):
     """Admit only the two matched, hidden-law jobs. Compare delivered inputs to 1447."""
     from qualify_three_lab_precision import verify_orbit_pair
@@ -479,14 +542,7 @@ def orbit_pair_preflight(matrix, stage):
     profiles = json.loads((DOCS / "three-lab-stage-a-matrix.json").read_bytes())["models"]
     frontier_profiles(matrix, profiles, paired=False)
 
-    def build(seed, extension):
-        return generate_episode(
-            seed, axis_version=2, science_family=FAMILY, theory_level=3, discovery_level=1,
-            planning_level=0, resource_pressure=1,
-            ontology_options={"briefing_version": 10, "extension": extension},
-        )
-
-    original = public_inputs(build(1447, parent["extension"]))
+    original = public_inputs(frontier_episode(1447, parent["extension"]))
     check("job.json" in original[1] and original[2]["actions_remaining"] == 42, "wrong initial records")
     reports, installations = {}, {}
     order = ((1, "reference", 1), (2, "alternative", 1), (2, "alternative", 2), (1, "reference", 2))
@@ -498,7 +554,7 @@ def orbit_pair_preflight(matrix, stage):
             "theory_level": 3, "discovery_level": 1, "condition": "hidden",
             "briefing_version": 10, "extension": rules,
         }, "orbit pair task or order differs from the frozen design")
-        episode = build(seed, rules)
+        episode = frontier_episode(seed, rules)
         check(public_inputs(episode) == original, "matched player records differ from 1447")
         spec, law = episode.public.investigation.data(), episode.investigation_truth.data()
         check(law.values() == (0, 1, seed, 1), "incorrect installed responses")
@@ -512,6 +568,8 @@ def orbit_pair_preflight(matrix, stage):
 
 
 def multicharge_preflight(matrix, stage="three-lab-multicharge"):
+    if stage == ALLOWANCE:
+        return allowance_preflight(matrix)
     if stage == "three-lab-orbit-pair":
         return orbit_pair_preflight(matrix, stage)
     if stage in RECOVERY:
@@ -901,7 +959,8 @@ if __name__ == "__main__":
     )
     parser.add_argument("--astra", action="store_true", help="verify the fresh matched Astra jobs")
     parser.add_argument(
-        "--multicharge", nargs="?", const="three-lab-multicharge", choices=(*MULTICHARGE_CELLS, "three-lab-precision", "three-lab-orbit-pair", *RECOVERY),
+        "--multicharge", nargs="?", const="three-lab-multicharge",
+        choices=(*MULTICHARGE_CELLS, "three-lab-precision", "three-lab-orbit-pair", ALLOWANCE, *RECOVERY),
         help="verify the selected multi-charge model tasks",
     )
     parser.add_argument(
