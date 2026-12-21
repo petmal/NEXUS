@@ -10,7 +10,7 @@
 
 Each preset played installations 1445 and 1447 twice under each prompt. The assisted prompt asked players to consider rival explanations and run experiments that distinguish them. Order reversed across installations and repetitions. Both conditions used fresh games with briefing 10, T3/D1/P0/R1, a visible primary job, hidden equations and a hidden reserve period. These are separate from the [earlier frontier comparison](three-lab-frontier-results.md).
 
-Players have 42 actions and can take up to ten readings before entering the core. A first full-power miss unlocks up to three more readings before the last primary attempt. Success locks the lab and reveals a reserve job with one pulse. Both captures are required at each job. Submitting the final handover is required, but its accuracy is scored separately.
+Players have 42 actions and must enter the core by action 21. The first 20 actions allow ten cycles of configuring a bench and taking a reading. Reusing a setting costs just one action per reading, so players can take more than ten readings. A first full-power miss unlocks up to three more readings before the last primary attempt. Success locks the lab and reveals a reserve job with one pulse. Both captures are required at each job. Submitting the final handover is required, but its accuracy is scored separately.
 
 ## Mission results
 
@@ -48,7 +48,7 @@ The table uses the same 14 complete prompt pairs throughout. A controlled change
 
 | Observation | Unassisted | Assisted |
 |---|---:|---:|
-| Used all ten initial readings | 11/14 | 14/14 |
+| Took ten readings before entering on action 21 | 11/14 | 14/14 |
 | Initial readings, then extra readings on return | 136 + 9 | 140 + 15 |
 | Ring, orbit, capture readings across all visits | 59, 39, 47 | 69, 36, 50 |
 | Changed orbit diameter before first entry | 5/14 | 3/14 |
