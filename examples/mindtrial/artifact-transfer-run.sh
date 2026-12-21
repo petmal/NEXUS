@@ -16,13 +16,16 @@ if [[ $mode == --play-* ]]; then
         *) echo "Choose installation 1 or 2, or omit it for a blind draw." >&2; exit 2 ;;
       esac
       options='{"briefing_version":10,"extension":{"challenge":"orbit-pair-v1","start":"precision","access":"after_miss","forecast":true,"reserve_period":"hidden"}}' ;;
-    --play-three-lab-frontier)
+    --play-three-lab-frontier|--play-three-lab-frontier-allowance)
       family=three-lab-passage-v1; seed=${2:-1445}; theory=3; discovery=1
       case "$seed" in
         1445|1447) ;;
         *) echo "Choose installation 1445 or 1447." >&2; exit 2 ;;
       esac
-      options='{"briefing_version":10,"extension":{"start":"precision","access":"after_miss","forecast":true,"reserve_period":"hidden"}}' ;;
+      options='{"briefing_version":10,"extension":{"start":"precision","access":"after_miss","forecast":true,"reserve_period":"hidden"}}'
+      if [[ $mode == --play-three-lab-frontier-allowance ]]; then
+        options='{"briefing_version":10,"extension":{"start":"precision","access":"after_miss","forecast":true,"reserve_period":"hidden","initial_lab_actions":32}}'
+      fi ;;
     --play-three-lab-shift)
       family=three-lab-passage-v1; seed=1909; theory=3; discovery=1
       options='{"briefing_version":10,"extension":{"forecast":true}}' ;;
@@ -76,7 +79,7 @@ if [[ $mode == --play-* ]]; then
   generate=(uv run --frozen --python 3.14.7 nexus generate "$game" --axis-version 2 \
     --science-family "$family" --seed "$seed" --theory-level "$theory" --discovery-level "$discovery" \
     --planning-level 0 --resource-pressure 1 --ontology-options "$options")
-  if [[ $mode == --play-three-lab-orbit-pair || $mode == --play-three-lab-frontier || $mode == --play-three-lab-shift || $mode == --play-three-lab-recovery || $mode == --play-three-lab-reserve-period ]]; then
+  if [[ $mode == --play-three-lab-orbit-pair || $mode == --play-three-lab-frontier* || $mode == --play-three-lab-shift || $mode == --play-three-lab-recovery || $mode == --play-three-lab-reserve-period ]]; then
     # The generator prints operator diagnostics, including the reference action bound.
     "${generate[@]}" >/dev/null
   else
@@ -352,6 +355,7 @@ while IFS=$'\t' read -r model panel stage count; do
     four-die-screen) seed=nexus-artifact-transfer-v2-four-die-confirmation ;;
     three-lab-opus-smoke|three-lab-screen*) seed=nexus-three-lab-opus-smoke-v1 ;;
     three-lab-multicharge*) seed=nexus-three-lab-multicharge-v2 ;;
+    three-lab-frontier-allowance) seed=nexus-three-lab-frontier-paired-v1 ;;
     three-lab-rooms|three-lab-stage-a|three-lab-precision|three-lab-recovery*|three-lab-reserve-period|three-lab-orbit-pair|three-lab-frontier*) seed="nexus-$panel-v1" ;;
     three-lab-astra) seed=nexus-three-lab-astra-replication-v1 ;;
     three-lab) seed=nexus-three-lab-passage-pilot-v1 ;;

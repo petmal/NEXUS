@@ -140,7 +140,9 @@ def facility(spec):
         if lab and not exhausted(spec):
             parts.append(LAB)
     if lab:
-        limit = "" if progress.entered else " Enter by action 21, including the move, or the shift ends."
+        limit = "" if progress.entered else (
+            f" Enter by action {rules.entry_deadline}, including the move, or the shift ends."
+        )
         parts.append("Use 'move core' to enter." + limit + " Entry clears any prepared ring track. "
                      "Read the updated manifest and facility.txt inside.")
     else:
@@ -150,5 +152,16 @@ def facility(spec):
         parts.append("See controls.txt. Configure firing-clock, then use 'operate firing-clock logbook' "
                      "for one pulse. Check run.json, the manifest and facility.txt after each pulse. "
                      "Use 'finish' only when asked to sign off.")
-    parts.append(f"{rules.budget} actions total. {COSTS}")
+    if rules.extra_lab_actions:
+        if not progress.entered:
+            base = rules.budget - rules.extra_lab_actions
+            remaining = rules.budget - rules.entry_deadline
+            parts.append(
+                f"Up to {rules.budget} actions. The {rules.extra_lab_actions} extra lab actions expire on first entry. "
+                f"If you enter by action {base - remaining}, you have {base} minus the actions used, including "
+                f"the move. If you enter later, you have {remaining} actions left."
+            )
+        parts.append(COSTS)
+    else:
+        parts.append(f"{rules.budget} actions total. {COSTS}")
     return "\n\n".join(parts)

@@ -8,6 +8,7 @@ from .physics import Job, MultiChargeJob, MultiChargeLayout
 
 FAMILY = "three-lab-passage-v1"
 CoreJob = MultiChargeJob | MultiChargeLayout | Job
+INITIAL_LAB_ACTIONS = 20
 
 
 class Installation(Payload):
@@ -23,6 +24,11 @@ class Installation(Payload):
 
 class Extension(Payload):
     challenge: Literal["orbit-pair-v1"] | None = Field(default=None, exclude_if=lambda v: v is None)
+    # Before first entry, settings persist and each accepted action costs one.
+    initial_lab_actions: StrictInt = Field(
+        default=INITIAL_LAB_ACTIONS, ge=INITIAL_LAB_ACTIONS, le=32, multiple_of=2,
+        exclude_if=lambda v: v == INITIAL_LAB_ACTIONS,
+    )
     start: Literal["ordinary", "precision"] = "ordinary"
     divisions: StrictInt = Field(default=8, ge=8, le=16, multiple_of=8)
     negative_width: Literal["3/8", "3/2"] = "3/8"
@@ -36,10 +42,19 @@ class Extension(Payload):
     )
 
     @property
+    def entry_deadline(self):
+        return self.initial_lab_actions + 1  # Include the move into the core.
+
+    @property
+    def extra_lab_actions(self):
+        return self.initial_lab_actions - INITIAL_LAB_ACTIONS
+
+    @property
     def budget(self):
         # Same allowance for controls with doors locked. A visit costs two moves.
-        return 24 + 2 * (self.attempts + self.readings + self.attempts
-                         + self.transfer + self.forecast)
+        return self.initial_lab_actions + 4 + 2 * (
+            self.attempts + self.readings + self.attempts + self.transfer + self.forecast
+        )
 
 
 class Options(Payload):
