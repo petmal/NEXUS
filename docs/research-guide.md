@@ -57,6 +57,8 @@ The [three-lab executive summary](three-lab-core.md) follows the experiments fro
 
 The [reserve period experiment](research/three-lab-reserve-period.md) tests whether a single new measurement improves the first capture on that track. The [completed comparison](research/three-lab-reserve-period-rerun-results.md) combines nine original scores with 15 reruns. It also checks the [earlier ring finding](research/three-lab-ring-handover.md) against the new sessions before pooling all 59 scores. The [frontier comparison](research/three-lab-frontier.md) keeps the new briefing unassisted and isolates the optional prompt test. The [frontier results](research/three-lab-frontier-results.md) explain why three reserve schedules fit the players’ measurements yet missed, and give one legal experiment that separates the competing predictions.
 
+The [matched installation challenge](research/three-lab-orbit-pair.md) turns two explanations of the 1447 measurements into playable installations. Both accept the same primary schedules. Their reserve cores require different launches.
+
 | Design | What qualification established | Experiment decision |
 |---|---|---|
 | Two-beam transport | Two fixed exact readings identify any of the 36 installations. A slow-speed procedure repairs 3,900 of 4,116 faulty worlds on the universally repairable layouts. | Hold the paid trial. [Transport study](research/two-beam-qualification.md) |

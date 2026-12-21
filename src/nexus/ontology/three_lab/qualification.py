@@ -119,6 +119,14 @@ def public_policy(player):
         return response
 
     linked = "stage" in manifest.action_contract["apparatus"]
+    if linked and job is not None and not symbolic and supplied is None:
+        from . import orbit_pair
+
+        # Same policy for indistinguishable public jobs, including ordinary catalogue runs.
+        # Vary the other responses independently. Recognizing the alternative orbit
+        # must not disclose the ring or pickup law to this solver.
+        if job == orbit_pair.primary():
+            prior.worlds += tuple(w.model_copy(update={"orbit": 2}) for w in ALL if w.orbit == 1)
     for machine, settings in CALIBRATION_READINGS if symbolic else REFERENCE_READINGS:
         if not symbolic and (
             len(prior.worlds) == 1 or (not linked and job is not None and prior.common_decisions())

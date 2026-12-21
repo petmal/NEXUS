@@ -3,7 +3,7 @@
 from fractions import Fraction
 from functools import lru_cache
 
-from . import precision, runtime
+from . import orbit_pair, precision, runtime
 from .installation import LABS, catalogue, winners
 from .qualification import ALL, Posterior
 from .schema import Run
@@ -52,7 +52,10 @@ class SeriesBelief:
     def __init__(self, spec):
         self.rules = spec.extension
         self.prior = Posterior(spec.job, spec.disclosed, multi_charge=True)
-        if spec.job is not None:
+        if self.rules.challenge:
+            # This operator diagnostic asks only whether the two rival laws are separated.
+            self.prior.worlds = orbit_pair.LAWS
+        elif spec.job is not None:
             self.admit()
 
     def admit(self):
@@ -63,6 +66,10 @@ class SeriesBelief:
     def counts(self):
         p = self.prior
         r = self.rules
+        if r.challenge:
+            # Both arms have identical primary winners. Only reserve can split them.
+            reserve = precision.transfer_job(p.job)
+            return len(p.worlds), len({precision.winners(reserve, w, r) for w in p.worlds})
         return classes(p.job, p.worlds, r.divisions, r.negative_width, r.start, r.transfer)
 
     def observe(self, item):
@@ -175,6 +182,7 @@ def decisions(spec, trace):
     fine = results("precision")
     return {
         "series_version": "three-lab-series-v1",
+        **({"orbit_pair": orbit_pair.diagnostics(experiments, shots)} if belief.rules.challenge else {}),
         "extension": belief.rules.model_dump(mode="json"),
         "experiments": experiments,
         "handoff": handoff,

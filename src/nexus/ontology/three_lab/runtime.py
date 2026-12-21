@@ -27,14 +27,21 @@ from .schema import FAMILY, Extension, Investigation, Logbook, Progress, Reading
 
 
 def compiled(seed, theory, episode_id, discovery=2, briefing=1, extension=None):
-    job, law = select(seed, multi_charge=briefing >= 4, show_period=briefing < 6)
+    if extension and extension.challenge:
+        from .orbit_pair import select_pair
+
+        job, law = select_pair(seed, theory, discovery, briefing, extension)
+    else:
+        job, law = select(seed, multi_charge=briefing >= 4, show_period=briefing < 6)
     withheld = briefing >= 2 and discovery == 2
     if briefing >= 8:
         extension = extension or Extension()
         if not precision.winners(job, law, extension):
             raise ValueError("no winning precision schedule on this grid. Use 16 divisions")
         if extension.transfer:
-            precision.transfer_job(job)
+            reserve = precision.transfer_job(job)
+            if extension.challenge and not precision.winners(reserve, law, extension):
+                raise ValueError("no winning reserve schedule for the matched installation")
     elif extension is not None:
         raise ValueError("the linked trials require briefing 8 or later")
     spec = Investigation(
