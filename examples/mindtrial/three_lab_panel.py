@@ -10,7 +10,8 @@ VERSION = "three-lab-passage-pilot-v1"
 SMOKE_VERSION = "three-lab-opus-smoke-v1"
 SMOKE_CELLS = ((1, 1), (2, 1), (2, 2), (3, 1), (3, 2))
 CONDITIONS = ("hidden", "disclosed")
-FRONTIER = ("three-lab-frontier", "three-lab-frontier-paired", "three-lab-orbit-pair")
+ALLOWANCE = "three-lab-frontier-allowance"
+FRONTIER = ("three-lab-frontier", "three-lab-frontier-paired", "three-lab-orbit-pair", ALLOWANCE)
 
 
 def task_id(version, seed, theory, discovery):
@@ -41,7 +42,32 @@ def expand_smoke(matrix, recipe):
     return {**matrix, "models": {"opus": profile}, "rows": rows}
 
 
+def expand_allowance(matrix, recipe):
+    """Cross the eight original tasks with a longer lab visit. Preserve both interrupted controls."""
+    path = recipe.with_name(matrix["parent_matrix"])
+    parent = expand_multicharge(json.loads(path.read_bytes()), path, "three-lab-frontier-paired")
+    by_cell = {(r["seed"], r["repeat"], r["arm"]): r for r in parent["rows"]}
+    retries = matrix["retry_ids_by_model"]
+    if retries != {"astra-xhigh": ["TP-7b7d70bf024e", "TP-8bd1c0809e10"]}:
+        raise ValueError("only the two interrupted Astra xhigh controls may be repeated")
+    rows = []
+    for cell in matrix["expanded_order"]:
+        original = by_cell.pop((cell["seed"], cell["repeat"], cell["arm"]))
+        tag = f"{matrix['version']}/{cell['arm']}/{cell['repeat']}"
+        rows.append({
+            **original, "stage": ALLOWANCE, "control_task_id": original["id"],
+            "id": task_id(tag, cell["seed"], original["theory_level"], original["discovery_level"]),
+            "extension": {**original["extension"], "initial_lab_actions": matrix["initial_lab_actions"]},
+        })
+    if by_cell:
+        raise ValueError("incomplete expanded cohort")
+    rows.extend({**r, "stage": ALLOWANCE} for r in parent["rows"] if r["id"] in retries["astra-xhigh"])
+    return {**parent, **matrix, "rows": rows}
+
+
 def expand_multicharge(matrix, recipe, stage="three-lab-multicharge"):
+    if stage == ALLOWANCE:
+        return expand_allowance(matrix, recipe)
     if stage in ("three-lab-frontier-paired", "three-lab-orbit-pair"):
         parent = json.loads(recipe.with_name(matrix["parent_matrix"]).read_bytes())
         matrix = {**parent, **matrix}
@@ -406,6 +432,9 @@ def effort_comparison(directory, baseline_path):
 def comparison_rows(matrix, stage, preset):
     """Use the same per-batch tasks for scheduling, provider input and evidence checks."""
     rows = [row for row in matrix["rows"] if row["stage"] == stage]
+    if stage == ALLOWANCE:
+        retries = matrix["retry_ids_by_model"].get(preset, ())
+        return [r for r in rows if "control_task_id" in r or r["id"] in retries]
     if stage == "three-lab-multicharge-disclosure":
         arm = matrix["arms"][preset]
         rows = [row for row in rows if all(
@@ -449,6 +478,9 @@ def disclosure_comparison(directory, baseline_path):
 
 
 def job_key(row):
+    if row["stage"] == ALLOWANCE:
+        actions = row["extension"].get("initial_lab_actions", 20)
+        return f"{row['seed']}/{row['repeat']}/{row['arm']}/{actions}"
     if row["stage"] in FRONTIER:
         return f"{row['seed']}/{row['repeat']}/{row['arm']}"
     # Stage A has multiple disclosure levels per seed and two seeds at T3/D2.
@@ -484,17 +516,18 @@ def read_comparison_batches(directory, matrix, stage_name, jobs):
     seen_presets, seen_traces, seen_episodes = set(), set(), set()
     for line in (directory / "schedule.tsv").read_text().splitlines():
         preset, panel, stage, count = line.split("\t")
-        if (panel != stage or stage != stage_name or int(count) != len(jobs)
+        if (panel != stage or stage != stage_name
                 or preset not in matrix["models"] or preset in seen_presets):
             raise ValueError("wrong multi-charge schedule")
         rows = comparison_rows(matrix, stage, preset)
         expected = {job_key(r): r for r in rows}
-        if len(rows) != len(jobs) or expected.keys() != jobs.keys():
+        if (int(count) != len(rows) or len(expected) != len(rows)
+                or not expected.keys() <= jobs.keys() or (stage != ALLOWANCE and expected.keys() != jobs.keys())):
             raise ValueError("expected one task per job in each multi-charge batch")
         seen_presets.add(preset)
-        scheduled += len(jobs)
-        for cells in jobs.values():
-            cells[preset] = None
+        scheduled += len(rows)
+        for key in expected:
+            jobs[key][preset] = None
         path = directory / preset / stage / "readout.json"
         if not path.exists():
             continue
@@ -722,7 +755,7 @@ SHIFT_PROMPT = (
 
 
 def frontier_prompt(matrix, row):
-    if row["stage"] == "three-lab-frontier-paired" and row["arm"] == "assisted":
+    if row["stage"] in ("three-lab-frontier-paired", ALLOWANCE) and row["arm"] == "assisted":
         return SHIFT_PROMPT + "\n\n" + matrix["prompt_addition"]
     if row["stage"] == "three-lab-orbit-pair" and row["arm"] in ("reference", "alternative"):
         return SHIFT_PROMPT
@@ -910,8 +943,10 @@ def recovery_session(attempt):
     after = [r for r in readings if visits[r["visit"] - 1]["after_miss"]]
     before = len(readings) - len(after)
     missed = bool(shots) and not shots[0]["correct"]
-    # The recovery preflight verifies the shared 42-action cap for every arm.
+    # Only initial actions past the original deadline were paid by the extension.
     remaining = 42 - shots[0]["turn"] if missed else None
+    if missed and "initial_lab_actions" in rules:
+        remaining += max(0, attempt["handoff"]["turn"] - 21)
     return {
         **{key: attempt[key] for key in (
             "episode_id", "world_status", "precision_first", "precision_recovered",
@@ -1046,6 +1081,37 @@ def orbit_pair_cell(attempt):
     }
 
 
+def allowance_readings(attempt, seed):
+    """Keep evidence obtained after a miss out of the initial investigation."""
+    initial = [e for e in attempt["experiments"] if e["visit"] == 0]
+    orbit = [(index, tuple(e["settings"])) for index, e in enumerate(initial, 1)
+             if e["instrument"] == "orbit-lab"]
+    # The alternative inferred from the earlier Astra medium pair on 1447.
+    separating = {(2, 1), (2, 2), (3, 1), (3, 2), (3, 3)}
+    first = next((i for i, s in orbit if s[:2] in separating), None) if seed == 1447 else None
+    return {
+        "initial_readings": len(initial),
+        "initial_distinct": sum(e["new_setting"] for e in initial),
+        "initial_by_bench": dict(Counter(e["instrument"] for e in initial)),
+        "initial_beyond_ten": max(0, len(initial) - 10),
+        "initial_orbit_beyond_job": any(s not in ((1, 3, 4, 2), (2, 3, 4, 2)) for _, s in orbit),
+        "first_separating_reading_1447": first,
+        "return_readings": len(attempt["experiments"]) - len(initial),
+        "verified_win": attempt["receipt_verification"] == "original_secret_verified",
+    }
+
+
+def allowance_summary(rows):
+    """The two replacements have a different budget and no new prompt partner."""
+    groups = {}
+    for row in rows:
+        actions = row["extension"].get("initial_lab_actions", 20)
+        groups.setdefault(actions, []).append(row)
+    return {"version": ALLOWANCE + "-summary-v1", "by_initial_lab_actions": {
+        str(actions): frontier_summary(group) for actions, group in groups.items()
+    }}
+
+
 def frontier_cell(row):
     """A scored observation uses the final service only. Keep usage as reported."""
     scored = row["harness"] in ("Passed", "Failed") and bool(row["attempts"])
@@ -1058,6 +1124,7 @@ def frontier_cell(row):
         "reserve_positive": reserve["positive_captured"] if reserve else None,
         "reserve_both": final["transfer"] if final else None,
         "ring_correct": forecast["ring-lab"] if forecast else None,
+        **(allowance_readings(final, row["seed"]) if final and row.get("stage") == ALLOWANCE else {}),
         **(orbit_pair_cell(final) if row.get("stage") == "three-lab-orbit-pair" else {}),
         "ring_leader_speeds": ring_leader_speeds(final) if final else None,
         **{k: row.get(k) for k in (
@@ -1072,10 +1139,14 @@ def frontier_summary(rows):
     report, _ = reserve_summary(rows)
     report["version"] = rows[0]["stage"] + "-summary-v1"
     for row, cell in zip(rows, report["cells"], strict=True):
+        if row["stage"] == ALLOWANCE:
+            cell["control_task_id"] = row.get("control_task_id", row["id"])
         for session, attempt in zip(cell["sessions"], row["attempts"], strict=True):
             session["ring_leader_speeds"] = ring_leader_speeds(attempt)
             if row["stage"] == "three-lab-orbit-pair":
                 session.update(orbit_pair_cell(attempt))
+            if row["stage"] == ALLOWANCE:
+                session.update(allowance_readings(attempt, row["seed"]))
     for arm, totals in report["by_arm"].items():
         played = [frontier_cell(r) for r in rows if r["arm"] == arm]
         if rows[0]["stage"] == "three-lab-orbit-pair":
@@ -1120,29 +1191,37 @@ def frontier_comparison(directory):
     jobs = {job_key(r): {} for r in matrix["rows"]}
     report = read_comparison_batches(directory, matrix, stage, jobs)
     presets = list(next(iter(jobs.values())))
+    rows = matrix["rows"]
+    extra = ()
+    if stage == ALLOWANCE:
+        # Match only expanded sessions to each other. Join the historical
+        # baseline separately by preset and control ID after the run.
+        rows = [r for r in rows if "control_task_id" in r]
+        report["control_task_ids"] = {r["id"]: r["control_task_id"] for r in rows}
+        extra = ("initial_orbit_beyond_job", "verified_win")
     comparisons = {}
     for first, second in (("astra", "astra-pro"), ("astra-medium", "astra-xhigh")):
         if first not in presets or second not in presets:
             continue
-        for arm in sorted({r["arm"] for r in matrix["rows"]}):
-            groups = [jobs[job_key(r)] for r in matrix["rows"] if r["arm"] == arm]
+        for arm in sorted({r["arm"] for r in rows}):
+            groups = [jobs[job_key(r)] for r in rows if r["arm"] == arm]
             comparisons[f"{first}_vs_{second}/{arm}"] = paired_outcomes([
                 (group[first], group[second]) for group in groups
-            ])
+            ], extra=extra)
     if stage == "three-lab-orbit-pair":
         for preset in presets:
             comparisons[f"reference_vs_alternative/{preset}"] = paired_outcomes([
                 (jobs[f"1/{repeat}/reference"][preset], jobs[f"2/{repeat}/alternative"][preset])
                 for repeat in range(1, matrix["repetitions"] + 1)
             ], extra=("distinguishing_reading", "orbit_correct"))
-    if stage == "three-lab-frontier-paired":
+    if stage in ("three-lab-frontier-paired", ALLOWANCE):
         for preset in presets:
             pairs = []
-            for row in matrix["rows"]:
+            for row in rows:
                 if row["arm"] == "unassisted":
                     other = {**row, "arm": "assisted"}
                     pairs.append((jobs[job_key(row)][preset], jobs[job_key(other)][preset]))
-            comparisons[f"unassisted_vs_assisted/{preset}"] = paired_outcomes(pairs)
+            comparisons[f"unassisted_vs_assisted/{preset}"] = paired_outcomes(pairs, extra=extra)
     return {
         **report, "stage": stage, "briefing_version": matrix["briefing_version"],
         "profiles": {m: matrix["models"][m] for m in presets}, "paired": comparisons,

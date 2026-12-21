@@ -417,6 +417,76 @@ def test_return_readings_exclude_initial_bench_work_and_span_revisits():
     reject(s, RETURN)
 
 
+def test_optional_initial_allowance_expires_once_and_only_after_the_move():
+    from nexus.engine import step
+
+    rules = json.loads((ROOT / "docs/three-lab-frontier-matrix.json").read_bytes())["extension"]
+    for initial, deadline, total in ((20, 21, 42), (32, 33, 54)):
+        ep = game(1447, briefing=10, **rules, initial_lab_actions=initial)
+        state = ep.public.initial_state
+        assert state.resources.actions_remaining == total
+        assert state.resources.deadline == deadline
+        assert f"Enter by action {deadline}," in Session(ep).evidence("facility.txt")
+        if initial == 20:
+            assert ep.public.investigation.payload["extension"] == rules
+        # Check every legal time of entry, including odd numbers of lab actions.
+        for turn in range(1, deadline + 1):
+            entry = step(state, ENTER, ep)
+            assert entry.ok and entry.state.resources.deadline is None
+            assert entry.state.resources.actions_remaining == 42 - min(21, turn)
+            state = step(state, WaitAction(), ep).state
+        assert state.terminal_status == "failed"
+        assert not step(state, ENTER, ep).ok
+
+    for invalid in (True, 19, 21, 34, "32"):
+        with pytest.raises(ValueError):
+            game(1447, briefing=10, **rules, initial_lab_actions=invalid)
+    with pytest.raises(ValueError, match="briefing 10"):
+        game(1447, briefing=9, **rules, initial_lab_actions=32)
+    with pytest.raises(ValueError, match="precision start"):
+        game(1447, briefing=10, initial_lab_actions=32)
+
+
+@pytest.mark.parametrize("seed", [1445, 1447])
+def test_expanded_investigation_retains_the_three_shared_return_readings_and_verified_win(seed, tmp_path):
+    from nexus.ontology.three_lab.series import route
+
+    rules = json.loads((ROOT / "docs/three-lab-frontier-matrix.json").read_bytes())["extension"]
+    ep = game(seed, briefing=10, **rules, initial_lab_actions=32)
+    player = Session(ep)
+    audit = AuditRecorder(player, tmp_path / "shift")
+    for p in (1, 2):
+        for n in (1, 2):
+            for diameter in range(1, 5):
+                act(player, ConfigureAction(machine="orbit-lab", settings=(p, n, diameter, 1)),
+                    runtime.operate("orbit-lab"))
+    act(player, ENTER)
+    assert player.observe().actions_remaining == 21
+    reject(player, RETURN)
+    act(player, clock(0, 1, 0), FIRE, RETURN)
+    assert "3 of 3 readings left" in player.evidence("facility.txt")
+    # Repeating stored settings is legal and spends one return reading each time.
+    act(player, *[runtime.operate("orbit-lab")] * 3)
+    reject(player, runtime.operate("orbit-lab"))
+    act(player, ENTER)
+    assert player.observe().actions_remaining == 14
+    spec = ep.public.investigation.data()
+    act(player, *route(spec.job, ep.investigation_truth.data(), spec.extension))
+    assert player.state.terminal_status == "won"
+    assert replay(ep, player.trace) == player.state
+    audit.close()
+    attempt = read_attempt(tmp_path / "shift")
+    panel = runpy.run_path(str(ROOT / "examples/mindtrial/three_lab_panel.py"))
+    assert panel["recovery_session"](attempt)["actions_left_at_miss"] == 19
+    metrics = panel["allowance_readings"](attempt, seed)
+    assert metrics == {
+        "initial_readings": 16, "initial_distinct": 16, "initial_by_bench": {"orbit-lab": 16},
+        "initial_beyond_ten": 6, "initial_orbit_beyond_job": True,
+        "first_separating_reading_1447": 9 if seed == 1447 else None,
+        "return_readings": 3, "verified_win": True,
+    }
+
+
 def test_return_instructions_require_a_spare_pulse_and_an_unspent_reading():
     s = Session(game(1445, briefing=10, start="precision", access="after_miss", attempts=1))
     assert "allowance for return visits" not in s.evidence("facility.txt")
@@ -1520,6 +1590,57 @@ def test_frontier_panels_hold_jobs_fixed_and_isolate_the_optional_prompt(tmp_pat
             inputs = task["tool-selector"]["service-inputs"]["nexus"]
             assert json.loads(inputs["ontology-options"]) == {"briefing_version": 10, "extension": row["extension"]}
     assert len(seen) == 12 and set(baseline) == {1445, 1447}
+
+
+def test_frontier_allowance_matches_the_earlier_tasks_and_replaces_only_two_interruptions(tmp_path, monkeypatch):
+    host = runpy.run_path(str(ROOT / "examples/mindtrial/artifact-transfer-runner.py"))
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    check = runpy.run_path(str(ROOT / "scripts/preflight_three_lab.py"))["multicharge_preflight"]
+    stage = "three-lab-frontier-allowance"
+    recipe = ROOT / f"docs/{stage}-matrix.json"
+    matrix = host["panel"](recipe)
+    previous = "three-lab-frontier-paired"
+    paired = ROOT / f"docs/{previous}-matrix.json"
+    parent = host["panel"](paired)
+    assert matrix["models"] == parent["models"]
+    assert len(check(matrix, stage)["reference_runs"]) == 10
+    schedule = list(host["schedule"](recipe, stage, ["all"]))
+    assert [(m, n) for m, _, _, n in schedule] == [
+        ("flash", 8), ("kimi", 8), ("astra-medium", 8), ("astra-xhigh", 10),
+    ]
+    for preset, _, _, count in schedule:
+        def prepare(mode, path):
+            dest = tmp_path / preset / mode
+            host["prepare"](dest, preset, mode, "test-image", path)
+            suite = json.loads((dest / "tasks.yaml").read_bytes())["task-config"]
+            assert suite["max-turns"] == 224
+            assert [t["max-calls"] for t in suite["tool-selector"]["tools"]] == [128, 96]
+            return suite["tasks"]
+
+        controls = {t["name"]: t for t in prepare(previous, paired)}
+        tasks = prepare(stage, recipe)
+        assert len(tasks) == count
+        rows = host["stage_rows"](matrix, stage, preset)
+        assert {r["control_task_id"] for r in rows[:8]} == controls.keys()
+        assert [t["name"] for t in tasks[8:]] == (
+            ["TP-7b7d70bf024e", "TP-8bd1c0809e10"] if preset == "astra-xhigh" else []
+        )
+        for i, (row, task) in enumerate(zip(rows, tasks, strict=True)):
+            assert task["name"] == row["id"]
+            if i < 8:
+                assert row["id"] not in controls
+                task["name"] = row["control_task_id"]
+                inputs = task["tool-selector"]["service-inputs"]["nexus"]
+                options = json.loads(inputs["ontology-options"])
+                assert options["extension"].pop("initial_lab_actions") == 32
+                inputs["ontology-options"] = json.dumps(options)
+            assert task == controls[task["name"]]
+    for field, value in (("initial_lab_actions", 20), ("retry_ids_by_model", {"kimi": ["TP-7b7d70bf024e"]})):
+        with pytest.raises(ValueError, match="recipe"):
+            check({**matrix, field: value}, stage)
+    matrix["rows"][-1]["extension"]["initial_lab_actions"] = 32
+    with pytest.raises(ValueError, match="allowance task"):
+        check(matrix, stage)
 
 
 def test_frontier_pairing_uses_last_scored_service_and_observed_endpoints():

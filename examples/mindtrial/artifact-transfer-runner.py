@@ -34,7 +34,8 @@ PASSAGE_SCREENS = {
     "three-lab-model-screen-v1": "three-lab-screen",
     "three-lab-model-screen-followup-v1": "three-lab-screen-followup",
 }
-FRONTIER_STAGES = ("three-lab-frontier", "three-lab-frontier-paired", "three-lab-orbit-pair")
+ALLOWANCE = "three-lab-frontier-allowance"
+FRONTIER_STAGES = ("three-lab-frontier", "three-lab-frontier-paired", "three-lab-orbit-pair", ALLOWANCE)
 RECOVERY_STAGES = (
     "three-lab-recovery", "three-lab-recovery-canary", "three-lab-reserve-period", *FRONTIER_STAGES,
 )
@@ -294,7 +295,7 @@ def select_lookahead(recipe, task_ids):
 
 
 def stage_rows(matrix, stage, preset):
-    if stage in MULTICHARGE_COMPARISONS:
+    if stage in (*MULTICHARGE_COMPARISONS, ALLOWANCE):
         return passages()["comparison_rows"](matrix, stage, preset)
     rows = [r for r in matrix["rows"] if r["stage"] == stage]
     if matrix.get("version") in RECOVERY_RERUNS:
@@ -691,7 +692,9 @@ def summarize(directory):
         write(directory / "mixed-pulse-summary.json", mixed_pulse_summary(rows.values()))
     elif recovery:
         stage = selected[0]["stage"]
-        if stage in FRONTIER_STAGES:
+        if stage == ALLOWANCE:
+            summary = passages()["allowance_summary"](rows.values())
+        elif stage in FRONTIER_STAGES:
             summary = passages()["frontier_summary"](rows.values())
         elif stage == "three-lab-reserve-period":
             summary = passages()["period_summary"](rows.values())

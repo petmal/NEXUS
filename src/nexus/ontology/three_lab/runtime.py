@@ -27,6 +27,10 @@ from .schema import FAMILY, Extension, Investigation, Logbook, Progress, Reading
 
 
 def compiled(seed, theory, episode_id, discovery=2, briefing=1, extension=None):
+    if extension and extension.extra_lab_actions and (
+        briefing != 10 or extension.start != "precision" or extension.challenge
+    ):
+        raise ValueError("extra initial lab actions require briefing 10 with a direct precision start and no challenge")
     if extension and extension.challenge:
         from .orbit_pair import select_pair
 
@@ -94,8 +98,7 @@ def _rooms(episode_id: str, spec: Investigation, withheld: bool) -> PublicEpisod
         from .briefing_v8 import intro
         description = intro(spec)
         records = guide.records(spec)
-        resources = Resources(actions_remaining=rules.budget,
-                              deadline=21)
+        resources = Resources(actions_remaining=rules.budget, deadline=rules.entry_deadline)
     else:
         description = briefing_v7.intro(withheld)
         records = {**guide.records(spec), "timing.txt": briefing_v7.TIMING}

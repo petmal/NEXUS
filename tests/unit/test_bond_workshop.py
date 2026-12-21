@@ -199,6 +199,8 @@ def test_packaged_model_profile_and_stage(tmp_path):
      "nexus-three-lab-orbit-pair-v1", [4], "three-lab-orbit-pair-comparison"),
     ("three-lab-frontier-paired", "three-lab-frontier-paired", "preflight_three_lab",
      "nexus-three-lab-frontier-paired-v1", [8], "three-lab-frontier-paired-comparison"),
+    ("three-lab-frontier-allowance", "three-lab-frontier-allowance", "preflight_three_lab",
+     "nexus-three-lab-frontier-paired-v1", [8], "three-lab-frontier-allowance-comparison"),
     ("three-lab-reserve-period", "three-lab-reserve-period", "preflight_three_lab",
      "nexus-three-lab-reserve-period-v1", [8], "three-lab-reserve-period-summary"),
     ("three-lab-reserve-period-rerun", "three-lab-reserve-period-rerun", "preflight_three_lab",
@@ -237,9 +239,14 @@ def test_live_launcher_uses_the_qualified_matrix_without_provider_calls(
     by_model = dict(zip(("astra", "flash", "kimi"), counts, strict=True)) if period_rerun else {}
     if stage == "three-lab-astra":
         by_model["astra-xhigh"] = 3
+    if stage == "three-lab-frontier-allowance":
+        preflight_count = by_model["astra-xhigh"] = 10
     for name in (
         f"docs/{recipe}-matrix.json",
-        *(("docs/three-lab-frontier-matrix.json",) if stage in ("three-lab-frontier-paired", "three-lab-orbit-pair") else ()),
+        *(("docs/three-lab-frontier-matrix.json",) if stage in (
+            "three-lab-frontier-paired", "three-lab-orbit-pair", "three-lab-frontier-allowance"
+        ) else ()),
+        *(("docs/three-lab-frontier-paired-matrix.json",) if stage == "three-lab-frontier-allowance" else ()),
         "docs/artifact-transfer-screen-matrix.json",
         "examples/mindtrial/artifact-transfer-run.sh",
         "examples/mindtrial/artifact-transfer-runner.py",
@@ -342,6 +349,17 @@ else:
         }
         for pair in result["paired"].values():
             assert all(counter["incomplete"] == 2 for counter in pair.values())
+        return
+    if stage == "three-lab-frontier-allowance":
+        result = json.loads(next(out.glob(f"*/{summary_file}.json")).read_bytes())
+        assert result["scheduled_new_tasks"] == result["reported_new_tasks"] == 34
+        assert len(result["control_task_ids"]) == 8
+        controls = {k: v for k, v in result["jobs"].items() if k.endswith("/20")}
+        assert set(controls) == {"1445/2/unassisted/20", "1447/2/assisted/20"}
+        assert all(set(c) == {"astra-xhigh"} for c in controls.values())
+        assert len(result["paired"]) == 6
+        for pair in result["paired"].values():
+            assert pair["verified_win"]["incomplete"] == pair["initial_orbit_beyond_job"]["incomplete"] == 4
         return
     if stage.startswith("three-lab-frontier"):
         result = json.loads(next(out.glob(f"*/{summary_file}.json")).read_bytes())

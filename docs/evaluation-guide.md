@@ -107,6 +107,10 @@ Run `./examples/mindtrial/artifact-transfer-run.sh --three-lab-frontier-prefligh
 for an offline check of all 16 unassisted assignments. Remove `-preflight` to
 run them. The 32-session paired prompt experiment has a separate launcher flag.
 
+The [initial lab allowance experiment](research/three-lab-frontier-allowance.md)
+adds 32 longer visits and replaces two interrupted controls. Check all 34
+assignments offline with `./examples/mindtrial/artifact-transfer-run.sh --three-lab-frontier-allowance-preflight`.
+
 The separate [matched installation challenge](research/three-lab-orbit-pair.md)
 uses the same unassisted prompt for both installations. Run
 `./examples/mindtrial/artifact-transfer-run.sh --three-lab-orbit-pair-preflight`

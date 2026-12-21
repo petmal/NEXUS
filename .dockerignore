@@ -57,6 +57,7 @@ docs/*
 !docs/three-lab-reserve-period-matrix.json
 !docs/three-lab-frontier-matrix.json
 !docs/three-lab-frontier-paired-matrix.json
+!docs/three-lab-frontier-allowance-matrix.json
 !docs/three-lab-orbit-pair-matrix.json
 !docs/three-lab-recovery-canary-matrix.json
 !docs/mixed-pulse-matrix.json
