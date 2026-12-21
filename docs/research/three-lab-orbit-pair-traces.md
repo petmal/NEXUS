@@ -1,6 +1,6 @@
 # Why did Astra find B before B was installed?
 
-[Game order and scores](three-lab-orbit-pair-results.md) · [Earlier 1447 records](three-lab-frontier-results.json) · [Matched games](three-lab-orbit-pair-results.json) · [Laws and apparatus](three-lab-orbit-pair.md)
+[Game order and scores](three-lab-orbit-pair-results.md) · [Earlier 1447 records](three-lab-frontier-results.json) · [Matched games](three-lab-orbit-pair-results.json) · [Laws and apparatus](three-lab-orbit-pair.md) · [Evidence and revision across studies](three-lab-orbit-pair-evidence.md)
 
 **Astra found a working B controller in a game that could not distinguish A from B on the evidence it collected.** In the later games, some players never collected that evidence. Others did, but a third explanation still fit. The logs show examples of physical analogies and premature confidence. They provide much weaker evidence for a systematic preference for A.
 
