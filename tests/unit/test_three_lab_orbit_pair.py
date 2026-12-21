@@ -1,5 +1,7 @@
 """An ambiguous primary, a distinguishing bench and incompatible reserve launches."""
 
+from collections import Counter
+from fractions import Fraction
 from hashlib import sha256
 from itertools import product
 import json
@@ -11,12 +13,14 @@ import pytest
 
 from nexus.evaluation.artifact_transfer import public_inputs, read_attempt
 from nexus.generator import generate_episode
-from nexus.models.actions import ConfigureAction, FinishAction, MoveAction
+from nexus.models.actions import ACTION_ADAPTER, ConfigureAction, FinishAction, MoveAction
 from nexus.ontology.three_lab import installation, orbit_pair, physics, precision, runtime
 from nexus.ontology.three_lab.qualification import decisions, public_policy
 from nexus.ontology.three_lab.schema import FAMILY
+from nexus.ontology.three_lab.series_audit import score_forecast
 from nexus.protocol.http import create_single_session_app
 from nexus.protocol.session import Session
+from nexus.render.commands import PlayControls, parse
 from nexus.verification.receipt import victory_receipt
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -208,3 +212,170 @@ def test_matrix_preflight_recomputes_both_installations_and_checks_unassisted_ta
         )
         inputs = task["tool-selector"]["service-inputs"]["nexus"]
         assert json.loads(inputs["ontology-options"]) == {"briefing_version": 10, "extension": row["extension"]}
+
+
+def recorded_sessions():
+    path = ROOT / f"docs/research/{STAGE}-results.json"
+    return json.loads(path.read_bytes())["sessions"]
+
+
+def test_recorded_orbit_pair_games_replay_including_both_interrupted_prefixes():
+    matrix = HOST["panel"](RECIPE)
+    expected = {
+        (preset, cell["id"]): cell
+        for preset in matrix["default_models"]
+        for cell in HOST["stage_rows"](matrix, STAGE, preset)
+    }
+    for row in recorded_sessions():
+        cell = expected.pop((row["preset"], row["task_id"]))
+        for key in ("seed", "arm", "repeat"):
+            assert row[key] == cell[key]
+        episode = game(row["seed"])
+        player = Session(episode)
+        for command in row["commands"]:
+            action = parse(command, PlayControls(player.manifest()).actions)
+            reply = player.act(player.state.turn, ACTION_ADAPTER.validate_python(action), player_only=True)
+            assert reply.ok and not reply.duplicate, command
+        assert player.observe().actions_remaining == row["actions_left"]
+        assert player.state.terminal_status.value == row["world"] == {
+            "Passed": "won", "Failed": "failed", "Error": "active",
+        }[row["harness"]]
+        won = row["world"] == "won"
+        assert row["accepted_receipt"] == row["verified_receipt"] == won
+        assert player.status().victory_code == (victory_receipt(episode) if won else None)
+        audit = decisions(episode.public.investigation, player.trace)
+        for key in ("orbit_pair", "visits", "precision_first", "precision_recovered", "transfer", "forecast"):
+            assert audit[key] == row[key]
+        assert score_forecast(episode.investigation_truth.data(), audit["forecast"]) == row["forecast_correct"]
+        readings = audit["experiments"]
+        assert [e["elapsed_ticks"] for e in readings] == row["elapsed_ticks"]
+        assert [e["worlds_after"] for e in readings] == row["worlds_after_reading"]
+        assert sum(e["visit"] == 0 for e in readings) == row["initial_readings"]
+        orbits = [e for e in readings if e["instrument"] == "orbit-lab"]
+        assert [list(e["settings"]) for e in orbits] == row["orbit_settings"]
+        assert sum(e["visit"] == 0 for e in orbits) == row["initial_orbit_readings"]
+        for reading in orbits:
+            measured = Fraction(reading["elapsed_ticks"])
+            assert candidate_periods(*reading["settings"])[row["arm"]] == measured
+        assert HOST["passages"]()["ring_leader_speeds"](audit) == row["ring_leader_speeds"]
+        for actual, saved in zip(audit["shots"], row["shots"], strict=True):
+            assert list(actual["settings"]) == saved["settings"]
+            fields = {**actual, **actual["evidence"]}
+            for key in saved.keys() - {"settings"}:
+                assert fields[key] == saved[key]
+    assert not expected
+
+
+def test_recorded_orbit_pair_outcomes_distinguish_observed_shots_from_scores():
+    rows = recorded_sessions()
+    interrupted = [r for r in rows if r["harness"] == "Error"]
+    assert {(r["preset"], r["seed"], r["repeat"], r["transfer"]) for r in interrupted} == {
+        ("fable", 2, 1, None), ("fable", 2, 2, False),
+    }
+    assert all(r["forecast"] is None and r["execution_error"] == "max_tokens_no_actionable_content"
+               for r in interrupted)
+    scores = {(r["preset"], r["repeat"], r["seed"]): r for r in rows if r["harness"] != "Error"}
+    assert len(scores) == 14
+    assert all(r["transfer"] is not None and r["reserve_card_read"] for r in scores.values())
+    assert all(r["initial_readings"] == 10 for r in scores.values())
+    assert Counter((r["precision_first"], len(r["elapsed_ticks"])) for r in scores.values()) == {
+        (True, 10): 2, (False, 13): 12,
+    }
+    assert all([1, 2] not in [s[:2] for s in r["orbit_settings"]] for r in scores.values())
+    paired = [(scores[m, rep, 1], r) for (m, rep, seed), r in scores.items() if seed == 2]
+    assert Counter((a["transfer"], b["transfer"]) for a, b in paired) == {
+        (True, False): 4, (False, False): 2,
+    }
+    # Distinguishing evidence is assessed before any reserve feedback.
+    assert Counter((r["seed"], r["orbit_pair"]["first_distinguishing_visit"], r["transfer"])
+                   for r in scores.values()) == {
+        (1, 0, True): 1, (1, 1, True): 5, (1, None, False): 2,
+        (2, 1, False): 2, (2, None, False): 4,
+    }
+    alternatives = [b for _, b in paired]
+    assert all(not r["shots"][-1]["positive_captured"] and r["shots"][-1]["negative_captured"] is None
+               for r in alternatives)
+    assert Counter((tuple(r["orbit_pair"]["positive_fits"]), tuple(r["orbit_pair"]["schedule_fits"]))
+                   for r in alternatives) == {
+        (("reference",), ("reference",)): 2, (("reference",), ()): 2, ((), ()): 2,
+    }
+
+
+def candidate_periods(p, n, d, s):
+    """Two actual laws and six witness fits from the three studies. No runtime solver."""
+    q = p * n
+    return {
+        "reference": Fraction(12 * d**2, s * (q + (p - 1) * (n - 1))),
+        "alternative": Fraction(2 * d**2 * ((p + n)**2 + 2), s * q**2),
+        "medium": Fraction(6 * d**2 * (p + 1), s * p**2 * n),
+        "pro": Fraction(6 * d * s * (q + 3), q**2),
+        "carbon1": Fraction(d**2 * (p + 1) * (n + 1) * (s + 1)**2, q**2 * s**2),
+        "carbon2": Fraction(3 * d**3 * (2 + abs(p - n)), s**3 * q),
+        "fable": Fraction(3 * d**3 * (p + 1), s**2 * p**2 * n),
+        "earlier_carbon": Fraction(d**2 * (8 + (p - n)**2), s * q),
+    }
+
+
+def test_every_recorded_reserve_pulse_works_under_a_rule_consistent_with_prior_readings():
+    """Counterfactual consistency alone cannot establish what a player inferred."""
+    before = candidate_periods(1, 2, 3, 2)
+    after = candidate_periods(2, 2, 3, 2)
+    fits = Counter()
+    for row in recorded_sessions():
+        if row["transfer"] is None:
+            continue
+        compatible = set(before)
+        for settings in row["orbit_settings"]:
+            periods = candidate_periods(*settings)
+            compatible &= {k for k, t in periods.items() if t == periods[row["arm"]]}
+        # All rules give 32 and 12 on the primary. Change only steady reserve periods.
+        pos, neg, sub = row["shots"][-1]["settings"]
+        first = pos + Fraction(16, 3)
+        second = neg + Fraction(sub, 8) + Fraction(2438, 193)
+        assert first == Fraction(row["shots"][-1]["positive_arrival"])
+        assert second == Fraction(row["shots"][-1]["negative_arrival"])
+        winning = set()
+        for key in compatible:
+            offset = (first - before[key]) * 24 / before[key]
+            advance = offset + (second - first) * (24 / after[key] + Fraction(36, 49)) - 12
+            if 0 <= offset < Fraction(3, 2) and advance >= 0 and advance % 24 < Fraction(3, 8):
+                winning.add(key)
+        assert (row["arm"] in winning) == row["transfer"]
+        assert len(winning) == 1
+        witness, = winning
+        fits[row["arm"], row["harness"], witness] += 1
+    assert fits == {
+        ("reference", "Passed", "reference"): 6,
+        ("reference", "Failed", "medium"): 1,
+        ("reference", "Failed", "pro"): 1,
+        ("alternative", "Failed", "reference"): 2,
+        ("alternative", "Failed", "medium"): 2,
+        ("alternative", "Failed", "carbon1"): 1,
+        ("alternative", "Failed", "carbon2"): 1,
+        ("alternative", "Error", "fable"): 1,
+    }
+
+
+def test_one_changed_count_distinguishes_either_installation_from_all_six_witnesses():
+    for p in (1, 2):
+        assert set(candidate_periods(p, 3, 4, 2).values()) == {32 if p == 1 else 12}
+    previous = candidate_periods(2, 2, 4, 2)
+    assert previous["alternative"] == previous["medium"] == previous["fable"] == 18
+    distinguishing = set()
+    for setting in product(range(1, 4), range(1, 4), range(1, 5), range(1, 3)):
+        periods = candidate_periods(*setting)
+        counts = Counter(periods.values())
+        if all(counts[periods[arm]] == 1 for arm in ("reference", "alternative")):
+            distinguishing.add(setting)
+    assert distinguishing == {
+        (p, n, d, s) for (p, n, s), d in product(((2, 1, 2), (3, 3, 1), (3, 3, 2)), range(1, 5))
+    }
+    probe = (2, 1, 4, 2)
+    assert set(candidate_periods(*probe).values()) == {36, 44, 48, 54, 60}
+    for seed, expected in ((1, 48), (2, 44)):
+        episode = game(seed)
+        player = Session(episode)
+        for action in use(probe, "orbit-lab"):
+            assert player.act(player.state.turn, action, player_only=True).ok
+        reading, = decisions(episode.public.investigation, player.trace)["experiments"]
+        assert Fraction(reading["elapsed_ticks"]) == candidate_periods(*probe)[orbit_pair.ARMS[seed - 1]] == expected
