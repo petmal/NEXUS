@@ -5,6 +5,8 @@ In the [previous experiment](https://github.com/petmal/NEXUS/blob/8907e59e2ced91
 Each group won three missions. This follow-up gives both groups time for six more
 fresh settings. The default benchmark stays unassisted.
 
+[Results and interpretation](three-lab-frontier-allowance-results.md) cover the 32 longer games and the completed short controls. [Session records](three-lab-frontier-allowance-results.json) include commands for replay.
+
 ## Run the 34 new sessions
 
 From a clean checkout, with MindTrial and the same provider credentials as the
