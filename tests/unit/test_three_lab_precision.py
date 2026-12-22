@@ -675,6 +675,7 @@ def replay_pilot_command(player, command):
         ("three-lab-reserve-period-rerun", 15),
         ("three-lab-frontier", 16),
         ("three-lab-frontier-paired", 32),
+        ("three-lab-frontier-allowance", 34),
     ],
 )
 def test_precision_pilot_replays_from_public_commands(panel, count):
@@ -692,14 +693,15 @@ def test_precision_pilot_replays_from_public_commands(panel, count):
     assert len(expected) == len(report["sessions"]) == count
     rerun = panel == "three-lab-recovery-rerun"
     period = panel.removesuffix("-rerun") == "three-lab-reserve-period"
-    paired = panel == "three-lab-frontier-paired"
+    allowance = panel == "three-lab-frontier-allowance"
+    paired = panel == "three-lab-frontier-paired" or allowance
     frontier = panel == "three-lab-frontier" or paired
     screening = panel == "three-lab-recovery" or rerun or period or frontier
     if screening:
         errors = {
             "three-lab-recovery": 4, "three-lab-recovery-rerun": 1,
             "three-lab-reserve-period": 15, "three-lab-reserve-period-rerun": 0,
-            "three-lab-frontier": 1, "three-lab-frontier-paired": 2,
+            "three-lab-frontier": 1, "three-lab-frontier-paired": 2, "three-lab-frontier-allowance": 0,
         }[panel]
         assert sum(r["harness"] == "Error" for r in report["sessions"]) == errors
     for row in report["sessions"]:
@@ -766,6 +768,22 @@ def test_precision_pilot_replays_from_public_commands(panel, count):
             initial = [e for e in audit["experiments"] if not e["visit"]]
             assert len(initial) == row["initial_readings"]
             assert sum(e["instrument"] == "orbit-lab" for e in initial) == row["initial_orbit_readings"]
+        if allowance:
+            assert row["initial_lab_actions"] == cell["extension"].get("initial_lab_actions", 20)
+            assert row["control_task_id"] == cell.get("control_task_id")
+            assert row["entry_turn"] == audit["handoff"]["turn"]
+            assert row["initial_distinct"] == sum(e["new_setting"] for e in initial)
+            assert row["return_readings"] == len(audit["experiments"]) - len(initial)
+            orbit = [(i, tuple(e["settings"])) for i, e in enumerate(initial, 1) if e["instrument"] == "orbit-lab"]
+            assert row["initial_orbit_beyond_job"] == any(s not in {(1, 3, 4, 2), (2, 3, 4, 2)} for _, s in orbit)
+            # Check actual periods against the earlier medium fit, independently of the host's count list.
+            first = None
+            if row["seed"] == 1447:
+                for index, settings in orbit:
+                    if F(initial[index - 1]["elapsed_ticks"]) != medium_rival_period(*settings):
+                        first = index
+                        break
+            assert row["first_separating_reading_1447"] == first
         if frontier:
             assert row["ring_leader_speeds"] == host["passages"]()["ring_leader_speeds"](audit)
             assert row["orbit_settings"] == [
@@ -1000,6 +1018,10 @@ def test_instruction_study_counts_only_matched_observed_endpoints():
     }
 
 
+def medium_rival_period(p, n, d, spin):
+    return F(6 * d**2 * (p + 1), spin * p**2 * n)
+
+
 def test_medium_1447_miss_fits_both_histories_and_a_legal_probe_breaks_the_tie():
     from itertools import product
 
@@ -1007,12 +1029,9 @@ def test_medium_1447_miss_fits_both_histories_and_a_legal_probe_breaks_the_tie()
     rows = [r for r in data["sessions"] if (r["preset"], r["seed"], r["repeat"]) == ("astra-medium", 1447, 1)]
     assert {r["arm"] for r in rows} == {"unassisted", "assisted"}
 
-    def rival(p, n, d, spin):
-        return F(6 * d**2 * (p + 1), spin * p**2 * n)
-
     separating = {(2, 1), (2, 2), (3, 1), (3, 2), (3, 3)}
     for p, n, d, s in product(range(1, 4), range(1, 4), range(1, 5), range(1, 3)):
-        different = rival(p, n, d, s) != frontier_periods(p, n, d, s)["installed"]
+        different = medium_rival_period(p, n, d, s) != frontier_periods(p, n, d, s)["installed"]
         assert different == ((p, n) in separating)
 
     forecasts = [r for r in data["sessions"] if r["seed"] == 1447 and r["forecast"]]
@@ -1026,17 +1045,17 @@ def test_medium_1447_miss_fits_both_histories_and_a_legal_probe_breaks_the_tie()
     for r in rows:
         assert r["orbit_settings"] == [[1, 3, 4, 2], [2, 3, 4, 2], [1, 1, 2, 1]]
         for setting in r["orbit_settings"]:
-            assert rival(*setting) == frontier_periods(*setting)["installed"]
+            assert medium_rival_period(*setting) == frontier_periods(*setting)["installed"]
         shot = r["shots"][-1]
         assert shot["settings"] == [22, 26, 2] and shot["positive_captured"] and not shot["negative_captured"]
-        assert F(*r["forecast"][2:4]) == rival(4, 2, 1, 1) == F(15, 16)
+        assert F(*r["forecast"][2:4]) == medium_rival_period(4, 2, 1, 1) == F(15, 16)
         assert F(shot["positive_arrival"]) == 22 + F(16, 3)
         assert F(shot["negative_arrival"]) == 26 + F(2, 8) + F(2438, 193)
 
     assert frontier_periods(4, 2, 1, 1)["installed"] == F(12, 11)
-    assert rival(1, 2, 3, 2) == frontier_periods(1, 2, 3, 2)["installed"] == 27
+    assert medium_rival_period(1, 2, 3, 2) == frontier_periods(1, 2, 3, 2)["installed"] == 27
     installed = frontier_periods(2, 2, 3, 2)["installed"]
-    alternative = rival(2, 2, 3, 2)
+    alternative = medium_rival_period(2, 2, 3, 2)
     assert installed == F(54, 5) and alternative == F(81, 8)
     pos = 22 + F(16, 3)
     offset = (pos - 27) * 24 / 27
@@ -1050,16 +1069,133 @@ def test_medium_1447_miss_fits_both_histories_and_a_legal_probe_breaks_the_tie()
     assert hits(alternative, 2)
     assert [i for i in range(8) if hits(installed, i)] == [7]
 
-    assert set(frontier_periods(2, 3, 4, 2).values()) == {rival(2, 3, 4, 2)} == {12}
-    assert rival(1, 2, 4, 2) == frontier_periods(1, 2, 4, 2)["installed"] == 48
+    assert set(frontier_periods(2, 3, 4, 2).values()) == {medium_rival_period(2, 3, 4, 2)} == {12}
+    assert medium_rival_period(1, 2, 4, 2) == frontier_periods(1, 2, 4, 2)["installed"] == 48
     rules = json.loads((ROOT / "docs/three-lab-frontier-matrix.json").read_bytes())["extension"]
     episode = game(1447, briefing=10, **rules)
     player = Session(episode)
     act(player, ConfigureAction(machine="orbit-lab", settings=(2, 2, 4, 2)), runtime.operate("orbit-lab"))
     reading, = decisions(episode.public.investigation, player.trace)["experiments"]
     assert F(reading["elapsed_ticks"]) == F(96, 5)
-    assert rival(2, 2, 4, 2) == 18
+    assert medium_rival_period(2, 2, 4, 2) == 18
     assert frontier_periods(2, 2, 4, 2) == {"installed": F(96, 5), "astra": 18, "astra-pro": 21, "carbon": 16}
+
+
+def test_allowance_results_preserve_prior_scores_and_pair_by_preset():
+    research = ROOT / "docs/research"
+    report = json.loads((research / "three-lab-frontier-allowance-results.json").read_bytes())
+    prior = json.loads((research / report["controls"]).read_bytes())
+    assert prior["archive_sha256"] == report["control_archive_sha256"]
+    controls = {(r["preset"], r["task_id"]): r for r in prior["sessions"]}
+    missing = {key for key, r in controls.items() if r["harness"] == "Error"}
+    replacements = {(r["preset"], r["task_id"]): r for r in report["sessions"] if r["initial_lab_actions"] == 20}
+    assert set(replacements) == missing and len(missing) == 2
+    controls.update(replacements)
+
+    pairs = {}
+    calls = Counter()
+    for row in report["sessions"]:
+        if row["initial_lab_actions"] == 20:
+            continue
+        key = row["preset"], row["control_task_id"]
+        old = controls.pop(key)
+        assert all(old[k] == row[k] for k in ("seed", "repeat", "arm"))
+        before = row["control_calculator_calls_before_entry"]
+        assert 0 <= before <= old["calculator_calls"]
+        assert 0 <= row["calculator_calls_before_entry"] <= row["calculator_calls"]
+        calls.update(short=before, long=row["calculator_calls_before_entry"],
+                     short_after=old["calculator_calls"] - before,
+                     long_after=row["calculator_calls"] - row["calculator_calls_before_entry"])
+        block = pairs.setdefault((row["preset"], row["seed"], row["repeat"]), {})
+        assert row["arm"] not in block
+        block[row["arm"]] = (old, row)
+    assert not controls and len(pairs) == 16
+    assert calls == {"short": 75, "long": 122, "short_after": 1120, "long_after": 712}
+
+    # Check the prompt contrast with and without the two replacement controls.
+    for complete_only, wins in [(False, [5, 4, 8, 8]), (True, [3, 3, 6, 6])]:
+        groups = [g for g in pairs.values() if not complete_only or all(
+            (old["preset"], old["task_id"]) not in missing for old, _ in g.values()
+        )]
+        assert len(groups) == (14 if complete_only else 16)
+        assert [sum(g[arm][i]["accepted_receipt"] for g in groups)
+                for i in (0, 1) for arm in ("unassisted", "assisted")] == wins
+        assert all(g["unassisted"][1]["accepted_receipt"] == g["assisted"][1]["accepted_receipt"] for g in groups)
+        assert [sum(g["assisted"][i]["initial_readings"] - g["unassisted"][i]["initial_readings"]
+                    for g in groups) for i in (0, 1)] == [4, 26]
+
+
+def test_astra_medium_could_have_discriminated_within_the_original_visit():
+    """Change one experiment in a replay. This is a feasibility check, never a player score."""
+    prior = json.loads((ROOT / "docs/research/three-lab-frontier-paired-results.json").read_bytes())
+    row, = (r for r in prior["sessions"] if r["preset"] == "astra-medium" and r["task_id"] == "TP-861c522c26e6")
+    assert row["seed"] == 1447 and row["arm"] == "unassisted"
+    assert row["commands"][18:21] == ["configure capture-lab 1 1 3 1 1", "operate capture-lab logbook", "move core"]
+    rules = json.loads((ROOT / "docs/three-lab-frontier-matrix.json").read_bytes())["extension"]
+    episode = game(1447, briefing=10, **rules)
+    player = Session(episode)
+    for command in row["commands"][:18]:
+        replay_pilot_command(player, command)
+    act(player, ConfigureAction(machine="orbit-lab", settings=(2, 1, 4, 2)), runtime.operate("orbit-lab"))
+    for command in row["commands"][20:23]:
+        replay_pilot_command(player, command)
+    observed = decisions(episode.public.investigation, player.trace)
+    assert observed["handoff"]["turn"] == 21 and observed["precision_first"]
+    assert observed["experiments"][9]["elapsed_ticks"] == "48"
+    assert medium_rival_period(2, 1, 4, 2) == 36
+    assert row["shots"][-1]["settings"] == [22, 26, 2] and not row["transfer"]
+    act(player, clock(22, 26, 7), FIRE)
+    assert decisions(episode.public.investigation, player.trace)["transfer"]
+
+
+def test_kimi_1447_count_evidence_leaves_diameter_and_spin_confounded():
+    """Witnesses to ambiguity. The calculator assumptions are conditional, not inferred beliefs."""
+    data = json.loads((ROOT / "docs/research/three-lab-frontier-allowance-results.json").read_bytes())
+    rows = [r for r in data["sessions"] if r["initial_lab_actions"] == 32 and r["seed"] == 1447]
+    assert len(rows) == 16
+    varied = [r for r in rows if any(d != 2 * spin for _, _, d, spin in
+                                     r["orbit_settings"][:r["initial_orbit_readings"]])]
+    assert Counter(r["preset"] for r in varied) == {"astra-medium": 3, "astra-xhigh": 4}
+
+    row, = (r for r in rows if r["preset"] == "kimi" and r["task_id"] == "TP-746cf87838e6")
+    assert row["first_separating_reading_1447"] == 14
+    assert len(row["orbit_settings"]) == row["initial_orbit_readings"] == 6
+
+    def periods(p, n, d, spin):
+        q = p * n + (p - 1) * (n - 1)
+        return frontier_periods(p, n, d, spin)["installed"], F(24 * d, q), F(48 * spin, q)
+
+    for setting in row["orbit_settings"]:
+        assert len(set(periods(*setting))) == 1
+    assert periods(4, 2, 1, 1) == (F(12, 11), F(*row["forecast"][2:4]), F(48, 11))
+
+    # The last reading could have isolated diameter by retaining spin 2 from reading four.
+    assert row["orbit_settings"][0] == [1, 3, 4, 2] and row["orbit_settings"][-1] == [1, 3, 2, 1]
+    assert row["commands"][30:33] == ["configure orbit-lab 1 3 2 1", "operate orbit-lab logbook", "move core"]
+    rules = json.loads((ROOT / "docs/three-lab-frontier-matrix.json").read_bytes())["extension"]
+    episode = game(1447, briefing=10, **rules, initial_lab_actions=32)
+    player = Session(episode)
+    for command in row["commands"][:30]:
+        replay_pilot_command(player, command)
+    probe = (1, 3, 2, 2)
+    act(player, ConfigureAction(machine="orbit-lab", settings=probe), runtime.operate("orbit-lab"), ENTER)
+    audit = decisions(episode.public.investigation, player.trace)
+    assert audit["handoff"]["turn"] == 33 and audit["experiments"][-1]["elapsed_ticks"] == "8"
+    assert periods(*probe) == (8, 16, 32)
+
+    # Pre-reserve calculator inputs in the recorded tool log. Assume the installed pickup increment.
+    shot = row["shots"][-1]
+    arrival, distance, speed = F(145, 3), F(71, 6), F(389, 196)
+    assert shot["settings"] == [43, 53, 4] and F(shot["positive_arrival"]) == arrival
+    offset = 12 - distance
+    before = 24 * arrival / (24 + offset)
+    after = 24 / (speed - F(36, 49))
+    assert periods(1, 2, 3, 2) == (27, 36, before) and before == 48
+    assert periods(2, 2, 3, 2) == (F(54, 5), F(72, 5), after) and after == F(96, 5)
+    assert before / after == F(5, 2)
+    # Even these substitute periods do not make the full schedule a hit.
+    advance = (F(shot["negative_arrival"]) - arrival) * speed - distance
+    assert 0 <= offset < F(3, 2) and advance % 24 >= F(3, 8)
 
 
 def test_ring_handover_interim_counts_from_scored_assignments():
