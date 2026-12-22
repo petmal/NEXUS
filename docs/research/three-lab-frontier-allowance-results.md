@@ -8,13 +8,14 @@ On installation 1447, Kimi took two readings that ruled out a rival explanation.
 
 **Keep the main benchmark unassisted with 20 initial lab actions.** Use the 32-action option separately to investigate how players spend additional time. On these two installations the longer allowance left no room for improvement in Astra's mission score.
 
-## Three abilities to measure separately
+## Four abilities to measure separately
 
-1. **Run an experiment.** Can the player set up an instrument, obtain a valid observation and repeat or vary it? Count completed readings and distinct settings, including the preparation of a retained coil.
-2. **Choose an informative experiment.** Can the player find a setting where plausible explanations disagree, while the lab is still accessible? Record the first such reading and whether it preceded a failed firing. A setting can distinguish a particular pair of laws without uniquely identifying the true one.
-3. **Use the evidence.** Does the player revise a prediction that conflicts with a reading and carry that correction into a different job? Compare the new firing schedule and the independent handover predictions. A working approximation earns full mission credit.
+1. **Experimental execution.** Can the player set up an instrument and obtain a valid observation? Count completed readings and distinct settings, including how the player prepared a retained coil.
+2. **Experimental design.** Can the player choose a setting where plausible explanations disagree while the lab is still accessible? Record the first such reading and whether it preceded a failed firing.
+3. **Epistemic calibration.** Does the player recognize what the evidence leaves uncertain? Two laws can fit every reading and require incompatible launches. We can check for that ambiguity. These sessions did not measure how confident players were in their predictions.
+4. **Evidence integration.** Does the player revise a prediction that conflicts with a reading and carry that correction into a different job? Compare the firing schedule and independent handover predictions. A working approximation earns full mission credit.
 
-A player may take a distinguishing measurement by chance. To establish an attempt to falsify a hypothesis, we would want a prediction recorded before that measurement and a subsequent decision that responds to the discrepancy.
+A player can take a distinguishing measurement by chance. To study deliberate attempts to falsify a hypothesis, we would want a prediction recorded before the measurement and a subsequent decision that responds to any discrepancy.
 
 ## What changed with the reminder?
 
@@ -64,11 +65,29 @@ Every longer game reached reserve, retrieved the job and fired. Astra captured b
 
 One earlier assisted Kimi game ended with reserve still open and no handover. In the 15 groups with all four submissions, prediction scores were 28/45 vs 26/45, then 31/45 vs 32/45. The [slow ring measurement](three-lab-ring-handover.md) again tracked correct ring predictions in the longer games, 14/17 with it versus 2/15 without. Within Astra the split was 13/13 vs 2/3. Within Flash and Kimi it was 1/4 vs 0/12. All 32 capture handovers were correct.
 
+## Where did players spend the extra lab time?
+
+The 26-reading difference above compares prompts. Here we pool both prompts and ask which benches players used **after the tenth reading**. For each of the 32 longer games, count completed lab operations from reading 11 until the first move to the core. Each preset covers eight games across both installations. Return visits are excluded.
+
+| Preset | Readings after ten | Ring | Orbit | Capture | Games with an orbit reading after ten |
+|---|---:|---:|---:|---:|---:|
+| Gemini Flash | 37 | 12 | 0 | 25 | 0/8 |
+| Kimi | 17 | 0 | 4 | 13 | 1/8 |
+| Astra medium | 48 | 11 | 14 | 23 | 5/8 |
+| Astra xhigh | 48 | 2 | 17 | 29 | 7/8 |
+| **Total** | **150** | **25** | **35** | **90** | **13/32** |
+
+The longer games also contained 318 readings in positions 1–10, compared with 316 in the shorter games. Together these account for the increase of 152 initial readings.
+
+Flash spent all 37 later readings on ring and capture. Kimi took all four later orbit readings in one game. Astra took 31 across 12 games. The clearest difference was where players looked for information. An orbit measurement could still repeat a familiar case, so the next comparison asks which readings actually separated two predictions.
+
 ## One reading, two different outcomes
 
 On 1447 the [earlier Astra medium fit](three-lab-frontier-paired-results.md#a-wrong-orbit-prediction-that-survived-the-reminder) and installed orbit law agree on both primary settings. This particular rival differs from the one in the separate [orbit-pair challenge](three-lab-orbit-pair.md). The study fixed the five distinguishing charge pairs before the run.
 
-In the short games only one of 16 players distinguished these equations before entry, rising to six by final lab exit. In the longer games nine did so before entry. **Eight first obtained the evidence after reading ten and after action 20.** All eight Astra games obtained this evidence and won. Seven of them first obtained it in the extra time.
+In the short games only one of 16 players distinguished these equations before entry, rising to six by final lab exit. In the longer games nine did so before entry. Eight first obtained the evidence after reading ten and after action 20.
+
+**Across both Astra settings, the share testing this distinction before entry rose from 0/8 to 8/8 on 1447.** Seven first did so in the extra time. All eight longer games won. This comparison concerns one specific rival equation.
 
 | Longer visits on 1447 | Correct orbit handover | Mission wins |
 |---|---:|---:|
@@ -115,15 +134,31 @@ The tool log lets us split calculator calls at the first move to the core. No ca
 | Input including cache | 123,220,788 | 111,716,892 |
 | Generated tokens | 1,621,643 | 1,362,107 |
 
-Generated output fell 16% overall and in 25 of 32 comparisons matched by preset, prompt, installation and repetition. Input fell in 16 and rose in 16. Astra medium used fewer generated tokens in all eight comparisons, falling from 81,018 to 38,562 in total. Input rose for both Astra presets. For the 17 matched comparisons in which both games passed primary on the first pulse, calculator calls after entry still fell from 680 to 404.
+Generated output fell 16% overall and in 25 of 32 comparisons matched by preset, prompt, installation and repetition. Input fell in 16 and rose in 16. Astra medium used fewer generated tokens in all eight comparisons. Its total fell 52% from 81,018 to 38,562 while wins rose from 3/8 to 8/8. Input rose for both Astra presets. For the 17 matched comparisons in which both games passed primary on the first pulse, calculator calls after entry still fell from 680 to 404.
 
 **One explanation is that a few inexpensive observations can replace a long calculation under uncertainty.** Stronger evidence might also increase perceived certainty and make a player stop checking sooner. Either could reduce output. Kimi accounted for 255 of the 408 fewer calculator calls after entry and still lost every game. Shorter reasoning can accompany an incorrect model too. We lack per-phase token counts and a measure of confidence. These historical comparisons do not establish a causal effect on cost or reasoning effort.
 
-## Interpretation and next test
+## Interpretation
 
-A player focused on the immediately visible job may verify familiar cases and postpone tests of generality until time runs out. This could reflect limited foresight, a reasonable short-term strategy under pressure, or a tendency to seek confirmation. Rewarding fast, concise answers and final correctness might teach a preference for stopping at a plausible fit. These are hypotheses. We have no training records or reward interventions for these models.
+**Our working hypothesis is that players can reason more reliably within a chosen model than they can judge whether their evidence justifies using it in a new setting.** Experiment choice is directly observable. The calibration explanation still needs a test.
 
-[Research on length penalties](https://arxiv.org/abs/2506.05256) shows that training can change generation length. [Research on sycophancy](https://arxiv.org/abs/2310.13548) concerns agreement with a user's stated views. Here the player received no proposed equation to agree with. Preference for one's own first explanation and deference to a user would require separate tests.
+**Foresight.** The Astra replay shows that an informative test was affordable under the shorter deadline. Delaying it could reflect limited foresight. Players also knew a reserve job was coming but could only see its settings after lab access ended. Securing the visible job first could be reasonable. A useful strategy in that situation is to vary inputs independently, even before a specific rival law comes to mind.
+
+**Confirmation and revision.** Players may favor tests they expect to confirm a first guess. A stronger claim is that they disregard evidence against it. In the [earlier frontier and matched-installation studies](three-lab-orbit-pair-evidence.md), each of eleven scored reserve misses had a possible explanation that fit every orbit reading in that game and would have made the submitted schedule work. We found these explanations retrospectively. They show why a miss alone is weak evidence that a player ignored a contradiction. Kimi illustrates the same ambiguity in the lab data, although neither of the two simple alternatives above explains its entire schedule.
+
+**Training incentives.** Suppose most rewarded problems supply the relevant evidence and score an answer on the case presented. A player could do well by settling on a plausible interpretation early and then calculating carefully. Scientific discovery also rewards choosing which evidence to acquire before predicting a new case. How often training rewards that choice may matter as much as any pressure to answer quickly. We have no training records or controlled changes to rewards for these models.
+
+More computation alone did not reliably resolve the problem. In [eight earlier unassisted comparisons](three-lab-orbit-pair-evidence.md#why-astra-pro-sometimes-lost-ground) at xhigh, Astra Pro generated 3.29 times as many tokens as standard Astra and won 3/8 games versus 5/8. Pro also passed the primary more often on its first attempt, closing the lab sooner. Those differences in access limit what we can infer about reasoning effort.
+
+## Related research
+
+- **Klayman and Ha (1987), [Confirmation, Disconfirmation, and Information in Hypothesis Testing](https://pages.ucsd.edu/~mckenzie/KlaymanHaPsychReview1987.pdf).** Testing a case expected to fit can be informative. The key question here is whether other plausible rules predict a different reading at that setting.
+- **Jhaveri et al. (2026), [Failing to Falsify](https://arxiv.org/abs/2604.02485).** In an interactive number-triple task with eleven language models, prompts encouraging counterexamples raised average rule discovery from 42% to 56%. NEXUS also requires applying a rule to a new job. Our reminder increased measurement counts without improving longer-visit mission scores.
+- **Kuroki, Mansouri and Schwaller (2026), [Beyond Accuracy](https://schwallergroup.github.io/beyond-accuracy/assets/beyond-accuracy.pdf).** In a study of ten agents identifying chemical mechanisms, weaker agents often recognized competing explanations yet struggled to predict where their consequences would differ. Expert checks gave stronger support to the prediction finding than to the experiment-design finding.
+- **Xiang et al. (2025), [Just Enough Thinking](https://arxiv.org/abs/2506.05256).** Training with a penalty for answer length that varied with problem difficulty changed how a reasoning model allocated tokens. Whether a comparable incentive affected these NEXUS sessions is unknown.
+- **Sharma et al. (2023), [Towards Understanding Sycophancy in Language Models](https://arxiv.org/abs/2310.13548).** Human preferences can reward agreement with a user's stated belief. NEXUS supplied no proposed equation to agree with. Deference to a user and attachment to one's own first explanation require separate tests.
+
+## Optional next tests
 
 After the broad screen, consider an optional 1447 comparison for Flash and Kimi. Randomly supply one equally prominent reading at fixed cost. The original proposal tests the charge ambiguity. A second diameter could also test the scaling ambiguity found here.
 
@@ -132,7 +167,9 @@ After the broad screen, consider an optional 1447 comparison for Flash and Kimi.
 | (2,3) | 12 ticks, repeats a job setting | 3 ticks, tests scaling |
 | (2,2) | 96/5 ticks, tests charge dependence | 24/5 ticks, tests both |
 
-Score the orbit prediction separately from reserve execution. A separate prediction-before-observation test with [telemetry](three-lab-orbit-alignment-plan.md) could check whether players revise after a discrepancy without being told they failed. Keep these interventions out of the default benchmark.
+Score the orbit prediction separately from reserve execution. A separate prediction-before-observation test with [telemetry](three-lab-orbit-alignment-plan.md) could check whether players revise after a discrepancy without being told they failed.
+
+To test calibration directly, a separate study could ask for the probability that a new period prediction falls within a stated tolerance before revealing the measurement. Across many fresh installations, compare reported probabilities with observed accuracy, especially when several laws still fit. Keep these interventions out of the default benchmark.
 
 ## Audit
 
