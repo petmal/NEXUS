@@ -1,4 +1,4 @@
-"""One offline host upgrade for the original three-lab runner. No new study or engine."""
+"""Offline host transitions for a drained three-lab study. No new study or engine."""
 
 import json
 from pathlib import Path
@@ -8,6 +8,8 @@ from . import ledger, policy, render, runtime, supervisor
 
 REVISION = "5e0d7affa7bbe8f55c6a1e2e65cdbf3b4f9c2f81"
 RUNNER = "90e3162c31f1f6b31fe7acc8cfbe71d01856476d47dcabcb9dfe9e6d4239dcbf"
+RECOVERY_REVISION = "ed6bb9d5626192291ab91afaedb28b7f9c1bd0e1"
+RECOVERY_RUNNER = "b87e13ea22be530acfc269a98c6bf6954ef4b41e16c29283d6c3d741330fe896"
 TIMEOUT = ("failed to generate response: error decoding response: "
            "failed to read response body: context deadline exceeded")
 
@@ -53,6 +55,46 @@ def _retry_timeout(root, state, game):
         del state["holds"][preset]
 
 
+def scope_opening(root, state, approval):
+    """Pin the recovered study to its final GLM pair with the existing wallet limits."""
+    manifest = state["manifest"]
+    original = json.loads((root / "manifest.json").read_bytes())
+    prior = manifest.get("prior", {})
+    if (prior.get("approval") != ledger.digest(original) or prior["nexus_commit"] != REVISION
+            or manifest["state_dir"] != str(root) or manifest["run_id"] != state["run_id"]
+            or state["matrix"] != render.load_matrix(runtime.MATRIX)):
+        raise ValueError("expected the recovered study and its original preflight")
+    if any(a["state"] != "finished" or supervisor.running(a) for a in state["attempts"]):
+        raise ValueError("drain and verify every start before changing scope")
+    _check_slots(state)
+    if "opening_slots" in manifest:
+        if manifest["recovery"]["approval"] != approval:
+            raise ValueError("wrong recovery approval")
+        return False
+    if (ledger.digest(manifest) != approval or manifest["nexus_commit"] != RECOVERY_REVISION
+            or manifest["runner_sha256"] != RECOVERY_RUNNER):
+        raise ValueError("wrong recovery approval or host revision")
+    opening = []
+    for g in state["matrix"]["assignments"]:
+        slot = g["slot"]
+        status = state["slots"][slot]["state"]
+        if g["stage"] == 1 and g["preset"] != "glm":
+            if status not in ledger.CLOSED:
+                raise ValueError("finish all other Stage 1 games before restricting to GLM")
+        elif status != "pending":
+            raise ValueError("expected the GLM pair and later stages untouched")
+        elif g["stage"] == 1:
+            opening.append(slot)
+    if len(opening) != 2:
+        raise ValueError("missing opening GLM pair")
+    recovery = dict(approval=approval, nexus_commit=manifest["nexus_commit"],
+                    runner_sha256=manifest["runner_sha256"], starts=len(state["attempts"]))
+    current = runtime.identity(manifest["image"], image_revision=REVISION)
+    state["manifest"] = dict(manifest, recovery=recovery, opening_slots=opening,
+                             nexus_commit=current["nexus_commit"], runner_sha256=current["runner_sha256"])
+    return True
+
+
 def apply(root, db, state, previous, settlement):
     """Commit once after verifying every seal. The old manifest and attempt files stay intact."""
     matrix = render.load_matrix(runtime.MATRIX)
@@ -93,8 +135,11 @@ def apply(root, db, state, previous, settlement):
         a["settled"] = str(ledger.money(amount))
         prior["settlement"] = dict(slot=slot, number=a["number"], usd=a["settled"])
 
-    backup = root / "ledger.before-upgrade.db"
+    backup_and_commit(db, state, root / "ledger.before-upgrade.db", "upgrade")
+
+
+def backup_and_commit(db, state, backup, event):
     with sqlite3.connect(backup) as copy:
         db.backup(copy)
     copy.close()
-    ledger.commit(db, state, "upgrade")
+    ledger.commit(db, state, event)

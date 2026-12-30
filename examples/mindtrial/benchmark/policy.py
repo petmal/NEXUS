@@ -10,6 +10,16 @@ from .render import CONTROL
 OPENING = ("helium", "haiku", "hy")
 
 
+def _opening_fits(state, funds, scope):
+    """Keep the full forecast visible, but fund only the approved opening slots."""
+    row = funds["wallets"]["openrouter"]
+    prices = forecast(state)
+    remaining = sum(prices[slot] for slot in scope
+                    if state["slots"][slot]["state"] not in CLOSED | ACTIVE)
+    return (not row["unknown"] and
+            money(row["spent"]) + money(row["reserved"]) + remaining <= money(row["limit"]))
+
+
 def candidates(state, now):
     """Only the first unfinished slot per preset is eligible, including across stages."""
     matrix = state["matrix"]
@@ -17,6 +27,10 @@ def candidates(state, now):
     if funds["totals"]["state"] == "HOLD" or "all" in state["holds"]:
         return []
     slots = state["slots"]
+    scope = state["manifest"].get("opening_slots")
+    if scope is not None and (slots["control"]["state"] != "scored"
+                              or not _opening_fits(state, funds, scope)):
+        return []
     if slots["control"]["state"] != "scored":
         account = wallet(matrix, CONTROL)
         if slots["control"]["state"] == "pending" and all(
@@ -34,6 +48,8 @@ def candidates(state, now):
     seen, eligible = set(), []
     counts = Counter()
     for g in matrix["assignments"]:
+        if scope is not None and g["slot"] not in scope:
+            continue
         p = g["preset"]
         w = wallet(matrix, g)
         row = slots[g["slot"]]
@@ -44,7 +60,7 @@ def candidates(state, now):
             continue
         seen.add(p)
         if (w in busy or w in state["holds"] or p in state["holds"]
-                or funds["wallets"][w]["state"] == "HOLD"
+                or (scope is None and funds["wallets"][w]["state"] == "HOLD")
                 or state["cooldown"].get(w, 0) > now or state["cooldown"].get(p, 0) > now
                 or state["outages"].get(w, {}).get("until", 0) > now
                 or (row["deadline"] or 0) > now or row["state"] not in ("waiting", "pending")):

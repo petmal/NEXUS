@@ -181,6 +181,31 @@ and budget, then use the **new** approval digest with `resume --through-stage 1`
 Repeating the upgrade rechecks the study and reprints the same digest without
 scheduling additional attempts or repeating the settlement.
 
+### Finish only the opening GLM pair after recovery
+
+For a study recovered with `ed6bb9d`, use this offline step when only GLM-5.4
+remains in Stage 1 and no later stage has started. Drain the runner and settle
+matched charges first. Supply the paid digest from the recovery upgrade.
+
+```bash
+python3 "$runner" scope-opening --state-dir "$state" --from-digest "$recovery_approval"
+```
+
+This checks the original preflight, frozen inputs and all completed evidence,
+saves `ledger.before-opening.db` alongside the original backup and prints a
+new approval digest. Repeating the command preserves the backup and digest.
+Only the GLM slots on 1445 and 1447 are eligible under this approval, even
+if the command line omits the stage limit. Use the new digest with
+`resume --through-stage 1` after reviewing the amounts.
+
+The full OpenRouter forecast can still show `HOLD`. For this pair, admission
+compares OpenRouter spending, reservations and the remaining opening costs
+with the existing wallet limit. The global forecast gate, unresolved charges,
+operator holds and retry limits still apply. A live game may exceed its
+reservation. The runner stops after Stage 1 with partial exit code 2.
+Review the GLM charges before separately approving any later stage. This
+digest cannot authorize the rest of the study.
+
 ## Pause, recover and analyze
 
 - Use `pause --state-dir "$state"` or interrupt once to drain. A second

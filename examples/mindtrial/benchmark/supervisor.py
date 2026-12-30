@@ -118,8 +118,10 @@ def report(state, now, path=None):
         delays.append(state["connectivity"]["until"])
     active = [a["slot"] for a in state["attempts"] if a["state"] in ledger.ACTIVE]
     funds = ledger.budget(state)
-    if funds["totals"]["state"] == "HOLD" or "all" in state["holds"]:
-        # Retry deadlines survive in the ledger, but this coordinator will drain and stop.
+    scope = state["manifest"].get("opening_slots")
+    if (funds["totals"]["state"] == "HOLD" or "all" in state["holds"]
+            or (scope is not None and all(slots[k]["state"] in ledger.CLOSED for k in scope))):
+        # Preserve deadlines in the ledger, but stop waiting when the scope is complete.
         delays.clear()
     stage = Counter(g["stage"] for g in state["matrix"]["assignments"]
                     if slots[g["slot"]]["state"] in ledger.CLOSED)

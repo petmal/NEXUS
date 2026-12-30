@@ -148,6 +148,9 @@ def _project(snapshot, stage, pair):
             k: {n: _pick(a, "render cost_unknown") for n, a in prior["attempts"][k].items()}
             for k in keys if k in prior["attempts"]
         }
+    if recovery := snapshot["manifest"].get("recovery"):
+        meta["recovery"] = _pick(recovery, "nexus_commit runner_sha256 starts")
+        meta["opening_slots"] = snapshot["manifest"]["opening_slots"]
     for field in ("holds", "cooldown"):
         meta[field] = {key: value for key, value in snapshot.get(field, {}).items()
                        if key in matrix["presets"] or key in matrix["budget"]["wallets"] or key == "all"}

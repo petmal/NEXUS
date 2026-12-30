@@ -371,3 +371,43 @@ def test_status_and_first_control_only_cycle(tmp_path, state, monkeypatch):
     assert calls == ["control"]
     assert state["slots"]["control"]["score"] == 1
     assert archive.verify(Path(state["last_zip"]))["planned"] == 160
+
+
+def test_opening_approval_keeps_financial_and_operator_gates(admitted):
+    state = admitted
+    first, second = scope = ["glm-standard-1445-1", "glm-standard-1447-1"]
+    game = ledger.games(state)[first]
+    state["manifest"]["opening_slots"] = scope
+    limits = state["manifest"]["limits"]
+    pair = 2 * ledger.baseline(state["matrix"], game)
+    limits["openrouter"] = str(pair - Decimal(".01"))
+    assert not policy.candidates(state, 1)
+    limits["openrouter"] = str(pair)
+    assert ledger.budget(state)["wallets"]["openrouter"]["state"] == "HOLD"
+    for hold in ("all", "glm", "openrouter"):
+        state["holds"][hold] = "manual"
+        assert not policy.candidates(state, 1)
+        del state["holds"][hold]
+    state["cooldown"]["glm"] = 2
+    assert not policy.candidates(state, 1)
+    assert policy.candidates(state, 2) == [game]
+    with pytest.raises(ValueError, match="ineligible"):
+        policy.reserve(state, ledger.games(state)[second], 2)
+    a = policy.reserve(state, game, 2)
+    assert not policy.candidates(state, 3)
+    policy.finish(state, a, outcome(cost=str(pair)), 4)
+    assert not policy.candidates(state, 5)
+    limits["openrouter"] = "74"
+    a["result"]["cost_unknown"] = True
+    assert not policy.candidates(state, 6)
+    a["settled"] = str(pair)
+    assert policy.candidates(state, 7) == [ledger.games(state)[second]]
+    a["settled"] = "700"
+    assert ledger.budget(state)["totals"]["state"] == "HOLD"
+    assert not policy.candidates(state, 8)
+    a["settled"] = str(pair)
+    last = policy.reserve(state, ledger.games(state)[second], 9)
+    policy.finish(state, last, outcome(None, "failed", "transient"), 10)
+    assert state["cooldown"]["glm"] > 10
+    assert supervisor.report(state, 10)["waiting_until"] is None
+    assert not policy.candidates(state, 100000)
