@@ -25,7 +25,7 @@ def parse(argv):
     cli = argparse.ArgumentParser(description=__doc__)
     sub = cli.add_subparsers(dest="action", required=True)
     for name in ("plan", "preflight", "run", "resume", "status", "pause", "verify", "export",
-                 "settle", "close", "release", "repair", "requeue", "upgrade"):
+                 "settle", "close", "release", "repair", "requeue", "upgrade", "scope-opening"):
         p = sub.add_parser(name)
         if name != "plan":
             p.add_argument("--state-dir", type=Path, required=True)
@@ -52,6 +52,8 @@ def parse(argv):
         if name == "upgrade":
             p.add_argument("--from-digest", required=True, help="original preflight digest")
             p.add_argument("--settle", nargs=3, metavar=("SLOT", "NUMBER", "USD"))
+        if name == "scope-opening":
+            p.add_argument("--from-digest", required=True, help="recovery approval digest")
     return cli.parse_args(argv)
 
 
@@ -110,7 +112,7 @@ def check_frozen(root, manifest, matrix):
     runtime.require_space(root, Path(manifest["output"]))
 
 
-def upgrade_run(root, db, state, args):
+def upgrade_original(root, db, state, args):
     previous = json.loads((root / "manifest.json").read_bytes())
     if ledger.digest(previous) != args.from_digest:
         raise ValueError("original approval does not match this run")
@@ -123,12 +125,26 @@ def upgrade_run(root, db, state, args):
         supervisor.verify_finished(root, state)
     else:
         upgrade.apply(root, db, state, previous, args.settle)
+
+
+def upgrade_run(root, db, state, args):
+    if args.action == "scope-opening":
+        backup = root / "ledger.before-opening.db"
+        changed = upgrade.scope_opening(root, state, args.from_digest)
+        check_frozen(root, state["manifest"], state["matrix"])
+        supervisor.verify_finished(root, state)
+        if changed:
+            upgrade.backup_and_commit(db, state, backup, "scope-opening")
+        print("Paid scope restricted to", *state["manifest"]["opening_slots"])
+    else:
+        backup = root / "ledger.before-upgrade.db"
+        upgrade_original(root, db, state, args)
     supervisor.checkpoints(db, state, final=True)
     supervisor.display(supervisor.report(state, time.time(), root / "progress.json"), True)
     for slot, row in state["slots"].items():
         if row["state"] in {"waiting", "held"}:
             print(slot, row["state"], row["reason"])
-    print("No paid requests. Original ledger backup", root / "ledger.before-upgrade.db")
+    print("No paid requests. Ledger backup", backup)
     print("Paid approval digest", ledger.digest(state["manifest"]))
     return 0
 
@@ -223,7 +239,7 @@ def main(argv=None):
         if args.action not in ("run", "resume"):
             if not state:
                 raise ValueError("run not initialized")
-            if args.action == "upgrade":
+            if args.action in {"upgrade", "scope-opening"}:
                 return upgrade_run(root, db, state, args)
             return maintain(root, db, state, args)
         manifest = json.loads((root / "manifest.json").read_bytes())

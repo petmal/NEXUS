@@ -6,6 +6,7 @@ from pathlib import Path
 import runpy
 import sqlite3
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -138,3 +139,87 @@ def test_no_replacement_for_other_errors_or_existing_scores(stopped):
     state["slots"][GROK].update(state="pending", selected=None, score=None)
     with pytest.raises(ValueError, match=GROK):
         upgrade._check_slots(state)
+
+
+def test_opening_scope_preserves_recovery_and_stops_after_two_games(stopped, monkeypatch):
+    root, _, args = stopped
+    host = runtime.identity
+    monkeypatch.setattr(runtime, "identity", lambda *a, **kw: dict(
+        host(*a, **kw), nexus_commit=upgrade.RECOVERY_REVISION, runner_sha256=upgrade.RECOVERY_RUNNER))
+    assert main(args) == 0
+    monkeypatch.setattr(runtime, "identity", host)
+    with ledger.writer(root) as db:
+        state = ledger.load(db)
+        approval = ledger.digest(state["manifest"])
+        command = ["scope-opening", "--state-dir", str(root), "--from-digest", approval]
+        with pytest.raises(ValueError, match="other Stage 1 games"):
+            upgrade.scope_opening(root, state, approval)
+        while g := next((g for g in policy.candidates(state, 50000)
+                         if g["stage"] == 1 and g["preset"] != "glm"), None):
+            a = policy.reserve(state, g, 50000)
+            error = g["preset"] in {"mistral", "ds"} and g["seed"] == 1445
+            result = dict(kind="Error" if error else "Failed", world="failed", tool_count=1,
+                          category="limitation" if error else "scored", score=None if error else 0,
+                          cost="0.25", cost_unknown=False, evidence=[],
+                          metrics=dict(trace_replay_verified=True, public_capture_complete=True,
+                                       game_metrics_verified=True))
+            policy.finish(state, a, result, 50001)
+        for a in state["attempts"]:
+            if a["slot"].startswith(("hy-", "wonder-")):
+                a["settled"] = "12" if a["slot"].startswith("wonder-") else "1"
+        ledger.commit(db, state, "settle")
+    assert ledger.budget(state)["wallets"]["openrouter"]["state"] == "HOLD"
+    assert len(state["attempts"]) == 39
+    assert all(g["stage"] > 1 for g in policy.candidates(state, 50002))
+    original_backup = (root / "ledger.before-upgrade.db").read_bytes()
+    results = {(a["slot"], a["number"]): a["result"] for a in state["attempts"]}
+    monkeypatch.setattr(supervisor, "inspect_attempt", lambda r, s, a: results[a["slot"], a["number"]])
+    with pytest.raises(ValueError, match="approval"):
+        main([*command[:-1], "wrong"])
+    with monkeypatch.context() as patch:
+        patch.setattr(supervisor, "inspect_attempt", lambda *_: {})
+        with pytest.raises(ValueError, match="changed result"):
+            main(command)
+    with ledger.writer(root) as db:
+        assert ledger.load(db) == state
+    assert main(command) == 0
+    assert main(command) == 0
+    with ledger.writer(root) as db:
+        scoped = ledger.load(db)
+    with sqlite3.connect(root / "ledger.before-opening.db") as backup:
+        assert ledger.load(backup) == state
+    assert (root / "ledger.before-upgrade.db").read_bytes() == original_backup
+    assert scoped["slots"] == state["slots"] and scoped["attempts"] == state["attempts"]
+    assert ledger.budget(scoped) == ledger.budget(state)
+    assert scoped["manifest"]["prior"] == state["manifest"]["prior"]
+    meta = archive.verify(Path(scoped["last_zip"]))
+    assert meta["recovery"]["starts"] == 39 and "approval" not in meta["recovery"]
+    expected = ["glm-standard-1445-1", "glm-standard-1447-1"]
+    assert meta["opening_slots"] == expected
+    resume = ["resume", "--state-dir", str(root), "--approve"]
+    with pytest.raises(ValueError, match="approval"):
+        main([*resume, approval])
+    for wallet in state["matrix"]["budget"]["wallets"].values():
+        monkeypatch.setenv(wallet["key_env"], "dummy")
+    launches = []
+
+    def dispatch(root, db, current, game, now, *_):
+        launches.append(game["slot"])
+        a = policy.reserve(current, game, now)
+        results[a["slot"], 1] = dict(results[GROK, 1], trace=a["slot"], service="service-" + a["slot"])
+        a["state"] = current["slots"][a["slot"]]["state"] = "running"
+        return SimpleNamespace(poll=lambda: 0, wait=lambda: 0)
+
+    monkeypatch.setattr(supervisor, "launch", dispatch)
+    cycle = supervisor.cycle
+    monkeypatch.setattr(supervisor, "cycle", lambda *a, **kw: cycle(*a, **kw, sleep=lambda _: None))
+    digest = ledger.digest(scoped["manifest"])
+    # A resume without a command-line stage bound must still stop at the approved pair.
+    for _ in range(2):
+        assert main([*resume, digest]) == 2
+    with ledger.writer(root) as db:
+        final = ledger.load(db)
+    assert launches == expected
+    assert final["attempts"][:39] == state["attempts"]
+    assert supervisor.report(final, 100000)["stages"] == ["38/38", "0/38", "0/38", "0/38", "0/8"]
+    assert archive.verify(Path(final["last_zip"]))["scored"] == 36
