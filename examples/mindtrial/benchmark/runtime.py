@@ -95,7 +95,7 @@ def prepare_image(cli, address, image, commit):
     return "sha256:" + image_id
 
 
-def identity(image=None):
+def identity(image=None, *, image_revision=None):
     cli, address = identify_engine()
     mt = shutil.which("mindtrial")
     if not mt or command([mt, "version"]).splitlines()[0] != VERSION:
@@ -114,7 +114,7 @@ def identity(image=None):
                    if len(f := line.split()) >= 3 and f[0] == "dep" and
                    any(x in f[1] for x in ["openai-go", "anthropic-sdk", "genai", "deepseek-go"])}
     return dict(mindtrial=mt, mindtrial_sha256=checksum(mt), mindtrial_version=VERSION,
-                modules=modules, image=prepare_image(cli, address, image, commit), cli=cli,
+                modules=modules, image=prepare_image(cli, address, image, image_revision or commit), cli=cli,
                 docker_host=address, nexus_commit=commit, matrix_sha256=checksum(MATRIX),
                 evaluation_seed=SEED, runner_sha256=runner_digest())
 
@@ -146,8 +146,9 @@ def invocation(manifest, directory):
             "--json", "--html=false", "--csv=false", "run"]
 
 
-def collect(directory, matrix, game, manifest):
-    if render.fingerprint(directory) != manifest["renders"][game["slot"]]:
+def collect(directory, matrix, game, manifest, *, original=None):
+    expected = original["render"] if original else manifest["renders"][game["slot"]]
+    if render.fingerprint(directory) != expected:
         raise ValueError("attempt inputs changed")
     results = directory / "results"
     raw = results / "mindtrial.json"
@@ -178,15 +179,19 @@ def collect(directory, matrix, game, manifest):
     if set(audits) != {p.name for p in bundles}:
         raise ValueError("incomplete audit set")
     result = reconcile.read_attempt(directory, matrix, game, manifest["evaluation_seed"], audits, stats)
-    ledger.save(directory / "stats.json", stats)
-    ledger.save(directory / "verified.json", audits)
-    seal = {"result": ledger.digest(result), "audits": ledger.digest(audits),
+    # The original runner sealed the old uncertainty flag along with the result.
+    # Recheck that exact seal, including the raw files, without rewriting evidence.
+    sealed = dict(result, cost_unknown=original["cost_unknown"]) if original else result
+    seal = {"result": ledger.digest(sealed), "audits": ledger.digest(audits),
             "stats": ledger.digest(stats), "json": checksum(raw),
             "log": checksum(results / "execution.log")}
     marker = directory / "complete.json"
-    if marker.exists() and json.loads(marker.read_text()) != seal:
+    if (original or marker.exists()) and json.loads(marker.read_text()) != seal:
         raise ValueError("attempt changed after verification")
-    ledger.save(marker, seal)
+    if not original:
+        ledger.save(directory / "stats.json", stats)
+        ledger.save(directory / "verified.json", audits)
+        ledger.save(marker, seal)
     return result
 
 

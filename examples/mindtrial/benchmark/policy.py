@@ -89,6 +89,16 @@ def quarantine(state, attempt, now, reason="integrity"):
     state["holds"]["all"] = reason
 
 
+def schedule_retry(state, a, now, *, jitter=None, until=0):
+    """Keep the paid start and schedule a fresh history only for an undecided game."""
+    policy = state["matrix"]["execution"]
+    if a["result"].get("world") == "active" and a["paid_number"] < policy["max_paid_starts_per_slot"]:
+        jitter = secrets.randbelow(policy["jitter_seconds"][1] + 1) if jitter is None else jitter
+        deadline = max(now + policy["retry_wait_seconds"][a["paid_number"] - 1] + jitter, until)
+        a.update(jitter=jitter, deadline=deadline)
+        state["slots"][a["slot"]].update(state="waiting", deadline=deadline)
+
+
 def finish(state, a, result, now, jitter=None):
     """Preserve the physical outcome, score and costs independently of retry policy."""
     index = games(state)
@@ -144,13 +154,8 @@ def finish(state, a, result, now, jitter=None):
         cooldown = max(hint, waits[1 if repeated or a["paid_number"] > 1 else 0])
         scope = w if repeated or w != "openrouter" else p
         state["cooldown"][scope] = max(now + cooldown, state["cooldown"].get(scope, 0))
-        if result.get("world") == "active" and a["paid_number"] < policy["max_paid_starts_per_slot"]:
-            jitter = secrets.randbelow(policy["jitter_seconds"][1] + 1) if jitter is None else jitter
-            a["jitter"] = jitter
-            deadline = max(now + waits[a["paid_number"] - 1] + jitter, state["cooldown"][scope],
-                           state["cooldown"].get(w, 0))
-            row.update(state="waiting", deadline=deadline)
-            a["deadline"] = deadline
+        schedule_retry(state, a, now, jitter=jitter,
+                       until=max(state["cooldown"][scope], state["cooldown"].get(w, 0)))
     elif category == "limitation":
         recent = [v["result"] for v in state["attempts"] if v["state"] == "finished"
                   and index[v["slot"]]["preset"] == p][-5:]

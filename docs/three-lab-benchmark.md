@@ -42,8 +42,8 @@ tools will be accepted. Keep the settings of any already started condition froze
 | [Google](https://aistudio.google.com/docs/pricing) | `gemini-4-carbon`, `gemini-4-neon`, `gemini-helium` | Keep high effort. Check the announced Gemini 4 write-pricing change before runs on or after 12 January 2027. |
 | [Moonshot AI](https://platform.kimi.ai/docs/pricing/chat) | `kimi-k3.1-pro` | Pro at max reasoning. K3.2 Flash serves a different tier. |
 | [Alibaba](https://www.alibabacloud.com/help/en/model-studio/qwen4-max) | `qwen4-max` | International DashScope, xhigh, streaming, preserved thinking, text transport with structured answer. |
-| [DeepSeek](https://api-docs.deepseek.com/quick_start/pricing) | `deepseek-v4-pro`, `deepseek-flash` | Currently V4-Pro-0813 and V4.1-Flash-1214. Reserve at peak rates. |
-| [xAI](https://docs.x.ai/developers/models/grok-4.7) | `grok-4.7` | Standard inference. |
+| [DeepSeek](https://api-docs.deepseek.com/quick_start/pricing) | `deepseek-v4-pro`, `deepseek-flash` | Currently V4-Pro-0813 and V4.1-Flash-1214. Reserve at peak rates. The host sets a 15-minute timeout per request for both models. |
+| [xAI](https://docs.x.ai/developers/models/grok-4.7) | `grok-4.7` | Standard inference. MindTrial v0.27.1 adds reasoning to output. Keep those counters and use `settle` for a matched bill when the estimate differs. |
 | [Mistral](https://docs.mistral.ai/models/mistral-5-flash) | `mistral-5-flash` | Mistral 5 Flash, public preview. |
 | OpenRouter | [tencent/hy4](https://openrouter.ai/tencent/hy4), [meta/muse-wonder](https://openrouter.ai/meta/muse-wonder), [z-ai/glm-5.4](https://openrouter.ai/z-ai/glm-5.4) | One wallet, required parameter support. Upstream providers can charge different prices. The GLM estimate uses a representative route. |
 
@@ -149,6 +149,38 @@ waits for position 1. Eligible accounts may advance past deferred work on
 other routes. The runner checks public status feeds where supported. Recheck
 actual route health when those feeds are unavailable.
 
+## Upgrade an interrupted study from the original runner
+
+Use this once for a drained study from commit `5e0d7af`. Keep the original
+state directory, image, MindTrial installation and local socket. From the
+updated checkout, use the original preflight digest to identify the study.
+Skip preflight and the paid control. The upgrade never loads provider keys
+or starts a game.
+
+```bash
+runner=examples/mindtrial/three-lab-benchmark.py
+python3 "$runner" upgrade --state-dir "$state" --from-digest "$original_approval"
+```
+
+Optionally append `--settle SLOT NUMBER USD` for one matched charge during
+the upgrade. Use the separate `settle` command for later corrections. A
+remaining wallet balance alone cannot establish the price of one attempt.
+
+The upgrade checks the original inputs, recorded outcomes and sealed evidence.
+It backs up SQLite to `$state/ledger.before-upgrade.db` before committing the
+updated host settings and decisions together. The preflight manifest and
+original attempt files stay unchanged. In new analysis archives, `prior`
+identifies the original image revision, runner and per-attempt input hashes.
+The new render hashes apply to subsequent starts. Only the DeepSeek transport
+timeout changes. Every selected win and loss still counts.
+
+An undecided DeepSeek start held for the original client's response-body
+deadline gets a fresh history under the normal retry limits. Other unknown
+errors stay held. Existing retry times still apply. Check the waiting slots
+and budget, then use the **new** approval digest with `resume --through-stage 1`.
+Repeating the upgrade rechecks the study and reprints the same digest without
+scheduling additional attempts or repeating the settlement.
+
 ## Pause, recover and analyze
 
 - Use `pause --state-dir "$state"` or interrupt once to drain. A second
@@ -164,12 +196,17 @@ actual route health when those feeds are unavailable.
 - The runner compares the single-row JSON with its own trace and individual
   `stats` group. Usage estimates may understate a missing turn, including
   a completed Anthropic stream with a missing final counter. A missing
-  charge never becomes zero. Keep physical status, submission, scoring and
-  payment distinct. Reconcile estimates against provider records.
+  charge never becomes zero. When a completed turn omits only a cache-read
+  discount and input already includes cached tokens, the estimate charges the
+  regular input rate for those tokens. Missing usage or an uncertain surcharge
+  still blocks admission. Keep physical status, submission, scoring and payment
+  distinct. Reconcile estimates against provider records.
 - `status` prints the current cumulative ZIP path, account forecast and holds.
   Check the private SQLite event history and attempt folders for details.
   Exit 0 means scheduled coverage closed, 2 means incomplete work and 3 means
-  a global hold or quarantine. Configuration and operating errors exit 1.
+  a global hold or quarantine. A global budget hold drains workers and stops.
+  A future retry deadline does not restart the process. Resolve the hold and
+  resume explicitly. Configuration and operating errors exit 1.
 
 The following maintenance commands also take `--state-dir "$state"`. Run
 them after draining. They cannot initiate provider calls.

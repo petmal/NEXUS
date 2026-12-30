@@ -69,7 +69,8 @@ def _trace(directory, row):
     """Only logger-prefixed records for this row are events. Parse tool stdout as data."""
     task = f'[{row["TraceID"]}] {row["Provider"]}: {row["Run"]}: {row["Task"]}: '
     prefix = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d (DBG|INF|TRC) " + re.escape(task))
-    result = {"gap": False, "stop": None, "inputs": {}, "outputs": {}, "service": None,
+    result = {"gap": False, "missing_cache_read": False, "stop": None,
+              "inputs": {}, "outputs": {}, "service": None,
               "ready": False, "called": False, "elapsed": None, "retry": 0}
     started = ended = False
     container = None
@@ -101,6 +102,10 @@ def _trace(directory, row):
             elif started and not ended:
                 if level == "DBG" and (stop := _STOP.fullmatch(message)):
                     result["stop"] = stop[1]
+                elif level == "DBG" and re.fullmatch(
+                    r'stream usage turn=\d+ interrupted=false missing="cache_read"', message
+                ):
+                    result["missing_cache_read"] = True
                 elif level == "DBG" and re.match(r'stream usage turn=\d+ .*missing="[^"]+', message):
                     result["gap"] = True
                 elif level == "TRC" and (tool := _TOOL.fullmatch(message)):
@@ -208,7 +213,12 @@ def _account(row, usage, stats, source, log):
               + reasoning * rates.get("ReasoningPerMillion", o)) / 1_000_000
     _require(abs(Decimal(str(estimate)) - amount) <= max(Decimal("1e-12"), amount * Decimal("1e-12")),
              "statistics price mismatch")
-    partial = log["gap"] or usage["input"] is None or usage["output"] is None
+    # With inclusive inputs the estimate already charges the full input rate for
+    # unreported reads. Only a missing discount can safely leave the hold clear.
+    unpriced_read = log["missing_cache_read"] and (
+        usage["input_accounting"] != "cache_tokens_included" or rates.get("CacheReadPerMillion", i) > i
+    )
+    partial = log["gap"] or unpriced_read or usage["input"] is None or usage["output"] is None
     return format(amount, "f"), partial
 
 

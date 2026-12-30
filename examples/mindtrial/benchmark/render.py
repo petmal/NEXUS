@@ -287,7 +287,7 @@ def _paths(directory):
             "output-dir": str(directory / "results"), "output-basename": "mindtrial"}
 
 
-def render(directory: Path, matrix: dict, game: dict, image: str) -> None:
+def render(directory: Path, matrix: dict, game: dict, image: str, *, legacy=False) -> None:
     """Create one new attempt from a validated matrix, without a model request."""
     directory = directory.absolute()
     if not image:
@@ -339,7 +339,13 @@ def render(directory: Path, matrix: dict, game: dict, image: str) -> None:
     _check(task["disabled"], False, "disabled task")
     if any(t.get("bind-mounts") for t in (*settings["validators"], *settings["tools"])):
         raise ValueError("unexpected bind mount outside service")
-    settings["providers"] = [profile["provider_config"]]
+    provider = profile["provider_config"]
+    if profile["wallet"] == "deepseek" and not legacy:
+        # Long reasoning turns can exceed the SDK's five-minute request timeout.
+        # Apply the transport setting to new inputs without mutating the frozen matrix.
+        client = provider["client-config"] | {"request-timeout": "15m"}
+        provider = provider | {"client-config": client}
+    settings["providers"] = [provider]
     settings.update(_paths(directory))
     (directory / "results").mkdir(mode=0o700)
     for filename, doc in (("config.yaml", config), ("tasks.yaml", tasks)):
@@ -363,13 +369,13 @@ def fingerprint(directory: Path) -> str:
     return sha256(_canonical([config, _read(directory / "tasks.yaml")])).hexdigest()
 
 
-def compile_matrix(matrix: dict, image: str) -> dict:
-    """Prove every slot can be rendered before the first paid dispatch."""
+def compile_matrix(matrix: dict, image: str, *, legacy=False) -> dict:
+    """Compile all slots. Legacy renders are only for checking pre-upgrade inputs."""
     _validate(matrix)
     result = {}
     with TemporaryDirectory() as temp:
         for game in (CONTROL, *matrix["assignments"]):
             directory = Path(temp) / game["slot"]
-            render(directory, matrix, game, image)
+            render(directory, matrix, game, image, legacy=legacy)
             result[game["slot"]] = fingerprint(directory)
     return result

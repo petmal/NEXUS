@@ -19,7 +19,7 @@ LIMIT = 7_200_000_000_000
 OVERLOAD = 'POST "https://example.invalid": 200 OK {"error":{"type":"overloaded_error"}}'
 
 
-def fixture(path, kind="Passed", world="won", *, control=False, orbit=False, message=""):
+def fixture(path, kind="Passed", world="won", *, control=False, orbit=False, message="", read_rate=0.2):
     matrix = json.loads((ROOT / "docs/NEXUS-three-lab-matrix-v1.json").read_bytes())
     condition = "orbit" if orbit else "standard"
     game = next(g for g in matrix["assignments"] if g["preset"] == "opus"
@@ -30,7 +30,7 @@ def fixture(path, kind="Passed", world="won", *, control=False, orbit=False, mes
         game = dict(preset="control", condition="control", task=preset["task"])
     provider = preset["provider_config"]
     run, = provider["runs"]
-    run["pricing"] = {"currency": "USD", "input-per-million": 4, "cache-read-per-million": 0.2,
+    run["pricing"] = {"currency": "USD", "input-per-million": 4, "cache-read-per-million": read_rate,
                       "cache-write-per-million": 5, "output-per-million": 20}
     (path / "config.yaml").write_text(json.dumps({"config": {"providers": [provider]}}))
     output = path / "results"
@@ -54,7 +54,7 @@ def fixture(path, kind="Passed", world="won", *, control=False, orbit=False, mes
         Run=run["name"], Evaluation={"Seed": "57"}, Details=details,
         RunConfig=dict(Model=run["model"], MaxRequestsPerMinute=10,
                        ModelParameters={**run["model-parameters"], "temperature": None},
-                       Pricing=dict(Currency="USD", InputPerMillion=4, CacheReadPerMillion=0.2,
+                       Pricing=dict(Currency="USD", InputPerMillion=4, CacheReadPerMillion=read_rate,
                                     CacheWritePerMillion=5, OutputPerMillion=20)),
     )
     stat = dict(
@@ -62,7 +62,7 @@ def fixture(path, kind="Passed", world="won", *, control=False, orbit=False, mes
         Dimensions=dict(provider=provider["name"], run=run["name"], model=run["model"]),
         TotalDuration=100, TotalToolCalls=1, TotalInputTokens=1000, TotalOutputTokens=50,
         TotalReasoningTokens=20, TotalCacheReadTokens=800, TotalCacheWriteTokens=0,
-        EstimatedCandidateCost=0.00196, CandidateCostCurrency="USD",
+        EstimatedCandidateCost=(1800 + 800 * read_rate) / 1_000_000, CandidateCostCurrency="USD",
     )
     stat[kind] = 1
     audit = dict(
@@ -218,6 +218,29 @@ def test_stream_gap_preserves_score_and_partial_estimate(tmp_path):
     result = read()
     assert result["cost_unknown"] and result["cost"] == "0.00196" and result["score"] == 1
     assert result["stop_reason"] == "end_turn"
+
+
+@pytest.mark.parametrize("included,rate,interrupted,other_gap,unknown", [
+    (True, 0.2, False, False, False),
+    (False, 0.2, False, False, True),
+    (True, 5, False, False, True),
+    (True, 0.2, True, False, True),
+    (True, 0.2, False, True, True),
+])
+def test_stream_missing_only_an_included_cache_discount(tmp_path, included, rate, interrupted, other_gap, unknown):
+    read, row, stat, lines, _, event = fixture(tmp_path, "Error", "active", message="HTTP 429", read_rate=rate)
+    if included:
+        row["Details"]["Error"]["Usage"].update(InputTokens=1000, InputTokenAccounting="cache_tokens_included")
+        lines[-1] = (lines[-1].replace("input=200", "input=1000")
+                     .replace("cache_tokens_separate", "cache_tokens_included"))
+    if other_gap:
+        lines.insert(-1, event('stream usage turn=1 interrupted=false missing="output"'))
+    lines.insert(-1, event(f'stream usage turn=2 interrupted={str(interrupted).lower()} missing="cache_read"'))
+    result = read()
+    assert result["cost_unknown"] is unknown
+    assert float(result["cost"]) == stat["EstimatedCandidateCost"]
+    assert result["usage"]["cache_read"] == 800
+    assert result["score"] is None and result["category"] == "transient"
 
 
 def test_skipped_before_admission_is_unscored_and_has_no_service(tmp_path):

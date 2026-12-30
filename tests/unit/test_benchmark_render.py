@@ -30,6 +30,10 @@ def test_offline_compiler_renders_one_isolated_session_per_slot(tmp_path, monkey
     hashes = HOST["compile_matrix"](json.loads(frozen), IMAGE)
     assert len(hashes) == len(set(hashes.values())) == 161
     games = matrix["assignments"]
+    legacy = HOST["compile_matrix"](matrix, IMAGE, legacy=True)
+    assert {s for s in hashes if legacy[s] != hashes[s]} == {
+        g["slot"] for g in games if g["preset"] in {"pro", "ds"}
+    }
     assert len({g["task"] for g in games}) == 10
     assert len({g["pair"] for g in games}) == 80
     assert [sum(g["stage"] == i for g in games) for i in range(1, 6)] == [38] * 4 + [8]
@@ -73,6 +77,8 @@ def test_offline_compiler_renders_one_isolated_session_per_slot(tmp_path, monkey
             assert suite["max-turns"] == 40
             assert suite["tool-selector"]["tools"] == [{"name": "nexus", "max-calls": 32}]
         else:
+            if game["preset"] in {"pro", "ds"}:
+                assert provider["client-config"].pop("request-timeout") == "15m"
             assert provider == matrix["presets"][game["preset"]]["provider_config"]
             assert suite["max-turns"] == 224
             assert suite["tool-selector"]["tools"] == [
@@ -130,6 +136,7 @@ def test_render_matches_shipped_unassisted_game_and_is_not_overwritten(tmp_path,
     ("presets.opus.provider_config.retry-policy.max-retry-attempts", 1),
     ("presets.qwen.provider_config.runs.0.disable-structured-output", True),
     ("presets.kimi.provider_config.client-config.endpoint", "https://unexpected.example"),
+    ("presets.pro.provider_config.client-config.request-timeout", "5m"),
     ("presets.hy.provider_config.runs.0.model-parameters.provider.require_parameters", 1),
     ("presets.hy.provider_config.runs.0.model-parameters.extra", True),
     ("presets.medium.provider_config.runs.0.model-parameters.reasoning-effort", "xhigh"),

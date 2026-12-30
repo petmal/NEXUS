@@ -11,7 +11,7 @@ import subprocess
 import sys
 import time
 
-from benchmark import archive, ledger, render, runtime, supervisor
+from benchmark import archive, ledger, render, runtime, supervisor, upgrade
 
 
 def positive(value):
@@ -25,7 +25,7 @@ def parse(argv):
     cli = argparse.ArgumentParser(description=__doc__)
     sub = cli.add_subparsers(dest="action", required=True)
     for name in ("plan", "preflight", "run", "resume", "status", "pause", "verify", "export",
-                 "settle", "close", "release", "repair", "requeue"):
+                 "settle", "close", "release", "repair", "requeue", "upgrade"):
         p = sub.add_parser(name)
         if name != "plan":
             p.add_argument("--state-dir", type=Path, required=True)
@@ -49,6 +49,9 @@ def parse(argv):
             p.add_argument("scope")
         if name == "verify":
             p.add_argument("--zip", type=Path)
+        if name == "upgrade":
+            p.add_argument("--from-digest", required=True, help="original preflight digest")
+            p.add_argument("--settle", nargs=3, metavar=("SLOT", "NUMBER", "USD"))
     return cli.parse_args(argv)
 
 
@@ -96,13 +99,38 @@ def compile_plan(args, matrix, root=None):
 def check_frozen(root, manifest, matrix):
     if manifest["state_dir"] != str(root):
         raise ValueError("different state directory")
-    actual = runtime.identity(manifest["image"])
+    prior = manifest.get("prior")
+    actual = (runtime.identity(manifest["image"], image_revision=prior["nexus_commit"])
+              if prior else runtime.identity(manifest["image"]))
     for k, value in actual.items():
         if k != "modules" and manifest.get(k) != value:
             raise ValueError(f"{k} changed since preflight")
     if render.compile_matrix(matrix, manifest["image"]) != manifest["renders"]:
         raise ValueError("input change since preflight")
     runtime.require_space(root, Path(manifest["output"]))
+
+
+def upgrade_run(root, db, state, args):
+    previous = json.loads((root / "manifest.json").read_bytes())
+    if ledger.digest(previous) != args.from_digest:
+        raise ValueError("original approval does not match this run")
+    prior = state["manifest"].get("prior")
+    if prior:
+        if prior["approval"] != args.from_digest:
+            raise ValueError("upgrade belongs to another run")
+        print("Already upgraded. No new decisions or settlements.")
+        check_frozen(root, state["manifest"], state["matrix"])
+        supervisor.verify_finished(root, state)
+    else:
+        upgrade.apply(root, db, state, previous, args.settle)
+    supervisor.checkpoints(db, state, final=True)
+    supervisor.display(supervisor.report(state, time.time(), root / "progress.json"), True)
+    for slot, row in state["slots"].items():
+        if row["state"] in {"waiting", "held"}:
+            print(slot, row["state"], row["reason"])
+    print("No paid requests. Original ledger backup", root / "ledger.before-upgrade.db")
+    print("Paid approval digest", ledger.digest(state["manifest"]))
+    return 0
 
 
 def maintain(root, db, state, args):
@@ -195,8 +223,14 @@ def main(argv=None):
         if args.action not in ("run", "resume"):
             if not state:
                 raise ValueError("run not initialized")
+            if args.action == "upgrade":
+                return upgrade_run(root, db, state, args)
             return maintain(root, db, state, args)
         manifest = json.loads((root / "manifest.json").read_bytes())
+        if state and "prior" in state["manifest"]:
+            if state["manifest"]["prior"]["approval"] != ledger.digest(manifest):
+                raise ValueError("original preflight changed after upgrade")
+            manifest = state["manifest"]
         if ledger.digest(manifest) != args.approve:
             raise ValueError("approval does not match this preflight")
         if bool(state) != (args.action == "resume"):
