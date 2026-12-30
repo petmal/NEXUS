@@ -1,0 +1,194 @@
+# Run the 160-game three-lab benchmark
+
+The [Linux supervisor](../examples/mindtrial/three-lab-benchmark.py) runs one
+MindTrial v0.27.1 process per start. It keeps private game evidence, recovers
+an interrupted schedule and writes standalone analysis ZIPs. The scientific
+protocol and provider settings are in the [versioned matrix](NEXUS-three-lab-matrix-v1.json).
+The older research panels keep their own orders, rosters and reporting contracts.
+
+## Experiment
+
+Use the unassisted briefing 10, axis version 2, T3/D1/P0/R1, the visible primary
+job and hidden reserve period. Every start gets a fresh service, secret and
+history, 42 actions, 224 model turns, 128 NEXUS calls and 96 calculator calls.
+The compiler checks the selected models, protocol, costs, tool wiring, seeds
+and order. The same opaque task name is shared across configurations. Join
+on the run ID and matrix slot. Add the attempt number for any billable start.
+
+| Stage | Work | New slots | Total |
+|---|---|---:|---:|
+| 1 | 1445 and 1447, counterbalanced by preset | 38 | 38 |
+| 2 | 936 and 938 | 38 | 76 |
+| 3 | 936 and 938 in reverse order | 38 | 114 |
+| 4 | 1445 and 1447 in reverse order | 38 | 152 |
+| 5 | Orbit A then B, fresh games on 1 and 2, Astra xhigh, Opus, Carbon and Qwen | 8 | 160 |
+
+Keep the orbit comparison separate from standard scores. Orbit A reproduces
+1447 physics. Its one fixed order cannot measure an order effect. A reading
+consistent with a distinguishing experiment does not establish deliberate
+falsification. The export records the setting, visit and subsequent outcomes.
+
+### Model and price review, 29 December 2026
+
+These are the selected API lines. Confirm account availability before approval.
+A newer Flash, voice or small variant is a separate condition. An alias can
+change upstream. A model listing cannot establish that all parameters and
+tools will be accepted. Keep the settings of any already started condition frozen.
+
+| Account | Selected IDs | Pricing and deployment notes |
+|---|---|---|
+| [OpenAI](https://developers.openai.com/api/docs/pricing) | `gpt-6.3-astra` (xhigh and medium), `gpt-6.2-sol`, `gpt-6-luna` | Standard short-context pricing. Reconcile any request above 272,000 input tokens at the long rate. |
+| [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) | `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-haiku-5-5` | Native JSON, streaming, five-minute cache. Haiku uses the conservative rate for requests above 100,000 input tokens. |
+| [Google](https://aistudio.google.com/docs/pricing) | `gemini-4-carbon`, `gemini-4-neon`, `gemini-helium` | Keep high effort. Check the announced Gemini 4 write-pricing change before runs on or after 12 January 2027. |
+| [Moonshot AI](https://platform.kimi.ai/docs/pricing/chat) | `kimi-k3.1-pro` | Pro at max reasoning. K3.2 Flash serves a different tier. |
+| [Alibaba](https://www.alibabacloud.com/help/en/model-studio/qwen4-max) | `qwen4-max` | International DashScope, xhigh, streaming, preserved thinking, text transport with structured answer. |
+| [DeepSeek](https://api-docs.deepseek.com/quick_start/pricing) | `deepseek-v4-pro`, `deepseek-flash` | Currently V4-Pro-0813 and V4.1-Flash-1214. Reserve at peak rates. |
+| [xAI](https://docs.x.ai/developers/models/grok-4.7) | `grok-4.7` | Standard inference. |
+| [Mistral](https://docs.mistral.ai/models/mistral-5-flash) | `mistral-5-flash` | Mistral 5 Flash, public preview. |
+| OpenRouter | [tencent/hy4](https://openrouter.ai/tencent/hy4), [meta/muse-wonder](https://openrouter.ai/meta/muse-wonder), [z-ai/glm-5.4](https://openrouter.ai/z-ai/glm-5.4) | One wallet, required parameter support. Upstream providers can charge different prices. The GLM estimate uses a representative route. |
+
+The 24 December rate card and usage profiles estimate **$482.04** for games,
+plus a **$0.50 planning allowance** for a single live control. The weaker-cache
+forecast is $843.06. These are estimates. The supervisor stops new admissions
+when commitments exceed any applicable cap. A running multi-turn task may
+exceed its reservation before the result arrives. Set provider-side controls
+where available, especially on pay-as-you-go accounts. The per-run rate of
+10 starts per minute cannot regulate each provider request in a tool loop.
+Recheck live balances and avoid unrelated concurrent spending.
+
+## Prepare the host without spending credits
+
+Use a clean Git checkout, Python 3.12+ with the standard library, Git, the
+global `mindtrial` executable and a local Engine with a compatible CLI.
+The plan command needs neither a daemon nor provider credentials.
+
+```bash
+runner=examples/mindtrial/three-lab-benchmark.py
+python3 "$runner" plan
+```
+
+The paid commands require an approved preflight. Supply a private JSON file
+containing exactly nine USD allocations. Keep it outside the repository. The
+keys are `openai`, `anthropic`, `google`, `openrouter`, `moonshotai`, `alibaba`,
+`deepseek`, `xai` and `mistralai`. Specify a finite cap even for metered billing.
+Use the smaller of the funds actually available and what you want to spend.
+The combined planning cap remains $620 even if the allocations sum to more.
+The per-account ceilings appear in analysis exports. Do not put credentials,
+account identifiers or other balances in this file.
+
+For [rootless Podman](https://docs.podman.io/en/stable/markdown/podman-system-service.1.html)
+start the user socket. For Docker use its Unix socket instead. MindTrial must
+negotiate Docker-compatible API 1.44 or newer. The Podman version alone cannot
+confirm this. Leave `DOCKER_API_VERSION` unset. Check available space on both
+the container storage volume and the destination volume. Use persistent
+private storage that will survive logouts and automatic cleanup.
+
+```bash
+systemctl --user start podman.socket
+export DOCKER_HOST="unix://$XDG_RUNTIME_DIR/podman/podman.sock"
+podman info --format '{{.Store.GraphRoot}}'
+mindtrial version
+umask 077
+work="$HOME/nexus-study"
+state="$work/private"
+limits="$HOME/MindTrial/nexus-limits.json"
+python3 "$runner" plan --limits "$limits"
+python3 "$runner" preflight --state-dir "$state" --output-root "$work/analysis" --limits "$limits"
+```
+
+The preflight builds from the checked-out commit unless `--image` names an
+existing image with the same revision label. Building may download packages
+and image layers. No provider account is used. Preflight compiles 161 inputs,
+runs six installations, checks winning and losing paths, evidence, calculator
+isolation and receipts, then uses the installed MindTrial with dummy credentials
+and an in-process loopback OpenAI endpoint. Three simultaneous deliberate
+early submissions must fail cleanly. A separate injected HTTP 503 must leave a
+replayable active game. This also checks startup, SELinux labeling, service
+isolation, validation, trace joins, statistics and the read-only audit verifier.
+Only the freshly allocated audit parents are relabeled. On resource contention
+retry with `--workers 1` and investigate any remaining failure.
+
+Read the financial projections and preflight results. Preserve the printed
+digest. It binds the executable, CLI and socket, NEXUS commit, image, settings,
+account allocations, evaluation seed, output paths and per-game hashes.
+Re-running preflight before initialization invalidates the previous digest.
+Use one state directory per benchmark and keep its path stable.
+
+## Paid execution
+
+Only `run` and `resume` can make paid requests. On a fresh shell restore
+the same paths, socket and exported keys. The required environment variables
+are `OPENAI_API_KEY`, `GOOGLE_API_KEY`, `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY`,
+`MISTRAL_API_KEY`, `XAI_API_KEY`, `DASHSCOPE_API_KEY`, `MOONSHOT_API_KEY` and
+`OPENROUTER_API_KEY`. Each MindTrial worker receives only its provider key.
+Never enable shell tracing while loading secrets. Use a persistent terminal or
+user service. Avoid system sleep. These examples require an intentional approval.
+
+```bash
+read -r -p 'Preflight approval digest: ' approval
+python3 "$runner" run --state-dir "$state" --approve "$approval" --max-new 1
+```
+
+This launches only F05 with Luna. The control must use a tool, win, return
+the correct code, pass replay and have usable cost data. It has no automatic
+retry and never contributes to scores. The expected exit for an intentionally
+partial run is 2. A paid control failure stops the study. Check the service,
+provider and evidence before considering any new study.
+
+```bash
+python3 "$runner" status --state-dir "$state"
+python3 "$runner" resume --state-dir "$state" --approve "$approval" --through-stage 1
+```
+
+Inspect the opening comparison and wallet projections. These games count.
+For the remainder, use `resume` with the same arguments and omit
+`--through-stage 1`. For a single supervised launch the initial `run` may
+omit `--max-new 1`. That authorizes the whole schedule after the control passes.
+At most three workers run at once and at most one uses a wallet. Position 2
+waits for position 1. Eligible accounts may advance past deferred work on
+other routes. The runner checks public status feeds where supported. Recheck
+actual route health when those feeds are unavailable.
+
+## Pause, recover and analyze
+
+- Use `pause --state-dir "$state"` or interrupt once to drain. A second
+  interrupt asks MindTrial to stop active sessions. Do not relaunch a worker
+  manually. The ledger preserves start and process identity before releasing
+  it. A resume checks existing processes, replays completed evidence and
+  reconciles any retained results before admitting new work.
+- Only a verified undecided transient interruption can be replaced. The
+  two waits are 30 minutes and three hours plus 0–10 minutes of jitter.
+  A longer provider minimum wins. A schema stop, refusal, cap, scored
+  loss or delivery problem after a decided mission never triggers a replay.
+  New histories keep the same assignment, model, settings and evaluation seed.
+- The runner compares the single-row JSON with its own trace and individual
+  `stats` group. Usage estimates may understate a missing turn, including
+  a completed Anthropic stream with a missing final counter. A missing
+  charge never becomes zero. Keep physical status, submission, scoring and
+  payment distinct. Reconcile estimates against provider records.
+- `status` prints the current cumulative ZIP path, account forecast and holds.
+  Check the private SQLite event history and attempt folders for details.
+  Exit 0 means scheduled coverage closed, 2 means incomplete work and 3 means
+  a global hold or quarantine. Configuration and operating errors exit 1.
+
+The following maintenance commands also take `--state-dir "$state"`. Run
+them after draining. They cannot initiate provider calls.
+
+| Command | Use |
+|---|---|
+| `verify` | Reread private results, replay with the original image and check sealed evidence. With `--zip PATH`, check an analysis archive independently. |
+| `export` | Regenerate verified analysis ZIPs from the ledger without another game. |
+| `settle SLOT NUMBER USD` | Replace one estimate with its matched actual provider charge. Use the attempt number, including failed attempts. |
+| `repair SLOT` | Re-read quarantined evidence after correcting a local reporting problem. |
+| `close SLOT` | Finish a held or waiting game unscored. For irrecoverable evidence confirm the worker has stopped and settle its charge first. The original files remain private. |
+| `requeue SLOT` | Only for a verified pre-provider setup failure with no service outcome and zero charges. The original record survives. |
+| `release SCOPE` | After resolving a hold, release its exact preset, wallet or `all`. Never erases a selected score, cooldown, quarantine or financial gate. |
+
+Analysis ZIPs use the run ID, pair or stage, coverage and revision. Use the
+latest cumulative `PARTIAL` or `FINAL` archive for analysis. Never sum overlapping
+snapshots. The ZIP contains an offline summary, game and pair tables, attempts,
+structured evidence, budget, matrix, manifest and hashes. Raw logs, transcripts,
+authentic receipts and verifier secrets stay private. No automatic upload occurs.
+Keep the private directory for original-secret verification. A verified loss
+counts in the denominator. A missing, skipped or errored assignment does not
+become a loss. Report scheduled coverage alongside any scored-only comparison.

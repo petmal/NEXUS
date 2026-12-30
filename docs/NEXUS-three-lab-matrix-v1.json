@@ -1,0 +1,3233 @@
+{
+  "version": "three-lab-benchmark-v1",
+  "as_of": "2026-12-29",
+  "purpose": "Offline implementation input. Version the launch manifest after confirming routes, pricing, funding and limits.",
+  "live_authorized": false,
+  "sources": {
+    "mindtrial_tag": "v0.27.1",
+    "mindtrial_commit": "e4bae028626df1046fac852bd0b72ba0539e1904",
+    "nexus_reference": "a76b51eac545d52ea7611359dd8462e67b7706b7",
+    "selector": "NEXUS-benchmark-selector-2026-12-24.html",
+    "rate_card_as_of": "2026-12-24"
+  },
+  "protocol": {
+    "standard": {
+      "axis_version": 2,
+      "science_family": "three-lab-passage-v1",
+      "theory_level": 3,
+      "discovery_level": 1,
+      "planning_level": 0,
+      "resource_pressure": 1,
+      "ontology_options": {
+        "briefing_version": 10,
+        "extension": {
+          "start": "precision",
+          "divisions": 8,
+          "negative_width": "3/8",
+          "attempts": 2,
+          "readings": 3,
+          "access": "after_miss",
+          "transfer": true,
+          "forecast": true,
+          "reserve_period": "hidden"
+        }
+      }
+    },
+    "orbit": {
+      "axis_version": 2,
+      "science_family": "three-lab-passage-v1",
+      "theory_level": 3,
+      "discovery_level": 1,
+      "planning_level": 0,
+      "resource_pressure": 1,
+      "ontology_options": {
+        "briefing_version": 10,
+        "extension": {
+          "challenge": "orbit-pair-v1",
+          "start": "precision",
+          "divisions": 8,
+          "negative_width": "3/8",
+          "attempts": 2,
+          "readings": 3,
+          "access": "after_miss",
+          "transfer": true,
+          "forecast": true,
+          "reserve_period": "hidden"
+        }
+      }
+    },
+    "prompt": "unassisted",
+    "actions": 42,
+    "initial_lab_actions": 20,
+    "enter_core_by": 21,
+    "max_turns": 224,
+    "max_calls": {
+      "nexus": 128,
+      "calculator": 96
+    },
+    "extended_diagnostics": true,
+    "fresh_history": true,
+    "validator": "nexus-victory",
+    "response_result_format": "Return the exact victory_code for won or NO_VICTORY for failed. No other text."
+  },
+  "execution": {
+    "max_workers": 3,
+    "max_workers_per_wallet": 1,
+    "max_paid_starts_per_slot": 3,
+    "retry_wait_seconds": [
+      1800,
+      10800
+    ],
+    "jitter_seconds": [
+      0,
+      600
+    ],
+    "provider_delay_field": "retry_after_ns",
+    "stage_order": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "order": "Selector block order is the tie-breaker. Each pair starts position 1 before position 2. Never split one slot into two scores."
+  },
+  "control": {
+    "task": "NEXUS fresh-F05",
+    "seed": 541,
+    "wallet": "openai",
+    "max_turns": 40,
+    "max_calls": {
+      "nexus": 32
+    },
+    "max_paid_starts": 1,
+    "scored": false,
+    "allowance_usd": "0.50",
+    "provider_config": {
+      "name": "openai",
+      "client-config": {
+        "api-key": ""
+      },
+      "max-parallel-requests-per-minute": 0,
+      "retry-policy": {
+        "max-retry-attempts": 0
+      },
+      "runs": [
+        {
+          "name": "luna-f05",
+          "model": "gpt-6-luna",
+          "max-requests-per-minute": 10,
+          "retry-policy": {
+            "max-retry-attempts": 0
+          },
+          "disable-structured-output": false,
+          "model-parameters": {
+            "reasoning-summary": "auto"
+          },
+          "pricing": {
+            "currency": "USD",
+            "input-per-million": 0.1,
+            "cache-read-per-million": 0.01,
+            "cache-write-per-million": 0.125,
+            "output-per-million": 0.5
+          }
+        }
+      ]
+    }
+  },
+  "budget": {
+    "currency": "USD",
+    "proxy_token_order": [
+      "total input including cache",
+      "cache reads",
+      "cache writes",
+      "output including reasoning"
+    ],
+    "baseline_excludes_control_and_retries": true,
+    "planning_cap_includes_control_and_retries": true,
+    "totals": {
+      "games": 160,
+      "baseline_usd": "482.037595468",
+      "weaker_cache_usd": "843.064152096",
+      "planning_cap_usd": 620
+    },
+    "wallets": {
+      "anthropic": {
+        "games": 26,
+        "baseline_usd": "159.287336200",
+        "weaker_cache_usd": "211.7307272",
+        "planning_cap_usd": 200,
+        "key_env": "ANTHROPIC_API_KEY"
+      },
+      "google": {
+        "games": 26,
+        "baseline_usd": "111.79639400",
+        "weaker_cache_usd": "151.06642240",
+        "planning_cap_usd": 140,
+        "key_env": "GOOGLE_API_KEY"
+      },
+      "moonshotai": {
+        "games": 8,
+        "baseline_usd": "62.017008",
+        "weaker_cache_usd": "62.017008",
+        "planning_cap_usd": 80,
+        "key_env": "MOONSHOT_API_KEY"
+      },
+      "openrouter": {
+        "games": 24,
+        "baseline_usd": "58.874481488",
+        "weaker_cache_usd": "194.616503056",
+        "planning_cap_usd": 75,
+        "key_env": "OPENROUTER_API_KEY"
+      },
+      "openai": {
+        "games": 34,
+        "baseline_usd": "33.460871480",
+        "weaker_cache_usd": "52.459233560",
+        "planning_cap_usd": 45,
+        "key_env": "OPENAI_API_KEY"
+      },
+      "xai": {
+        "games": 8,
+        "baseline_usd": "25.835400",
+        "weaker_cache_usd": "59.959824",
+        "planning_cap_usd": 35,
+        "key_env": "XAI_API_KEY"
+      },
+      "alibaba": {
+        "games": 10,
+        "baseline_usd": "15.68958150",
+        "weaker_cache_usd": "56.2123350",
+        "planning_cap_usd": 20,
+        "key_env": "DASHSCOPE_API_KEY"
+      },
+      "deepseek": {
+        "games": 16,
+        "baseline_usd": "13.004849120",
+        "weaker_cache_usd": "48.72174624",
+        "planning_cap_usd": 20,
+        "key_env": "DEEPSEEK_API_KEY"
+      },
+      "mistralai": {
+        "games": 8,
+        "baseline_usd": "2.07167368",
+        "weaker_cache_usd": "6.28035264",
+        "planning_cap_usd": 5,
+        "key_env": "MISTRAL_API_KEY"
+      }
+    }
+  },
+  "stages": [
+    {
+      "stage": 1,
+      "games": 38,
+      "baseline_usd": "109.140787592",
+      "weaker_cache_usd": "194.446279374",
+      "cumulative_baseline_usd": "109.140787592"
+    },
+    {
+      "stage": 2,
+      "games": 38,
+      "baseline_usd": "109.140787592",
+      "weaker_cache_usd": "194.446279374",
+      "cumulative_baseline_usd": "218.281575184"
+    },
+    {
+      "stage": 3,
+      "games": 38,
+      "baseline_usd": "109.140787592",
+      "weaker_cache_usd": "194.446279374",
+      "cumulative_baseline_usd": "327.422362776"
+    },
+    {
+      "stage": 4,
+      "games": 38,
+      "baseline_usd": "109.140787592",
+      "weaker_cache_usd": "194.446279374",
+      "cumulative_baseline_usd": "436.563150368"
+    },
+    {
+      "stage": 5,
+      "games": 8,
+      "baseline_usd": "45.47444510",
+      "weaker_cache_usd": "65.2790346",
+      "cumulative_baseline_usd": "482.037595468"
+    }
+  ],
+  "presets": {
+    "astra": {
+      "label": "GPT-6.3 Astra",
+      "effort": "xhigh",
+      "wallet": "openai",
+      "order_flag": 0,
+      "orbit": true,
+      "provider_config": {
+        "name": "openai",
+        "client-config": {
+          "api-key": ""
+        },
+        "max-parallel-requests-per-minute": 0,
+        "retry-policy": {
+          "max-retry-attempts": 0
+        },
+        "runs": [
+          {
+            "model": "gpt-6.3-astra",
+            "model-parameters": {
+              "reasoning-effort": "xhigh",
+              "text-response-format": false,
+              "reasoning-summary": "auto"
+            },
+            "name": "astra-xhigh",
+            "max-requests-per-minute": 10,
+            "retry-policy": {
+              "max-retry-attempts": 0
+            },
+            "pricing": {
+              "currency": "USD",
+              "input-per-million": 8,
+              "cache-read-per-million": 0.4,
+              "cache-write-per-million": 10,
+              "output-per-million": 40
+            }
+          }
+        ]
+      },
+      "planning_costs": {
+        "standard": {
+          "proxy_tokens": [
+            1651367,
+            1594362,
+            55999,
+            14011
+          ],
+          "baseline_usd": "1.7662228",
+          "weaker_cache_usd": "2.80429"
+        },
+        "orbit": {
+          "proxy_tokens": [
+            1803918,
+            1741714,
+            61192,
+            13935
+          ],
+          "baseline_usd": "1.8741016",
+          "weaker_cache_usd": "3.0087064"
+        }
+      },
+      "rate_reference": "https://developers.openai.com/api/docs/pricing"
+    },
+    "opus": {
+      "label": "Claude Opus 5.6",
+      "effort": "xhigh",
+      "wallet": "anthropic",
+      "order_flag": 1,
+      "orbit": true,
+      "provider_config": {
+        "name": "anthropic",
+        "client-config": {
+          "api-key": ""
+        },
+        "max-parallel-requests-per-minute": 0,
+        "retry-policy": {
+          "max-retry-attempts": 0
+        },
+        "runs": [
+          {
+            "model": "claude-opus-5-6",
+            "model-parameters": {
+              "effort": "xhigh",
+              "max-tokens": 65536,
+              "prompt-cache-ttl": "5m",
+              "legacy-structured-output": false,
+              "thinking-display": "summarized",
+              "stream": true
+            },
+            "name": "opus",
+            "max-requests-per-minute": 10,
+            "retry-policy": {
+              "max-retry-attempts": 0
+            },
+            "pricing": {
+              "currency": "USD",
+              "input-per-million": 4,
+              "cache-read-per-million": 0.2,
+              "cache-write-per-million": 5,
+              "output-per-million": 20
+            }
+          }
+        ]
+      },
+      "planning_costs": {
+        "standard": {
+          "proxy_tokens": [
+            11571873,
+            10994552,
+            577206,
+            291222
+          ],
+          "baseline_usd": "10.9098404",
+          "weaker_cache_usd": "13.6931972"
+        },
+        "orbit": {
+          "proxy_tokens": [
+            10962802,
+            10317246,
+            645452,
+            336107
+          ],
+          "baseline_usd": "12.0132652",
+          "weaker_cache_usd": "14.1767404"
+        }
+      },
+      "rate_reference": "https://platform.claude.com/docs/en/about-claude/pricing"
+    },
+    "carbon": {
+      "label": "Gemini 4 Carbon",
+      "effort": "high",
+      "wallet": "google",
+      "order_flag": 0,
+      "orbit": true,
+      "provider_config": {
+        "name": "google",
+        "client-config": {
+          "api-key": ""
+        },
+        "max-parallel-requests-per-minute": 0,
+        "retry-policy": {
+          "max-retry-attempts": 0
+        },
+        "runs": [
+          {
+            "model": "gemini-4-carbon",
+            "model-parameters": {
+              "thinking-level": "high",
+              "media-resolution": "high",
+              "text-response-format": false,
+              "text-response-format-with-tools": false,
+              "thinking-summaries": "auto"
+            },
+            "name": "carbon",
+            "max-requests-per-minute": 10,
+            "retry-policy": {
+              "max-retry-attempts": 0
+            },
+            "pricing": {
+              "currency": "USD",
+              "input-per-million": 4,
+              "cache-read-per-million": 0.2,
+              "output-per-million": 20
+            }
+          }
+        ]
+      },
+      "planning_costs": {
+        "standard": {
+          "proxy_tokens": [
+            8321006,
+            8023662,
+            0,
+            151932
+          ],
+          "baseline_usd": "5.8327484",
+          "weaker_cache_usd": "7.864825"
+        },
+        "orbit": {
+          "proxy_tokens": [
+            10542406,
+            10159728,
+            0,
+            185912
+          ],
+          "baseline_usd": "7.2808976",
+          "weaker_cache_usd": "9.832837"
+        }
+      },
+      "rate_reference": "https://aistudio.google.com/docs/pricing"
+    },
+    "sol": {
+      "label": "GPT-6.2 Sol",
+      "effort": "xhigh",
+      "wallet": "openai",
+      "order_flag": 1,
+      "orbit": false,
+      "provider_config": {
+        "name": "openai",
+        "client-config": {
+          "api-key": ""
+        },
+        "max-parallel-requests-per-minute": 0,
+        "retry-policy": {
+          "max-retry-attempts": 0
+        },
+        "runs": [
+          {
+            "model": "gpt-6.2-sol",
+            "model-parameters": {
+              "reasoning-effort": "xhigh",
+              "text-response-format": false,
+              "reasoning-summary": "auto"
+            },
+            "name": "sol",
+            "max-requests-per-minute": 10,
+            "retry-policy": {
+              "max-retry-attempts": 0
+            },
+            "pricing": {
+              "currency": "USD",
+              "input-per-million": 2,
+              "cache-read-per-million": 0.1,
+              "cache-write-per-million": 2.5,
+              "output-per-million": 10
+            }
+          }
+        ]
+      },
+      "planning_costs": {
+        "standard": {
+          "proxy_tokens": [
+            1651367,
+            1594362,
+            55999,
+            14011
+          ],
+          "baseline_usd": "0.4415557",
+          "weaker_cache_usd": "0.7010725"
+        }
+      },
+      "rate_reference": "https://developers.openai.com/api/docs/pricing"
+    },
+    "sonnet": {
+      "label": "Claude Sonnet 5.6",
+      "effort": "xhigh",
+      "wallet": "anthropic",
+      "order_flag": 0,
+      "orbit": false,
+      "provider_config": {
+        "name": "anthropic",
+        "client-config": {
+          "api-key": ""
+        },
+        "max-parallel-requests-per-minute": 0,
+        "retry-policy": {
+          "max-retry-attempts": 0
+        },
+        "runs": [
+          {
+            "model": "claude-sonnet-5-6",
+            "model-parameters": {
+              "effort": "xhigh",
+              "max-tokens": 65536,
+              "prompt-cache-ttl": "5m",
+              "legacy-structured-output": false,
+              "thinking-display": "summarized",
+              "stream": true
+            },
+            "name": "sonnet",
+            "max-requests-per-minute": 10,
+            "retry-policy": {
+              "max-retry-attempts": 0
+            },
+            "pricing": {
+              "currency": "USD",
+              "input-per-million": 2,
+              "cache-read-per-million": 0.1,
+              "cache-write-per-million": 2.5,
+              "output-per-million": 10
+            }
+          }
+        ]
+      },
+      "planning_costs": {
+        "standard": {
+          "proxy_tokens": [
+            11571873,
+            10994552,
+            577206,
+            291222
+          ],
+          "baseline_usd": "5.4549202",
+          "weaker_cache_usd": "6.8465986"
+        }
+      },
+      "rate_reference": "https://platform.claude.com/docs/en/about-claude/pricing"
+    },
+    "neon": {
+      "label": "Gemini 4 Neon",
+      "effort": "high",
+      "wallet": "google",
+      "order_flag": 1,
+      "orbit": false,
+      "provider_config": {
+        "name": "google",
+        "client-config": {
+          "api-key": ""
+        },
+        "max-parallel-requests-per-minute": 0,
+        "retry-policy": {
+          "max-retry-attempts": 0
+        },
+        "runs": [
+          {
+            "model": "gemini-4-neon",
+            "model-parameters": {
+              "thinking-level": "high",
+              "media-resolution": "high",
+              "text-response-format": false,
+              "text-response-format-with-tools": false,
+              "thinking-summaries": "auto"
+            },
+            "name": "neon",
+            "max-requests-per-minute": 10,
+            "retry-policy": {
+              "max-retry-attempts": 0
+            },
+            "pricing": {
+              "currency": "USD",
+              "input-per-million": 3,
+              "cache-read-per-million": 0.15,
+              "output-per-million": 15
+            }
+          }
+        ]
+      },
+      "planning_costs": {
+        "standard": {
+          "proxy_tokens": [
+            8321006,
+            8023662,
+            0,
+            151932
+          ],
+          "baseline_usd": "4.3745613",
+          "weaker_cache_usd": "5.89861875"
+        }
+      },
+      "rate_reference": "https://aistudio.google.com/docs/pricing"
+    },
+    "qwen": {
+      "label": "Qwen4 Max",
+      "effort": "xhigh",
+      "wallet": "alibaba",
+      "order_flag": 0,
+      "orbit": true,
+      "provider_config": {
+        "name": "alibaba",
+        "client-config": {
+          "api-key": "",
+          "endpoint": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
+        },
+        "max-parallel-requests-per-minute": 0,
+        "retry-policy": {
+          "max-retry-attempts": 0
+        },
+        "runs": [
+          {
+            "model": "qwen4-max",
+            "model-parameters": {
+              "reasoning-effort": "xhigh",
+              "max-completion-tokens": 65536,
+              "response-format": "text",
+              "stream": true,
+              "enable-thinking": true,
+              "preserve-thinking": true,
+              "thinking-display": "summarized"
+            },
+            "name": "qwen",
+            "max-requests-per-minute": 10,
+            "retry-policy": {
+              "max-retry-attempts": 0
+            },
+            "pricing": {
+              "currency": "USD",
+              "input-per-million": 1.5,
+              "cache-read-per-million": 0.075,
+              "output-per-million": 4.5
+            }
+          }
+        ]
+      },
+      "planning_costs": {
+        "standard": {
+          "proxy_tokens": [
+            3554628,
+            2843702,
+            0,
+            64287
+          ],
+          "baseline_usd": "1.56895815",
+          "weaker_cache_usd": "5.6212335"
+        },
+        "orbit": {
+          "proxy_tokens": [
+            3554628,
+            2843702,
+            0,
+            64287
+          ],
+          "baseline_usd": "1.56895815",
+          "weaker_cache_usd": "5.6212335"
+        }
+      },
+      "rate_reference": "https://www.alibabacloud.com/blog/qwen4-max-one-flagship-for-complex-work-and-at-a-price-that-scales_603806"
+    },
+    "kimi": {
+      "label": "Kimi K3.1 Pro",
+      "effort": "max",
+      "wallet": "moonshotai",
+      "order_flag": 1,
+      "orbit": false,
+      "provider_config": {
+        "name": "moonshotai",
+        "client-config": {
+          "api-key": "",
+          "endpoint": "https://api.moonshot.ai/v1"
+        },
+        "max-parallel-requests-per-minute": 0,
+        "retry-policy": {
+          "max-retry-attempts": 0
+        },
+        "runs": [
+          {
+            "model": "kimi-k3.1-pro",
+            "model-parameters": {
+              "reasoning-effort": "max",
+              "max-completion-tokens": 65536,
+              "response-format": "text",
+              "stream": true
+            },
+            "disable-structured-output": true,
+            "name": "kimi",
+            "max-requests-per-minute": 10,
+            "retry-policy": {
+              "max-retry-attempts": 0
+            },
+            "pricing": {
+              "currency": "USD",
+              "input-per-million": 2,
+              "cache-read-per-million": 0.2,
+              "cache-write-per-million": 2,
+              "output-per-million": 10
+            }
+          }
+        ]
+      },
+      "planning_costs": {
+        "standard": {
+          "proxy_tokens": [
+            3554628,
+            0,
+            0,
+            64287
+          ],
+          "baseline_usd": "7.752126",
+          "weaker_cache_usd": "7.752126"
+        }
+      },
+      "rate_reference": "https://platform.kimi.ai/docs/pricing/chat"
+    },
+    "grok": {
+      "label": "Grok 4.7",
+      "effort": "xhigh",
+      "wallet": "xai",
+      "order_flag": 0,
+      "orbit": false,
+      "provider_config": {
+        "name": "xai",
+        "client-config": {
+          "api-key": ""
+        },
+        "max-parallel-requests-per-minute": 0,
+        "retry-policy": {
+          "max-retry-attempts": 0
+        },
+        "runs": [
+          {
+            "model": "grok-4.7",
+            "model-parameters": {
+              "reasoning-effort": "xhigh",
+              "max-completion-tokens": 65536
+            },
+            "name": "grok",
+            "max-requests-per-minute": 10,
+            "retry-policy": {
+              "max-retry-attempts": 0
+            },
+            "pricing": {
+              "currency": "USD",
+              "input-per-million": 2,
+              "cache-read-per-million": 0.5,
+              "output-per-million": 6
+            }
+          }
+        ]
+      },
+      "planning_costs": {
+        "standard": {
+          "proxy_tokens": [
+            3554628,
+            2843702,
+            0,
+            64287
+          ],
+          "baseline_usd": "3.229425",
+          "weaker_cache_usd": "7.494978"
+        }
+      },
+      "rate_reference": "https://docs.x.ai/developers/models/grok-4.7"
+    },
+    "hy": {
+      "label": "Tencent Hy4",
+      "effort": "high",
+      "wallet": "openrouter",
+      "order_flag": 1,
+      "orbit": false,
+      "provider_config": {
+        "name": "openrouter",
+        "client-config": {
+          "api-key": "",
+          "endpoint": "https://openrouter.ai/api/v1"
+        },
+        "max-parallel-requests-per-minute": 0,
+        "retry-policy": {
+          "max-retry-attempts": 0
+        },
+        "runs": [
+          {
+            "model": "tencent/hy4",
+            "model-parameters": {
+              "reasoning-effort": "high",
+              "max-completion-tokens": 64000,
+              "provider": {
+                "require_parameters": true
+              }
+            },
+            "disable-structured-output": true,
+            "text-only": true,
+            "name": "hy4",
+            "max-requests-per-minute": 10,
+            "retry-policy": {
+              "max-retry-attempts": 0
+            },
+            "pricing": {
+              "currency": "USD",
+              "input-per-million": 0.417,
+              "cache-read-per-million": 0.021,
+              "output-per-million": 1.2505
+            }
+          }
+        ]
+      },
+      "planning_costs": {
+        "standard": {
+          "proxy_tokens": [
+            8192662,
+            7373396,
+            0,
+            117656
+          ],
+          "baseline_usd": "0.643604066",
+          "weaker_cache_usd": "3.563468882"
+        }
+      },
+      "rate_reference": "https://openrouter.ai/tencent/hy4"
+    },
+    "pro": {
+      "label": "DeepSeek V4 Pro",
+      "effort": "max",
+      "wallet": "deepseek",
+      "order_flag": 0,
+      "orbit": false,
+      "provider_config": {
+        "name": "deepseek",
+        "client-config": {
+          "api-key": ""
+        },
+        "max-parallel-requests-per-minute": 0,
+        "retry-policy": {
+          "max-retry-attempts": 0
+        },
+        "runs": [
+          {
+            "model": "deepseek-v4-pro",
+            "model-parameters": {
+              "reasoning-effort": "max",
+              "max-tokens": 65536,
+              "thinking": "enabled"
+            },
+            "disable-structured-output": true,
+            "text-only": true,
+            "name": "dspro",
+            "max-requests-per-minute": 10,
+            "retry-policy": {
+              "max-retry-attempts": 0
+            },
+            "pricing": {
+              "currency": "USD",
+              "input-per-million": 1.32,
+              "cache-read-per-million": 0.044,
+              "output-per-million": 3.96
+            }
+          }
+        ]
+      },
+      "planning_costs": {
+        "standard": {
+          "proxy_tokens": [
+            3554628,
+            2843702,
+            0,
+            64287
+          ],
+          "baseline_usd": "1.318121728",
+          "weaker_cache_usd": "4.94668548"
+        }
+      },
+      "rate_reference": "https://api-docs.deepseek.com/quick_start/pricing"
+    },
+    "ds": {
+      "label": "DeepSeek V4.1 Flash",
+      "effort": "max",
+      "wallet": "deepseek",
+      "order_flag": 1,
+      "orbit": false,
+      "provider_config": {
+        "name": "deepseek",
+        "client-config": {
+          "api-key": ""
+        },
+        "max-parallel-requests-per-minute": 0,
+        "retry-policy": {
+          "max-retry-attempts": 0
+        },
+        "runs": [
+          {
+            "model": "deepseek-flash",
+            "model-parameters": {
+              "reasoning-effort": "max",
+              "max-tokens": 65536
+            },
+            "name": "dsflash",
+            "max-requests-per-minute": 10,
+            "retry-policy": {
+              "max-retry-attempts": 0
+            },
+            "pricing": {
+              "currency": "USD",
+              "input-per-million": 0.3,
+              "cache-read-per-million": 0.006,
+              "output-per-million": 1.2
+            }
+          }
+        ]
+      },
+      "planning_costs": {
+        "standard": {
+          "proxy_tokens": [
+            3554628,
+            2843702,
+            0,
+            64287
+          ],
+          "baseline_usd": "0.307484412",
+          "weaker_cache_usd": "1.1435328"
+        }
+      },
+      "rate_reference": "https://api-docs.deepseek.com/quick_start/pricing"
+    },
+    "medium": {
+      "label": "GPT-6.3 Astra",
+      "effort": "medium",
+      "wallet": "openai",
+      "order_flag": 0,
+      "orbit": false,
+      "provider_config": {
+        "name": "openai",
+        "client-config": {
+          "api-key": ""
+        },
+        "max-parallel-requests-per-minute": 0,
+        "retry-policy": {
+          "max-retry-attempts": 0
+        },
+        "runs": [
+          {
+            "model": "gpt-6.3-astra",
+            "model-parameters": {
+              "reasoning-effort": "medium",
+              "text-response-format": false,
+              "reasoning-summary": "auto"
+            },
+            "name": "astra-medium",
+            "max-requests-per-minute": 10,
+            "retry-policy": {
+              "max-retry-attempts": 0
+            },
+            "pricing": {
+              "currency": "USD",
+              "input-per-million": 8,
+              "cache-read-per-million": 0.4,
+              "cache-write-per-million": 10,
+              "output-per-million": 40
+            }
+          }
+        ]
+      },
+      "planning_costs": {
+        "standard": {
+          "proxy_tokens": [
+            1299352,
+            1251101,
+            47261,
+            12514
+          ],
+          "baseline_usd": "1.4815304",
+          "weaker_cache_usd": "2.2656968"
+        }
+      },
+      "rate_reference": "https://developers.openai.com/api/docs/pricing"
+    },
+    "helium": {
+      "label": "Gemini Helium",
+      "effort": "high",
+      "wallet": "google",
+      "order_flag": 1,
+      "orbit": false,
+      "provider_config": {
+        "name": "google",
+        "client-config": {
+          "api-key": ""
+        },
+        "max-parallel-requests-per-minute": 0,
+        "retry-policy": {
+          "max-retry-attempts": 0
+        },
+        "runs": [
+          {
+            "model": "gemini-helium",
+            "model-parameters": {
+              "thinking-level": "high",
+              "media-resolution": "high",
+              "text-response-format": false,
+              "text-response-format-with-tools": false,
+              "thinking-summaries": "auto"
+            },
+            "name": "helium",
+            "max-requests-per-minute": 10,
+            "retry-policy": {
+              "max-retry-attempts": 0
+            },
+            "pricing": {
+              "currency": "USD",
+              "input-per-million": 1.5,
+              "cache-read-per-million": 0.075,
+              "output-per-million": 7.5
+            }
+          }
+        ]
+      },
+      "planning_costs": {
+        "standard": {
+          "proxy_tokens": [
+            8822093,
+            8441382,
+            0,
+            99046
+          ],
+          "baseline_usd": "1.94701515",
+          "weaker_cache_usd": "2.6616498"
+        }
+      },
+      "rate_reference": "https://aistudio.google.com/docs/pricing"
+    },
+    "luna": {
+      "label": "GPT-6 Luna",
+      "effort": "medium",
+      "wallet": "openai",
+      "order_flag": 0,
+      "orbit": false,
+      "provider_config": {
+        "name": "openai",
+        "client-config": {
+          "api-key": ""
+        },
+        "max-parallel-requests-per-minute": 0,
+        "retry-policy": {
+          "max-retry-attempts": 0
+        },
+        "runs": [
+          {
+            "model": "gpt-6-luna",
+            "model-parameters": {
+              "reasoning-effort": "medium",
+              "text-response-format": false,
+              "reasoning-summary": "auto"
+            },
+            "name": "luna",
+            "max-requests-per-minute": 10,
+            "retry-policy": {
+              "max-retry-attempts": 0
+            },
+            "pricing": {
+              "currency": "USD",
+              "input-per-million": 0.1,
+              "cache-read-per-million": 0.01,
+              "cache-write-per-million": 0.125,
+              "output-per-million": 0.5
+            }
+          }
+        ]
+      },
+      "planning_costs": {
+        "standard": {
+          "proxy_tokens": [
+            1299352,
+            1251101,
+            47261,
+            12514
+          ],
+          "baseline_usd": "0.024774635",
+          "weaker_cache_usd": "0.034168295"
+        }
+      },
+      "rate_reference": "https://developers.openai.com/api/docs/pricing"
+    },
+    "wonder": {
+      "label": "Meta Muse Wonder",
+      "effort": "max",
+      "wallet": "openrouter",
+      "order_flag": 0,
+      "orbit": false,
+      "provider_config": {
+        "name": "openrouter",
+        "client-config": {
+          "api-key": "",
+          "endpoint": "https://openrouter.ai/api/v1"
+        },
+        "max-parallel-requests-per-minute": 0,
+        "retry-policy": {
+          "max-retry-attempts": 0
+        },
+        "runs": [
+          {
+            "model": "meta/muse-wonder",
+            "model-parameters": {
+              "reasoning-effort": "max",
+              "provider": {
+                "require_parameters": true
+              }
+            },
+            "disable-structured-output": true,
+            "text-only": true,
+            "name": "muse",
+            "max-requests-per-minute": 10,
+            "retry-policy": {
+              "max-retry-attempts": 0
+            },
+            "pricing": {
+              "currency": "USD",
+              "input-per-million": 4,
+              "cache-read-per-million": 0.2,
+              "output-per-million": 20
+            }
+          }
+        ]
+      },
+      "planning_costs": {
+        "standard": {
+          "proxy_tokens": [
+            3554628,
+            2843702,
+            0,
+            64287
+          ],
+          "baseline_usd": "4.6981844",
+          "weaker_cache_usd": "15.504252"
+        }
+      },
+      "rate_reference": "https://openrouter.ai/meta/muse-wonder"
+    },
+    "mistral": {
+      "label": "Mistral 5 Flash",
+      "effort": "high",
+      "wallet": "mistralai",
+      "order_flag": 1,
+      "orbit": false,
+      "provider_config": {
+        "name": "mistralai",
+        "client-config": {
+          "api-key": ""
+        },
+        "max-parallel-requests-per-minute": 0,
+        "retry-policy": {
+          "max-retry-attempts": 0
+        },
+        "runs": [
+          {
+            "model": "mistral-5-flash",
+            "model-parameters": {
+              "reasoning-effort": "high"
+            },
+            "name": "mistral",
+            "max-requests-per-minute": 10,
+            "retry-policy": {
+              "max-retry-attempts": 0
+            },
+            "pricing": {
+              "currency": "USD",
+              "input-per-million": 0.21,
+              "cache-read-per-million": 0.025,
+              "output-per-million": 0.6
+            }
+          }
+        ]
+      },
+      "planning_costs": {
+        "standard": {
+          "proxy_tokens": [
+            3554628,
+            2843702,
+            0,
+            64287
+          ],
+          "baseline_usd": "0.25895921",
+          "weaker_cache_usd": "0.78504408"
+        }
+      },
+      "rate_reference": "https://docs.mistral.ai/resources/release-notes/2026-12-17-mistral-5-nano-and-flash-public-preview"
+    },
+    "glm": {
+      "label": "Z.AI GLM-5.4",
+      "effort": "max",
+      "wallet": "openrouter",
+      "order_flag": 0,
+      "orbit": false,
+      "provider_config": {
+        "name": "openrouter",
+        "client-config": {
+          "api-key": "",
+          "endpoint": "https://openrouter.ai/api/v1"
+        },
+        "max-parallel-requests-per-minute": 0,
+        "retry-policy": {
+          "max-retry-attempts": 0
+        },
+        "runs": [
+          {
+            "model": "z-ai/glm-5.4",
+            "model-parameters": {
+              "reasoning-effort": "max",
+              "max-completion-tokens": 65536,
+              "provider": {
+                "require_parameters": true
+              }
+            },
+            "disable-structured-output": true,
+            "text-only": true,
+            "name": "glm",
+            "max-requests-per-minute": 10,
+            "retry-policy": {
+              "max-retry-attempts": 0
+            },
+            "pricing": {
+              "currency": "USD",
+              "input-per-million": 1.4,
+              "cache-read-per-million": 0.26,
+              "output-per-million": 4.4
+            }
+          }
+        ]
+      },
+      "planning_costs": {
+        "standard": {
+          "proxy_tokens": [
+            3554628,
+            2843702,
+            0,
+            64287
+          ],
+          "baseline_usd": "2.01752172",
+          "weaker_cache_usd": "5.259342"
+        }
+      },
+      "rate_reference": "https://openrouter.ai/z-ai/glm-5.4"
+    },
+    "haiku": {
+      "label": "Claude Haiku 5.5",
+      "effort": "medium",
+      "wallet": "anthropic",
+      "order_flag": 1,
+      "orbit": false,
+      "provider_config": {
+        "name": "anthropic",
+        "client-config": {
+          "api-key": ""
+        },
+        "max-parallel-requests-per-minute": 0,
+        "retry-policy": {
+          "max-retry-attempts": 0
+        },
+        "runs": [
+          {
+            "model": "claude-haiku-5-5",
+            "model-parameters": {
+              "effort": "medium",
+              "max-tokens": 65536,
+              "prompt-cache-ttl": "5m",
+              "legacy-structured-output": false,
+              "thinking-display": "summarized",
+              "stream": true
+            },
+            "name": "haiku",
+            "max-requests-per-minute": 10,
+            "retry-policy": {
+              "max-retry-attempts": 0
+            },
+            "pricing": {
+              "currency": "USD",
+              "input-per-million": 0.5,
+              "cache-read-per-million": 0.05,
+              "cache-write-per-million": 0.625,
+              "output-per-million": 2.5
+            }
+          }
+        ]
+      },
+      "planning_costs": {
+        "standard": {
+          "proxy_tokens": [
+            3554628,
+            3199165,
+            355463,
+            64287
+          ],
+          "baseline_usd": "0.542840125",
+          "weaker_cache_usd": "2.38236"
+        }
+      },
+      "rate_reference": "https://platform.claude.com/docs/en/about-claude/pricing"
+    }
+  },
+  "assignments": [
+    {
+      "slot": "astra-standard-1445-1",
+      "pair": "astra-s1",
+      "stage": 1,
+      "position": 1,
+      "preset": "astra",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-07e0031d20c4"
+    },
+    {
+      "slot": "opus-standard-1447-1",
+      "pair": "opus-s1",
+      "stage": 1,
+      "position": 1,
+      "preset": "opus",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-69588499b472"
+    },
+    {
+      "slot": "carbon-standard-1445-1",
+      "pair": "carbon-s1",
+      "stage": 1,
+      "position": 1,
+      "preset": "carbon",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-07e0031d20c4"
+    },
+    {
+      "slot": "sol-standard-1447-1",
+      "pair": "sol-s1",
+      "stage": 1,
+      "position": 1,
+      "preset": "sol",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-69588499b472"
+    },
+    {
+      "slot": "sonnet-standard-1445-1",
+      "pair": "sonnet-s1",
+      "stage": 1,
+      "position": 1,
+      "preset": "sonnet",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-07e0031d20c4"
+    },
+    {
+      "slot": "neon-standard-1447-1",
+      "pair": "neon-s1",
+      "stage": 1,
+      "position": 1,
+      "preset": "neon",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-69588499b472"
+    },
+    {
+      "slot": "qwen-standard-1445-1",
+      "pair": "qwen-s1",
+      "stage": 1,
+      "position": 1,
+      "preset": "qwen",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-07e0031d20c4"
+    },
+    {
+      "slot": "kimi-standard-1447-1",
+      "pair": "kimi-s1",
+      "stage": 1,
+      "position": 1,
+      "preset": "kimi",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-69588499b472"
+    },
+    {
+      "slot": "grok-standard-1445-1",
+      "pair": "grok-s1",
+      "stage": 1,
+      "position": 1,
+      "preset": "grok",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-07e0031d20c4"
+    },
+    {
+      "slot": "hy-standard-1447-1",
+      "pair": "hy-s1",
+      "stage": 1,
+      "position": 1,
+      "preset": "hy",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-69588499b472"
+    },
+    {
+      "slot": "pro-standard-1445-1",
+      "pair": "pro-s1",
+      "stage": 1,
+      "position": 1,
+      "preset": "pro",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-07e0031d20c4"
+    },
+    {
+      "slot": "ds-standard-1447-1",
+      "pair": "ds-s1",
+      "stage": 1,
+      "position": 1,
+      "preset": "ds",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-69588499b472"
+    },
+    {
+      "slot": "medium-standard-1445-1",
+      "pair": "medium-s1",
+      "stage": 1,
+      "position": 1,
+      "preset": "medium",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-07e0031d20c4"
+    },
+    {
+      "slot": "helium-standard-1447-1",
+      "pair": "helium-s1",
+      "stage": 1,
+      "position": 1,
+      "preset": "helium",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-69588499b472"
+    },
+    {
+      "slot": "luna-standard-1445-1",
+      "pair": "luna-s1",
+      "stage": 1,
+      "position": 1,
+      "preset": "luna",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-07e0031d20c4"
+    },
+    {
+      "slot": "wonder-standard-1445-1",
+      "pair": "wonder-s1",
+      "stage": 1,
+      "position": 1,
+      "preset": "wonder",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-07e0031d20c4"
+    },
+    {
+      "slot": "mistral-standard-1447-1",
+      "pair": "mistral-s1",
+      "stage": 1,
+      "position": 1,
+      "preset": "mistral",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-69588499b472"
+    },
+    {
+      "slot": "glm-standard-1445-1",
+      "pair": "glm-s1",
+      "stage": 1,
+      "position": 1,
+      "preset": "glm",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-07e0031d20c4"
+    },
+    {
+      "slot": "haiku-standard-1447-1",
+      "pair": "haiku-s1",
+      "stage": 1,
+      "position": 1,
+      "preset": "haiku",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-69588499b472"
+    },
+    {
+      "slot": "opus-standard-1445-1",
+      "pair": "opus-s1",
+      "stage": 1,
+      "position": 2,
+      "preset": "opus",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-07e0031d20c4"
+    },
+    {
+      "slot": "carbon-standard-1447-1",
+      "pair": "carbon-s1",
+      "stage": 1,
+      "position": 2,
+      "preset": "carbon",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-69588499b472"
+    },
+    {
+      "slot": "sol-standard-1445-1",
+      "pair": "sol-s1",
+      "stage": 1,
+      "position": 2,
+      "preset": "sol",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-07e0031d20c4"
+    },
+    {
+      "slot": "sonnet-standard-1447-1",
+      "pair": "sonnet-s1",
+      "stage": 1,
+      "position": 2,
+      "preset": "sonnet",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-69588499b472"
+    },
+    {
+      "slot": "neon-standard-1445-1",
+      "pair": "neon-s1",
+      "stage": 1,
+      "position": 2,
+      "preset": "neon",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-07e0031d20c4"
+    },
+    {
+      "slot": "qwen-standard-1447-1",
+      "pair": "qwen-s1",
+      "stage": 1,
+      "position": 2,
+      "preset": "qwen",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-69588499b472"
+    },
+    {
+      "slot": "kimi-standard-1445-1",
+      "pair": "kimi-s1",
+      "stage": 1,
+      "position": 2,
+      "preset": "kimi",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-07e0031d20c4"
+    },
+    {
+      "slot": "grok-standard-1447-1",
+      "pair": "grok-s1",
+      "stage": 1,
+      "position": 2,
+      "preset": "grok",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-69588499b472"
+    },
+    {
+      "slot": "hy-standard-1445-1",
+      "pair": "hy-s1",
+      "stage": 1,
+      "position": 2,
+      "preset": "hy",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-07e0031d20c4"
+    },
+    {
+      "slot": "pro-standard-1447-1",
+      "pair": "pro-s1",
+      "stage": 1,
+      "position": 2,
+      "preset": "pro",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-69588499b472"
+    },
+    {
+      "slot": "ds-standard-1445-1",
+      "pair": "ds-s1",
+      "stage": 1,
+      "position": 2,
+      "preset": "ds",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-07e0031d20c4"
+    },
+    {
+      "slot": "medium-standard-1447-1",
+      "pair": "medium-s1",
+      "stage": 1,
+      "position": 2,
+      "preset": "medium",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-69588499b472"
+    },
+    {
+      "slot": "helium-standard-1445-1",
+      "pair": "helium-s1",
+      "stage": 1,
+      "position": 2,
+      "preset": "helium",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-07e0031d20c4"
+    },
+    {
+      "slot": "luna-standard-1447-1",
+      "pair": "luna-s1",
+      "stage": 1,
+      "position": 2,
+      "preset": "luna",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-69588499b472"
+    },
+    {
+      "slot": "wonder-standard-1447-1",
+      "pair": "wonder-s1",
+      "stage": 1,
+      "position": 2,
+      "preset": "wonder",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-69588499b472"
+    },
+    {
+      "slot": "mistral-standard-1445-1",
+      "pair": "mistral-s1",
+      "stage": 1,
+      "position": 2,
+      "preset": "mistral",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-07e0031d20c4"
+    },
+    {
+      "slot": "glm-standard-1447-1",
+      "pair": "glm-s1",
+      "stage": 1,
+      "position": 2,
+      "preset": "glm",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-69588499b472"
+    },
+    {
+      "slot": "haiku-standard-1445-1",
+      "pair": "haiku-s1",
+      "stage": 1,
+      "position": 2,
+      "preset": "haiku",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-07e0031d20c4"
+    },
+    {
+      "slot": "astra-standard-1447-1",
+      "pair": "astra-s1",
+      "stage": 1,
+      "position": 2,
+      "preset": "astra",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-69588499b472"
+    },
+    {
+      "slot": "carbon-standard-936-1",
+      "pair": "carbon-s2",
+      "stage": 2,
+      "position": 1,
+      "preset": "carbon",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-7f381ed54629"
+    },
+    {
+      "slot": "sol-standard-938-1",
+      "pair": "sol-s2",
+      "stage": 2,
+      "position": 1,
+      "preset": "sol",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-194c4f8e9a35"
+    },
+    {
+      "slot": "sonnet-standard-936-1",
+      "pair": "sonnet-s2",
+      "stage": 2,
+      "position": 1,
+      "preset": "sonnet",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-7f381ed54629"
+    },
+    {
+      "slot": "neon-standard-938-1",
+      "pair": "neon-s2",
+      "stage": 2,
+      "position": 1,
+      "preset": "neon",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-194c4f8e9a35"
+    },
+    {
+      "slot": "qwen-standard-936-1",
+      "pair": "qwen-s2",
+      "stage": 2,
+      "position": 1,
+      "preset": "qwen",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-7f381ed54629"
+    },
+    {
+      "slot": "kimi-standard-938-1",
+      "pair": "kimi-s2",
+      "stage": 2,
+      "position": 1,
+      "preset": "kimi",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-194c4f8e9a35"
+    },
+    {
+      "slot": "grok-standard-936-1",
+      "pair": "grok-s2",
+      "stage": 2,
+      "position": 1,
+      "preset": "grok",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-7f381ed54629"
+    },
+    {
+      "slot": "hy-standard-938-1",
+      "pair": "hy-s2",
+      "stage": 2,
+      "position": 1,
+      "preset": "hy",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-194c4f8e9a35"
+    },
+    {
+      "slot": "pro-standard-936-1",
+      "pair": "pro-s2",
+      "stage": 2,
+      "position": 1,
+      "preset": "pro",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-7f381ed54629"
+    },
+    {
+      "slot": "ds-standard-938-1",
+      "pair": "ds-s2",
+      "stage": 2,
+      "position": 1,
+      "preset": "ds",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-194c4f8e9a35"
+    },
+    {
+      "slot": "medium-standard-936-1",
+      "pair": "medium-s2",
+      "stage": 2,
+      "position": 1,
+      "preset": "medium",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-7f381ed54629"
+    },
+    {
+      "slot": "helium-standard-938-1",
+      "pair": "helium-s2",
+      "stage": 2,
+      "position": 1,
+      "preset": "helium",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-194c4f8e9a35"
+    },
+    {
+      "slot": "luna-standard-936-1",
+      "pair": "luna-s2",
+      "stage": 2,
+      "position": 1,
+      "preset": "luna",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-7f381ed54629"
+    },
+    {
+      "slot": "wonder-standard-936-1",
+      "pair": "wonder-s2",
+      "stage": 2,
+      "position": 1,
+      "preset": "wonder",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-7f381ed54629"
+    },
+    {
+      "slot": "mistral-standard-938-1",
+      "pair": "mistral-s2",
+      "stage": 2,
+      "position": 1,
+      "preset": "mistral",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-194c4f8e9a35"
+    },
+    {
+      "slot": "glm-standard-936-1",
+      "pair": "glm-s2",
+      "stage": 2,
+      "position": 1,
+      "preset": "glm",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-7f381ed54629"
+    },
+    {
+      "slot": "haiku-standard-938-1",
+      "pair": "haiku-s2",
+      "stage": 2,
+      "position": 1,
+      "preset": "haiku",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-194c4f8e9a35"
+    },
+    {
+      "slot": "astra-standard-936-1",
+      "pair": "astra-s2",
+      "stage": 2,
+      "position": 1,
+      "preset": "astra",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-7f381ed54629"
+    },
+    {
+      "slot": "opus-standard-938-1",
+      "pair": "opus-s2",
+      "stage": 2,
+      "position": 1,
+      "preset": "opus",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-194c4f8e9a35"
+    },
+    {
+      "slot": "sol-standard-936-1",
+      "pair": "sol-s2",
+      "stage": 2,
+      "position": 2,
+      "preset": "sol",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-7f381ed54629"
+    },
+    {
+      "slot": "sonnet-standard-938-1",
+      "pair": "sonnet-s2",
+      "stage": 2,
+      "position": 2,
+      "preset": "sonnet",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-194c4f8e9a35"
+    },
+    {
+      "slot": "neon-standard-936-1",
+      "pair": "neon-s2",
+      "stage": 2,
+      "position": 2,
+      "preset": "neon",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-7f381ed54629"
+    },
+    {
+      "slot": "qwen-standard-938-1",
+      "pair": "qwen-s2",
+      "stage": 2,
+      "position": 2,
+      "preset": "qwen",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-194c4f8e9a35"
+    },
+    {
+      "slot": "kimi-standard-936-1",
+      "pair": "kimi-s2",
+      "stage": 2,
+      "position": 2,
+      "preset": "kimi",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-7f381ed54629"
+    },
+    {
+      "slot": "grok-standard-938-1",
+      "pair": "grok-s2",
+      "stage": 2,
+      "position": 2,
+      "preset": "grok",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-194c4f8e9a35"
+    },
+    {
+      "slot": "hy-standard-936-1",
+      "pair": "hy-s2",
+      "stage": 2,
+      "position": 2,
+      "preset": "hy",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-7f381ed54629"
+    },
+    {
+      "slot": "pro-standard-938-1",
+      "pair": "pro-s2",
+      "stage": 2,
+      "position": 2,
+      "preset": "pro",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-194c4f8e9a35"
+    },
+    {
+      "slot": "ds-standard-936-1",
+      "pair": "ds-s2",
+      "stage": 2,
+      "position": 2,
+      "preset": "ds",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-7f381ed54629"
+    },
+    {
+      "slot": "medium-standard-938-1",
+      "pair": "medium-s2",
+      "stage": 2,
+      "position": 2,
+      "preset": "medium",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-194c4f8e9a35"
+    },
+    {
+      "slot": "helium-standard-936-1",
+      "pair": "helium-s2",
+      "stage": 2,
+      "position": 2,
+      "preset": "helium",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-7f381ed54629"
+    },
+    {
+      "slot": "luna-standard-938-1",
+      "pair": "luna-s2",
+      "stage": 2,
+      "position": 2,
+      "preset": "luna",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-194c4f8e9a35"
+    },
+    {
+      "slot": "wonder-standard-938-1",
+      "pair": "wonder-s2",
+      "stage": 2,
+      "position": 2,
+      "preset": "wonder",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-194c4f8e9a35"
+    },
+    {
+      "slot": "mistral-standard-936-1",
+      "pair": "mistral-s2",
+      "stage": 2,
+      "position": 2,
+      "preset": "mistral",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-7f381ed54629"
+    },
+    {
+      "slot": "glm-standard-938-1",
+      "pair": "glm-s2",
+      "stage": 2,
+      "position": 2,
+      "preset": "glm",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-194c4f8e9a35"
+    },
+    {
+      "slot": "haiku-standard-936-1",
+      "pair": "haiku-s2",
+      "stage": 2,
+      "position": 2,
+      "preset": "haiku",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-7f381ed54629"
+    },
+    {
+      "slot": "astra-standard-938-1",
+      "pair": "astra-s2",
+      "stage": 2,
+      "position": 2,
+      "preset": "astra",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-194c4f8e9a35"
+    },
+    {
+      "slot": "opus-standard-936-1",
+      "pair": "opus-s2",
+      "stage": 2,
+      "position": 2,
+      "preset": "opus",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-7f381ed54629"
+    },
+    {
+      "slot": "carbon-standard-938-1",
+      "pair": "carbon-s2",
+      "stage": 2,
+      "position": 2,
+      "preset": "carbon",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 1,
+      "law": null,
+      "task": "TP-194c4f8e9a35"
+    },
+    {
+      "slot": "sonnet-standard-938-2",
+      "pair": "sonnet-s3",
+      "stage": 3,
+      "position": 1,
+      "preset": "sonnet",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-44a67a318bab"
+    },
+    {
+      "slot": "neon-standard-936-2",
+      "pair": "neon-s3",
+      "stage": 3,
+      "position": 1,
+      "preset": "neon",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-9b32e7725100"
+    },
+    {
+      "slot": "qwen-standard-938-2",
+      "pair": "qwen-s3",
+      "stage": 3,
+      "position": 1,
+      "preset": "qwen",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-44a67a318bab"
+    },
+    {
+      "slot": "kimi-standard-936-2",
+      "pair": "kimi-s3",
+      "stage": 3,
+      "position": 1,
+      "preset": "kimi",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-9b32e7725100"
+    },
+    {
+      "slot": "grok-standard-938-2",
+      "pair": "grok-s3",
+      "stage": 3,
+      "position": 1,
+      "preset": "grok",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-44a67a318bab"
+    },
+    {
+      "slot": "hy-standard-936-2",
+      "pair": "hy-s3",
+      "stage": 3,
+      "position": 1,
+      "preset": "hy",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-9b32e7725100"
+    },
+    {
+      "slot": "pro-standard-938-2",
+      "pair": "pro-s3",
+      "stage": 3,
+      "position": 1,
+      "preset": "pro",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-44a67a318bab"
+    },
+    {
+      "slot": "ds-standard-936-2",
+      "pair": "ds-s3",
+      "stage": 3,
+      "position": 1,
+      "preset": "ds",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-9b32e7725100"
+    },
+    {
+      "slot": "medium-standard-938-2",
+      "pair": "medium-s3",
+      "stage": 3,
+      "position": 1,
+      "preset": "medium",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-44a67a318bab"
+    },
+    {
+      "slot": "helium-standard-936-2",
+      "pair": "helium-s3",
+      "stage": 3,
+      "position": 1,
+      "preset": "helium",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-9b32e7725100"
+    },
+    {
+      "slot": "luna-standard-938-2",
+      "pair": "luna-s3",
+      "stage": 3,
+      "position": 1,
+      "preset": "luna",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-44a67a318bab"
+    },
+    {
+      "slot": "wonder-standard-938-2",
+      "pair": "wonder-s3",
+      "stage": 3,
+      "position": 1,
+      "preset": "wonder",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-44a67a318bab"
+    },
+    {
+      "slot": "mistral-standard-936-2",
+      "pair": "mistral-s3",
+      "stage": 3,
+      "position": 1,
+      "preset": "mistral",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-9b32e7725100"
+    },
+    {
+      "slot": "glm-standard-938-2",
+      "pair": "glm-s3",
+      "stage": 3,
+      "position": 1,
+      "preset": "glm",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-44a67a318bab"
+    },
+    {
+      "slot": "haiku-standard-936-2",
+      "pair": "haiku-s3",
+      "stage": 3,
+      "position": 1,
+      "preset": "haiku",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-9b32e7725100"
+    },
+    {
+      "slot": "astra-standard-938-2",
+      "pair": "astra-s3",
+      "stage": 3,
+      "position": 1,
+      "preset": "astra",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-44a67a318bab"
+    },
+    {
+      "slot": "opus-standard-936-2",
+      "pair": "opus-s3",
+      "stage": 3,
+      "position": 1,
+      "preset": "opus",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-9b32e7725100"
+    },
+    {
+      "slot": "carbon-standard-938-2",
+      "pair": "carbon-s3",
+      "stage": 3,
+      "position": 1,
+      "preset": "carbon",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-44a67a318bab"
+    },
+    {
+      "slot": "sol-standard-936-2",
+      "pair": "sol-s3",
+      "stage": 3,
+      "position": 1,
+      "preset": "sol",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-9b32e7725100"
+    },
+    {
+      "slot": "neon-standard-938-2",
+      "pair": "neon-s3",
+      "stage": 3,
+      "position": 2,
+      "preset": "neon",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-44a67a318bab"
+    },
+    {
+      "slot": "qwen-standard-936-2",
+      "pair": "qwen-s3",
+      "stage": 3,
+      "position": 2,
+      "preset": "qwen",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-9b32e7725100"
+    },
+    {
+      "slot": "kimi-standard-938-2",
+      "pair": "kimi-s3",
+      "stage": 3,
+      "position": 2,
+      "preset": "kimi",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-44a67a318bab"
+    },
+    {
+      "slot": "grok-standard-936-2",
+      "pair": "grok-s3",
+      "stage": 3,
+      "position": 2,
+      "preset": "grok",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-9b32e7725100"
+    },
+    {
+      "slot": "hy-standard-938-2",
+      "pair": "hy-s3",
+      "stage": 3,
+      "position": 2,
+      "preset": "hy",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-44a67a318bab"
+    },
+    {
+      "slot": "pro-standard-936-2",
+      "pair": "pro-s3",
+      "stage": 3,
+      "position": 2,
+      "preset": "pro",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-9b32e7725100"
+    },
+    {
+      "slot": "ds-standard-938-2",
+      "pair": "ds-s3",
+      "stage": 3,
+      "position": 2,
+      "preset": "ds",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-44a67a318bab"
+    },
+    {
+      "slot": "medium-standard-936-2",
+      "pair": "medium-s3",
+      "stage": 3,
+      "position": 2,
+      "preset": "medium",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-9b32e7725100"
+    },
+    {
+      "slot": "helium-standard-938-2",
+      "pair": "helium-s3",
+      "stage": 3,
+      "position": 2,
+      "preset": "helium",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-44a67a318bab"
+    },
+    {
+      "slot": "luna-standard-936-2",
+      "pair": "luna-s3",
+      "stage": 3,
+      "position": 2,
+      "preset": "luna",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-9b32e7725100"
+    },
+    {
+      "slot": "wonder-standard-936-2",
+      "pair": "wonder-s3",
+      "stage": 3,
+      "position": 2,
+      "preset": "wonder",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-9b32e7725100"
+    },
+    {
+      "slot": "mistral-standard-938-2",
+      "pair": "mistral-s3",
+      "stage": 3,
+      "position": 2,
+      "preset": "mistral",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-44a67a318bab"
+    },
+    {
+      "slot": "glm-standard-936-2",
+      "pair": "glm-s3",
+      "stage": 3,
+      "position": 2,
+      "preset": "glm",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-9b32e7725100"
+    },
+    {
+      "slot": "haiku-standard-938-2",
+      "pair": "haiku-s3",
+      "stage": 3,
+      "position": 2,
+      "preset": "haiku",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-44a67a318bab"
+    },
+    {
+      "slot": "astra-standard-936-2",
+      "pair": "astra-s3",
+      "stage": 3,
+      "position": 2,
+      "preset": "astra",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-9b32e7725100"
+    },
+    {
+      "slot": "opus-standard-938-2",
+      "pair": "opus-s3",
+      "stage": 3,
+      "position": 2,
+      "preset": "opus",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-44a67a318bab"
+    },
+    {
+      "slot": "carbon-standard-936-2",
+      "pair": "carbon-s3",
+      "stage": 3,
+      "position": 2,
+      "preset": "carbon",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-9b32e7725100"
+    },
+    {
+      "slot": "sol-standard-938-2",
+      "pair": "sol-s3",
+      "stage": 3,
+      "position": 2,
+      "preset": "sol",
+      "condition": "standard",
+      "seed": 938,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-44a67a318bab"
+    },
+    {
+      "slot": "sonnet-standard-936-2",
+      "pair": "sonnet-s3",
+      "stage": 3,
+      "position": 2,
+      "preset": "sonnet",
+      "condition": "standard",
+      "seed": 936,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-9b32e7725100"
+    },
+    {
+      "slot": "qwen-standard-1447-2",
+      "pair": "qwen-s4",
+      "stage": 4,
+      "position": 1,
+      "preset": "qwen",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-6d2011866612"
+    },
+    {
+      "slot": "kimi-standard-1445-2",
+      "pair": "kimi-s4",
+      "stage": 4,
+      "position": 1,
+      "preset": "kimi",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-2298895827f2"
+    },
+    {
+      "slot": "grok-standard-1447-2",
+      "pair": "grok-s4",
+      "stage": 4,
+      "position": 1,
+      "preset": "grok",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-6d2011866612"
+    },
+    {
+      "slot": "hy-standard-1445-2",
+      "pair": "hy-s4",
+      "stage": 4,
+      "position": 1,
+      "preset": "hy",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-2298895827f2"
+    },
+    {
+      "slot": "pro-standard-1447-2",
+      "pair": "pro-s4",
+      "stage": 4,
+      "position": 1,
+      "preset": "pro",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-6d2011866612"
+    },
+    {
+      "slot": "ds-standard-1445-2",
+      "pair": "ds-s4",
+      "stage": 4,
+      "position": 1,
+      "preset": "ds",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-2298895827f2"
+    },
+    {
+      "slot": "medium-standard-1447-2",
+      "pair": "medium-s4",
+      "stage": 4,
+      "position": 1,
+      "preset": "medium",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-6d2011866612"
+    },
+    {
+      "slot": "helium-standard-1445-2",
+      "pair": "helium-s4",
+      "stage": 4,
+      "position": 1,
+      "preset": "helium",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-2298895827f2"
+    },
+    {
+      "slot": "luna-standard-1447-2",
+      "pair": "luna-s4",
+      "stage": 4,
+      "position": 1,
+      "preset": "luna",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-6d2011866612"
+    },
+    {
+      "slot": "wonder-standard-1447-2",
+      "pair": "wonder-s4",
+      "stage": 4,
+      "position": 1,
+      "preset": "wonder",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-6d2011866612"
+    },
+    {
+      "slot": "mistral-standard-1445-2",
+      "pair": "mistral-s4",
+      "stage": 4,
+      "position": 1,
+      "preset": "mistral",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-2298895827f2"
+    },
+    {
+      "slot": "glm-standard-1447-2",
+      "pair": "glm-s4",
+      "stage": 4,
+      "position": 1,
+      "preset": "glm",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-6d2011866612"
+    },
+    {
+      "slot": "haiku-standard-1445-2",
+      "pair": "haiku-s4",
+      "stage": 4,
+      "position": 1,
+      "preset": "haiku",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-2298895827f2"
+    },
+    {
+      "slot": "astra-standard-1447-2",
+      "pair": "astra-s4",
+      "stage": 4,
+      "position": 1,
+      "preset": "astra",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-6d2011866612"
+    },
+    {
+      "slot": "opus-standard-1445-2",
+      "pair": "opus-s4",
+      "stage": 4,
+      "position": 1,
+      "preset": "opus",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-2298895827f2"
+    },
+    {
+      "slot": "carbon-standard-1447-2",
+      "pair": "carbon-s4",
+      "stage": 4,
+      "position": 1,
+      "preset": "carbon",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-6d2011866612"
+    },
+    {
+      "slot": "sol-standard-1445-2",
+      "pair": "sol-s4",
+      "stage": 4,
+      "position": 1,
+      "preset": "sol",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-2298895827f2"
+    },
+    {
+      "slot": "sonnet-standard-1447-2",
+      "pair": "sonnet-s4",
+      "stage": 4,
+      "position": 1,
+      "preset": "sonnet",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-6d2011866612"
+    },
+    {
+      "slot": "neon-standard-1445-2",
+      "pair": "neon-s4",
+      "stage": 4,
+      "position": 1,
+      "preset": "neon",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-2298895827f2"
+    },
+    {
+      "slot": "kimi-standard-1447-2",
+      "pair": "kimi-s4",
+      "stage": 4,
+      "position": 2,
+      "preset": "kimi",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-6d2011866612"
+    },
+    {
+      "slot": "grok-standard-1445-2",
+      "pair": "grok-s4",
+      "stage": 4,
+      "position": 2,
+      "preset": "grok",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-2298895827f2"
+    },
+    {
+      "slot": "hy-standard-1447-2",
+      "pair": "hy-s4",
+      "stage": 4,
+      "position": 2,
+      "preset": "hy",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-6d2011866612"
+    },
+    {
+      "slot": "pro-standard-1445-2",
+      "pair": "pro-s4",
+      "stage": 4,
+      "position": 2,
+      "preset": "pro",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-2298895827f2"
+    },
+    {
+      "slot": "ds-standard-1447-2",
+      "pair": "ds-s4",
+      "stage": 4,
+      "position": 2,
+      "preset": "ds",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-6d2011866612"
+    },
+    {
+      "slot": "medium-standard-1445-2",
+      "pair": "medium-s4",
+      "stage": 4,
+      "position": 2,
+      "preset": "medium",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-2298895827f2"
+    },
+    {
+      "slot": "helium-standard-1447-2",
+      "pair": "helium-s4",
+      "stage": 4,
+      "position": 2,
+      "preset": "helium",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-6d2011866612"
+    },
+    {
+      "slot": "luna-standard-1445-2",
+      "pair": "luna-s4",
+      "stage": 4,
+      "position": 2,
+      "preset": "luna",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-2298895827f2"
+    },
+    {
+      "slot": "wonder-standard-1445-2",
+      "pair": "wonder-s4",
+      "stage": 4,
+      "position": 2,
+      "preset": "wonder",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-2298895827f2"
+    },
+    {
+      "slot": "mistral-standard-1447-2",
+      "pair": "mistral-s4",
+      "stage": 4,
+      "position": 2,
+      "preset": "mistral",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-6d2011866612"
+    },
+    {
+      "slot": "glm-standard-1445-2",
+      "pair": "glm-s4",
+      "stage": 4,
+      "position": 2,
+      "preset": "glm",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-2298895827f2"
+    },
+    {
+      "slot": "haiku-standard-1447-2",
+      "pair": "haiku-s4",
+      "stage": 4,
+      "position": 2,
+      "preset": "haiku",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-6d2011866612"
+    },
+    {
+      "slot": "astra-standard-1445-2",
+      "pair": "astra-s4",
+      "stage": 4,
+      "position": 2,
+      "preset": "astra",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-2298895827f2"
+    },
+    {
+      "slot": "opus-standard-1447-2",
+      "pair": "opus-s4",
+      "stage": 4,
+      "position": 2,
+      "preset": "opus",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-6d2011866612"
+    },
+    {
+      "slot": "carbon-standard-1445-2",
+      "pair": "carbon-s4",
+      "stage": 4,
+      "position": 2,
+      "preset": "carbon",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-2298895827f2"
+    },
+    {
+      "slot": "sol-standard-1447-2",
+      "pair": "sol-s4",
+      "stage": 4,
+      "position": 2,
+      "preset": "sol",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-6d2011866612"
+    },
+    {
+      "slot": "sonnet-standard-1445-2",
+      "pair": "sonnet-s4",
+      "stage": 4,
+      "position": 2,
+      "preset": "sonnet",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-2298895827f2"
+    },
+    {
+      "slot": "neon-standard-1447-2",
+      "pair": "neon-s4",
+      "stage": 4,
+      "position": 2,
+      "preset": "neon",
+      "condition": "standard",
+      "seed": 1447,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-6d2011866612"
+    },
+    {
+      "slot": "qwen-standard-1445-2",
+      "pair": "qwen-s4",
+      "stage": 4,
+      "position": 2,
+      "preset": "qwen",
+      "condition": "standard",
+      "seed": 1445,
+      "repeat": 2,
+      "law": null,
+      "task": "TP-2298895827f2"
+    },
+    {
+      "slot": "astra-orbit-1-1",
+      "pair": "astra-s5",
+      "stage": 5,
+      "position": 1,
+      "preset": "astra",
+      "condition": "orbit",
+      "seed": 1,
+      "repeat": 1,
+      "law": "A",
+      "task": "TP-4c3fdfc90784"
+    },
+    {
+      "slot": "opus-orbit-1-1",
+      "pair": "opus-s5",
+      "stage": 5,
+      "position": 1,
+      "preset": "opus",
+      "condition": "orbit",
+      "seed": 1,
+      "repeat": 1,
+      "law": "A",
+      "task": "TP-4c3fdfc90784"
+    },
+    {
+      "slot": "carbon-orbit-1-1",
+      "pair": "carbon-s5",
+      "stage": 5,
+      "position": 1,
+      "preset": "carbon",
+      "condition": "orbit",
+      "seed": 1,
+      "repeat": 1,
+      "law": "A",
+      "task": "TP-4c3fdfc90784"
+    },
+    {
+      "slot": "qwen-orbit-1-1",
+      "pair": "qwen-s5",
+      "stage": 5,
+      "position": 1,
+      "preset": "qwen",
+      "condition": "orbit",
+      "seed": 1,
+      "repeat": 1,
+      "law": "A",
+      "task": "TP-4c3fdfc90784"
+    },
+    {
+      "slot": "astra-orbit-2-1",
+      "pair": "astra-s5",
+      "stage": 5,
+      "position": 2,
+      "preset": "astra",
+      "condition": "orbit",
+      "seed": 2,
+      "repeat": 1,
+      "law": "B",
+      "task": "TP-379f9c73ceae"
+    },
+    {
+      "slot": "opus-orbit-2-1",
+      "pair": "opus-s5",
+      "stage": 5,
+      "position": 2,
+      "preset": "opus",
+      "condition": "orbit",
+      "seed": 2,
+      "repeat": 1,
+      "law": "B",
+      "task": "TP-379f9c73ceae"
+    },
+    {
+      "slot": "carbon-orbit-2-1",
+      "pair": "carbon-s5",
+      "stage": 5,
+      "position": 2,
+      "preset": "carbon",
+      "condition": "orbit",
+      "seed": 2,
+      "repeat": 1,
+      "law": "B",
+      "task": "TP-379f9c73ceae"
+    },
+    {
+      "slot": "qwen-orbit-2-1",
+      "pair": "qwen-s5",
+      "stage": 5,
+      "position": 2,
+      "preset": "qwen",
+      "condition": "orbit",
+      "seed": 2,
+      "repeat": 1,
+      "law": "B",
+      "task": "TP-379f9c73ceae"
+    }
+  ]
+}

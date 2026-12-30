@@ -111,6 +111,10 @@
     "tests/unit/test_stdio.py"
   ],
   "evaluation": [
+    "tests/unit/test_benchmark_archive.py",
+    "tests/unit/test_benchmark_reconcile.py",
+    "tests/unit/test_benchmark_render.py",
+    "tests/unit/test_benchmark_supervisor.py",
     "tests/integration/test_operator_diagnostics.py",
     "tests/unit/test_artifact_transfer_runner.py",
     "tests/unit/test_budget_diagnostic.py",
