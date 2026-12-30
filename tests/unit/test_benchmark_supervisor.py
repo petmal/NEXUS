@@ -150,6 +150,28 @@ def test_gap_preserves_score_and_settlement_replaces_estimate(admitted):
     assert policy.candidates(admitted, 4) and g not in policy.candidates(admitted, 4)
 
 
+@pytest.mark.parametrize("unknown", [True, False])
+def test_global_budget_hold_stops_instead_of_waiting(admitted, tmp_path, capsys, unknown):
+    g = next(g for g in policy.candidates(admitted, 10) if g["preset"] == "kimi")
+    a = policy.reserve(admitted, g, 10)
+    policy.finish(admitted, a, outcome(None, "active", "transient", "1" if unknown else "700",
+                                      cost_unknown=unknown), 20, jitter=0)
+    with ledger.writer(tmp_path) as db:
+        assert supervisor.cycle(tmp_path, db, admitted, clock=lambda: 30,
+                                sleep=lambda _: pytest.fail("slept through a hold")) == 3
+    snapshot = json.loads((tmp_path / "progress.json").read_bytes())
+    assert snapshot["waiting_until"] is None
+    # The previous runner left an apparent wake-up time even after exiting.
+    supervisor.display(dict(snapshot, waiting_until=a["deadline"]))
+    text = capsys.readouterr().out
+    assert "Global budget hold" in text and "Next check" not in text
+    a["settled"] = "1"
+    progress = supervisor.report(admitted, 30)
+    assert progress["waiting_until"] == a["deadline"]
+    supervisor.display(progress)
+    assert "Next check" in capsys.readouterr().out
+
+
 def test_outage_is_bounded_and_wallet_specific(admitted, monkeypatch):
     monkeypatch.setattr(health, "status", lambda *_: "outage")
     assert not health.ready(admitted, "anthropic", 0)

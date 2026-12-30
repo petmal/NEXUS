@@ -142,6 +142,12 @@ def _project(snapshot, stage, pair):
         keys.append("control")
         if set(snapshot["slots"]) != set(keys):
             raise ValueError("unmatched slot in ledger")
+    if prior := snapshot["manifest"].get("prior"):
+        meta["prior"] = _pick(prior, "nexus_commit runner_sha256")
+        meta["prior"]["attempts"] = {
+            k: {n: _pick(a, "render cost_unknown") for n, a in prior["attempts"][k].items()}
+            for k in keys if k in prior["attempts"]
+        }
     for field in ("holds", "cooldown"):
         meta[field] = {key: value for key, value in snapshot.get(field, {}).items()
                        if key in matrix["presets"] or key in matrix["budget"]["wallets"] or key == "all"}

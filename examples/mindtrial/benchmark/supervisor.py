@@ -118,6 +118,9 @@ def report(state, now, path=None):
         delays.append(state["connectivity"]["until"])
     active = [a["slot"] for a in state["attempts"] if a["state"] in ledger.ACTIVE]
     funds = ledger.budget(state)
+    if funds["totals"]["state"] == "HOLD" or "all" in state["holds"]:
+        # Retry deadlines survive in the ledger, but this coordinator will drain and stop.
+        delays.clear()
     stage = Counter(g["stage"] for g in state["matrix"]["assignments"]
                     if slots[g["slot"]]["state"] in ledger.CLOSED)
     stages = [f"{stage[x['stage']]}/{x['games']}" for x in state["matrix"]["stages"]]
@@ -150,7 +153,9 @@ def display(progress, verbose=False):
         text += " Holds " + str({**holds, **progress["holds"]})
     if progress.get("remaining_seconds") is not None:
         text += f" Approx. {progress['remaining_seconds'] / 3600:.1f}h remaining."
-    if progress["waiting_until"]:
+    if total["state"] == "HOLD":
+        text += " Global budget hold. No automatic restart."
+    elif progress["waiting_until"] and "all" not in progress["holds"]:
         text += " Next check " + datetime.fromtimestamp(progress["waiting_until"]).isoformat(timespec="seconds")
     print(text, flush=True)
     if verbose:
@@ -203,15 +208,22 @@ def checkpoints(db, state, final=False):
 
 def inspect_attempt(root, state, a):
     game = ledger.games(state)[a["slot"]]
-    return runtime.collect(folder(root, a), state["matrix"], game, state["manifest"])
+    manifest = state["manifest"]
+    previous = manifest.get("prior", {}).get("attempts", {})
+    original = previous.get(a["slot"], {}).get(str(a["number"]))
+    return runtime.collect(folder(root, a), state["matrix"], game, manifest, original=original)
 
 
-def verify_finished(root, state):
+def verify_finished(root, state, *, upgrading=False):
     seen = set()
     for a in state["attempts"]:
         if a["state"] != "finished":
             continue
-        if inspect_attempt(root, state, a) != a["result"]:
+        actual = inspect_attempt(root, state, a)
+        if (upgrading and a["result"]["cost_unknown"]
+                and actual == dict(a["result"], cost_unknown=False)):
+            a["result"] = actual
+        if actual != a["result"]:
             raise ValueError(f"changed result for {a['slot']} #{a['number']}")
         for key in ("trace", "service"):
             value = a["result"].get(key)
@@ -362,7 +374,7 @@ def cycle(root, db, state, *, max_new=None, until_stage=5, clock=time.time, slee
             progress = report(state, now)
             if progress["closed"] == progress["scheduled"]:
                 break
-            if progress["waiting_until"] and progress["budget"]["totals"]["state"] != "HOLD":
+            if progress["waiting_until"]:
                 sleep(max(1, min(10, progress["waiting_until"] - now)))
                 continue
             # The first probe can defer one route, opening a later eligible stage.
@@ -372,7 +384,8 @@ def cycle(root, db, state, *, max_new=None, until_stage=5, clock=time.time, slee
         checkpoints(db, state, final=True)
         final = report(state, clock(), root / "progress.json")
         display(final, verbose=True)
-        if ("all" in state["holds"] or any(s["state"] == "quarantined" for s in state["slots"].values())):
+        if (final["budget"]["totals"]["state"] == "HOLD" or "all" in state["holds"]
+                or any(s["state"] == "quarantined" for s in state["slots"].values())):
             return 3
         return 0 if final["closed"] == final["scheduled"] else 2
     finally:
