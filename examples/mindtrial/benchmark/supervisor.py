@@ -2,6 +2,7 @@
 
 from collections import Counter
 from datetime import datetime
+import json
 import os
 from pathlib import Path
 from statistics import median
@@ -260,6 +261,21 @@ def recover(root, db, state):
     verify_finished(root, state)
 
 
+def _expected_turn_limit(root, state, a):
+    """Only the reviewed post-failure Mistral loop can continue past a repeated limit."""
+    completion = state["manifest"].get("completion")
+    result = a["result"]
+    if (not completion or a["slot"] not in completion["slots"]
+            or state["holds"].get("mistral") != "repeated_limitation"
+            or ledger.games(state)[a["slot"]]["preset"] != "mistral"
+            or result["category"] != "limitation" or result["world"] != "failed"
+            or ledger.unresolved(a) or not result["metrics"].get("terminal", {}).get("later_tool_calls")):
+        return False
+    row, = json.loads((folder(root, a) / "results/mindtrial.json").read_bytes())["Results"]["mistralai"]
+    return (row["TraceID"] == result["trace"] and row["Details"]["Error"]["Message"] ==
+            "failed to generate response: maximum conversation turns exceeded: exceeded limit of 224")
+
+
 def reconcile_exit(root, db, state, a, now):
     slot = a["slot"]
     a["state"] = state["slots"][slot]["state"] = "verifying"
@@ -267,6 +283,9 @@ def reconcile_exit(root, db, state, a, now):
     try:
         result = inspect_attempt(root, state, a)
         policy.finish(state, a, result, now)
+        if _expected_turn_limit(root, state, a):
+            del state["holds"]["mistral"]
+            print(f"{slot} hit the post-failure turn limit. Keeping it closed unscored.", flush=True)
         account = ledger.wallet(state["matrix"], ledger.games(state)[slot])
         if result["category"] in {"unknown", "transient"}:
             state["outages"].pop(account, None)

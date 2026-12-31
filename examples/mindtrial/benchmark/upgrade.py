@@ -14,6 +14,8 @@ OPENING_REVISION = "f8e1d064ec7e063d47c499732e08e0de94499259"
 OPENING_RUNNER = "2b259b6ef79adbc0c9ef68c7966afb9bb670329cc3fa1111d35249fc26019a1f"
 GLM_REVISION = "1ade972450b33ec1c2f0403fee6d847f6adfb7e2"
 GLM_RUNNER = "9b50090893add23e766be7b52c4cd75eac595646c1e5f935c2b7539fee48a2cf"
+CONTINUATION_REVISION = "7879bc3cad104268f17a2089b2f2b17733315e6f"
+CONTINUATION_RUNNER = "a3a3077b903975b799ce3c1030f4ca2f5625c62d2d2de84079a94f3ea9123833"
 TIMEOUT = ("failed to generate response: error decoding response: "
            "failed to read response body: context deadline exceeded")
 
@@ -37,7 +39,7 @@ def _check_slots(state):
 
 
 def _retry_timeout(root, state, game):
-    """Release only the old DeepSeek client's verified response-body timeout."""
+    """Release only a verified DeepSeek response-body timeout in an undecided game."""
     slot, preset = game["slot"], game["preset"]
     row = state["slots"][slot]
     if (ledger.wallet(state["matrix"], game) != "deepseek" or row["state"] != "held"
@@ -223,6 +225,73 @@ def extend_study(root, state, approval, expected, settlements):
     state["manifest"] = dict(manifest, continuation=continuation, nexus_commit=current["nexus_commit"],
                              runner_sha256=current["runner_sha256"])
     del state["manifest"]["opening_slots"]
+    return True
+
+
+def progress_digest(state, scope, starts):
+    """Bind the reviewed decisions and ordered evidence, independent of later settlements."""
+    decisions = {k: [r["state"], r["score"], r["selected"], r["reason"]]
+                 for k, r in state["slots"].items() if k not in scope}
+    history = [[a["slot"], a["number"], a["result"]["trace"], a["result"]["score"],
+                bool(a.get("superseded")), a["result"]["cost"]] for a in state["attempts"][:starts]]
+    return ledger.digest([state["run_id"], decisions, history])
+
+
+def check_completion(state):
+    if completion := state["manifest"].get("completion"):
+        if progress_digest(state, completion["slots"], completion["starts"]) != completion["progress_digest"]:
+            raise ValueError("prior results changed after recovery")
+
+
+def finish_study(root, state, approval, expected, xai_limit, mistral_limit):
+    """Recover the interrupted continuation with a new, limited paid approval."""
+    manifest = state["manifest"]
+    original = json.loads((root / "manifest.json").read_bytes())
+    if ("continuation" not in manifest or "opening_slots" in manifest
+            or manifest["prior"]["approval"] != ledger.digest(original)
+            or manifest["state_dir"] != str(root) or manifest["run_id"] != state["run_id"]
+            or opening_digest(state) != manifest["continuation"]["opening_digest"]):
+        raise ValueError("expected the original preflight and verified opening")
+    if any(a["state"] != "finished" or supervisor.running(a) for a in state["attempts"]):
+        raise ValueError("drain and verify every start before recovery")
+    limits = dict(manifest["limits"], xai=str(ledger.money(xai_limit)), mistralai=str(ledger.money(mistral_limit)))
+    if completion := manifest.get("completion"):
+        if (completion["approval"] != approval or completion["progress_digest"] != expected
+                or limits != manifest["limits"]):
+            raise ValueError("different recovery approval, results or limits")
+        check_completion(state)
+        return False
+    if (ledger.digest(manifest) != approval or manifest["nexus_commit"] != CONTINUATION_REVISION
+            or manifest["runner_sha256"] != CONTINUATION_RUNNER):
+        raise ValueError("wrong continuation approval or host revision")
+    _check_slots(state)
+    index = ledger.games(state)
+    scope = sorted(k for k, r in state["slots"].items() if r["state"] not in ledger.CLOSED)
+    n = len(state["attempts"])
+    if (progress_digest(state, scope, n) != expected
+            or {index[k]["preset"] for k in scope} != {"pro", "grok", "mistral"}
+            or any(index[k]["stage"] <= 1 for k in scope)
+            or state["holds"] != {"pro": "unknown", "mistral": "repeated_limitation"}
+            or any(ledger.unresolved(a) for a in state["attempts"])):
+        raise ValueError("unexpected results, remaining games, holds or charges")
+    blocked = [k for k in scope if state["slots"][k]["state"] != "pending"]
+    if (len(blocked) != 1 or index[blocked[0]]["preset"] != "pro"
+            or state["slots"][blocked[0]]["state"] != "held"
+            or ledger.last(state, blocked[0])["number"] != 1):
+        raise ValueError("expected one interrupted first DeepSeek Pro start")
+    slot = blocked[0]
+    _retry_timeout(root, state, index[slot])
+    if state["slots"][slot]["state"] != "waiting":
+        raise ValueError("unverified DeepSeek timeout")
+    del state["holds"]["mistral"]
+    current = runtime.identity(manifest["image"], image_revision=REVISION)
+    completion = dict(approval=approval, progress_digest=expected, starts=n, slots=scope,
+                      nexus_commit=manifest["nexus_commit"], runner_sha256=manifest["runner_sha256"])
+    state["manifest"] = dict(manifest, completion=completion, limits=limits,
+                             nexus_commit=current["nexus_commit"], runner_sha256=current["runner_sha256"])
+    funds = ledger.budget(state)
+    if any(row["state"] == "HOLD" for row in [funds["totals"], *funds["wallets"].values()]):
+        raise ValueError("remaining games exceed approved limits")
     return True
 
 

@@ -272,6 +272,33 @@ The standard wallet, total budget, retry and evidence checks still apply.
 The two unscored opening games stay closed. A pause or interruption does
 not require another extension.
 
+### Finish a reviewed partial continuation
+
+For the paused continuation on `7879bc3`, use the same state directory,
+image and MindTrial installation. The private launcher supplies a digest
+of the reviewed cumulative export and two cumulative wallet limits.
+
+```bash
+python3 "$runner" finish-study --state-dir "$state" --from-digest "$continuation_approval" \
+  --progress-digest "$progress_digest" --xai-limit "$xai_limit" --mistral-limit "$mistral_limit"
+```
+
+This offline step checks the opening, the closed decisions and the ordered
+attempts using [`progress_digest`](../examples/mindtrial/benchmark/upgrade.py).
+It verifies the DeepSeek Pro trace and exact response-body timeout in an
+active world before scheduling another start. It releases the reviewed
+Mistral hold, keeps every closed game and settlement, and backs up the
+ledger to `ledger.before-completion.db`. Repeating the command preserves
+the backup and any later holds.
+
+Check balances before passing the new approval to `resume` as above.
+Only the remaining reviewed slots are eligible. For those slots the cost
+forecast also accounts for the highest known charge for that preset,
+including unscored attempts. An individual start can still cost more.
+The repeated Mistral limitation may recur without stopping the preset only
+when the matching trace shows the 224-turn limit, a failed world, later
+tool calls and accounted usage. That game stays closed and unscored.
+
 ## Pause, recover and analyze
 
 - Use `pause --state-dir "$state"` or interrupt once to drain. A second
