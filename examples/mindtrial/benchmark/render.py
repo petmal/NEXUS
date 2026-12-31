@@ -1,5 +1,6 @@
 """Validate the frozen three-lab design and compile isolated MindTrial invocations."""
 
+from copy import deepcopy
 from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 import json
@@ -44,6 +45,20 @@ KEY_PREFIXES = {"alibaba": "DASHSCOPE", "moonshotai": "MOONSHOT", "mistralai": "
 CONTROL = {"slot": "control", "preset": "control", "condition": "control",
            "task": "NEXUS fresh-F05", "seed": 541}
 NO_RETRIES = {"max-retry-attempts": 0}
+GLM_ROUTE = {"require_parameters": True, "order": ["reka", "modal"],
+             "only": ["reka", "modal"], "allow_fallbacks": False}
+
+
+def glm_parameters(matrix):
+    return matrix["presets"]["glm"]["provider_config"]["runs"][0]["model-parameters"]
+
+
+def revise_glm(matrix):
+    """Derive the approved route without modifying the original recipe or other presets."""
+    revised = deepcopy(matrix)
+    _check(glm_parameters(revised)["provider"], {"require_parameters": True}, "original GLM route")
+    glm_parameters(revised)["provider"] = deepcopy(GLM_ROUTE)
+    return revised
 
 
 def _unique(pairs):
@@ -159,7 +174,10 @@ def _preset_costs(key, profile):
         raise ValueError(f"invalid {key} model label or price reference")
     provider = profile["provider_config"]
     prices = provider["runs"][0]["pricing"]
-    _check(provider, _provider(key, prices), f"{key} provider settings")
+    expected = _provider(key, prices)
+    if key == "glm" and provider["runs"][0]["model-parameters"].get("provider") == GLM_ROUTE:
+        expected["runs"][0]["model-parameters"]["provider"] = GLM_ROUTE
+    _check(provider, expected, f"{key} provider settings")
     fields = ["input-per-million", "cache-read-per-million", "output-per-million"]
     if wallet in ("openai", "anthropic", "moonshotai"):
         fields.append("cache-write-per-million")

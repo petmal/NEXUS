@@ -45,6 +45,14 @@ identifies the committed templates and normalized renders. Only structured evide
 is included. Private logs, receipts, transcripts and audit material stay on the host.
 Checksums and joins verify archive integrity. Independent replay requires private audits.
 """
+GLM_NOTE = """
+The GLM routing correction is recorded in manifest.json under glm_revision. The
+two original opening attempts used its provider settings. They remain in the
+attempt and evidence files when in scope, with their original scores and costs.
+Rows marked superseded in attempts.jsonl count toward spending and start counts
+only. Game metrics and initial scores use the revised route in matrix.json.
+For these two slots attempt 2 is the first attempt under the revised settings.
+"""
 SOURCE = ("mindtrial_version mindtrial_sha256 nexus_commit image matrix_sha256 "
           "evaluation_seed runner_sha256 created_at modules renders workers")
 ASSIGNMENT = "slot pair stage position preset condition seed repeat law task"
@@ -150,7 +158,14 @@ def _project(snapshot, stage, pair):
         }
     if recovery := snapshot["manifest"].get("recovery"):
         meta["recovery"] = _pick(recovery, "nexus_commit runner_sha256 starts")
+    if "opening_slots" in snapshot["manifest"]:
         meta["opening_slots"] = snapshot["manifest"]["opening_slots"]
+    if revision := snapshot["manifest"].get("glm_revision"):
+        meta["glm_revision"] = {
+            **_pick(revision, "nexus_commit runner_sha256 starts slots"),
+            "renders": {k: revision["renders"][k] for k in revision["slots"]},
+            "provider": _pick(revision["provider"], "require_parameters"),
+        }
     for field in ("holds", "cooldown"):
         meta[field] = {key: value for key, value in snapshot.get(field, {}).items()
                        if key in matrix["presets"] or key in matrix["budget"]["wallets"] or key == "all"}
@@ -178,7 +193,7 @@ def _project(snapshot, stage, pair):
         evidence.append({**identity, "events": events})
         attempts.append({
             **identity, "control": slot == "control", "events": len(events),
-            **_pick(record, "state started ended reserved jitter deadline exit_code interrupted stalled"),
+            **_pick(record, "state started ended reserved jitter deadline exit_code interrupted stalled superseded"),
             **_pick(result, RESULT),
             "estimate": result.get("cost"), "cost": None if reserved else cost,
             "cost_basis": basis, "cost_unknown": basis in ("unknown", "partial"),
@@ -196,11 +211,17 @@ def _project(snapshot, stage, pair):
 
 def _tables(meta, matrix, attempts, evidence):
     run, slots = meta["run_id"], meta["slots"]
+    revised = set(meta.get("glm_revision", {}).get("slots", []))
+    if "glm_revision" in meta and revised != {
+        g["slot"] for g in matrix["assignments"] if g["preset"] == "glm" and g["stage"] == 1
+    }:
+        raise ValueError("invalid GLM revision scope")
     index = defaultdict(dict)
     for row, proof in zip(attempts, evidence, strict=True):
         slot, number = row["slot"], row["number"]
         if (slot not in slots or type(number) is not int or number < 1 or number in index[slot]
                 or row["run_id"] != run or row["control"] != (slot == "control")
+                or row.get("superseded", False) is not (slot in revised and number == 1)
                 or any(row[k] != proof[k] for k in ("run_id", "slot", "number"))
                 or row["events"] != len(proof["events"])):
             raise ValueError("invalid attempt or evidence join")
@@ -212,6 +233,12 @@ def _tables(meta, matrix, attempts, evidence):
     for game in _scope(meta, matrix):
         key = game["slot"]
         decision, history = slots[key], index[key]
+        starts = len(history)
+        if key in revised:
+            if not history:
+                raise ValueError("missing original GLM attempt")
+            # Preserve the original in attempts and costs, never as a fallback game result.
+            del history[1]
         score, selected = decision["score"], decision["selected"]
         admitted = decision["state"] == "scored"
         if admitted:
@@ -236,8 +263,8 @@ def _tables(meta, matrix, attempts, evidence):
         metrics = row.get("metrics", {})
         forecast = metrics.get("forecast_correct")
         result = {
-            "run_id": run, **_pick(game, ASSIGNMENT), **_pick(decision, DECISION), "attempts": len(history),
-            "initial_score": score if selected == 1 else None,
+            "run_id": run, **_pick(game, ASSIGNMENT), **_pick(decision, DECISION), "attempts": starts,
+            "initial_score": score if selected == min(history, default=None) else None,
             **{k: row.get(k) for k in ("kind", "world", "validator", "receipt_accepted", "category")},
             **{k: metrics.get(k) for k in ("trace_replay_verified", "precision_first",
                 "precision_recovered", "transfer", "first_distinguishing_turn")},
@@ -364,7 +391,8 @@ def _files(meta, matrix, attempts, evidence, budget):
                 or summary["unknown_costs"] != totals["unknown"]):
             raise ValueError("budget differs from attempt costs")
     files = {
-        "README.md": README.encode(), "matrix.json": _json(matrix),
+        "README.md": (README + (GLM_NOTE if "glm_revision" in meta else "")).encode(),
+        "matrix.json": _json(matrix),
         "attempts.jsonl": b"".join(map(_json, attempts)),
         "evidence.jsonl": b"".join(map(_json, evidence)),
         "games.csv": _csv(games), "pairs.csv": _csv(pairs), "budget.json": _json(budget),

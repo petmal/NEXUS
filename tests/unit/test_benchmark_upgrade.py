@@ -223,3 +223,110 @@ def test_opening_scope_preserves_recovery_and_stops_after_two_games(stopped, mon
     assert final["attempts"][:39] == state["attempts"]
     assert supervisor.report(final, 100000)["stages"] == ["38/38", "0/38", "0/38", "0/38", "0/8"]
     assert archive.verify(Path(final["last_zip"]))["scored"] == 36
+
+
+def test_revise_only_settled_glm_pair_and_resume_once_per_slot(stopped, monkeypatch):
+    root, original, args = stopped
+    assert main(args) == 0
+    with ledger.writer(root) as db:
+        state = ledger.load(db)
+        manifest = state["manifest"]
+        scope = ["glm-standard-1445-1", "glm-standard-1447-1"]
+        answers = {(a["slot"], a["number"]): a["result"] for a in state["attempts"]}
+        while game := next((g for g in policy.candidates(state, 50000) if g["stage"] == 1), None):
+            a = policy.reserve(state, game, 50000)
+            slot = game["slot"]
+            result = dict(answers[GROK, 1], trace="opening-" + slot, service="initial-" + slot)
+            if game["preset"] in {"ds", "mistral"} and game["seed"] == 1445:
+                result.update(score=None, kind="Error", category="limitation")
+            policy.finish(state, a, result, 50001)
+            answers[slot, a["number"]] = result
+            if slot in scope:
+                a["settled"] = "0.17"
+                render.render(supervisor.folder(root, a), state["matrix"], game, manifest["image"])
+        manifest.update(nexus_commit=upgrade.OPENING_REVISION, runner_sha256=upgrade.OPENING_RUNNER,
+                        opening_slots=scope, recovery={"starts": 39})
+        ledger.commit(db, state, "opening")
+    approval = ledger.digest(manifest)
+    change = ["revise-glm", "--state-dir", str(root), "--from-digest", approval, "--openrouter-limit", "90"]
+    resume = ["resume", "--state-dir", str(root), "--approve"]
+    backup = root / "ledger.before-glm-revision.db"
+    assert len(state["attempts"]) == 41
+    assert supervisor.report(state, 50002)["counts"] == {"pending": 122, "scored": 36, "unscored": 2}
+
+    def collect(directory, matrix, game, current, *, original=None):
+        slot, number = game["slot"], int(directory.name)
+        if slot in scope:
+            expected = original["render"] if original else current["renders"][slot]
+            assert render.fingerprint(directory) == expected
+            route = render.glm_parameters(matrix)["provider"]
+            if number == 1:
+                assert original and route == {"require_parameters": True}
+            else:
+                assert not original
+                assert route == {"require_parameters": True, "allow_fallbacks": False,
+                                 "only": ["reka", "modal"], "order": ["reka", "modal"]}
+        return answers[slot, number]
+
+    monkeypatch.setattr(runtime, "collect", collect)
+    with pytest.raises(ValueError, match="approval"):
+        main([*change[:4], "wrong", *change[5:]])
+    missing = deepcopy(state)
+    del ledger.last(missing, scope[1])["settled"]
+    with pytest.raises(ValueError, match="settled GLM"):
+        upgrade.revise_glm(root, missing, approval, "90")
+    with monkeypatch.context() as patch:
+        patch.setattr(runtime, "collect", lambda *a, **kw: {})
+        with pytest.raises(ValueError, match="changed result"):
+            main(change)
+    assert not backup.exists()
+    with ledger.writer(root) as db:
+        assert ledger.load(db) == state
+    assert main(change) == 0
+    with ledger.writer(root) as db:
+        revised = ledger.load(db)
+    assert revised["manifest"]["limits"] == dict(manifest["limits"], openrouter="90")
+    assert ledger.budget(revised)["totals"]["spent"] == ledger.budget(state)["totals"]["spent"]
+    assert ledger.budget(revised)["totals"]["limit"] == ledger.budget(state)["totals"]["limit"]
+    assert revised["attempts"] == [dict(a, superseded=True) if a["slot"] in scope else a
+                                   for a in state["attempts"]]
+    assert {s for s in revised["slots"] if state["slots"][s] != revised["slots"][s]} == set(scope)
+    assert {s for s, h in manifest["renders"].items() if h != revised["manifest"]["renders"][s]} == {
+        g["slot"] for g in state["matrix"]["assignments"] if g["preset"] == "glm"}
+    assert archive.verify(Path(revised["last_zip"]))["scored"] == 34
+    new = ledger.digest(revised["manifest"])
+    with pytest.raises(ValueError, match="approval"):
+        main([*resume, approval])
+    for wallet in state["matrix"]["budget"]["wallets"].values():
+        monkeypatch.setenv(wallet["key_env"], "dummy")
+
+    launches = []
+
+    def launch(root, db, current, game, now, *_):
+        slot = game["slot"]
+        a = policy.reserve(current, game, now)
+        launches.append(slot)
+        assert a["number"] == 2 and a["paid_number"] == 1
+        render.render(supervisor.folder(root, a), current["matrix"], game, manifest["image"])
+        answers[slot, 2] = dict(answers[slot, 1], trace="new-" + slot, service="new-service-" + slot)
+        a["state"] = current["slots"][slot]["state"] = "running"
+        return SimpleNamespace(poll=lambda: 0, wait=lambda: 0)
+
+    cycle = supervisor.cycle
+    monkeypatch.setattr(supervisor, "launch", launch)
+    monkeypatch.setattr(supervisor, "cycle", lambda *a, **kw: cycle(*a, **kw, sleep=lambda _: None))
+    for expected in (scope[:1], scope, scope):
+        assert main([*resume, new, "--max-new", "1"]) == 2
+        assert launches == expected
+        assert main(change) == 0
+    with ledger.writer(root) as db:
+        final = ledger.load(db)
+    with sqlite3.connect(backup) as copy:
+        assert ledger.load(copy) == state
+    assert json.loads((root / "manifest.json").read_bytes()) == original["manifest"]
+    assert ledger.digest(final["manifest"]) == new
+    assert final["attempts"][:41] == revised["attempts"]
+    assert all(row["selected"] == 2 if k in scope else row == state["slots"][k]
+               for k, row in final["slots"].items())
+    assert not policy.candidates(final, 100000)
+    assert archive.verify(Path(final["last_zip"]))["scored"] == 36

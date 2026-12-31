@@ -147,7 +147,7 @@ def forecast(state):
     history = defaultdict(list)
     for a in state["attempts"]:
         g = index[a["slot"]]
-        if (a["state"] == "finished" and a["result"].get("score") is not None
+        if (a["state"] == "finished" and not a.get("superseded") and a["result"].get("score") is not None
                 and not unresolved(a) and g != CONTROL):
             history[g["preset"], g["condition"]].append(_charge(a))
     prices = {}

@@ -82,14 +82,24 @@ def candidates(state, now):
     return sorted(eligible, key=priority)
 
 
+def _start_limit(state, slot):
+    if slot == "control":
+        return 1
+    # Restart retry numbering for the corrected configuration. Its predecessor
+    # still consumed one of the study's three paid starts for this slot.
+    replaced = slot in state["manifest"].get("glm_revision", {}).get("slots", ())
+    return state["matrix"]["execution"]["max_paid_starts_per_slot"] - int(replaced)
+
+
 def reserve(state, game, now):
     slot = game["slot"]
     if game not in candidates(state, now):
         raise ValueError("ineligible dispatch")
     prev = last(state, slot)
     starts = 1 if not prev else prev["number"] + 1
-    paid_number = 1 + sum(v["slot"] == slot and not v.get("unpaid") for v in state["attempts"])
-    if paid_number > (1 if game == CONTROL else state["matrix"]["execution"]["max_paid_starts_per_slot"]):
+    paid_number = 1 + sum(v["slot"] == slot and not v.get("unpaid") and not v.get("superseded")
+                          for v in state["attempts"])
+    if paid_number > _start_limit(state, slot):
         raise ValueError("start limit reached")
     attempt = dict(slot=slot, number=starts, paid_number=paid_number, state="reserved", reserved=str(forecast(state)[slot]),
                    started=now, ended=None, result={})
@@ -108,7 +118,7 @@ def quarantine(state, attempt, now, reason="integrity"):
 def schedule_retry(state, a, now, *, jitter=None, until=0):
     """Keep the paid start and schedule a fresh history only for an undecided game."""
     policy = state["matrix"]["execution"]
-    if a["result"].get("world") == "active" and a["paid_number"] < policy["max_paid_starts_per_slot"]:
+    if a["result"].get("world") == "active" and a["paid_number"] < _start_limit(state, a["slot"]):
         jitter = secrets.randbelow(policy["jitter_seconds"][1] + 1) if jitter is None else jitter
         deadline = max(now + policy["retry_wait_seconds"][a["paid_number"] - 1] + jitter, until)
         a.update(jitter=jitter, deadline=deadline)

@@ -10,6 +10,8 @@ REVISION = "5e0d7affa7bbe8f55c6a1e2e65cdbf3b4f9c2f81"
 RUNNER = "90e3162c31f1f6b31fe7acc8cfbe71d01856476d47dcabcb9dfe9e6d4239dcbf"
 RECOVERY_REVISION = "ed6bb9d5626192291ab91afaedb28b7f9c1bd0e1"
 RECOVERY_RUNNER = "b87e13ea22be530acfc269a98c6bf6954ef4b41e16c29283d6c3d741330fe896"
+OPENING_REVISION = "f8e1d064ec7e063d47c499732e08e0de94499259"
+OPENING_RUNNER = "2b259b6ef79adbc0c9ef68c7966afb9bb670329cc3fa1111d35249fc26019a1f"
 TIMEOUT = ("failed to generate response: error decoding response: "
            "failed to read response body: context deadline exceeded")
 
@@ -19,7 +21,7 @@ def _check_slots(state):
     if state["slots"]["control"]["score"] != 1 or state["slots"].keys() != ledger.games(state).keys():
         raise ValueError("missing control or assignments")
     for slot, row in state["slots"].items():
-        starts = [a for a in state["attempts"] if a["slot"] == slot]
+        starts = [a for a in state["attempts"] if a["slot"] == slot and not a.get("superseded")]
         if (row["state"] in ledger.ACTIVE | {"quarantined"}
                 or (row["state"] == "pending" and starts)
                 or (row["state"] != "pending" and not starts)):
@@ -92,6 +94,67 @@ def scope_opening(root, state, approval):
     current = runtime.identity(manifest["image"], image_revision=REVISION)
     state["manifest"] = dict(manifest, recovery=recovery, opening_slots=opening,
                              nexus_commit=current["nexus_commit"], runner_sha256=current["runner_sha256"])
+    return True
+
+
+def revise_glm(root, state, approval, openrouter_limit):
+    """Replace the opening GLM condition once, keeping its paid evidence and scoped approval."""
+    manifest = state["manifest"]
+    prior = manifest.get("prior", {})
+    original = json.loads((root / "manifest.json").read_bytes())
+    if (prior.get("approval") != ledger.digest(original) or prior["nexus_commit"] != REVISION
+            or manifest["state_dir"] != str(root) or manifest["run_id"] != state["run_id"]):
+        raise ValueError("expected the original preflight and matching study")
+    if any(a["state"] != "finished" or supervisor.running(a) for a in state["attempts"]):
+        raise ValueError("drain and verify every start before revising GLM")
+    limit = ledger.money(openrouter_limit)
+    _check_slots(state)
+    if revision := manifest.get("glm_revision"):
+        if revision["approval"] != approval or limit != ledger.money(manifest["limits"]["openrouter"]):
+            raise ValueError("different GLM revision approval or allocation")
+        return False
+    if (ledger.digest(manifest) != approval or manifest["nexus_commit"] != OPENING_REVISION
+            or manifest["runner_sha256"] != OPENING_RUNNER
+            or state["matrix"] != render.load_matrix(runtime.MATRIX)):
+        raise ValueError("wrong opening approval, matrix or host revision")
+
+    games = state["matrix"]["assignments"]
+    glm = [g["slot"] for g in games if g["preset"] == "glm"]
+    scope = [g["slot"] for g in games if g["stage"] == 1 and g["preset"] == "glm"]
+    if manifest.get("opening_slots") != scope or len(scope) != 2:
+        raise ValueError("expected the restricted Stage 1 GLM pair")
+    for game in games:
+        status = state["slots"][game["slot"]]["state"]
+        if status not in (ledger.CLOSED if game["stage"] == 1 else {"pending"}):
+            raise ValueError("expected exactly Stage 1 closed and no later games")
+    if state["holds"] or any(ledger.unresolved(a) for a in state["attempts"]):
+        raise ValueError("resolve outstanding holds or charges before revising GLM")
+    for slot in scope:
+        starts = [a for a in state["attempts"] if a["slot"] == slot]
+        if (len(starts) != 1 or state["slots"][slot]["selected"] != 1
+                or starts[0]["result"]["kind"] != "Failed" or "settled" not in starts[0]):
+            raise ValueError("expected two settled GLM losses on the original route")
+
+    revised = render.revise_glm(state["matrix"])
+    renders = render.compile_matrix(revised, manifest["image"])
+    old = manifest["renders"]
+    if (old != render.compile_matrix(state["matrix"], manifest["image"])
+            or {k for k in renders if renders[k] != old[k]} != set(glm)):
+        raise ValueError("expected only the eight GLM inputs to change")
+    current = runtime.identity(manifest["image"], image_revision=REVISION)
+    revision = dict(approval=approval, nexus_commit=manifest["nexus_commit"],
+                    runner_sha256=manifest["runner_sha256"], starts=len(state["attempts"]),
+                    slots=scope, renders={k: old[k] for k in scope},
+                    provider=render.glm_parameters(state["matrix"])["provider"])
+    state["manifest"] = dict(manifest, glm_revision=revision, renders=renders,
+                             limits=dict(manifest["limits"], openrouter=str(limit)),
+                             nexus_commit=current["nexus_commit"], runner_sha256=current["runner_sha256"])
+    state["matrix"] = revised
+    for slot in scope:
+        ledger.last(state, slot)["superseded"] = True
+        state["slots"][slot].update(state="pending", selected=None, score=None,
+                                    reason="glm_route_revised", deadline=None)
+    _check_slots(state)
     return True
 
 

@@ -25,7 +25,8 @@ def parse(argv):
     cli = argparse.ArgumentParser(description=__doc__)
     sub = cli.add_subparsers(dest="action", required=True)
     for name in ("plan", "preflight", "run", "resume", "status", "pause", "verify", "export",
-                 "settle", "close", "release", "repair", "requeue", "upgrade", "scope-opening"):
+                 "settle", "close", "release", "repair", "requeue", "upgrade", "scope-opening",
+                 "revise-glm"):
         p = sub.add_parser(name)
         if name != "plan":
             p.add_argument("--state-dir", type=Path, required=True)
@@ -54,6 +55,9 @@ def parse(argv):
             p.add_argument("--settle", nargs=3, metavar=("SLOT", "NUMBER", "USD"))
         if name == "scope-opening":
             p.add_argument("--from-digest", required=True, help="recovery approval digest")
+        if name == "revise-glm":
+            p.add_argument("--from-digest", required=True, help="restricted opening approval digest")
+            p.add_argument("--openrouter-limit", required=True, help="revised total OpenRouter allocation in USD")
     return cli.parse_args(argv)
 
 
@@ -98,6 +102,11 @@ def compile_plan(args, matrix, root=None):
     return 0
 
 
+def approved_matrix(manifest):
+    matrix = render.load_matrix(runtime.MATRIX)
+    return render.revise_glm(matrix) if "glm_revision" in manifest else matrix
+
+
 def check_frozen(root, manifest, matrix):
     if manifest["state_dir"] != str(root):
         raise ValueError("different state directory")
@@ -107,7 +116,7 @@ def check_frozen(root, manifest, matrix):
     for k, value in actual.items():
         if k != "modules" and manifest.get(k) != value:
             raise ValueError(f"{k} changed since preflight")
-    if render.compile_matrix(matrix, manifest["image"]) != manifest["renders"]:
+    if matrix != approved_matrix(manifest) or render.compile_matrix(matrix, manifest["image"]) != manifest["renders"]:
         raise ValueError("input change since preflight")
     runtime.require_space(root, Path(manifest["output"]))
 
@@ -128,13 +137,17 @@ def upgrade_original(root, db, state, args):
 
 
 def upgrade_run(root, db, state, args):
-    if args.action == "scope-opening":
-        backup = root / "ledger.before-opening.db"
-        changed = upgrade.scope_opening(root, state, args.from_digest)
+    if args.action in ("scope-opening", "revise-glm"):
+        if args.action == "revise-glm":
+            backup = root / "ledger.before-glm-revision.db"
+            changed = upgrade.revise_glm(root, state, args.from_digest, args.openrouter_limit)
+        else:
+            backup = root / "ledger.before-opening.db"
+            changed = upgrade.scope_opening(root, state, args.from_digest)
         check_frozen(root, state["manifest"], state["matrix"])
         supervisor.verify_finished(root, state)
         if changed:
-            upgrade.backup_and_commit(db, state, backup, "scope-opening")
+            upgrade.backup_and_commit(db, state, backup, args.action)
         print("Paid scope restricted to", *state["manifest"]["opening_slots"])
     else:
         backup = root / "ledger.before-upgrade.db"
@@ -239,7 +252,7 @@ def main(argv=None):
         if args.action not in ("run", "resume"):
             if not state:
                 raise ValueError("run not initialized")
-            if args.action in {"upgrade", "scope-opening"}:
+            if args.action in {"upgrade", "scope-opening", "revise-glm"}:
                 return upgrade_run(root, db, state, args)
             return maintain(root, db, state, args)
         manifest = json.loads((root / "manifest.json").read_bytes())
@@ -251,7 +264,7 @@ def main(argv=None):
             raise ValueError("approval does not match this preflight")
         if bool(state) != (args.action == "resume"):
             raise ValueError("run initializes once. Use resume only for an existing run")
-        matrix = render.load_matrix(runtime.MATRIX)
+        matrix = approved_matrix(manifest)
         if state and (manifest != state["manifest"] or matrix != state["matrix"]):
             raise ValueError("ledger does not match preflight")
         (root / "pause").unlink(missing_ok=True)

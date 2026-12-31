@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 
-from . import archive, health, ledger, policy, runtime
+from . import archive, health, ledger, policy, render, runtime
 
 # exec retains the process identity written to SQLite. EOF without a release byte exits unpaid.
 GATE = """
@@ -85,7 +85,8 @@ def estimate_remaining(state, now, funds):
     samples, by_wallet = [], {}
     index = ledger.games(state)
     for a in state["attempts"]:
-        if a["slot"] != "control" and a["state"] == "finished" and a["result"].get("score") is not None:
+        if (a["slot"] != "control" and a["state"] == "finished" and not a.get("superseded")
+                and a["result"].get("score") is not None):
             duration = a["ended"] - a["started"]
             if duration > 0:
                 samples.append(duration)
@@ -213,7 +214,13 @@ def inspect_attempt(root, state, a):
     manifest = state["manifest"]
     previous = manifest.get("prior", {}).get("attempts", {})
     original = previous.get(a["slot"], {}).get(str(a["number"]))
-    return runtime.collect(folder(root, a), state["matrix"], game, manifest, original=original)
+    matrix = state["matrix"]
+    if a.get("superseded"):
+        # The old run snapshot and sealed files must still match the original GLM preset.
+        revision = manifest["glm_revision"]
+        matrix = render.load_matrix(runtime.MATRIX)
+        original = {"render": revision["renders"][a["slot"]], "cost_unknown": a["result"]["cost_unknown"]}
+    return runtime.collect(folder(root, a), matrix, game, manifest, original=original)
 
 
 def verify_finished(root, state, *, upgrading=False):
