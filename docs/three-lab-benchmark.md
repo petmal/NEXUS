@@ -206,6 +206,37 @@ reservation. The runner stops after Stage 1 with partial exit code 2.
 Review the GLM charges before separately approving any later stage. This
 digest cannot authorize the rest of the study.
 
+### Correct GLM routing after a completed opening
+
+Use this transition only on the restricted `f8e1d06` study after both original
+GLM losses have been settled and before starting any later stage. A tool
+diagnostic reproduced missing evidence filenames on InferenceNet. The corrected
+GLM 5.4 max condition uses [OpenRouter provider ordering](https://openrouter.ai/docs/guides/routing/provider-selection)
+with Reka first and Modal second. It excludes other public routes. All eight
+GLM inputs change together. The model, effort, tools, prompt, image, worlds
+and the other 153 inputs including the control stay fixed.
+
+```bash
+python3 "$runner" revise-glm --state-dir "$state" --from-digest "$opening_approval" \
+  --openrouter-limit "$openrouter_limit"
+```
+
+The limit is the revised wallet allocation for the **entire** study. The
+offline command leaves the original preflight files intact, verifies the old
+evidence and saves `ledger.before-glm-revision.db` before committing. Inspect the
+reported budget and use the printed **new** digest with `resume --through-stage 1`.
+The approval remains restricted to the GLM pair even without the stage flag.
+Repeating the transition with the same inputs never reopens a replacement.
+
+The original attempts remain in their numbered directories. They appear as
+`superseded` in analysis exports and still count towards spend and the three
+paid starts per slot. Attempt 2 is the first game under the revised condition.
+At most one further paid start is available for an eligible transient
+interruption. A replacement score stands regardless of the original score.
+Use the actual new attempt number when settling a charge. The export's
+`glm_revision` describes the earlier route, and `matrix.json` gives the revised
+settings derived from the unchanged source matrix.
+
 ## Pause, recover and analyze
 
 - Use `pause --state-dir "$state"` or interrupt once to drain. A second

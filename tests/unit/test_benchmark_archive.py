@@ -197,3 +197,41 @@ def test_late_charge_replaces_estimate_and_active_reservation_is_separate(tmp_pa
     snapshot["budget"]["totals"]["spent"] = "8.32"
     with pytest.raises(ValueError, match="budget"):
         archive.publish(tmp_path, snapshot)
+
+
+def test_glm_route_revision_preserves_evidence_and_costs_but_replaces_scores(tmp_path, snapshot):
+    slots = [g["slot"] for g in snapshot["matrix"]["assignments"] if g["pair"] == "glm-s1"]
+    provider = snapshot["matrix"]["presets"]["glm"]["provider_config"]["runs"][0]["model-parameters"]
+    provider["provider"] = {"require_parameters": True, "only": ["reka", "modal"]}
+    snapshot["manifest"]["recovery"] = {"starts": 39}
+    snapshot["manifest"]["glm_revision"] = {
+        "approval": "private approval", "slots": slots, "renders": {s: "a"*64 for s in slots},
+        "provider": {"require_parameters": True}, "starts": 41,
+    }
+    for slot in slots:
+        snapshot["attempts"].append(dict(_attempt(slot, 1, 0, "failed", "1"),
+                                         superseded=True, settled="0.25"))
+    snapshot["budget"]["totals"]["spent"] = "5.60"
+    files = _read(archive.publish(tmp_path, snapshot))
+    assert b"private approval" not in files["manifest.json"]
+    assert json.loads(files["manifest.json"])["glm_revision"]["provider"] == {"require_parameters": True}
+    rows = [r for r in csv.DictReader(io.StringIO(files["games.csv"].decode())) if r["slot"] in slots]
+    assert all(r["world"] == r["kind"] == r["initial_score"] == "" for r in rows)
+    old = [json.loads(line) for line in files["attempts.jsonl"].splitlines()[-2:]]
+    assert all(r["superseded"] and r["score"] == 0 and r["cost"] == "0.25" for r in old)
+    assert all(json.loads(line)["events"] for line in files["evidence.jsonl"].splitlines()[-2:])
+
+    first, second = slots
+    snapshot["slots"][first].update(state="scored", selected=1, score=0)
+    with pytest.raises(ValueError, match="invalid selected score"):
+        archive.publish(tmp_path, snapshot, pair="glm-s1")
+    snapshot["attempts"].extend([_attempt(first, 2, 1, "won", "1"),
+                                 _attempt(second, 2, None, "active", "1"),
+                                 _attempt(second, 3, 0, "failed", "1")])
+    snapshot["slots"][first].update(selected=2, score=1)
+    snapshot["slots"][second].update(state="scored", selected=3, score=0)
+    pair = archive.publish(tmp_path, snapshot, pair="glm-s1")
+    assert archive.verify(pair)["complete_pairs"] == 1
+    summary = json.loads(_read(pair)["summary.json"])
+    assert summary["initial_wins"] == summary["initial_scored"] == summary["wins"] == 1
+    assert summary["scored"] == 2 and summary["attempts"] == 5 and summary["reported_usd"] == "3.50"

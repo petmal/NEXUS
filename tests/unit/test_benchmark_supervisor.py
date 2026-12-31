@@ -411,3 +411,31 @@ def test_opening_approval_keeps_financial_and_operator_gates(admitted):
     assert state["cooldown"]["glm"] > 10
     assert supervisor.report(state, 10)["waiting_until"] is None
     assert not policy.candidates(state, 100000)
+
+
+def test_corrected_glm_route_keeps_spending_and_physical_start_limit(admitted):
+    state = admitted
+    first, second = scope = ["glm-standard-1445-1", "glm-standard-1447-1"]
+    state["manifest"]["opening_slots"] = scope
+    for slot in scope:
+        a = policy.reserve(state, ledger.games(state)[slot], 10)
+        policy.finish(state, a, outcome(0, "failed", cost="8"), 11)
+        a["superseded"] = True
+    for slot in scope:
+        state["slots"][slot].update(state="pending", score=None, selected=None)
+    state["manifest"]["glm_revision"] = {"slots": scope}
+    state["matrix"] = render.revise_glm(state["matrix"])
+    game = ledger.games(state)[first]
+    assert ledger.forecast(state)[first] == ledger.baseline(state["matrix"], game)
+    assert ledger.budget(state)["wallets"]["openrouter"]["spent"] == "16"
+    a = policy.reserve(state, game, 20)
+    assert (a["number"], a["paid_number"]) == (2, 1)
+    policy.finish(state, a, outcome(None, "active", "transient"), 21, jitter=0)
+    assert state["slots"][first]["deadline"] == 1821
+    assert not policy.candidates(state, 1820)
+    retry = policy.reserve(state, game, 1821)
+    assert (retry["number"], retry["paid_number"]) == (3, 2)
+    policy.finish(state, retry, outcome(None, "active", "transient"), 1822)
+    assert state["slots"][first]["state"] == "unscored"
+    assert policy.candidates(state, 100000) == [ledger.games(state)[second]]
+    assert supervisor.report(state, 100000)["replacements"] == 1
