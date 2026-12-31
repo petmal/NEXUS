@@ -225,7 +225,8 @@ def test_opening_scope_preserves_recovery_and_stops_after_two_games(stopped, mon
     assert archive.verify(Path(final["last_zip"]))["scored"] == 36
 
 
-def test_revise_only_settled_glm_pair_and_resume_once_per_slot(stopped, monkeypatch):
+@pytest.fixture()
+def closed_opening(stopped):
     root, original, args = stopped
     assert main(args) == 0
     with ledger.writer(root) as db:
@@ -247,6 +248,12 @@ def test_revise_only_settled_glm_pair_and_resume_once_per_slot(stopped, monkeypa
         manifest.update(nexus_commit=upgrade.OPENING_REVISION, runner_sha256=upgrade.OPENING_RUNNER,
                         opening_slots=scope, recovery={"starts": 39})
         ledger.commit(db, state, "opening")
+    return root, original, state, answers, scope
+
+
+def test_revise_only_settled_glm_pair_and_resume_once_per_slot(closed_opening, monkeypatch):
+    root, original, state, answers, scope = closed_opening
+    manifest = state["manifest"]
     approval = ledger.digest(manifest)
     change = ["revise-glm", "--state-dir", str(root), "--from-digest", approval, "--openrouter-limit", "90"]
     resume = ["resume", "--state-dir", str(root), "--approve"]
@@ -330,3 +337,88 @@ def test_revise_only_settled_glm_pair_and_resume_once_per_slot(stopped, monkeypa
                for k, row in final["slots"].items())
     assert not policy.candidates(final, 100000)
     assert archive.verify(Path(final["last_zip"]))["scored"] == 36
+
+
+def test_extend_study_preserves_opening_and_resumes_every_later_stage(closed_opening, monkeypatch):
+    root, original, state, answers, scope = closed_opening
+    assert upgrade.revise_glm(root, state, ledger.digest(state["manifest"]), "90")
+    state["manifest"].update(nexus_commit=upgrade.GLM_REVISION, runner_sha256=upgrade.GLM_RUNNER)
+    previous = ledger.digest(state["manifest"])
+    for slot in scope:
+        a = policy.reserve(state, ledger.games(state)[slot], 60000)
+        answers[slot, 2] = dict(answers[slot, 1], trace="retest-" + slot, service="new-" + slot)
+        policy.finish(state, a, answers[slot, 2], 60001)
+    # One charge is already reconciled, the other is still an estimate.
+    ledger.last(state, scope[0])["settled"] = "0.9100"
+    with ledger.writer(root) as db:
+        ledger.commit(db, state, "retest")
+    settled = deepcopy(state)
+    ledger.last(settled, scope[1])["settled"] = "1.02"
+    expected = upgrade.opening_digest(settled)
+    extend = ["extend-study", "--state-dir", str(root), "--from-digest", previous,
+              "--opening-digest", expected, "--settle", scope[0], "2", "0.91",
+              "--settle", scope[1], "2", "1.02"]
+    backup = root / "ledger.before-continuation.db"
+    monkeypatch.setattr(supervisor, "inspect_attempt", lambda root, state, a: answers[a["slot"], a["number"]])
+    for index, value, problem in [(4, "old", "approval"), (6, "wrong", "settlements"),
+                                  (9, "1", "replacements"), (10, "0.92", "settlement differs"),
+                                  (12, GROK, "replacements")]:
+        bad = extend.copy()
+        bad[index] = value
+        with pytest.raises(ValueError, match=problem):
+            main(bad)
+    with monkeypatch.context() as patch:
+        patch.setattr(supervisor, "inspect_attempt", lambda *a: {})
+        with pytest.raises(ValueError, match="changed result"):
+            main(extend)
+    with ledger.writer(root) as db:
+        assert ledger.load(db) == state
+    assert not backup.exists()
+    assert main(extend) == 0
+    with ledger.writer(root) as db:
+        ready = ledger.load(db)
+    assert ready["slots"] == state["slots"] and ready["attempts"] == settled["attempts"]
+    assert ledger.budget(ready) == ledger.budget(settled)
+    assert ready["matrix"] == state["matrix"]
+    assert ready["manifest"]["renders"] == state["manifest"]["renders"]
+    meta = archive.verify(Path(ready["last_zip"]))
+    assert "opening_slots" not in meta
+    assert meta["continuation"] == dict(nexus_commit=upgrade.GLM_REVISION, runner_sha256=upgrade.GLM_RUNNER, starts=43)
+    resume = ["resume", "--state-dir", str(root), "--approve"]
+    with pytest.raises(ValueError, match="approval"):
+        main([*resume, previous])
+    with pytest.raises(ValueError, match="frozen"):
+        main(["settle", "--state-dir", str(root), GROK, "1", "0.1"])
+    for wallet in ready["matrix"]["budget"]["wallets"].values():
+        monkeypatch.setenv(wallet["key_env"], "dummy")
+    launches = []
+
+    def launch(root, db, current, game, now, *_):
+        slot = game["slot"]
+        a = policy.reserve(current, game, now)
+        assert game["stage"] > 1 and a["number"] == 1
+        launches.append(slot)
+        answers[slot, 1] = dict(answers[GROK, 1], trace=slot, service="later-" + slot, cost="0.01")
+        a["state"] = current["slots"][slot]["state"] = "running"
+        return SimpleNamespace(poll=lambda: 0, wait=lambda: 0)
+
+    cycle = supervisor.cycle
+    monkeypatch.setattr(supervisor, "launch", launch)
+    monkeypatch.setattr(supervisor.health, "ready", lambda *a: True)
+    monkeypatch.setattr(supervisor, "cycle", lambda *a, **kw: cycle(*a, **kw, sleep=lambda _: None))
+    digest = ledger.digest(ready["manifest"])
+    assert main([*resume, digest, "--max-new", "1"]) == 2
+    assert len(launches) == 1 and ledger.games(ready)[launches[0]]["stage"] == 2
+    assert main(extend) == 0
+    assert main([*resume, digest, "--through-stage", "5"]) == 0
+    assert main([*resume, digest]) == 0
+    with ledger.writer(root) as db:
+        final = ledger.load(db)
+    assert len(launches) == len(set(launches)) == 122
+    assert final["attempts"][:43] == settled["attempts"]
+    assert upgrade.opening_digest(final) == expected
+    assert ledger.digest(final["manifest"]) == digest
+    assert archive.verify(Path(final["last_zip"]))["closed"] == 160
+    assert json.loads((root / "manifest.json").read_bytes()) == original["manifest"]
+    with sqlite3.connect(backup) as copy:
+        assert ledger.load(copy) == state

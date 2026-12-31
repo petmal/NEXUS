@@ -237,6 +237,41 @@ Use the actual new attempt number when settling a charge. The export's
 `glm_revision` describes the earlier route, and `matrix.json` gives the revised
 settings derived from the unchanged source matrix.
 
+### Continue through Stages 2–5
+
+For a completed opening on `1ade972`, keep the existing state directory,
+MindTrial installation and image. The offline extension needs the previous
+GLM approval and an independent digest of the settled opening. The private
+launcher supplies both, plus the matched charges for the two replacements.
+
+```bash
+python3 "$runner" extend-study --state-dir "$state" --from-digest "$glm_approval" \
+  --opening-digest "$opening_digest" \
+  --settle glm-standard-1445-1 2 "$charge_1445" \
+  --settle glm-standard-1447-1 2 "$charge_1447"
+```
+
+The digest binds the run ID, control and Stage 1 decisions, ordered attempt
+identities, scores, superseded flags and reconciled amounts. Compute it from
+the reviewed cumulative export and matched charges using the fields in
+[`opening_digest`](../examples/mindtrial/benchmark/upgrade.py). A matching
+settlement stays intact. A conflict or changed result stops the extension.
+After verifying completed evidence, the runner saves
+`ledger.before-continuation.db` before committing the extension and any
+missing replacement settlements together. Repeating the command keeps this
+backup and the new approval. Stage 1 and control charges are now frozen.
+
+Review the totals and use the **new** approval to start or resume paid work.
+
+```bash
+python3 "$runner" resume --state-dir "$state" --approve "$approval" --through-stage 5
+```
+
+The scheduler continues across stage boundaries without another approval.
+The standard wallet, total budget, retry and evidence checks still apply.
+The two unscored opening games stay closed. A pause or interruption does
+not require another extension.
+
 ## Pause, recover and analyze
 
 - Use `pause --state-dir "$state"` or interrupt once to drain. A second

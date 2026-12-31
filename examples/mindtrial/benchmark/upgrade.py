@@ -12,6 +12,8 @@ RECOVERY_REVISION = "ed6bb9d5626192291ab91afaedb28b7f9c1bd0e1"
 RECOVERY_RUNNER = "b87e13ea22be530acfc269a98c6bf6954ef4b41e16c29283d6c3d741330fe896"
 OPENING_REVISION = "f8e1d064ec7e063d47c499732e08e0de94499259"
 OPENING_RUNNER = "2b259b6ef79adbc0c9ef68c7966afb9bb670329cc3fa1111d35249fc26019a1f"
+GLM_REVISION = "1ade972450b33ec1c2f0403fee6d847f6adfb7e2"
+GLM_RUNNER = "9b50090893add23e766be7b52c4cd75eac595646c1e5f935c2b7539fee48a2cf"
 TIMEOUT = ("failed to generate response: error decoding response: "
            "failed to read response body: context deadline exceeded")
 
@@ -155,6 +157,72 @@ def revise_glm(root, state, approval, openrouter_limit):
         state["slots"][slot].update(state="pending", selected=None, score=None,
                                     reason="glm_route_revised", deadline=None)
     _check_slots(state)
+    return True
+
+
+def opening_digest(state):
+    """Bind the control and opening decisions to their ordered traces and settled amounts."""
+    keys = {"control"} | {g["slot"] for g in state["matrix"]["assignments"] if g["stage"] == 1}
+    slots = {k: [v["state"], v["score"], v["selected"], v["reason"]]
+             for k, v in state["slots"].items() if k in keys}
+    starts = [[a["slot"], a["number"], a["result"]["trace"], a["result"]["score"],
+               bool(a.get("superseded")), str(ledger.money(a["settled"]).normalize()) if "settled" in a else None]
+              for a in state["attempts"] if a["slot"] in keys]
+    return ledger.digest([state["run_id"], slots, starts])
+
+
+def extend_study(root, state, approval, expected, settlements):
+    """Enable ordinary scheduling after a verified opening, without reselecting any game."""
+    manifest = state["manifest"]
+    prior = manifest.get("prior", {})
+    if (prior.get("approval") != ledger.digest(json.loads((root / "manifest.json").read_bytes()))
+            or prior["nexus_commit"] != REVISION or manifest["state_dir"] != str(root)
+            or manifest["run_id"] != state["run_id"]):
+        raise ValueError("expected the original preflight and matching study")
+    if any(a["state"] != "finished" or supervisor.running(a) for a in state["attempts"]):
+        raise ValueError("drain and verify every start before extending the study")
+    continuation = manifest.get("continuation")
+    if continuation:
+        if continuation["approval"] != approval or continuation["opening_digest"] != expected:
+            raise ValueError("different continuation approval or opening digest")
+    elif (ledger.digest(manifest) != approval or manifest["nexus_commit"] != GLM_REVISION
+          or manifest["runner_sha256"] != GLM_RUNNER
+          or manifest.get("opening_slots") != manifest.get("glm_revision", {}).get("slots")):
+        raise ValueError("expected the restricted GLM revision and its approval")
+
+    games = state["matrix"]["assignments"]
+    scope = [g["slot"] for g in games if g["stage"] == 1 and g["preset"] == "glm"]
+    if manifest.get("glm_revision", {}).get("slots") != scope or len(scope) != 2:
+        raise ValueError("expected both revised GLM games")
+    if not continuation:
+        _check_slots(state)
+        if any(state["slots"][g["slot"]]["state"] not in (ledger.CLOSED if g["stage"] == 1 else {"pending"})
+               for g in games):
+            raise ValueError("expected Stage 1 closed and all later games pending")
+    for slot, number, amount in settlements:
+        if slot not in scope or int(number) != 2 or state["slots"][slot]["selected"] != 2:
+            raise ValueError("only the selected GLM replacements can be settled on extension")
+        a = ledger.last(state, slot)
+        if not a or a["number"] != 2 or a.get("superseded"):
+            raise ValueError("missing GLM replacement")
+        amount = ledger.money(amount)
+        if "settled" in a:
+            if ledger.money(a["settled"]) != amount:
+                raise ValueError("existing GLM settlement differs")
+        elif not continuation:
+            a["settled"] = str(amount)
+    if opening_digest(state) != expected:
+        raise ValueError("Stage 1 results or settlements differ from the expected opening")
+    if continuation:
+        return False
+    if state["holds"] or any(ledger.unresolved(a) for a in state["attempts"]):
+        raise ValueError("resolve outstanding holds or charges before extending the study")
+    current = runtime.identity(manifest["image"], image_revision=REVISION)
+    continuation = dict(approval=approval, opening_digest=expected, starts=len(state["attempts"]),
+                        nexus_commit=manifest["nexus_commit"], runner_sha256=manifest["runner_sha256"])
+    state["manifest"] = dict(manifest, continuation=continuation, nexus_commit=current["nexus_commit"],
+                             runner_sha256=current["runner_sha256"])
+    del state["manifest"]["opening_slots"]
     return True
 
 
