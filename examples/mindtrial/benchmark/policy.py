@@ -47,7 +47,10 @@ def candidates(state, now):
     busy = {wallet(matrix, g) for g in active}
     seen, eligible = set(), []
     counts = Counter()
+    completion = state["manifest"].get("completion")
     for g in matrix["assignments"]:
+        if completion and g["slot"] not in completion["slots"]:
+            continue
         if scope is not None and g["slot"] not in scope:
             continue
         p = g["preset"]

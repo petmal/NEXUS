@@ -160,6 +160,8 @@ def _project(snapshot, stage, pair):
         meta["recovery"] = _pick(recovery, "nexus_commit runner_sha256 starts")
     if continuation := snapshot["manifest"].get("continuation"):
         meta["continuation"] = _pick(continuation, "nexus_commit runner_sha256 starts")
+    if completion := snapshot["manifest"].get("completion"):
+        meta["completion"] = _pick(completion, "nexus_commit runner_sha256 starts slots")
     if "opening_slots" in snapshot["manifest"]:
         meta["opening_slots"] = snapshot["manifest"]["opening_slots"]
     if revision := snapshot["manifest"].get("glm_revision"):

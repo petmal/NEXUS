@@ -145,15 +145,22 @@ def forecast(state):
     """Price a remaining start once. Preserve its frozen allocation even after cheap games."""
     matrix, index = state["matrix"], games(state)
     history = defaultdict(list)
+    peak = Counter()
+    completion = state["manifest"].get("completion")
     for a in state["attempts"]:
         g = index[a["slot"]]
+        if (completion and a["state"] == "finished" and not unresolved(a)
+                and not a.get("superseded") and g != CONTROL):
+            # Expensive terminal limitations consume credit even without a score.
+            peak[g["preset"]] = max(peak[g["preset"]], _charge(a))
         if (a["state"] == "finished" and not a.get("superseded") and a["result"].get("score") is not None
                 and not unresolved(a) and g != CONTROL):
             history[g["preset"], g["condition"]].append(_charge(a))
     prices = {}
     for slot, g in index.items():
         samples = history[g["preset"], g["condition"]]
-        prices[slot] = max(baseline(matrix, g), median(samples) if len(samples) >= 2 else ZERO)
+        floor = peak[g["preset"]] if completion and slot in completion["slots"] else ZERO
+        prices[slot] = max(baseline(matrix, g), median(samples) if len(samples) >= 2 else ZERO, floor)
     return prices
 
 

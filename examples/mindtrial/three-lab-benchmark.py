@@ -26,7 +26,7 @@ def parse(argv):
     sub = cli.add_subparsers(dest="action", required=True)
     for name in ("plan", "preflight", "run", "resume", "status", "pause", "verify", "export",
                  "settle", "close", "release", "repair", "requeue", "upgrade", "scope-opening",
-                 "revise-glm", "extend-study"):
+                 "revise-glm", "extend-study", "finish-study"):
         p = sub.add_parser(name)
         if name != "plan":
             p.add_argument("--state-dir", type=Path, required=True)
@@ -62,6 +62,11 @@ def parse(argv):
             p.add_argument("--from-digest", required=True, help="GLM replacement approval digest")
             p.add_argument("--opening-digest", required=True, help="expected settled Stage 1 decisions and attempts")
             p.add_argument("--settle", action="append", default=[], nargs=3, metavar=("SLOT", "NUMBER", "USD"))
+        if name == "finish-study":
+            p.add_argument("--from-digest", required=True, help="continuation approval digest")
+            p.add_argument("--progress-digest", required=True, help="reviewed decisions and starts")
+            p.add_argument("--xai-limit", required=True, help="total xAI allocation in USD")
+            p.add_argument("--mistral-limit", required=True, help="total Mistral allocation in USD")
     return cli.parse_args(argv)
 
 
@@ -141,10 +146,16 @@ def upgrade_original(root, db, state, args):
 
 
 def upgrade_run(root, db, state, args):
-    if "continuation" in state["manifest"] and args.action != "extend-study":
+    if "completion" in state["manifest"] and args.action != "finish-study":
+        raise ValueError("study already approved for completion")
+    if "continuation" in state["manifest"] and args.action not in ("extend-study", "finish-study"):
         raise ValueError("study already extended beyond the opening")
-    if args.action in ("scope-opening", "revise-glm", "extend-study"):
-        if args.action == "extend-study":
+    if args.action in ("scope-opening", "revise-glm", "extend-study", "finish-study"):
+        if args.action == "finish-study":
+            backup = root / "ledger.before-completion.db"
+            changed = upgrade.finish_study(root, state, args.from_digest, args.progress_digest,
+                                           args.xai_limit, args.mistral_limit)
+        elif args.action == "extend-study":
             backup = root / "ledger.before-continuation.db"
             changed = upgrade.extend_study(root, state, args.from_digest, args.opening_digest, args.settle)
         elif args.action == "revise-glm":
@@ -157,7 +168,9 @@ def upgrade_run(root, db, state, args):
         supervisor.verify_finished(root, state)
         if changed:
             upgrade.backup_and_commit(db, state, backup, args.action)
-        if args.action == "extend-study":
+        if args.action == "finish-study":
+            print("Paid scope restricted to", *state["manifest"]["completion"]["slots"])
+        elif args.action == "extend-study":
             print("Verified Stage 1 results and settlements. Paid scope covers remaining games in Stages 2-5.")
         else:
             print("Paid scope restricted to", *state["manifest"]["opening_slots"])
@@ -181,6 +194,7 @@ def maintain(root, db, state, args):
             print("Verified", archive.verify(args.zip)["archive_id"])
         else:
             check_frozen(root, state["manifest"], state["matrix"])
+            upgrade.check_completion(state)
             supervisor.verify_finished(root, state)
             pending = sum(a["state"] != "finished" for a in state["attempts"])
             print("Verified completed evidence. Outstanding attempts", pending)
@@ -266,7 +280,7 @@ def main(argv=None):
         if args.action not in ("run", "resume"):
             if not state:
                 raise ValueError("run not initialized")
-            if args.action in {"upgrade", "scope-opening", "revise-glm", "extend-study"}:
+            if args.action in {"upgrade", "scope-opening", "revise-glm", "extend-study", "finish-study"}:
                 return upgrade_run(root, db, state, args)
             return maintain(root, db, state, args)
         manifest = json.loads((root / "manifest.json").read_bytes())
@@ -283,6 +297,8 @@ def main(argv=None):
             raise ValueError("ledger does not match preflight")
         if "continuation" in manifest and upgrade.opening_digest(state) != manifest["continuation"]["opening_digest"]:
             raise ValueError("Stage 1 results or settlements changed after extension")
+        if state:
+            upgrade.check_completion(state)
         (root / "pause").unlink(missing_ok=True)
         check_frozen(root, manifest, matrix)
         missing = [w["key_env"] for w in matrix["budget"]["wallets"].values()

@@ -422,3 +422,97 @@ def test_extend_study_preserves_opening_and_resumes_every_later_stage(closed_ope
     assert json.loads((root / "manifest.json").read_bytes()) == original["manifest"]
     with sqlite3.connect(backup) as copy:
         assert ledger.load(copy) == state
+
+
+def test_recover_only_the_verified_remaining_games(closed_opening, monkeypatch):
+    root, _, state, answers, glm = closed_opening
+    assert upgrade.revise_glm(root, state, ledger.digest(state["manifest"]), "90")
+    state["manifest"].update(nexus_commit=upgrade.GLM_REVISION, runner_sha256=upgrade.GLM_RUNNER)
+    for slot in glm:
+        a = policy.reserve(state, ledger.games(state)[slot], 60000)
+        result = dict(answers[GROK, 1], trace="new-" + slot, service="new-service-" + slot)
+        policy.finish(state, a, result, 60001)
+    assert upgrade.extend_study(root, state, ledger.digest(state["manifest"]), upgrade.opening_digest(state), [])
+    state["manifest"].update(nexus_commit=upgrade.CONTINUATION_REVISION,
+                             runner_sha256=upgrade.CONTINUATION_RUNNER)
+    timeout = "pro-standard-938-1"
+    scope = [g["slot"] for g in state["matrix"]["assignments"]
+             if g["preset"] in {"grok", "pro", "mistral"} and g["stage"] in {3, 4}
+             and g["slot"] != "mistral-standard-936-2"] + [timeout]
+    for game in state["matrix"]["assignments"]:
+        slot = game["slot"]
+        if game["stage"] == 1 or (slot in scope and slot != timeout):
+            continue
+        a = dict(slot=slot, number=1, paid_number=1, started=70000, state="running", result={})
+        state["attempts"].append(a)
+        result = dict(answers[GROK, 1], trace=slot, service="service-" + slot)
+        if slot == timeout:
+            result.update(kind="Error", score=None, category="unknown", world="active")
+            raw = supervisor.folder(root, a) / "results/mindtrial.json"
+            raw.parent.mkdir(parents=True)
+            row = {"TraceID": slot, "Details": {"Error": {"Message": upgrade.TIMEOUT}}}
+            ledger.save(raw, {"Results": {"deepseek": [row]}})
+        if game["preset"] == "mistral" and game["seed"] == 936:
+            result.update(kind="Error", score=None, category="limitation", cost="2.40")
+        policy.finish(state, a, result, 70001)
+    assert state["holds"] == {"pro": "unknown", "mistral": "repeated_limitation"}
+    with ledger.writer(root) as db:
+        ledger.commit(db, state, "paused")
+    before = ledger.digest(state["manifest"])
+    digest = upgrade.progress_digest(state, scope, len(state["attempts"]))
+    args = ["finish-study", "--state-dir", str(root), "--from-digest", before,
+            "--progress-digest", digest, "--xai-limit", "80", "--mistral-limit", "20"]
+    backup = root / "ledger.before-completion.db"
+    monkeypatch.setattr(supervisor, "inspect_attempt", lambda root, s, a: a["result"])
+    for pos, value, error in [(4, "wrong", "approval"), (6, "stale", "results"),
+                              (8, "1", "limits"), (10, "6", "limits")]:
+        bad = args.copy()
+        bad[pos] = value
+        with pytest.raises(ValueError, match=error):
+            main(bad)
+    for field, bad in [("TraceID", "wrong"), ("Details", {"Error": {"Message": "other error"}})]:
+        ledger.save(raw, {"Results": {"deepseek": [{**row, field: bad}]}})
+        with pytest.raises(ValueError, match="unverified"):
+            main(args)
+    ledger.save(raw, {"Results": {"deepseek": [row]}})
+    with ledger.writer(root) as db:
+        assert ledger.load(db) == state
+    assert not backup.exists()
+    assert main(args) == main(args) == 0
+    with sqlite3.connect(backup) as copy:
+        assert ledger.load(copy) == state
+    with ledger.writer(root) as db:
+        ready = ledger.load(db)
+    assert ready["manifest"]["completion"]["slots"] == sorted(scope)
+    assert ready["holds"] == {} and ready["slots"][timeout]["state"] == "waiting"
+    assert all(ready["slots"][k] == v for k, v in state["slots"].items() if k != timeout)
+    assert all(a["result"] == b["result"] for a, b in zip(ready["attempts"], state["attempts"], strict=True))
+    assert policy.candidates(ready, 100000) == [ledger.games(state)[timeout]]
+    assert policy.reserve(ready, ledger.games(state)[timeout], 100000)["number"] == 2
+    assert ledger.forecast(ready)["mistral-standard-938-2"] == ledger.money("2.40")
+    old = "grok-standard-938-1"
+    ready["slots"][old]["state"] = "pending"
+    assert old not in [g["slot"] for g in policy.candidates(ready, 100000)]
+    with pytest.raises(ValueError, match="prior results"):
+        upgrade.check_completion(ready)
+    assert archive.verify(Path(ready["last_zip"]))["completion"]["slots"] == sorted(scope)
+
+
+def test_continue_only_confirmed_mistral_post_failure_limits(tmp_path):
+    slot = "mistral-standard-938-2"
+    result = dict(trace="matching", cost="2.1", score=None, category="limitation", world="failed",
+                  metrics={"terminal": {"later_tool_calls": 70}})
+    a = dict(slot=slot, number=1, state="finished", result=result)
+    state = dict(holds={"mistral": "repeated_limitation"}, manifest={"completion": {"slots": [slot]}},
+                 matrix=render.load_matrix(runtime.MATRIX))
+    raw = supervisor.folder(tmp_path, a) / "results/mindtrial.json"
+    raw.parent.mkdir(parents=True)
+    message = "failed to generate response: maximum conversation turns exceeded: exceeded limit of 224"
+    for trace, text, allowed in [("other", message, False), ("matching", "format error", False),
+                                 ("matching", message, True)]:
+        row = {"TraceID": trace, "Details": {"Error": {"Message": text}}}
+        ledger.save(raw, {"Results": {"mistralai": [row]}})
+        assert supervisor._expected_turn_limit(tmp_path, state, a) is allowed
+    for change in [dict(world="active"), dict(cost_unknown=True), dict(metrics={"terminal": {}})]:
+        assert not supervisor._expected_turn_limit(tmp_path, state, dict(a, result={**result, **change}))
+    assert not supervisor._expected_turn_limit(tmp_path, dict(state, manifest={}), a)
