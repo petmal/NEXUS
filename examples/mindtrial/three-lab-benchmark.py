@@ -26,7 +26,7 @@ def parse(argv):
     sub = cli.add_subparsers(dest="action", required=True)
     for name in ("plan", "preflight", "run", "resume", "status", "pause", "verify", "export",
                  "settle", "close", "release", "repair", "requeue", "upgrade", "scope-opening",
-                 "revise-glm"):
+                 "revise-glm", "extend-study"):
         p = sub.add_parser(name)
         if name != "plan":
             p.add_argument("--state-dir", type=Path, required=True)
@@ -58,6 +58,10 @@ def parse(argv):
         if name == "revise-glm":
             p.add_argument("--from-digest", required=True, help="restricted opening approval digest")
             p.add_argument("--openrouter-limit", required=True, help="revised total OpenRouter allocation in USD")
+        if name == "extend-study":
+            p.add_argument("--from-digest", required=True, help="GLM replacement approval digest")
+            p.add_argument("--opening-digest", required=True, help="expected settled Stage 1 decisions and attempts")
+            p.add_argument("--settle", action="append", default=[], nargs=3, metavar=("SLOT", "NUMBER", "USD"))
     return cli.parse_args(argv)
 
 
@@ -137,8 +141,13 @@ def upgrade_original(root, db, state, args):
 
 
 def upgrade_run(root, db, state, args):
-    if args.action in ("scope-opening", "revise-glm"):
-        if args.action == "revise-glm":
+    if "continuation" in state["manifest"] and args.action != "extend-study":
+        raise ValueError("study already extended beyond the opening")
+    if args.action in ("scope-opening", "revise-glm", "extend-study"):
+        if args.action == "extend-study":
+            backup = root / "ledger.before-continuation.db"
+            changed = upgrade.extend_study(root, state, args.from_digest, args.opening_digest, args.settle)
+        elif args.action == "revise-glm":
             backup = root / "ledger.before-glm-revision.db"
             changed = upgrade.revise_glm(root, state, args.from_digest, args.openrouter_limit)
         else:
@@ -148,7 +157,10 @@ def upgrade_run(root, db, state, args):
         supervisor.verify_finished(root, state)
         if changed:
             upgrade.backup_and_commit(db, state, backup, args.action)
-        print("Paid scope restricted to", *state["manifest"]["opening_slots"])
+        if args.action == "extend-study":
+            print("Verified Stage 1 results and settlements. Paid scope covers remaining games in Stages 2-5.")
+        else:
+            print("Paid scope restricted to", *state["manifest"]["opening_slots"])
     else:
         backup = root / "ledger.before-upgrade.db"
         upgrade_original(root, db, state, args)
@@ -175,6 +187,8 @@ def maintain(root, db, state, args):
             return 2 if pending else 0
         return 0
     if args.action == "settle":
+        if "continuation" in state["manifest"] and ledger.games(state)[args.slot].get("stage", 1) == 1:
+            raise ValueError("Stage 1 and control charges are frozen")
         record, = [a for a in state["attempts"] if a["slot"] == args.slot and a["number"] == args.number]
         if record["state"] in ledger.ACTIVE:
             raise ValueError("cannot settle an active attempt")
@@ -252,7 +266,7 @@ def main(argv=None):
         if args.action not in ("run", "resume"):
             if not state:
                 raise ValueError("run not initialized")
-            if args.action in {"upgrade", "scope-opening", "revise-glm"}:
+            if args.action in {"upgrade", "scope-opening", "revise-glm", "extend-study"}:
                 return upgrade_run(root, db, state, args)
             return maintain(root, db, state, args)
         manifest = json.loads((root / "manifest.json").read_bytes())
@@ -267,6 +281,8 @@ def main(argv=None):
         matrix = approved_matrix(manifest)
         if state and (manifest != state["manifest"] or matrix != state["matrix"]):
             raise ValueError("ledger does not match preflight")
+        if "continuation" in manifest and upgrade.opening_digest(state) != manifest["continuation"]["opening_digest"]:
+            raise ValueError("Stage 1 results or settlements changed after extension")
         (root / "pause").unlink(missing_ok=True)
         check_frozen(root, manifest, matrix)
         missing = [w["key_env"] for w in matrix["budget"]["wallets"].values()
