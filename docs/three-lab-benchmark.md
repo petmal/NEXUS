@@ -6,6 +6,10 @@ an interrupted schedule and writes standalone analysis ZIPs. The scientific
 protocol and provider settings are in the [versioned matrix](NEXUS-three-lab-matrix-v1.json).
 The older research panels keep their own orders, rosters and reporting contracts.
 
+The completed December study has a [scientific report](research/three-lab-benchmark-results.md),
+[results by configuration](research/three-lab-benchmark-tables.md) and
+[offline checks](research/three-lab-benchmark-methods.md).
+
 ## Experiment
 
 Use the unassisted briefing 10, axis version 2, T3/D1/P0/R1, the visible primary

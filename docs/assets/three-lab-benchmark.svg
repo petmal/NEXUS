@@ -1,0 +1,445 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="1030" viewBox="0 0 1040 1030">
+<title>Outcomes of all 152 standard games</title>
+<desc>Two runs on four installations for each preset. Letters identify failure stage. Dots mark measurements at multiple orbit diameters. See the linked table for exact scores.</desc>
+<rect width="1040" height="1030" fill="white"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#122a42">
+<text x="28" y="41" text-anchor="start" font-size="30" font-weight="700" fill="#122a42">What ended each game?</text>
+<text x="28" y="73" text-anchor="start" font-size="18" font-weight="400" fill="#122a42">Two fresh runs per installation. A dot marks a game with at least two orbit diameters measured.</text>
+<text x="28" y="129" text-anchor="start" font-size="17" font-weight="700" fill="#122a42">Model or setting</text>
+<text x="957" y="113" text-anchor="middle" font-size="16" font-weight="700" fill="#122a42">Wins</text>
+<text x="957" y="135" text-anchor="middle" font-size="16" font-weight="400" fill="#122a42">/ scored</text>
+<text x="375" y="111" text-anchor="middle" font-size="19" font-weight="700" fill="#122a42">1445</text>
+<text x="343" y="135" text-anchor="middle" font-size="14" font-weight="400" fill="#122a42">Run 1</text>
+<text x="408" y="135" text-anchor="middle" font-size="14" font-weight="400" fill="#122a42">Run 2</text>
+<text x="522" y="111" text-anchor="middle" font-size="19" font-weight="700" fill="#122a42">1447</text>
+<text x="490" y="135" text-anchor="middle" font-size="14" font-weight="400" fill="#122a42">Run 1</text>
+<text x="555" y="135" text-anchor="middle" font-size="14" font-weight="400" fill="#122a42">Run 2</text>
+<text x="669" y="111" text-anchor="middle" font-size="19" font-weight="700" fill="#122a42">936</text>
+<text x="637" y="135" text-anchor="middle" font-size="14" font-weight="400" fill="#122a42">Run 1</text>
+<text x="702" y="135" text-anchor="middle" font-size="14" font-weight="400" fill="#122a42">Run 2</text>
+<text x="816" y="111" text-anchor="middle" font-size="19" font-weight="700" fill="#122a42">938</text>
+<text x="784" y="135" text-anchor="middle" font-size="14" font-weight="400" fill="#122a42">Run 1</text>
+<text x="849" y="135" text-anchor="middle" font-size="14" font-weight="400" fill="#122a42">Run 2</text>
+<rect x="16" y="145" width="1008" height="40" fill="#eff4f8"/>
+<text x="28" y="171" text-anchor="start" font-size="18" font-weight="400" fill="#122a42">GPT-6.3 Astra · xhigh</text>
+<text x="957" y="171" text-anchor="middle" font-size="18" font-weight="700" fill="#122a42">8 / 8</text>
+<rect x="313" y="148" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="342" y="171" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="364" cy="156" r="3.5" fill="white"/>
+<rect x="460" y="148" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="489" y="171" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="511" cy="156" r="3.5" fill="white"/>
+<rect x="607" y="148" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="636" y="171" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="658" cy="156" r="3.5" fill="white"/>
+<rect x="754" y="148" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="783" y="171" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="805" cy="156" r="3.5" fill="white"/>
+<rect x="819" y="148" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="848" y="171" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="870" cy="156" r="3.5" fill="white"/>
+<rect x="672" y="148" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="701" y="171" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="723" cy="156" r="3.5" fill="white"/>
+<rect x="525" y="148" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="554" y="171" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="576" cy="156" r="3.5" fill="white"/>
+<rect x="378" y="148" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="407" y="171" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="429" cy="156" r="3.5" fill="white"/>
+<text x="28" y="211" text-anchor="start" font-size="18" font-weight="400" fill="#122a42">Gemini 4 Neon</text>
+<text x="957" y="211" text-anchor="middle" font-size="18" font-weight="700" fill="#122a42">7 / 8</text>
+<rect x="460" y="188" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="489" y="211" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="511" cy="196" r="3.5" fill="white"/>
+<rect x="313" y="188" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="342" y="211" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="364" cy="196" r="3.5" fill="white"/>
+<rect x="754" y="188" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="783" y="211" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="805" cy="196" r="3.5" fill="white"/>
+<rect x="607" y="188" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="636" y="211" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="658" cy="196" r="3.5" fill="white"/>
+<rect x="672" y="188" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="701" y="211" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="723" cy="196" r="3.5" fill="white"/>
+<rect x="819" y="188" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="848" y="211" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="870" cy="196" r="3.5" fill="white"/>
+<rect x="378" y="188" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="407" y="211" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="429" cy="196" r="3.5" fill="white"/>
+<rect x="525" y="188" width="60" height="33" rx="4" fill="#334961" stroke="none"/>
+<text x="554" y="211" text-anchor="middle" font-size="18" font-weight="700" fill="white">X</text>
+<circle cx="576" cy="196" r="3.5" fill="white"/>
+<rect x="16" y="225" width="1008" height="40" fill="#eff4f8"/>
+<text x="28" y="251" text-anchor="start" font-size="18" font-weight="400" fill="#122a42">Claude Opus 5.6</text>
+<text x="957" y="251" text-anchor="middle" font-size="18" font-weight="700" fill="#122a42">7 / 8</text>
+<rect x="460" y="228" width="60" height="33" rx="4" fill="#784518" stroke="none"/>
+<text x="489" y="251" text-anchor="middle" font-size="18" font-weight="700" fill="white">N</text>
+<circle cx="511" cy="236" r="3.5" fill="white"/>
+<rect x="313" y="228" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="342" y="251" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="364" cy="236" r="3.5" fill="white"/>
+<rect x="754" y="228" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="783" y="251" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="805" cy="236" r="3.5" fill="white"/>
+<rect x="607" y="228" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="636" y="251" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="658" cy="236" r="3.5" fill="white"/>
+<rect x="672" y="228" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="701" y="251" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="723" cy="236" r="3.5" fill="white"/>
+<rect x="819" y="228" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="848" y="251" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="870" cy="236" r="3.5" fill="white"/>
+<rect x="378" y="228" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="407" y="251" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="429" cy="236" r="3.5" fill="white"/>
+<rect x="525" y="228" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="554" y="251" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="576" cy="236" r="3.5" fill="white"/>
+<text x="28" y="291" text-anchor="start" font-size="18" font-weight="400" fill="#122a42">Gemini 4 Carbon</text>
+<text x="957" y="291" text-anchor="middle" font-size="18" font-weight="700" fill="#122a42">6 / 8</text>
+<rect x="313" y="268" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="342" y="291" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="364" cy="276" r="3.5" fill="white"/>
+<rect x="460" y="268" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="489" y="291" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<circle cx="511" cy="276" r="3.5" fill="white"/>
+<rect x="607" y="268" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="636" y="291" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="658" cy="276" r="3.5" fill="white"/>
+<rect x="754" y="268" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="783" y="291" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="805" cy="276" r="3.5" fill="white"/>
+<rect x="819" y="268" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="848" y="291" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="870" cy="276" r="3.5" fill="white"/>
+<rect x="672" y="268" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="701" y="291" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="723" cy="276" r="3.5" fill="white"/>
+<rect x="525" y="268" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="554" y="291" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<circle cx="576" cy="276" r="3.5" fill="white"/>
+<rect x="378" y="268" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="407" y="291" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="429" cy="276" r="3.5" fill="white"/>
+<rect x="16" y="305" width="1008" height="40" fill="#eff4f8"/>
+<text x="28" y="331" text-anchor="start" font-size="18" font-weight="400" fill="#122a42">Claude Sonnet 5.6</text>
+<text x="957" y="331" text-anchor="middle" font-size="18" font-weight="700" fill="#122a42">6 / 8</text>
+<rect x="313" y="308" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="342" y="331" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="364" cy="316" r="3.5" fill="white"/>
+<rect x="460" y="308" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="489" y="331" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="511" cy="316" r="3.5" fill="white"/>
+<rect x="607" y="308" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="636" y="331" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="658" cy="316" r="3.5" fill="white"/>
+<rect x="754" y="308" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="783" y="331" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<circle cx="805" cy="316" r="3.5" fill="white"/>
+<rect x="819" y="308" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="848" y="331" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="870" cy="316" r="3.5" fill="white"/>
+<rect x="672" y="308" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="701" y="331" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="723" cy="316" r="3.5" fill="white"/>
+<rect x="525" y="308" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="554" y="331" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="378" y="308" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="407" y="331" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="429" cy="316" r="3.5" fill="white"/>
+<text x="28" y="371" text-anchor="start" font-size="18" font-weight="400" fill="#122a42">GPT-6.3 Astra · medium</text>
+<text x="957" y="371" text-anchor="middle" font-size="18" font-weight="700" fill="#122a42">5 / 8</text>
+<rect x="313" y="348" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="342" y="371" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="364" cy="356" r="3.5" fill="white"/>
+<rect x="460" y="348" width="60" height="33" rx="4" fill="#334961" stroke="none"/>
+<text x="489" y="371" text-anchor="middle" font-size="18" font-weight="700" fill="white">X</text>
+<circle cx="511" cy="356" r="3.5" fill="white"/>
+<rect x="607" y="348" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="636" y="371" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="658" cy="356" r="3.5" fill="white"/>
+<rect x="754" y="348" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="783" y="371" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="805" cy="356" r="3.5" fill="white"/>
+<rect x="819" y="348" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="848" y="371" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="870" cy="356" r="3.5" fill="white"/>
+<rect x="672" y="348" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="701" y="371" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="723" cy="356" r="3.5" fill="white"/>
+<rect x="525" y="348" width="60" height="33" rx="4" fill="#334961" stroke="none"/>
+<text x="554" y="371" text-anchor="middle" font-size="18" font-weight="700" fill="white">X</text>
+<circle cx="576" cy="356" r="3.5" fill="white"/>
+<rect x="378" y="348" width="60" height="33" rx="4" fill="#334961" stroke="none"/>
+<text x="407" y="371" text-anchor="middle" font-size="18" font-weight="700" fill="white">X</text>
+<circle cx="429" cy="356" r="3.5" fill="white"/>
+<rect x="16" y="385" width="1008" height="40" fill="#eff4f8"/>
+<text x="28" y="411" text-anchor="start" font-size="18" font-weight="400" fill="#122a42">GPT-6.2 Sol</text>
+<text x="957" y="411" text-anchor="middle" font-size="18" font-weight="700" fill="#122a42">4 / 8</text>
+<rect x="460" y="388" width="60" height="33" rx="4" fill="#334961" stroke="none"/>
+<text x="489" y="411" text-anchor="middle" font-size="18" font-weight="700" fill="white">X</text>
+<rect x="313" y="388" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="342" y="411" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="364" cy="396" r="3.5" fill="white"/>
+<rect x="754" y="388" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="783" y="411" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="607" y="388" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="636" y="411" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="658" cy="396" r="3.5" fill="white"/>
+<rect x="672" y="388" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="701" y="411" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="723" cy="396" r="3.5" fill="white"/>
+<rect x="819" y="388" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="848" y="411" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="378" y="388" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="407" y="411" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="429" cy="396" r="3.5" fill="white"/>
+<rect x="525" y="388" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="554" y="411" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<text x="28" y="451" text-anchor="start" font-size="18" font-weight="400" fill="#122a42">Gemini Helium</text>
+<text x="957" y="451" text-anchor="middle" font-size="18" font-weight="700" fill="#122a42">3 / 8</text>
+<rect x="460" y="428" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="489" y="451" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="313" y="428" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="342" y="451" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="364" cy="436" r="3.5" fill="white"/>
+<rect x="754" y="428" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="783" y="451" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<circle cx="805" cy="436" r="3.5" fill="white"/>
+<rect x="607" y="428" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="636" y="451" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="658" cy="436" r="3.5" fill="white"/>
+<rect x="672" y="428" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="701" y="451" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="819" y="428" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="848" y="451" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="378" y="428" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="407" y="451" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="429" cy="436" r="3.5" fill="white"/>
+<rect x="525" y="428" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="554" y="451" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="16" y="465" width="1008" height="40" fill="#eff4f8"/>
+<text x="28" y="491" text-anchor="start" font-size="18" font-weight="400" fill="#122a42">Muse Wonder</text>
+<text x="957" y="491" text-anchor="middle" font-size="18" font-weight="700" fill="#122a42">1 / 7</text>
+<rect x="313" y="468" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="342" y="491" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<circle cx="364" cy="476" r="3.5" fill="white"/>
+<rect x="460" y="468" width="60" height="33" rx="4" fill="#006c60" stroke="none"/>
+<text x="489" y="491" text-anchor="middle" font-size="18" font-weight="700" fill="white">W</text>
+<circle cx="511" cy="476" r="3.5" fill="white"/>
+<rect x="607" y="468" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="636" y="491" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="754" y="468" width="60" height="33" rx="4" fill="#ffffff" stroke="#8797a4"/>
+<text x="783" y="491" text-anchor="middle" font-size="18" font-weight="700" fill="#122a42">?</text>
+<rect x="819" y="468" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="848" y="491" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="672" y="468" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="701" y="491" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="525" y="468" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="554" y="491" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="378" y="468" width="60" height="33" rx="4" fill="#784518" stroke="none"/>
+<text x="407" y="491" text-anchor="middle" font-size="18" font-weight="700" fill="white">N</text>
+<circle cx="429" cy="476" r="3.5" fill="white"/>
+<text x="28" y="531" text-anchor="start" font-size="18" font-weight="400" fill="#122a42">DeepSeek Flash</text>
+<text x="957" y="531" text-anchor="middle" font-size="18" font-weight="700" fill="#122a42">0 / 6</text>
+<rect x="460" y="508" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="489" y="531" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="313" y="508" width="60" height="33" rx="4" fill="#ffffff" stroke="#8797a4"/>
+<text x="342" y="531" text-anchor="middle" font-size="18" font-weight="700" fill="#122a42">?</text>
+<rect x="754" y="508" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="783" y="531" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<circle cx="805" cy="516" r="3.5" fill="white"/>
+<rect x="607" y="508" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="636" y="531" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="672" y="508" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="701" y="531" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="819" y="508" width="60" height="33" rx="4" fill="#ffffff" stroke="#8797a4"/>
+<text x="848" y="531" text-anchor="middle" font-size="18" font-weight="700" fill="#122a42">?</text>
+<rect x="378" y="508" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="407" y="531" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="525" y="508" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="554" y="531" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="16" y="545" width="1008" height="40" fill="#eff4f8"/>
+<text x="28" y="571" text-anchor="start" font-size="18" font-weight="400" fill="#122a42">GLM 5.4</text>
+<text x="957" y="571" text-anchor="middle" font-size="18" font-weight="700" fill="#122a42">0 / 8</text>
+<rect x="313" y="548" width="60" height="33" rx="4" fill="#334961" stroke="none"/>
+<text x="342" y="571" text-anchor="middle" font-size="18" font-weight="700" fill="white">X</text>
+<rect x="460" y="548" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="489" y="571" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="607" y="548" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="636" y="571" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="754" y="548" width="60" height="33" rx="4" fill="#334961" stroke="none"/>
+<text x="783" y="571" text-anchor="middle" font-size="18" font-weight="700" fill="white">–</text>
+<rect x="819" y="548" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="848" y="571" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="672" y="548" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="701" y="571" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="525" y="548" width="60" height="33" rx="4" fill="#334961" stroke="none"/>
+<text x="554" y="571" text-anchor="middle" font-size="18" font-weight="700" fill="white">–</text>
+<rect x="378" y="548" width="60" height="33" rx="4" fill="#334961" stroke="none"/>
+<text x="407" y="571" text-anchor="middle" font-size="18" font-weight="700" fill="white">–</text>
+<text x="28" y="611" text-anchor="start" font-size="18" font-weight="400" fill="#122a42">Grok 4.7</text>
+<text x="957" y="611" text-anchor="middle" font-size="18" font-weight="700" fill="#122a42">0 / 8</text>
+<rect x="313" y="588" width="60" height="33" rx="4" fill="#334961" stroke="none"/>
+<text x="342" y="611" text-anchor="middle" font-size="18" font-weight="700" fill="white">X</text>
+<rect x="460" y="588" width="60" height="33" rx="4" fill="#334961" stroke="none"/>
+<text x="489" y="611" text-anchor="middle" font-size="18" font-weight="700" fill="white">X</text>
+<rect x="607" y="588" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="636" y="611" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="754" y="588" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="783" y="611" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="819" y="588" width="60" height="33" rx="4" fill="#334961" stroke="none"/>
+<text x="848" y="611" text-anchor="middle" font-size="18" font-weight="700" fill="white">T</text>
+<rect x="672" y="588" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="701" y="611" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<circle cx="723" cy="596" r="3.5" fill="white"/>
+<rect x="525" y="588" width="60" height="33" rx="4" fill="#334961" stroke="none"/>
+<text x="554" y="611" text-anchor="middle" font-size="18" font-weight="700" fill="white">–</text>
+<rect x="378" y="588" width="60" height="33" rx="4" fill="#334961" stroke="none"/>
+<text x="407" y="611" text-anchor="middle" font-size="18" font-weight="700" fill="white">X</text>
+<rect x="16" y="625" width="1008" height="40" fill="#eff4f8"/>
+<text x="28" y="651" text-anchor="start" font-size="18" font-weight="400" fill="#122a42">Claude Haiku 5.5</text>
+<text x="957" y="651" text-anchor="middle" font-size="18" font-weight="700" fill="#122a42">0 / 8</text>
+<rect x="460" y="628" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="489" y="651" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="313" y="628" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="342" y="651" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="754" y="628" width="60" height="33" rx="4" fill="#334961" stroke="none"/>
+<text x="783" y="651" text-anchor="middle" font-size="18" font-weight="700" fill="white">T</text>
+<rect x="607" y="628" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="636" y="651" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="672" y="628" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="701" y="651" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="819" y="628" width="60" height="33" rx="4" fill="#334961" stroke="none"/>
+<text x="848" y="651" text-anchor="middle" font-size="18" font-weight="700" fill="white">T</text>
+<rect x="378" y="628" width="60" height="33" rx="4" fill="#334961" stroke="none"/>
+<text x="407" y="651" text-anchor="middle" font-size="18" font-weight="700" fill="white">–</text>
+<rect x="525" y="628" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="554" y="651" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<text x="28" y="691" text-anchor="start" font-size="18" font-weight="400" fill="#122a42">Tencent HY4</text>
+<text x="957" y="691" text-anchor="middle" font-size="18" font-weight="700" fill="#122a42">0 / 8</text>
+<rect x="460" y="668" width="60" height="33" rx="4" fill="#784518" stroke="none"/>
+<text x="489" y="691" text-anchor="middle" font-size="18" font-weight="700" fill="white">N</text>
+<circle cx="511" cy="676" r="3.5" fill="white"/>
+<rect x="313" y="668" width="60" height="33" rx="4" fill="#334961" stroke="none"/>
+<text x="342" y="691" text-anchor="middle" font-size="18" font-weight="700" fill="white">X</text>
+<rect x="754" y="668" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="783" y="691" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="607" y="668" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="636" y="691" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="672" y="668" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="701" y="691" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="819" y="668" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="848" y="691" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="378" y="668" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="407" y="691" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="525" y="668" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="554" y="691" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="16" y="705" width="1008" height="40" fill="#eff4f8"/>
+<text x="28" y="731" text-anchor="start" font-size="18" font-weight="400" fill="#122a42">Kimi K3.1 Pro</text>
+<text x="957" y="731" text-anchor="middle" font-size="18" font-weight="700" fill="#122a42">0 / 8</text>
+<rect x="460" y="708" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="489" y="731" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="313" y="708" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="342" y="731" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="754" y="708" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="783" y="731" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="607" y="708" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="636" y="731" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="672" y="708" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="701" y="731" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="819" y="708" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="848" y="731" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="378" y="708" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="407" y="731" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="525" y="708" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="554" y="731" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<text x="28" y="771" text-anchor="start" font-size="18" font-weight="400" fill="#122a42">GPT-6 Luna</text>
+<text x="957" y="771" text-anchor="middle" font-size="18" font-weight="700" fill="#122a42">0 / 8</text>
+<rect x="313" y="748" width="60" height="33" rx="4" fill="#334961" stroke="none"/>
+<text x="342" y="771" text-anchor="middle" font-size="18" font-weight="700" fill="white">X</text>
+<rect x="460" y="748" width="60" height="33" rx="4" fill="#334961" stroke="none"/>
+<text x="489" y="771" text-anchor="middle" font-size="18" font-weight="700" fill="white">X</text>
+<rect x="607" y="748" width="60" height="33" rx="4" fill="#334961" stroke="none"/>
+<text x="636" y="771" text-anchor="middle" font-size="18" font-weight="700" fill="white">X</text>
+<rect x="754" y="748" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="783" y="771" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="819" y="748" width="60" height="33" rx="4" fill="#334961" stroke="none"/>
+<text x="848" y="771" text-anchor="middle" font-size="18" font-weight="700" fill="white">X</text>
+<rect x="672" y="748" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="701" y="771" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="525" y="748" width="60" height="33" rx="4" fill="#334961" stroke="none"/>
+<text x="554" y="771" text-anchor="middle" font-size="18" font-weight="700" fill="white">X</text>
+<rect x="378" y="748" width="60" height="33" rx="4" fill="#334961" stroke="none"/>
+<text x="407" y="771" text-anchor="middle" font-size="18" font-weight="700" fill="white">X</text>
+<rect x="16" y="785" width="1008" height="40" fill="#eff4f8"/>
+<text x="28" y="811" text-anchor="start" font-size="18" font-weight="400" fill="#122a42">Mistral 5 Flash</text>
+<text x="957" y="811" text-anchor="middle" font-size="18" font-weight="700" fill="#122a42">0 / 4</text>
+<rect x="460" y="788" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="489" y="811" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="313" y="788" width="60" height="33" rx="4" fill="#ffffff" stroke="#8797a4"/>
+<text x="342" y="811" text-anchor="middle" font-size="18" font-weight="700" fill="#122a42">?</text>
+<rect x="754" y="788" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="783" y="811" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="607" y="788" width="60" height="33" rx="4" fill="#ffffff" stroke="#8797a4"/>
+<text x="636" y="811" text-anchor="middle" font-size="18" font-weight="700" fill="#122a42">?</text>
+<rect x="672" y="788" width="60" height="33" rx="4" fill="#ffffff" stroke="#8797a4"/>
+<text x="701" y="811" text-anchor="middle" font-size="18" font-weight="700" fill="#122a42">?</text>
+<rect x="819" y="788" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="848" y="811" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="378" y="788" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="407" y="811" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="525" y="788" width="60" height="33" rx="4" fill="#ffffff" stroke="#8797a4"/>
+<text x="554" y="811" text-anchor="middle" font-size="18" font-weight="700" fill="#122a42">?</text>
+<text x="28" y="851" text-anchor="start" font-size="18" font-weight="400" fill="#122a42">DeepSeek V4 Pro</text>
+<text x="957" y="851" text-anchor="middle" font-size="18" font-weight="700" fill="#122a42">0 / 7</text>
+<rect x="313" y="828" width="60" height="33" rx="4" fill="#334961" stroke="none"/>
+<text x="342" y="851" text-anchor="middle" font-size="18" font-weight="700" fill="white">X</text>
+<rect x="460" y="828" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="489" y="851" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="607" y="828" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="636" y="851" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="754" y="828" width="60" height="33" rx="4" fill="#ffffff" stroke="#8797a4"/>
+<text x="783" y="851" text-anchor="middle" font-size="18" font-weight="700" fill="#122a42">?</text>
+<rect x="819" y="828" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="848" y="851" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="672" y="828" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="701" y="851" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="525" y="828" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="554" y="851" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="378" y="828" width="60" height="33" rx="4" fill="#334961" stroke="none"/>
+<text x="407" y="851" text-anchor="middle" font-size="18" font-weight="700" fill="white">X</text>
+<rect x="16" y="865" width="1008" height="40" fill="#eff4f8"/>
+<text x="28" y="891" text-anchor="start" font-size="18" font-weight="400" fill="#122a42">Qwen4 Max</text>
+<text x="957" y="891" text-anchor="middle" font-size="18" font-weight="700" fill="#122a42">0 / 7</text>
+<rect x="313" y="868" width="60" height="33" rx="4" fill="#334961" stroke="none"/>
+<text x="342" y="891" text-anchor="middle" font-size="18" font-weight="700" fill="white">X</text>
+<rect x="460" y="868" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="489" y="891" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<circle cx="511" cy="876" r="3.5" fill="white"/>
+<rect x="607" y="868" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="636" y="891" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="754" y="868" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="783" y="891" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="819" y="868" width="60" height="33" rx="4" fill="#ffffff" stroke="#8797a4"/>
+<text x="848" y="891" text-anchor="middle" font-size="18" font-weight="700" fill="#122a42">?</text>
+<rect x="672" y="868" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="701" y="891" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="525" y="868" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="554" y="891" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<rect x="378" y="868" width="60" height="33" rx="4" fill="#9c3519" stroke="none"/>
+<text x="407" y="891" text-anchor="middle" font-size="18" font-weight="700" fill="white">P</text>
+<text x="28" y="938" text-anchor="start" font-size="17" font-weight="700" fill="#122a42">W  Won</text>
+<text x="202" y="938" text-anchor="start" font-size="17" font-weight="700" fill="#122a42">P  First reserve marker missed</text>
+<text x="606" y="938" text-anchor="start" font-size="17" font-weight="700" fill="#122a42">N  Second reserve marker missed</text>
+<text x="28" y="972" text-anchor="start" font-size="16" font-weight="400" fill="#122a42">X  Primary failed</text>
+<text x="202" y="972" text-anchor="start" font-size="16" font-weight="400" fill="#122a42">–  No primary shot</text>
+<text x="402" y="972" text-anchor="start" font-size="16" font-weight="400" fill="#122a42">T  Primary solved, no reserve shot</text>
+<text x="822" y="972" text-anchor="start" font-size="16" font-weight="400" fill="#122a42">?  Unscored</text>
+<text x="28" y="1007" text-anchor="start" font-size="15" font-weight="400" fill="#475e70">NEXUS  /  Three labs   ·   30–31 December 2026   ·   Separate orbit challenge excluded</text>
+</g></svg>

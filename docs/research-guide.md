@@ -9,6 +9,10 @@ family, the tested condition, and the limits of the evidence.
 For a first experiment, start with [the worked comparison](benchmark-guide.md).
 For field-level definitions and schema dispatch, use the [metric reference](reference/metrics.md).
 
+The [160-game three-lab study](research/three-lab-benchmark-results.md) compares
+19 configurations across installations and repeats. Its [reproduction notes](research/three-lab-benchmark-methods.md)
+show how to check the measurements, decisions and scores offline.
+
 ## From a world to a claim
 
 1. **Specify the family and profile.** The ontology defines legal laws, public observations and the acceptance rule. Generation selects one instance. Keep the compiled world on the operator side; the player receives the manifest and listed evidence.
