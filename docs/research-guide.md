@@ -12,6 +12,8 @@ For field-level definitions and schema dispatch, use the [metric reference](refe
 The [160-game three-lab study](research/three-lab-benchmark-results.md) compares
 19 configurations across installations and repeats. Its [reproduction notes](research/three-lab-benchmark-methods.md)
 show how to check the measurements, decisions and scores offline.
+A [follow-up on experiment choice](research/three-lab-return-experiments.md)
+compares five games with identical capture readings before the first miss.
 
 ## From a world to a claim
 
