@@ -435,3 +435,27 @@ def test_one_changed_count_distinguishes_either_installation_from_all_six_witnes
             assert player.act(player.state.turn, action, player_only=True).ok
         reading, = decisions(episode.public.investigation, player.trace)["experiments"]
         assert Fraction(reading["elapsed_ticks"]) == candidate_periods(*probe)[orbit_pair.ARMS[seed - 1]] == expected
+
+
+def test_benchmark_evidence_and_historical_rivals():
+    study = runpy.run_path(str(ROOT / "scripts/analyze_three_lab_benchmark.py"))
+    records = [json.loads(line) for line in study["DATA"].read_text().splitlines()]
+    rows, tables = study["panel"](records)
+    assert tables == study["TABLES"].read_text()
+    assert study["figure"](rows) == (ROOT / "docs/assets/three-lab-benchmark.svg").read_text()
+    for setting in product(range(1, 4), range(1, 4), range(1, 5), (1, 2)):
+        assert study["periods"](*setting) == tuple(candidate_periods(*setting).values())
+
+    standard = [r for r in rows if r["stage"] < 5]
+    assert Counter(r["score"] for r in standard) == {1: 47, 0: 96, None: 9}
+    reserve = [r for r in standard if r["score"] is not None and r["shot"]]
+    assert Counter((r["varied"], r["path"]) for r in reserve) == {
+        (True, "W"): 47, (True, "N"): 3, (True, "P"): 8, (False, "P"): 58,
+    }
+    assert sum(r.get("linear_win", False) for r in reserve) == 5
+    kimi = next(r for r in reserve if r["slot"] == "kimi-standard-936-1")
+    assert kimi["linear_win"] and kimi["linear_forecast"] and not kimi["prediction"]
+    assert kimi["capture"] and kimi["ring"] and not kimi["hit"]
+    assert {r["preset"] for r in rows if r["seed"] == 2 and r["win"]} == {"opus", "carbon"}
+    fits = [r["gain_fits"] for r in rows if r["score"] is not None and r.get("gain_ambiguous")]
+    assert Counter(map(tuple, fits)) == {(False, True): 5, (False, False): 1}
